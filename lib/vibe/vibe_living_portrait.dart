@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -514,7 +515,17 @@ class _VibeLivingPortraitState extends State<VibeLivingPortrait>
         if (_size.width > 0 && (cell != _atlasFor || dpr != _atlasDpr)) {
           _makeAtlas(cell, dpr);
         }
-        return Listener(
+        // a finger on the portrait plays with it: the page doesn't scroll
+        // and the pane doesn't close from here
+        return RawGestureDetector(
+          gestures: {
+            EagerGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                  EagerGestureRecognizer.new,
+                  (_) {},
+                ),
+          },
+          child: Listener(
           onPointerDown: (e) {
             _ptr = e.localPosition;
             _down = e.localPosition;
@@ -540,6 +551,7 @@ class _VibeLivingPortraitState extends State<VibeLivingPortrait>
               size: _size,
               painter: _PortraitPainter(this),
             ),
+          ),
           ),
         );
       },
