@@ -1,4 +1,5 @@
 **Look**
+- Pictures on the home screen keep their rounded-square shape, names have a soft shadow, and the home keeps its sizes when your phone's text is set larger
 - A new rounded font across the whole app
 - Home: each chat is a clean row with a rounded-square picture, the name on top and the last message below, under a larger Chats title
 
@@ -28,6 +29,8 @@
 - People need this version to see your status and tag
 
 **Sounds**
+- Message sounds are now subtle: a soft swoosh when you send, a soft low sound when a message comes in
+- Pick your own notification sound from a sound file on your phone (Settings > Notifications > Sound > Your own sound)
 - Sound packs: Glass, Wood, Air and Classic, in Notifications > Sounds, each with a play button. A pack covers calls, notifications and two new message sounds
 - A short sound as your message goes, and one when a message comes into the chat you have open (not in muted chats). Each has its own switch, and they play along with your music instead of pausing it
 
