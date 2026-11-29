@@ -130,7 +130,7 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-11-20.
+Last updated: 2026-11-29.
 
 - Released: Keepr 3.1.165 (2026-11-20, Android only; the Play app bundle
   `keepr-play-3.1.165` was built from `Vibe` for the owner to upload).
@@ -138,7 +138,7 @@ Last updated: 2026-11-20.
   - One card per run for messages, with the picture nested beside the newest
     and the time inside.
   - Typing indicator in the same style (joins their card when they wrote
-    last; several people; their own style or buddy).
+    last; several people; their own style; their buddy no longer).
   - Link previews inside the card; the link is left out of the text once the
     preview shows; hold a link for Open, Copy link, Share.
   - Photo grid without flicker, numbered picks, and an All photos tile that
@@ -328,6 +328,19 @@ Last updated: 2026-11-20.
     settings `vibeFrameGraph` / `vibeSmoothTouch`, shown in About after
     five taps on the version.
 - Also on `vibe-next` after 3.1.168 (not built yet):
+  - Font: Google Sans Flex, rounded (static instances made from the
+    variable font with ROND 100, opsz 16, in `assets/fonts/GoogleSansFlex-*`,
+    family `GoogleSansFlex`); Figtree is gone. Home rows in the Music app's
+    Library type (owner's pick from the canvas): `_DmTile` in
+    `vibe_dm_pane.dart` (52 px picture, corner 12, name 16 w600, preview and
+    time 13 w400), unread cards (corner 10), title 40 w700 and filters in
+    `vibe_home_view.dart`.
+  - Typing: dots or the person's `VibeTypingStyle`, never their Bujji
+    (their Bujji only comes over with reactions); your Bujji no longer
+    wanders to their dots.
+  - Seen by: in the card's status word (`_seenWord` in `vibe_message.dart`,
+    newest read message only, 170 px max), in an `AnimatedSize`; the line
+    under the card is gone.
   - Drop to send (the owner's pick B, with A's words): `VibeDropTray`
     (`vibe_drop_tray.dart`, `Positioned.fill` in `chat_view.dart`, driven by
     `controller.dragging`): tray in `primaryContainer` with a dashed edge,

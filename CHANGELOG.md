@@ -3,6 +3,12 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-11-29
+- New font: Google Sans Flex, fully rounded, everywhere in place of Figtree ([c13e61391](https://github.com/blackshadowde/keepr/commit/c13e61391543d7c8f4c380f2366eb0300b6e32bd))
+- Home: chat rows in the Music app's type and spacing: rounded-square pictures (52 px), name 16 semibold, last message 13 below it, time 13; title Chats 40 bold; filters 15 semibold ([c13e61391](https://github.com/blackshadowde/keepr/commit/c13e61391543d7c8f4c380f2366eb0300b6e32bd))
+- Typing shows the dots or the person's own typing style again, not their Bujji; your Bujji waves from the text box instead of going over to their dots ([49df40b91](https://github.com/blackshadowde/keepr/commit/49df40b913be7768d6500165eada2b3e9625face))
+- Seen by now shows inside your card where Sent and Delivered show, and the card's width eases as the word changes ([7d2919b17](https://github.com/blackshadowde/keepr/commit/7d2919b179b700781de78095904062d5999271b9))
+
 ## 2026-11-20
 - Dropping photos into a chat no longer also opens the chat picker on phones that hand dropped files over as a share ([6d3b3dca8](https://github.com/blackshadowde/keepr/commit/6d3b3dca8cb6540d2e73fc0ccf54861a9f279537))
 - Drop to send: dragging photos or files over a chat raises a tray from the text box where Bujji holds up a basket, with the chat's name, what it takes and that a caption can be added; it rises and fades in calmly ([838b823f6](https://github.com/blackshadowde/keepr/commit/838b823f6abeace4804c413dec37d0dc4b51bece))
