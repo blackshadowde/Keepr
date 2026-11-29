@@ -338,6 +338,14 @@ Last updated: 2026-11-29.
     settings `vibeFrameGraph` / `vibeSmoothTouch`, shown in About after
     five taps on the version.
 - On `vibe-next` after 3.1.173 (not built yet):
+  - Signing in (the owner's pick, motion study is a private artifact):
+    `lib/vibe/vibe_signing_in.dart` (`VibeSigningIn.show` pushes the screen;
+    `say`, `welcome` (profile picture via `getProfileFromUserId`), `fail`;
+    `_RingPainter`, `_LockPainter`, curves emphasized / standard / exit),
+    driven from `login()` in `screens/login/login.dart`. Not done yet from
+    the study: the "Unlock your older messages" sheet (it still goes to
+    `/backup`, FluffyChat's `BootstrapPage`) and the chats rising in; QR
+    sign-in (mockups on the canvas) is not built.
   - Matrix SDK 18.0.0 with flutter_vodozemac 0.10.0 (vibe-next; Keepr check
     passes). `scripts/prepare-web.sh` falls back to the `v` tag
     (dart-vodozemac tags 0.10.0 as `v0.10.0`). `independent` is still on 17.
