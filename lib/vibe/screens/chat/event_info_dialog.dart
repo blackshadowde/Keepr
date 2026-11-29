@@ -10,21 +10,59 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/adaptive_bottom_sheet.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/widgets/avatar.dart';
+import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 extension EventInfoDialogExtension on Event {
-  void showInfoDialog(BuildContext context) => showAdaptiveBottomSheet(
-    context: context,
-    builder: (context) => EventInfoDialog(l10n: L10n.of(context), event: this),
-  );
+  void showInfoDialog(BuildContext context, {Timeline? timeline}) =>
+      showAdaptiveBottomSheet(
+        context: context,
+        builder: (context) => EventInfoDialog(
+          l10n: L10n.of(context),
+          event: this,
+          timeline: timeline,
+        ),
+      );
 }
 
 class EventInfoDialog extends StatelessWidget {
   final Event event;
   final L10n l10n;
 
-  const EventInfoDialog({required this.event, required this.l10n, super.key});
+  /// Lets Seen by count people who read a newer message too.
+  final Timeline? timeline;
+
+  const EventInfoDialog({
+    required this.event,
+    required this.l10n,
+    this.timeline,
+    super.key,
+  });
+
+  /// Who read this message (or a newer one), with when.
+  Map<String, ({String name, DateTime time})> _seen() {
+    final me = event.room.client.userID;
+    final out = <String, ({String name, DateTime time})>{};
+    void add(Event e) {
+      for (final r in e.receipts) {
+        if (r.user.id == me || out.containsKey(r.user.id)) continue;
+        out[r.user.id] = (name: r.user.calcDisplayname(), time: r.time);
+      }
+    }
+
+    final list = timeline?.events;
+    if (list == null) {
+      add(event);
+      return out;
+    }
+    for (final e in list) {
+      add(e);
+      if (e.eventId == event.eventId) break;
+    }
+    return out;
+  }
 
   String prettyJson(MatrixEvent event) {
     const decoder = JsonDecoder();
@@ -35,74 +73,163 @@ class EventInfoDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final cs = Theme.of(context).colorScheme;
     final originalSource = event.originalSource;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(L10n.of(context).messageInfo),
-        leading: CloseButton(
-          onPressed: Navigator.of(context, rootNavigator: false).pop,
-        ),
-      ),
-      body: ListView(
+    final mine = event.senderId == event.room.client.userID;
+    final sender = event.senderFromMemoryOrFallback;
+    final seen = _seen();
+    final names = seen.values.toList();
+    final device = originalSource?.content.tryGet<String>('device_id');
+    final status = event.status;
+    String at(DateTime t) => t.localizedTime(context);
+    return Material(
+      color: cs.surface,
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
         children: [
-          ListTile(
-            leading: Avatar(
-              mxContent: event.senderFromMemoryOrFallback.avatarUrl,
-              name: event.senderFromMemoryOrFallback.calcDisplayname(),
-              client: event.room.client,
-              presenceUserId: event.senderId,
-            ),
-            title: Text(L10n.of(context).sender),
-            subtitle: Text(
-              '${event.senderFromMemoryOrFallback.calcDisplayname()} [${event.senderId}]',
-            ),
-          ),
-          ListTile(
-            title: Text('${L10n.of(context).time}:'),
-            subtitle: Text(event.originServerTs.localizedTime(context)),
-          ),
-          ListTile(
-            title: Text('${L10n.of(context).status}:'),
-            subtitle: Text(event.status.name),
-          ),
-          ListTile(title: Text('${L10n.of(context).sourceCode}:')),
           Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Material(
-              borderRadius: BorderRadius.circular(AppConfig.borderRadius),
-              color: theme.colorScheme.surfaceContainer,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                scrollDirection: Axis.horizontal,
-                child: SelectableText(
-                  prettyJson(MatrixEvent.fromJson(event.toJson())),
-                  style: TextStyle(color: theme.colorScheme.onSurface),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+            child: Text(
+              L10n.of(context).messageInfo,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+          ),
+          // the message itself, as a card on its side
+          Align(
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              constraints: const BoxConstraints(maxWidth: 300),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+              decoration: BoxDecoration(
+                color: mine ? cs.primaryContainer : cs.surfaceContainerHigh,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(22),
+                  topRight: const Radius.circular(22),
+                  bottomLeft: Radius.circular(mine ? 22 : 6),
+                  bottomRight: Radius.circular(mine ? 6 : 22),
+                ),
+              ),
+              child: Text(
+                event.calcLocalizedBodyFallback(
+                  MatrixLocals(L10n.of(context)),
+                  hideReply: true,
+                ),
+                maxLines: 6,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15.5,
+                  height: 1.35,
+                  color: mine ? cs.onPrimaryContainer : cs.onSurface,
                 ),
               ),
             ),
           ),
-          if (event.messageType != MessageTypes.BadEncrypted &&
-              originalSource != null) ...[
-            ListTile(title: Text('${L10n.of(context).encrypted}:')),
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Material(
-                borderRadius: BorderRadius.circular(AppConfig.borderRadius),
-                color: theme.colorScheme.surfaceContainer,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  scrollDirection: Axis.horizontal,
-                  child: SelectableText(
-                    prettyJson(originalSource),
-                    style: TextStyle(color: theme.colorScheme.onSurface),
+          VibeCard(
+            children: [
+              if (!mine)
+                VibeSettingsRow(
+                  leading: Avatar(
+                    mxContent: sender.avatarUrl,
+                    name: sender.calcDisplayname(),
+                    client: event.room.client,
+                    size: 40,
                   ),
+                  title: sender.calcDisplayname(),
+                  subtitle: event.senderId,
+                ),
+              VibeSettingsRow(
+                icon: Icons.done_rounded,
+                title: 'Sent',
+                subtitle: at(event.originServerTs),
+              ),
+              VibeSettingsRow(
+                icon: status.isError
+                    ? Icons.error_outline_rounded
+                    : status.isSending
+                    ? Icons.schedule_rounded
+                    : Icons.done_all_rounded,
+                color: status.isError ? cs.error : null,
+                title: status.isError
+                    ? "Couldn't be sent"
+                    : status.isSending
+                    ? 'Waiting to send'
+                    : 'Delivered',
+              ),
+              if (names.isNotEmpty)
+                VibeSettingsRow(
+                  icon: Icons.visibility_rounded,
+                  title: 'Seen by',
+                  wrap: true,
+                  subtitle: [
+                    for (final n in names.take(3)) '${n.name}, ${at(n.time)}',
+                    if (names.length > 3) 'and ${names.length - 3} more',
+                  ].join('\n'),
+                  last: true,
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          VibeCard(
+            children: [
+              VibeSettingsRow(
+                icon: originalSource != null
+                    ? Icons.lock_rounded
+                    : Icons.lock_open_rounded,
+                title: originalSource != null ? 'Encrypted' : 'Not encrypted',
+                subtitle: originalSource == null
+                    ? 'People who run the server can read it'
+                    : device != null
+                    ? 'Sent from the device $device'
+                    : 'Only the people in this chat can read it',
+              ),
+              VibeSettingsRow(
+                icon: Icons.code_rounded,
+                title: 'Technical details',
+                subtitle: 'For reporting a problem',
+                last: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => _source(context)),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  /// The raw message, and how it arrived encrypted.
+  Widget _source(BuildContext context) {
+    final theme = Theme.of(context);
+    final originalSource = event.originalSource;
+    Widget block(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+        color: theme.colorScheme.surfaceContainer,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          scrollDirection: Axis.horizontal,
+          child: SelectableText(
+            text,
+            style: TextStyle(color: theme.colorScheme.onSurface),
+          ),
+        ),
+      ),
+    );
+    return VibeTitledPage(
+      title: 'Technical details',
+      children: [
+        VibeSectionLabel(L10n.of(context).sourceCode),
+        block(prettyJson(MatrixEvent.fromJson(event.toJson()))),
+        if (event.messageType != MessageTypes.BadEncrypted &&
+            originalSource != null) ...[
+          VibeSectionLabel(L10n.of(context).encrypted),
+          block(prettyJson(originalSource)),
+        ],
+      ],
     );
   }
 }

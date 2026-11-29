@@ -2028,7 +2028,10 @@ class ChatController extends State<ChatPageWithRoom>
       {Membership.leave, Membership.ban}.contains(room.membership);
 
   void showEventInfo([Event? event]) =>
-      (event ?? selectedEvents.single).showInfoDialog(context);
+      (event ?? selectedEvents.single).showInfoDialog(
+        context,
+        timeline: timeline,
+      );
 
   void cancelReplyEventAction() => setState(() {
     if (editEvent != null) {
