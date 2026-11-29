@@ -1,4 +1,12 @@
+**Look**
+- A new rounded font across the whole app
+- Home: each chat is a clean row with a rounded-square picture, the name on top and the last message below, under a larger Chats title
+
 **Messages**
+- Seen by now shows inside your message, where Sent and Delivered show, and the words change smoothly
+- Typing shows the dots, or the person's own typing style
+- Drag photos or files onto a chat from another app: a tray rises from the text box, Bujji holds out a basket, and it tells you which chat they go to
+- The photo slideshow shows the photo softly blurred behind it, and short photos sit in the middle
 - Replies: the message you're answering peeks out from behind the top of your reply, as a smaller card in that person's own colour, with their picture (or the photo itself), their name and the first words. Tap it to go to the message
 - Select text: hold a message and pick Select to choose just some words, then Copy them (line breaks and all) or Quote them in a reply. The message's numbers are listed underneath, one tap to copy
 - Codes and phone numbers in messages are faintly underlined: tap a code to copy it, tap a phone number to call it or copy it
@@ -29,6 +37,7 @@
 - Your profile's code, Share and Copy link now give a short link, get-keepr.github.io/u/yourname, and Keepr opens these links straight into a chat
 
 **Bujji**
+- Hops over to messages less often while your music plays
 - When someone reacts to a message of yours that's scrolled away, Bujji holds the emoji up and hops now and then; tap Bujji to go to the message. Lots at once come in a small basket, tipped out above the text box, and Bujji is worn out for a moment
 - With Bujji off, the reaction floats just above the send button instead
 
