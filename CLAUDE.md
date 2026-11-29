@@ -216,6 +216,10 @@ Last updated: 2026-11-29.
     Chat wallpaper is the account wallpaper (plain). Their messages: each
     person's own colour by default (`VibeCardColours`,
     `AppSettings.vibeTheirColour`: own / theme / plain).
+- Built, not published (2026-11-29, later): Keepr 3.1.173 (release run 173
+  from `Vibe` at 827e9a62a, publish off; artifact `keepr-3.1.173`) and the
+  Play bundle `keepr-play-3.1.173` (code 173). They hold everything below,
+  including the items listed under 3.1.171 / 3.1.172.
 - Built, not published (2026-11-29): Keepr 3.1.171 (release run 171 from
   `Vibe` at 8e22bbe25, Android only, publish off; artifact `keepr-3.1.171`)
   and the Play bundle `keepr-play-3.1.172` (version code 172) for the
@@ -333,7 +337,7 @@ Last updated: 2026-11-29.
     and Smooth touch (`GestureBinding.resamplingEnabled`, offset -20 ms),
     settings `vibeFrameGraph` / `vibeSmoothTouch`, shown in About after
     five taps on the version.
-- On `vibe-next` after 3.1.171 / 3.1.172 (not built yet):
+- On `vibe-next` after 3.1.171 / 3.1.172 (in 3.1.173):
   - Home: pictures get a faint `outlineVariant` edge via `shapeBorder` (white
     sided pictures hid the rounded square), `_softShadow` under names and a
     shadow on the title; `_RoomListBuilderState` clamps text scaling to 1 so
@@ -345,8 +349,7 @@ Last updated: 2026-11-29.
     Notifications/Keepr and returns its content URI), kept in
     `chat.keepr.custom_sound` as {uri, name, id}; channel
     `<push channel>_custom_<id>`, `UriAndroidNotificationSound`. Android
-    only. The Kotlin part is not compiled by Keepr check: the next build
-    confirms it.
+    only. Compiled fine in 3.1.173.
   - Living portrait (waiting for the owner's approval): interactive
     prototype is a private artifact (both profile pages, black with the
     portrait, Material 3 with a photo, eyes follow the finger). Plan: choose
