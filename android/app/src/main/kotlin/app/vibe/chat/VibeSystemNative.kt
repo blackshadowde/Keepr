@@ -96,6 +96,10 @@ object VibeSystemNative {
                         MainActivity.current?.blockScreenshots(call.argument<Boolean>("on") ?: false)
                         result.success(null)
                     }
+                    "findEyes" -> {
+                        val bytes = call.argument<ByteArray>("bytes")
+                        result.success(if (bytes == null) null else findEyes(bytes))
+                    }
                     "addNotificationSound" -> {
                         val path = call.argument<String>("path")
                         val name = call.argument<String>("name") ?: "Keepr sound"
@@ -137,6 +141,38 @@ object VibeSystemNative {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // Where the eyes are in a picture (for the living portrait), with
+    // Android's own face finder: left x, y, right x, y and eye size, each
+    // 0 to 1 of the picture. Null when there's no face.
+    private fun findEyes(bytes: ByteArray): List<Double>? = try {
+        val opts = android.graphics.BitmapFactory.Options().apply {
+            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+        }
+        val src = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        if (src == null) null else {
+            val w = 480
+            val h = (src.height * w / src.width) and 1.inv()
+            val bmp = android.graphics.Bitmap.createScaledBitmap(src, w, h, true)
+                .copy(android.graphics.Bitmap.Config.RGB_565, false)
+            val faces = arrayOfNulls<android.media.FaceDetector.Face>(1)
+            val found = android.media.FaceDetector(w, h, 1).findFaces(bmp, faces)
+            val face = faces[0]
+            if (found < 1 || face == null) null else {
+                val mid = android.graphics.PointF()
+                face.getMidPoint(mid)
+                val d = face.eyesDistance()
+                listOf(
+                    ((mid.x - d / 2) / w).toDouble(), (mid.y / h).toDouble(),
+                    ((mid.x + d / 2) / w).toDouble(), (mid.y / h).toDouble(),
+                    (d * 0.3f / w).toDouble(),
+                )
+            }
+        }
+    } catch (e: Exception) {
+        Log.w("Keepr", "Could not look for a face", e)
+        null
     }
 
     // Your own notification sound: copied into Notifications/Keepr so the

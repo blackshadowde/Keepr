@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_photo_crop.dart';
 import 'package:vibe/vibe/vibe_set_status.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
@@ -62,6 +63,9 @@ abstract class VibeOwnProfile {
         context: context,
         future: () => client.setAvatar(null),
       );
+      if (r.error == null && VibePortrait.mine.on) {
+        await VibePortrait.setMine(client, const VibePortraitInfo());
+      }
       return r.error == null;
     }
     // Gallery goes through the file picker as it is, so animated pictures
@@ -81,11 +85,16 @@ abstract class VibeOwnProfile {
     // square crop first: your picture shows round everywhere
     final square = await VibePhotoCrop.square(context, bytes, picked.name);
     if (square == null || !context.mounted) return false;
+    // Photo or Living portrait
+    final look = await VibePortraitPick.show(context, square.$1);
+    if (look == null || !context.mounted) return false;
     final file = MatrixFile(bytes: square.$1, name: square.$2);
     final r = await showFutureLoadingDialog(
       context: context,
       future: () => client.setAvatar(file),
     );
-    return r.error == null;
+    if (r.error != null) return false;
+    await VibePortrait.setMine(client, look);
+    return true;
   }
 }

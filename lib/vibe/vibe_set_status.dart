@@ -14,6 +14,7 @@ import 'package:vibe/config/app_config.dart';
 import 'package:vibe/widgets/qr_code_viewer.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -534,10 +535,20 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
     if (mounted) setState(() {});
   }
 
+  // a living portrait keeps your page black; a photo follows the theme
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: VibePortrait.changes,
+    builder: (context, _, _) => VibePortraitTheme(
+      on: VibePortrait.mine.on,
+      child: Builder(builder: _page),
+    ),
+  );
+
+  Widget _page(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final living = VibePortrait.mine.on;
     final canSave = _text.text.trim().isNotEmpty ||
         _hadStatus ||
         (_name.text.trim().isNotEmpty &&
@@ -652,7 +663,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                   // a soft wash behind your picture, your name and your ID
                   Container(
                     decoration: BoxDecoration(
-                      gradient: RadialGradient(
+                      gradient: living ? null : RadialGradient(
                         center: Alignment.topCenter,
                         radius: 1.25,
                         colors: [
@@ -666,34 +677,56 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                     padding: EdgeInsets.only(top: top + 60, bottom: 28),
                     child: Column(
                       children: [
-                        // tap your picture (or the camera) to change it
-                        VibePressable(
-                          scale: 0.95,
-                          child: GestureDetector(
-                            onTap: () => _changePhoto(p),
+                        // your picture in a rounded square: a living portrait
+                        // or the photo (an animated one plays); the camera,
+                        // or tapping the photo, changes it
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: AspectRatio(
+                            aspectRatio: 1,
                             child: Stack(
-                              clipBehavior: Clip.none,
+                              fit: StackFit.expand,
                               children: [
-                                // big picture: an animated one plays
-                                Avatar(
-                                  mxContent: p?.avatarUrl,
-                                  name: name,
-                                  size: 112,
-                                  client: widget.client,
-                                  animated: true,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(36),
+                                  child: living && p?.avatarUrl != null
+                                      ? VibeLivingPortrait(
+                                          uri: p!.avatarUrl,
+                                          client: widget.client,
+                                          info: VibePortrait.mine,
+                                        )
+                                      : GestureDetector(
+                                          onTap: () => _changePhoto(p),
+                                          child: LayoutBuilder(
+                                            builder: (context, box) => Avatar(
+                                              mxContent: p?.avatarUrl,
+                                              name: name,
+                                              size: box.maxWidth,
+                                              client: widget.client,
+                                              animated: true,
+                                              borderRadius: BorderRadius.circular(36),
+                                            ),
+                                          ),
+                                        ),
                                 ),
                                 Positioned(
-                                  right: -2,
-                                  bottom: -2,
-                                  child: Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: cs.primary,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: cs.surface, width: 3),
+                                  right: 14,
+                                  bottom: 14,
+                                  child: VibePressable(
+                                    scale: 0.9,
+                                    child: GestureDetector(
+                                      onTap: () => _changePhoto(p),
+                                      child: Container(
+                                        width: 48,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                          color: cs.primary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: cs.surface, width: 3),
+                                        ),
+                                        child: Icon(Icons.photo_camera_rounded, size: 22, color: cs.onPrimary),
+                                      ),
                                     ),
-                                    child: Icon(Icons.photo_camera_rounded, size: 18, color: cs.onPrimary),
                                   ),
                                 ),
                               ],

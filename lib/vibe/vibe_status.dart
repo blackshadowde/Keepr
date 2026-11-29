@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_set_status.dart';
 import 'package:vibe/vibe/vibe_quiet_mail.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,9 @@ class VibeStatus {
   /// (e.g. listening: app, title, artist, cover, start, duration).
   final Map<String, Object?>? activity;
 
+  /// Their picture as a living portrait, and where its eyes are.
+  final Map<String, Object?>? portrait;
+
   const VibeStatus({
     this.emoji = '',
     this.text = '',
@@ -47,6 +51,7 @@ class VibeStatus {
     this.tzName,
     this.updatedMs = 0,
     this.activity,
+    this.portrait,
   });
 
   factory VibeStatus.fromContent(Map<String, Object?> c) => VibeStatus(
@@ -59,6 +64,9 @@ class VibeStatus {
     activity: c['activity'] is Map
         ? Map<String, Object?>.from(c['activity'] as Map)
         : null,
+    portrait: c['portrait'] is Map
+        ? Map<String, Object?>.from(c['portrait'] as Map)
+        : null,
   );
 
   Map<String, Object?> toContent() => {
@@ -69,6 +77,7 @@ class VibeStatus {
     if (tzName != null) 'tz_name': tzName,
     if (updatedMs > 0) 'updated': updatedMs,
     if (activity != null) 'activity': activity,
+    if (portrait != null) 'portrait': portrait,
   };
 
   /// Same status (ignoring the time zone, which every device adds itself).
@@ -172,6 +181,8 @@ class VibeStatus {
       tzName: now.timeZoneName,
       updatedMs: s.updatedMs,
       activity: s.activity,
+      // your living portrait choice goes out with every status
+      portrait: VibePortrait.mine.toJson(),
     );
   }
 

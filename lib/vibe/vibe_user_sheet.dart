@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/vibe/vibe_activity_card.dart';
-import 'package:vibe/vibe/vibe_palette.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_dm_finder.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_status.dart';
@@ -30,12 +30,19 @@ abstract class VibeUserSheet {
     String? currentRoomId,
   }) {
     final router = GoRouter.of(context);
+    final room = currentRoomId != null
+        ? client.getRoomById(currentRoomId)
+        : VibeDmFinder.find(client, userId);
+    final living =
+        avatarUrl != null && room != null && VibePortrait.of(room, userId).on;
     return showVibeSheet<void>(
       sheetAnimationStyle: vibeSheetStyle,
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: living
+          ? const Color(0xFF09090B)
+          : Theme.of(context).colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -177,245 +184,222 @@ class _SheetState extends State<_Sheet> {
 
   @override
   Widget build(BuildContext context) {
+    final room = _room;
+    final portrait = room == null
+        ? const VibePortraitInfo()
+        : VibePortrait.of(room, userId);
+    // a living portrait keeps the page black; a photo follows the theme
+    final living = portrait.on && widget.avatarUrl != null;
+    return VibePortraitTheme(
+      on: living,
+      child: Builder(
+        builder: (context) => _page(context, room, portrait, living),
+      ),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    Room? room,
+    VibePortraitInfo portrait,
+    bool living,
+  ) {
     final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final isMe = userId == client.userID;
     final displayName = widget.displayName;
     final avatarUrl = widget.avatarUrl;
     final muted = cs.onSurfaceVariant;
-    final soft = !VibePalette.fixed(context)
-        ? Theme.of(context).colorScheme.surfaceContainerHigh
-        : dark ? const Color(0xFF2B2D31) : const Color(0xFFEBEDEF);
-    final room = _room;
     final mutual = isMe ? 0 : _mutual;
-    final label = TextStyle(
-      fontSize: 13.5,
-      fontWeight: FontWeight.w600,
-      color: muted,
-    );
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Photo banner that fades into the sheet.
-          SizedBox(
-            height: 280,
-            width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
+    final blocked = client.ignoredUsers.contains(userId);
+    final status = room == null ? null : VibeStatus.of(room, userId);
+    final since = _since;
+    final foot = [
+      if (since != null) 'Member since ${_date(since)}',
+      if (mutual > 0) mutual == 1 ? '1 mutual group' : '$mutual mutual groups',
+    ].join('  ·  ');
+    return ColoredBox(
+      color: cs.surface,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // back, then their name as the title and the username under it
+            Row(
               children: [
-                if (avatarUrl != null)
-                  MxcImage(
-                    client: client,
-                    uri: avatarUrl,
-                    cacheKey: 'vibe_banner_$avatarUrl',
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: 280,
-                    isThumbnail: false,
-                  )
-                else
-                  Container(
-                    color: cs.primaryContainer,
-                    alignment: Alignment.center,
-                    child: Text(
-                      displayName.isEmpty
-                          ? '@'
-                          : displayName.characters.first.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 96,
-                        fontWeight: FontWeight.bold,
-                        color: cs.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.transparent,
-                        cs.surface,
-                      ],
-                      stops: const [0, 0.55, 1],
-                    ),
-                  ),
+                IconButton.filledTonal(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
-                Positioned(
-                  left: 12,
-                  top: 14,
-                  child: Material(
-                    color: Colors.black38,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.arrow_back,
-                          size: 22,
-                          color: Colors.white,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w700,
+                          height: 1.05,
+                          letterSpacing: -0.6,
+                          color: cs.onSurface,
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                // Username, tap to copy.
-                GestureDetector(
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await Clipboard.setData(ClipboardData(text: userId));
-                    messenger.showSnackBar(
-                      const SnackBar(content: Text('Copied')),
-                    );
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
+                      const SizedBox(height: 2),
+                      // the username: tap to copy it
+                      GestureDetector(
+                        onTap: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(ClipboardData(text: userId));
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('Copied')),
+                          );
+                        },
                         child: Text(
                           formatDisplayHandle(userId),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14.5, color: muted),
+                          style: TextStyle(fontSize: 15, color: muted),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Icon(Icons.copy_rounded, size: 14, color: muted),
                     ],
                   ),
                 ),
-                if (mutual > 0) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(Icons.groups_rounded, size: 17, color: muted),
-                      const SizedBox(width: 6),
-                      Text(
-                        mutual == 1 ? '1 mutual group' : '$mutual mutual groups',
-                        style: TextStyle(fontSize: 13.5, color: muted),
-                      ),
-                    ],
-                  ),
-                ],
-                if (!isMe) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: FilledButton.icon(
-                            onPressed: () => _message(context),
-                            icon: const Icon(Icons.chat_bubble, size: 18),
-                            label: const Text('Message'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: VibePalette.accent,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            // the picture: a living portrait or the photo, rounded square
+            AspectRatio(
+              aspectRatio: 1,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(36),
+                child: avatarUrl == null
+                    ? ColoredBox(
+                        color: cs.primaryContainer,
+                        child: Center(
+                          child: Text(
+                            displayName.isEmpty
+                                ? '@'
+                                : displayName.characters.first.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 96,
+                              fontWeight: FontWeight.bold,
+                              color: cs.onPrimaryContainer,
                             ),
                           ),
                         ),
+                      )
+                    : living
+                    ? VibeLivingPortrait(
+                        uri: avatarUrl,
+                        client: client,
+                        info: portrait,
+                      )
+                    : MxcImage(
+                        client: client,
+                        uri: avatarUrl,
+                        cacheKey: 'vibe_banner_$avatarUrl',
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        isThumbnail: false,
                       ),
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: client.ignoredUsers.contains(userId)
-                            ? 'Unblock'
-                            : 'Block',
-                        child: _SquareButton(
-                          icon: client.ignoredUsers.contains(userId)
-                              ? Icons.do_not_disturb_off_outlined
-                              : Icons.block,
-                          background: cs.surfaceContainerHighest,
-                          color: client.ignoredUsers.contains(userId)
-                              ? cs.onSurface
-                              : cs.error,
-                          onTap: () => _toggleBlock(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if (room != null && !isMe) ...[
-                  const SizedBox(height: 22),
-                  Text('Status', style: label),
-                  const SizedBox(height: 4),
-                  VibeStatusLine(
-                    room: room,
-                    userId: userId,
-                    alwaysTime: true,
-                    maxLines: 3,
-                    fallback: 'No status',
-                    style: TextStyle(fontSize: 15, color: cs.onSurface),
-                  ),
-                ],
-                if (room != null)
-                  VibeActivityCard(
-                    status: VibeStatus.of(room, userId),
-                    client: room.client,
-                  ),
-                if (_since != null) ...[
-                  const SizedBox(height: 18),
-                  Text('Member since', style: label),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(Icons.forum_rounded, size: 17, color: muted),
-                      const SizedBox(width: 8),
-                      Text(
-                        _date(_since!),
-                        style: TextStyle(fontSize: 15, color: cs.onSurface),
-                      ),
-                      if (room != null && !room.isDirectChat) ...[
-                        Text('  ·  ', style: TextStyle(color: muted)),
-                        Flexible(
-                          child: Text(
-                            room.getLocalizedDisplayname(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 14, color: muted),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-                const SafeArea(top: false, child: SizedBox(height: 24)),
-              ],
+              ),
             ),
-          ),
-        ],
+            if (room != null && status != null && status.active) ...[
+              const SizedBox(height: 18),
+              // their status, as a pill
+              Center(
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF3FBF73),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: VibeStatusLine(
+                          room: room,
+                          userId: userId,
+                          maxLines: 2,
+                          style: TextStyle(fontSize: 14, color: cs.onSurface),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (room != null)
+              VibeActivityCard(status: status, client: room.client),
+            if (!isMe) ...[
+              const SizedBox(height: 18),
+              // Message and Block, side by side
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _Seg(
+                        icon: Icons.chat_bubble_rounded,
+                        label: 'Message',
+                        background: cs.primary,
+                        color: cs.onPrimary,
+                        onTap: () => _message(context),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: _Seg(
+                        icon: blocked
+                            ? Icons.do_not_disturb_off_rounded
+                            : Icons.block_rounded,
+                        label: blocked ? 'Unblock' : 'Block',
+                        background: blocked
+                            ? cs.surfaceContainerHighest
+                            : cs.errorContainer,
+                        color: blocked ? cs.onSurface : cs.onErrorContainer,
+                        onTap: () => _toggleBlock(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (foot.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                foot,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.5, color: muted),
+              ),
+            ],
+            const SafeArea(top: false, child: SizedBox(height: 24)),
+          ],
+        ),
       ),
     );
   }
@@ -428,13 +412,16 @@ class _SheetState extends State<_Sheet> {
   static String _date(DateTime d) => '${_months[d.month - 1]} ${d.day}, ${d.year}';
 }
 
-class _SquareButton extends StatelessWidget {
+/// One half of the Message / Block pair.
+class _Seg extends StatelessWidget {
   final IconData icon;
+  final String label;
   final Color background;
   final Color color;
   final VoidCallback onTap;
-  const _SquareButton({
+  const _Seg({
     required this.icon,
+    required this.label,
     required this.background,
     required this.color,
     required this.onTap,
@@ -443,14 +430,27 @@ class _SquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: background,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(19),
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(19),
       onTap: onTap,
       child: SizedBox(
-        width: 42,
-        height: 42,
-        child: Icon(icon, size: 20, color: color),
+        height: 44,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
