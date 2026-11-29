@@ -16,6 +16,7 @@ import 'package:matrix/matrix.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/widgets/layouts/login_scaffold.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
+import 'package:vibe/vibe/vibe_qr_sign_in.dart';
 
 class Login extends StatefulWidget {
   final Client client;
@@ -197,6 +198,38 @@ class _LoginState extends State<Login> {
       if (!mounted) return;
       usernameError = e.toLocalizedString(context);
       if (mounted) setState(() {});
+    }
+  }
+
+  /// Sign in by scanning the code your other phone shows.
+  Future<void> scanQr() async {
+    final uri = await VibeQrSignIn.scan(context);
+    if (uri == null || !mounted) return;
+    final hs = uri.queryParameters['hs'], token = uri.queryParameters['token'];
+    if (hs == null || token == null) return;
+    final matrix = Matrix.of(context);
+    setState(() => loading = true);
+    final run = VibeSigningIn.show(context);
+    try {
+      final client = await matrix.getLoginClient();
+      run.say(1, 'Finding your server', Uri.parse(hs).host);
+      await client.checkHomeserver(Uri.parse(hs));
+      run.say(2, 'Signing in with your code');
+      await client.login(
+        LoginType.mLoginToken,
+        token: token,
+        initialDeviceDisplayName: PlatformInfos.appDisplayName,
+      );
+      await run.welcome(client);
+      if (mounted) context.go('/backup');
+    } catch (e) {
+      Logs().w('Keepr: QR sign-in failed', e);
+      await run.fail(
+        "Couldn't sign in with that code",
+        'It may have run out. Make a new one on your other phone.',
+      );
+      if (mounted) Navigator.of(context).pop();
+      if (mounted) setState(() => loading = false);
     }
   }
 
@@ -394,6 +427,19 @@ class _LoginState extends State<Login> {
                     child: loading
                         ? const LinearProgressIndicator()
                         : Text(L10n.of(context).login),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // signed in on another phone? scan the code it shows
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                    onPressed: loading ? null : scanQr,
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label: const Text('Scan QR code'),
                   ),
                 ),
                 const SizedBox(height: 16),

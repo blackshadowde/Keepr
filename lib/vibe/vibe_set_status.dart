@@ -15,6 +15,7 @@ import 'package:vibe/widgets/qr_code_viewer.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
+import 'package:vibe/vibe/vibe_qr_sign_in.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -996,6 +997,16 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                           'Group tag',
                           hint: 'A short tag next to your name in groups',
                           onTap: () => VibeMemberTags.pick(context, widget.client),
+                        ),
+                        row(
+                          Icon(Icons.qr_code_2_rounded, size: 20, color: cs.onSurface),
+                          'Sign in on another device',
+                          hint: 'Show a code to scan with a new phone',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => VibeQrShowPage(client: widget.client),
+                            ),
+                          ),
                         ),
                       ],
                     ),

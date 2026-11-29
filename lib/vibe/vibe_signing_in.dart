@@ -427,3 +427,155 @@ class _LockPainter extends CustomPainter {
   bool shouldRepaint(_LockPainter o) =>
       o.open != open || o.color != color || o.hole != hole;
 }
+
+/// Your picture inside the ring: closed, or turning while something works.
+/// Used where signing in carries on (unlocking older messages).
+class VibeRingPicture extends StatefulWidget {
+  final Client client;
+  final double size;
+  final bool busy;
+  const VibeRingPicture({
+    required this.client,
+    this.size = 112,
+    this.busy = false,
+    super.key,
+  });
+
+  @override
+  State<VibeRingPicture> createState() => _VibeRingPictureState();
+}
+
+class _VibeRingPictureState extends State<VibeRingPicture>
+    with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+  late final Future<Profile> _me = widget.client.getProfileFromUserId(
+    widget.client.userID!,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.busy) _spin.repeat();
+  }
+
+  @override
+  void didUpdateWidget(VibeRingPicture old) {
+    super.didUpdateWidget(old);
+    if (widget.busy && !_spin.isAnimating) _spin.repeat();
+    if (!widget.busy) _spin.stop();
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final s = widget.size;
+    return SizedBox(
+      width: s,
+      height: s,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedBuilder(
+            animation: _spin,
+            builder: (context, _) => CustomPaint(
+              painter: _RingPainter(
+                spin: _spin.value,
+                close: widget.busy ? 0 : 1,
+                drain: 0,
+                track: cs.surfaceContainerHighest,
+                color: cs.primary,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(s * .09),
+            child: FutureBuilder<Profile>(
+              future: _me,
+              builder: (context, snap) => Avatar(
+                mxContent: snap.data?.avatarUrl,
+                name:
+                    snap.data?.displayName ??
+                    widget.client.userID?.localpart ??
+                    '',
+                size: s * .82,
+                client: widget.client,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A soft double pulse around an icon: waiting for another device.
+class VibePulse extends StatefulWidget {
+  final Widget child;
+  final Color color;
+  final bool on;
+  const VibePulse({
+    required this.child,
+    required this.color,
+    this.on = true,
+    super.key,
+  });
+
+  @override
+  State<VibePulse> createState() => _VibePulseState();
+}
+
+class _VibePulseState extends State<VibePulse>
+    with SingleTickerProviderStateMixin {
+  late final _t = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 44,
+    height: 44,
+    child: Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        if (widget.on && !MediaQuery.disableAnimationsOf(context))
+          for (final shift in const [0.0, .5])
+            AnimatedBuilder(
+              animation: _t,
+              builder: (context, _) {
+                final v = _std.transform((_t.value + shift) % 1);
+                return Opacity(
+                  opacity: .6 * (1 - v),
+                  child: Transform.scale(
+                    scale: 1 + .7 * v,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: widget.color, width: 2),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        widget.child,
+      ],
+    ),
+  );
+}

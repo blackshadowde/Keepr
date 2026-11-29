@@ -13,6 +13,7 @@ import 'package:vibe/widgets/layouts/login_scaffold.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/widgets/view_model_builder.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_signing_in.dart';
 import 'package:go_router/go_router.dart';
 
 class BootstrapPage extends StatelessWidget {
@@ -64,7 +65,12 @@ class BootstrapPage extends StatelessWidget {
                       context.go('/rooms');
                     },
                   ),
-            title: Text(title),
+            // unlocking shows its own title under your picture
+            title: cryptoIdentityState != null &&
+                    cryptoIdentityState.initialized &&
+                    !viewModel.value.reset
+                ? null
+                : Text(title),
             actions: [
               if (viewModel.value.recoveryKey != null)
                 Padding(
@@ -83,7 +89,12 @@ class BootstrapPage extends StatelessWidget {
           ),
 
           body: cryptoIdentityState == null
-              ? Center(child: CircularProgressIndicator.adaptive())
+              ? Center(
+                  child: VibeRingPicture(
+                    client: Matrix.of(context).client,
+                    busy: true,
+                  ),
+                )
               : !cryptoIdentityState.initialized || viewModel.value.reset
               ? viewModel.value.recoveryKey == null
                     ? NewPassphraseView(viewModel)
