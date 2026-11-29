@@ -41,7 +41,7 @@ dependencies:
   flutter_secure_storage: ^11.0.0
   flutter_webrtc: ^1.6.2+hotfix.3
   flutter_shortcuts_new: ^2.0.0
-  flutter_vodozemac: ^0.9.0
+  flutter_vodozemac: ^0.10.0
   keepr_pq:
     path: packages/keepr_pq
   flutter_web_auth_2: ^5.0.3
@@ -63,7 +63,7 @@ dependencies:
   local_auth: ^3.0.2
   managed_configurations: ^1.2.0
   maplibre: ^0.3.7+1
-  matrix: ^16.0.4
+  matrix: ^18.0.0
   mime: ^2.0.0
   photo_manager: ^3.0.0
   flutter_contacts: ^1.1.9
