@@ -197,13 +197,8 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         }
         final now = room.typingUsers.any((u) => u.id == other);
         if (now && !typing && mounted) {
+          // it waves from the text box; it doesn't go over to their dots
           _show(BuddyMood.happy, BuddyProp.wave, 1600);
-          // then it hurries over to peek at their dots
-          Future.delayed(const Duration(milliseconds: 550), () {
-            if (mounted && room.typingUsers.any((u) => u.id == other)) {
-              _wander('typing', 'typing', const Duration(seconds: 12));
-            }
-          });
         }
         if (!now && typing && _trip?.why == 'typing') _comeBack();
         typing = now;

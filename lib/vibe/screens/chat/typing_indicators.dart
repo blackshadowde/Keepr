@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'dart:math' as math;
 
 import 'package:vibe/vibe/screens/chat/chat.dart';
@@ -146,10 +145,9 @@ class _TypingCard extends StatelessWidget {
     // the same card colour as their messages
     final color = VibeCardColours.theirs(context, name);
     final meta = cs.onSurface.withValues(alpha: 0.62);
-    // their own typing indicator (Settings > Customisation), or their
-    // typing buddy, if they have one showing
+    // their own typing indicator (Settings > Customisation), else the dots;
+    // their Bujji only comes over with reactions, not while they type
     final style = users.length == 1 ? VibeTypingStyle.of(room, who.id) : null;
-    final buddy = users.length == 1 ? VibeBuddy.of(room, who.id) : null;
     final others = users.skip(1).take(2).toList();
     final names = switch (users.length) {
       1 => name,
@@ -157,14 +155,7 @@ class _TypingCard extends StatelessWidget {
       3 => '$name, ${users[1].calcDisplayname()} and ${users[2].calcDisplayname()}',
       _ => '$name, ${users[1].calcDisplayname()} and ${users.length - 2} more',
     };
-    final Widget inside = buddy != null
-        ? VibeBuddyFace(
-            size: 24,
-            color: buddy.color,
-            outfit: buddy.outfit,
-            mood: BuddyMood.happy,
-          )
-        : style != null
+    final Widget inside = style != null
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
