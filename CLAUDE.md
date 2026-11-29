@@ -498,8 +498,15 @@ Last updated: 2026-11-29.
     screens still mostly FluffyChat's layout: chat search, call page,
     stickers and emotes settings, encryption and access settings, backup
     setup (bootstrap), lock screen, event info, the adaptive dialogs and
-    the photo editor in `send_file_dialog.dart` (mockups "Screens still in
-    the old layout" on the canvas, waiting for the owner); done 2026-11-29:
+    the photo editor in `send_file_dialog.dart`: all restyled 2026-11-29
+    from the owner's approved mockups ("Screens still in the old layout" on
+    the canvas): questions (`_DialogPane` answers in `vibe_dialog.dart`,
+    `vibeDangerAnswer`), `lock_screen.dart` (own overlay entry, redrawn via
+    `setState`; `AppLock.pinLength`), `event_info_dialog.dart` (Seen by from
+    the timeline), `store_recovery_key_view.dart`, chat search, chat access
+    page (`VibeTitledPage`), call bar (`_ControlBar`), stickers grid
+    (`_editEmote`), photos (`_photos` in `send_file_dialog.dart`,
+    `Dialog.fullscreen`). Not tried on a phone yet. Also done 2026-11-29:
     icons are all `_rounded` (27 `_outlined` kept where they pair with a
     filled one for on/off), Classic call and notification sounds are
     Keepr's own (`scratchpad` `classic_calls.py`), `call.ogg` / `phone.ogg`
