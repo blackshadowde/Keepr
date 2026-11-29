@@ -913,7 +913,7 @@ class VibeMessage extends StatelessWidget {
               );
               // Vibe X's soft shadow under the text in light mode
               final Widget content = DefaultTextStyle.merge(
-                // message text like the mocks: Figtree Regular, airy lines
+                // message text like the mocks: Regular, airy lines
                 style: TextStyle(
                   shadows: bubble ? const [] : _nameShadows(theme),
                   fontWeight: FontWeight.w400,

@@ -126,23 +126,24 @@ flutter:
     - assets/sounds/classic/
     - assets/vodozemac/
     - assets/fonts/stickers/
-    - assets/fonts/Figtree-OFL.txt
+    - assets/fonts/GoogleSansFlex-OFL.txt
   fonts:
-    # Figtree (SIL Open Font License, assets/fonts/Figtree-OFL.txt)
-    - family: Figtree
+    # Google Sans Flex (SIL Open Font License, assets/fonts/GoogleSansFlex-OFL.txt),
+    # fully rounded, one file per weight
+    - family: GoogleSansFlex
       fonts:
-        - asset: assets/fonts/Figtree-Regular.ttf
+        - asset: assets/fonts/GoogleSansFlex-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Figtree-Italic.ttf
+        - asset: assets/fonts/GoogleSansFlex-Italic.ttf
           weight: 400
           style: italic
-        - asset: assets/fonts/Figtree-Medium.ttf
+        - asset: assets/fonts/GoogleSansFlex-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Figtree-SemiBold.ttf
+        - asset: assets/fonts/GoogleSansFlex-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Figtree-Bold.ttf
+        - asset: assets/fonts/GoogleSansFlex-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Figtree-ExtraBold.ttf
+        - asset: assets/fonts/GoogleSansFlex-ExtraBold.ttf
           weight: 800
     # sticker lettering (Google Fonts, OFL / Apache 2.0, licences next to the files)
     - family: PermanentMarker

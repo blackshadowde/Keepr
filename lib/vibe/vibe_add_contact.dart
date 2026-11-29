@@ -358,7 +358,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      textStyle: const TextStyle(fontFamily: 'Figtree', 
+                      textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),

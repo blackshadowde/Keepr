@@ -399,13 +399,13 @@ class _DmTile extends StatelessWidget {
       color: active
           ? cs.secondaryContainer.withValues(alpha: 0.92)
           : Colors.transparent,
-      shape: const StadiumBorder(),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
+          padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
           child: Row(
             children: [
               GestureDetector(
@@ -417,7 +417,9 @@ class _DmTile extends StatelessWidget {
                     child: Avatar(
                       mxContent: room.avatar,
                       name: name,
-                      size: 44,
+                      size: 52,
+                      // rounded squares, like the songs in the Music app
+                      borderRadius: BorderRadius.circular(12),
                       client: room.client,
                       presenceUserId: room.directChatMatrixID,
                       hideOffline: true,
@@ -453,7 +455,8 @@ class _DmTile extends StatelessWidget {
                         Text(
                           room.latestEventReceivedTime.localizedTimeShort(context),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
                             color: unread ? cs.primary : cs.onSurfaceVariant,
                           ),
                         ),
@@ -467,7 +470,8 @@ class _DmTile extends StatelessWidget {
                             preview,
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
                               color: cs.onSurfaceVariant,
                             ),
                           ),
@@ -728,6 +732,7 @@ class _UnreadCardState extends State<_UnreadCard> {
                         mxContent: room.avatar,
                         name: widget.name,
                         size: 40,
+                        borderRadius: BorderRadius.circular(10),
                         client: room.client,
                         presenceUserId: room.directChatMatrixID,
                         presenceBackgroundColor: card,
@@ -741,8 +746,8 @@ class _UnreadCardState extends State<_UnreadCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: ink,
                         ),
                       ),
@@ -751,7 +756,7 @@ class _UnreadCardState extends State<_UnreadCard> {
                     Text(
                       room.latestEventReceivedTime.localizedTimeShort(context),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: ink.withValues(alpha: 0.8),
                       ),
                     ),

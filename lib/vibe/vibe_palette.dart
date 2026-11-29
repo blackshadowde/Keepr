@@ -71,7 +71,7 @@ abstract class VibePalette {
   static bool get isGlass => effective == VibeLook.glass;
 
   /// App font (the same in every look).
-  static String get fontFamily => 'Figtree';
+  static String get fontFamily => 'GoogleSansFlex';
 
   /// The accent of the current look (buttons, links, ticks, toggles).
   /// Kept up to date by the app (from the active theme).

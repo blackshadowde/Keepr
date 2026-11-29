@@ -680,7 +680,7 @@ class _BigTop extends StatelessWidget {
       ),
     );
     final title = TextStyle(
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: cs.onSurface,
     );
     return ValueListenableBuilder<double>(
@@ -751,12 +751,12 @@ class _BigTop extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onLongPress: onHold,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                     child: Text(
                       'Chats',
                       maxLines: 1,
                       style: title.copyWith(
-                        fontSize: 38,
+                        fontSize: 40,
                         height: 1,
                         letterSpacing: -0.4,
                       ),
@@ -801,7 +801,7 @@ class _Filters extends StatelessWidget {
       height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
           for (final f in VibeHomeFilter.values)
             Padding(
@@ -829,7 +829,7 @@ class _Filters extends StatelessWidget {
                           );
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -838,7 +838,7 @@ class _Filters extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: on
-                                      ? FontWeight.w700
+                                      ? FontWeight.w600
                                       : FontWeight.w600,
                                   color: on
                                       ? cs.onPrimaryContainer

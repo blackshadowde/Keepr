@@ -411,7 +411,7 @@ class _IntroPageState extends State<IntroPage>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              textStyle: const TextStyle(fontFamily: 'Figtree', 
+              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),

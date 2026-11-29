@@ -380,10 +380,10 @@ class VibeCreditsSheet extends StatelessWidget {
       'https://matrix.org',
     ],
     [
-      'Figtree',
+      'Google Sans Flex',
       'Typeface',
-      'SIL Open Font License 1.1 · The Figtree Project Authors',
-      'https://github.com/erikdkennedy/figtree',
+      'SIL Open Font License 1.1 · The Google Sans Flex Authors',
+      'https://github.com/google/fonts/tree/main/ofl/googlesansflex',
     ],
     [
       'Sticker fonts',

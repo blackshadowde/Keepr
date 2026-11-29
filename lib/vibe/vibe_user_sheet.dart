@@ -340,7 +340,7 @@ class _SheetState extends State<_Sheet> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              textStyle: const TextStyle(fontFamily: 'Figtree', 
+                              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),

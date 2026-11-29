@@ -150,7 +150,7 @@ abstract class VibeThemes {
         ),
       ),
     );
-    // Vibe: body and message text in Figtree Medium; Regular looked thin.
+    // Body and message text in Medium; Regular looked thin.
     TextStyle? w5(TextStyle? t) => t?.copyWith(fontWeight: FontWeight.w500);
     final tt = base.textTheme;
     return base.copyWith(
