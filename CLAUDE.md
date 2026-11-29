@@ -337,6 +337,22 @@ Last updated: 2026-11-29.
     and Smooth touch (`GestureBinding.resamplingEnabled`, offset -20 ms),
     settings `vibeFrameGraph` / `vibeSmoothTouch`, shown in About after
     five taps on the version.
+- On `vibe-next` after 3.1.173 (not built yet):
+  - Matrix SDK 18.0.0 with flutter_vodozemac 0.10.0 (vibe-next; Keepr check
+    passes). `scripts/prepare-web.sh` falls back to the `v` tag
+    (dart-vodozemac tags 0.10.0 as `v0.10.0`). `independent` is still on 17.
+  - Living portrait (the owner's pick from the prototype artifact):
+    `lib/vibe/vibe_living_portrait.dart`: `VibePortraitInfo` {on, eyes,
+    r}, `VibePortrait` (`mine` in `chat.keepr.portrait`, `of(room, user)`
+    from `VibeStatus.portrait`, `setMine` publishes the status, `findEyes`
+    via `vibe/system` `findEyes`: Android `FaceDetector`, iPhone none yet),
+    `VibePortraitTheme` (black surfaces on the dark theme),
+    `VibeLivingPortrait` (84 x 50 letters, 4x sampling, detail mask, glyph
+    atlas drawn with `drawRawAtlas`, ticker: build-in, flicker, scan light,
+    finger scatter, eyes shift their letters), `VibePortraitPick` (after
+    the crop in `VibeOwnProfile.changePhoto`). `VibeStatus` carries
+    `portrait`, added in `_withMyZone`. `vibe_user_sheet.dart` `_page` and
+    the top of `vibe_set_status.dart` `_page` follow the prototype.
 - On `vibe-next` after 3.1.171 / 3.1.172 (in 3.1.173):
   - Home: pictures get a faint `outlineVariant` edge via `shapeBorder` (white
     sided pictures hid the rounded square), `_softShadow` under names and a
@@ -350,12 +366,6 @@ Last updated: 2026-11-29.
     `chat.keepr.custom_sound` as {uri, name, id}; channel
     `<push channel>_custom_<id>`, `UriAndroidNotificationSound`. Android
     only. Compiled fine in 3.1.173.
-  - Living portrait (waiting for the owner's approval): interactive
-    prototype is a private artifact (both profile pages, black with the
-    portrait, Material 3 with a photo, eyes follow the finger). Plan: choose
-    Photo / Living portrait after cropping; eyes found on the phone with
-    Android's built-in face finder (iPhone: CoreImage), sent with the
-    encrypted status; letters drawn with a glyph atlas.
 - Also on `vibe-next` after 3.1.168 (not built yet):
   - Font: Google Sans Flex, rounded (static instances made from the
     variable font with ROND 100, opsz 16, in `assets/fonts/GoogleSansFlex-*`,
