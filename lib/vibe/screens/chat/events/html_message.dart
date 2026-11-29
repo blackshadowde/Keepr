@@ -531,7 +531,7 @@ class HtmlMessage extends StatelessWidget {
                   children: [
                     WidgetSpan(
                       child: Icon(
-                        obscure ? Icons.arrow_right : Icons.arrow_drop_down,
+                        obscure ? Icons.arrow_right_rounded : Icons.arrow_drop_down_rounded,
                         size: fontSize * 1.2,
                         color: textColor,
                       ),
@@ -712,7 +712,7 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
           child: TextButton.icon(
             onPressed: () => setState(() => _expanded = !_expanded),
             style: TextButton.styleFrom(foregroundColor: widget.linkColor),
-            icon: Icon(_expanded ? Icons.arrow_drop_up : Icons.arrow_drop_down),
+            icon: Icon(_expanded ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded),
             label: Text(_expanded ? l10n.showLess : l10n.showMore),
           ),
         ),

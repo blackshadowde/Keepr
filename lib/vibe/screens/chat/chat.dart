@@ -2157,7 +2157,7 @@ class ChatController extends State<ChatPageWithRoom>
                     child: ChatDetails(
                       roomId: roomId,
                       embeddedCloseButton: IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close_rounded),
                         onPressed: toggleDisplayChatDetailsColumn,
                       ),
                     ),

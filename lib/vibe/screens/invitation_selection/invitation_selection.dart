@@ -179,7 +179,7 @@ class _InvitationSelectionState extends State<InvitationSelection> {
                             ),
                           ),
                         )
-                      : const Icon(Icons.search_outlined),
+                      : const Icon(Icons.search_rounded),
                 ),
                 onChanged: searchUserWithCoolDown,
               ),

@@ -115,19 +115,19 @@ class _ChatDetailsState extends State<ChatDetails> {
           value: AvatarAction.camera,
           label: l10n.openCamera,
           isDefaultAction: true,
-          icon: const Icon(Icons.camera_alt_outlined),
+          icon: const Icon(Icons.camera_alt_rounded),
         ),
       AdaptiveModalAction(
         value: AvatarAction.file,
         label: l10n.openGallery,
-        icon: const Icon(Icons.photo_outlined),
+        icon: const Icon(Icons.photo_rounded),
       ),
       if (room?.avatar != null)
         AdaptiveModalAction(
           value: AvatarAction.remove,
           label: l10n.delete,
           isDestructive: true,
-          icon: const Icon(Icons.delete_outlined),
+          icon: const Icon(Icons.delete_rounded),
         ),
     ];
     final action = actions.length == 1
@@ -287,7 +287,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                     onPressed: setAvatarAction,
                                     heroTag: null,
                                     child: const Icon(
-                                      Icons.camera_alt_outlined,
+                                      Icons.camera_alt_rounded,
                                     ),
                                   ),
                                 ),
@@ -311,7 +311,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                         EventTypes.RoomName,
                                       )
                                   ? null
-                                  : Icon(Icons.edit_outlined, size: 16),
+                                  : Icon(Icons.edit_rounded, size: 16),
 
                               style: TextButton.styleFrom(
                                 foregroundColor: theme.colorScheme.onSurface,
@@ -325,7 +325,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                 children: [
                                   if (room.allUsersVerified)
                                     Icon(
-                                      Icons.verified,
+                                      Icons.verified_rounded,
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.primary,
@@ -362,14 +362,14 @@ class _ChatDetailsState extends State<ChatDetails> {
                                 onPressed: () =>
                                     context.go('/rooms/${room.id}/search'),
                                 label: L10n.of(context).search,
-                                icon: Icons.search,
+                                icon: Icons.search_rounded,
                               ),
                               _MainChatDetailsButton(
                                 onPressed: () => context.push(
                                   '/rooms/${room.id}/details/emotes',
                                 ),
                                 label: L10n.of(context).stickers,
-                                icon: Icons.emoji_emotions_outlined,
+                                icon: Icons.emoji_emotions_rounded,
                               ),
                               if (room.pushRuleState == PushRuleState.notify)
                                 _MainChatDetailsButton(
@@ -380,7 +380,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                     ),
                                   ),
                                   label: L10n.of(context).mute,
-                                  icon: Icons.notifications_on_outlined,
+                                  icon: Icons.notifications_on_rounded,
                                 )
                               else
                                 _MainChatDetailsButton(
@@ -391,7 +391,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                     ),
                                   ),
                                   label: L10n.of(context).unmuteChat,
-                                  icon: Icons.notifications_off_outlined,
+                                  icon: Icons.notifications_off_rounded,
                                 ),
                             ],
                           ),
@@ -414,7 +414,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                     tooltip: L10n.of(
                                       context,
                                     ).setChatDescription,
-                                    icon: const Icon(Icons.edit_outlined),
+                                    icon: const Icon(Icons.edit_rounded),
                                   )
                                 : null,
                           ),
@@ -457,7 +457,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                                   theme.colorScheme.surfaceContainer,
                               foregroundColor: iconColor,
                               child: const Icon(
-                                Icons.admin_panel_settings_outlined,
+                                Icons.admin_panel_settings_rounded,
                               ),
                             ),
                             title: Text(L10n.of(context).accessAndVisibility),
@@ -467,7 +467,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                             onTap: () => context.push(
                               '/rooms/${room.id}/details/access',
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const Icon(Icons.chevron_right_rounded),
                           ),
                           ListTile(
                             title: Text(L10n.of(context).chatPermissions),
@@ -478,9 +478,9 @@ class _ChatDetailsState extends State<ChatDetails> {
                               backgroundColor:
                                   theme.colorScheme.surfaceContainer,
                               foregroundColor: iconColor,
-                              child: const Icon(Icons.tune_outlined),
+                              child: const Icon(Icons.tune_rounded),
                             ),
-                            trailing: const Icon(Icons.chevron_right_outlined),
+                            trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: () => context.push(
                               '/rooms/${room.id}/details/permissions',
                             ),
@@ -499,7 +499,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                           ),
                           trailing: !room.isDirectChat && room.canInvite
                               ? TextButton.icon(
-                                  icon: Icon(Icons.add),
+                                  icon: Icon(Icons.add_rounded),
                                   label: Text(L10n.of(context).invite),
                                   onPressed: () =>
                                       context.go('/rooms/${room.id}/invite'),
@@ -519,7 +519,7 @@ class _ChatDetailsState extends State<ChatDetails> {
                       onTap: () => context.push(
                         '/rooms/${roomId!}/details/members',
                       ),
-                      trailing: const Icon(Icons.chevron_right_outlined),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                     ),
             ),
           ),

@@ -522,7 +522,7 @@ class ChatListController extends State<ChatList>
                 Icon(
                   room.pushRuleState == PushRuleState.notify
                       ? Icons.notifications_off_outlined
-                      : Icons.notifications_off,
+                      : Icons.notifications_off_rounded,
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -540,7 +540,7 @@ class ChatListController extends State<ChatList>
               children: [
                 Icon(
                   room.markedUnread
-                      ? Icons.mark_as_unread
+                      ? Icons.mark_as_unread_rounded
                       : Icons.mark_as_unread_outlined,
                 ),
                 const SizedBox(width: 12),
@@ -559,7 +559,7 @@ class ChatListController extends State<ChatList>
                 mainAxisSize: .min,
                 children: [
                   Icon(
-                    room.isFavourite ? Icons.push_pin : Icons.push_pin_outlined,
+                    room.isFavourite ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -577,7 +577,7 @@ class ChatListController extends State<ChatList>
             mainAxisSize: .min,
             children: [
               Icon(
-                Icons.delete_outlined,
+                Icons.delete_rounded,
                 color: Theme.of(context).colorScheme.onErrorContainer,
               ),
               const SizedBox(width: 12),
@@ -599,7 +599,7 @@ class ChatListController extends State<ChatList>
               mainAxisSize: .min,
               children: [
                 Icon(
-                  Icons.block_outlined,
+                  Icons.block_rounded,
                   color: Theme.of(context).colorScheme.onErrorContainer,
                 ),
                 const SizedBox(width: 12),
@@ -640,7 +640,7 @@ class ChatListController extends State<ChatList>
                 children: [
                   Icon(
                     room.isLowPriority
-                        ? Icons.low_priority
+                        ? Icons.low_priority_rounded
                         : Icons.low_priority_outlined,
                   ),
                   const SizedBox(width: 12),
@@ -658,7 +658,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.bookmark_add_outlined),
+                  Icon(Icons.bookmark_add_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).addTag),
                 ],
@@ -670,7 +670,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.bookmark_remove_outlined),
+                  Icon(Icons.bookmark_remove_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).removeTag),
                 ],
@@ -682,7 +682,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  const Icon(Icons.group_work_outlined),
+                  const Icon(Icons.group_work_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).addToSpace),
                 ],

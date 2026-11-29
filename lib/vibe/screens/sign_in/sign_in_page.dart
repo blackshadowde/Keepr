@@ -82,7 +82,7 @@ class SignInPage extends StatelessWidget {
                       ),
                       errorText: state.publicHomeservers.error
                           ?.toLocalizedString(context),
-                      prefixIcon: Icon(Icons.search, size: 20, color: t2),
+                      prefixIcon: Icon(Icons.search_rounded, size: 20, color: t2),
                       hintText: 'Search or type a server address',
                       hintStyle: TextStyle(fontSize: 15, color: t2),
                     ),
@@ -273,7 +273,7 @@ class _ServerRow extends StatelessWidget {
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: website,
-                        icon: Icon(Icons.open_in_new, size: 16, color: t2),
+                        icon: Icon(Icons.open_in_new_rounded, size: 16, color: t2),
                         onPressed: () => launchUrlString(website),
                       ),
                     ),
@@ -284,13 +284,13 @@ class _ServerRow extends StatelessWidget {
                       duration: const Duration(milliseconds: 160),
                       child: selected
                           ? Icon(
-                              Icons.check_circle,
+                              Icons.check_circle_rounded,
                               key: ValueKey(true),
                               size: 22,
                               color: VibeSettingsStyle.accent,
                             )
                           : Icon(
-                              Icons.circle_outlined,
+                              Icons.circle_rounded,
                               key: const ValueKey(false),
                               size: 22,
                               color: VibeSettingsStyle.line(context),

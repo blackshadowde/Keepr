@@ -151,9 +151,9 @@ class _LockScreenState extends State<LockScreen> {
                                   if (availableBiometrics.contains(
                                     BiometricType.face,
                                   )) {
-                                    return Icon(Icons.face_unlock_outlined);
+                                    return Icon(Icons.face_unlock_rounded);
                                   }
-                                  return Icon(Icons.fingerprint_outlined);
+                                  return Icon(Icons.fingerprint_rounded);
                                 },
                               ),
                               onPressed: _inputBlocked
@@ -162,14 +162,14 @@ class _LockScreenState extends State<LockScreen> {
                             )
                           : IconButton(
                               tooltip: L10n.of(context).reset,
-                              icon: Icon(Icons.cancel_outlined),
+                              icon: Icon(Icons.cancel_rounded),
                               onPressed: _inputBlocked
                                   ? null
                                   : _textEditingController.clear,
                             ),
                       suffix: IconButton(
                         tooltip: L10n.of(context).unlock,
-                        icon: Icon(Icons.send_outlined),
+                        icon: Icon(Icons.send_rounded),
                         onPressed: _inputBlocked
                             ? null
                             : () => tryUnlock(_textEditingController.text),

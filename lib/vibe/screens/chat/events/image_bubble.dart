@@ -233,7 +233,7 @@ class _LoadingShimmerState extends State<_LoadingShimmer>
     final still = MediaQuery.of(context).disableAnimations;
     if (still) _sweep.stop();
     final icon = Icon(
-      widget.sticker ? Icons.emoji_emotions_outlined : Icons.image_outlined,
+      widget.sticker ? Icons.emoji_emotions_rounded : Icons.image_rounded,
       size: (side * 0.26).clamp(18.0, 34.0),
       color: cs.onSurfaceVariant.withValues(alpha: 0.45),
     );

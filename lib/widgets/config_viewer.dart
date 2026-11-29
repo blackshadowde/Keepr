@@ -95,7 +95,7 @@ class _ConfigViewerState extends State<ConfigViewer> {
               onChanged: (value) => setState(() => _searchQuery = value),
               decoration: InputDecoration(
                 hintText: 'Search config key',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search_rounded),
                 border: const OutlineInputBorder(),
                 isDense: true,
                 filled: true,

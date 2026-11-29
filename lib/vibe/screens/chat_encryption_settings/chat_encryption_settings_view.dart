@@ -39,7 +39,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
         builder: (context, _) => Scaffold(
           appBar: AppBar(
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => context.go('/rooms/${controller.roomId!}'),
             ),
             title: const Text(
@@ -123,7 +123,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                         child: TextButton.icon(
                           onPressed: () =>
                               launchUrlString(AppConfig.encryptionTutorial),
-                          icon: const Icon(Icons.help_outline, size: 18),
+                          icon: const Icon(Icons.help_outline_rounded, size: 18),
                           label: const Text('How encryption works'),
                         ),
                       ),
@@ -160,19 +160,19 @@ class _Summary extends StatelessWidget {
     final String body;
     if (!room.encrypted) {
       color = _red;
-      icon = Icons.lock_open;
+      icon = Icons.lock_open_rounded;
       title = 'This chat isn\'t encrypted';
       body = 'The server can read these messages. Turn on encryption below.';
     } else if (allVerified) {
       color = _green;
-      icon = Icons.lock;
+      icon = Icons.lock_rounded;
       title = 'End-to-end encrypted and verified';
       body =
           'Only the people here can read these messages, and you\'ve '
           'confirmed it\'s really them.';
     } else {
       color = _amber;
-      icon = Icons.lock;
+      icon = Icons.lock_rounded;
       title = 'End-to-end encrypted';
       body =
           'Only the people here can read these messages — not even the '
@@ -261,7 +261,7 @@ class _VerifyCard extends StatelessWidget {
                           'it\'s really them',
               ),
               trailing: verified
-                  ? const Icon(Icons.verified_user, color: _green, size: 22)
+                  ? const Icon(Icons.verified_user_rounded, color: _green, size: 22)
                   : SizedBox(
                       height: 32,
                       child: FilledButton(
@@ -303,10 +303,10 @@ class _Person extends StatelessWidget {
     final devices = keys?.deviceKeys.values.toList() ?? const <DeviceKeys>[];
     final open = controller.uncollapsedUserId == user.id;
     final (String trust, Color trustColor, IconData trustIcon) = master == null
-        ? ('No keys yet', VibeSettingsStyle.text2(context), Icons.help_outline)
+        ? ('No keys yet', VibeSettingsStyle.text2(context), Icons.help_outline_rounded)
         : master.verified
-        ? ('Verified', _green, Icons.verified_user)
-        : ('Not verified', _amber, Icons.gpp_maybe);
+        ? ('Verified', _green, Icons.verified_user_rounded)
+        : ('Not verified', _amber, Icons.gpp_maybe_rounded);
     final me = user.id == room.client.userID;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,7 +347,7 @@ class _Person extends StatelessWidget {
                 turns: open ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
                 child: Icon(
-                  Icons.keyboard_arrow_down,
+                  Icons.keyboard_arrow_down_rounded,
                   color: VibeSettingsStyle.text2(context),
                 ),
               ),

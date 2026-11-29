@@ -340,7 +340,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                 if (PlatformInfos.isAndroid) const VibeSoundTile(),
                 if (kIsWeb)
                   VibeSwitchRow(
-                    icon: Icons.volume_up_outlined,
+                    icon: Icons.volume_up_rounded,
                     title: 'Sound',
                     value: AppSettings.webNotificationSound.value,
                     onChanged: (v) async {
@@ -349,7 +349,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                     },
                   ),
                 VibeSwitchRow(
-                  icon: Icons.visibility_off_outlined,
+                  icon: Icons.visibility_off_rounded,
                   title: 'Hide what they say',
                   subtitle: 'Only "New message", no names or pictures',
                   value: AppSettings.vibeHideNotificationContent.value,
@@ -359,7 +359,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                   },
                 ),
                 VibeSwitchRow(
-                  icon: Icons.picture_in_picture_alt_outlined,
+                  icon: Icons.picture_in_picture_alt_rounded,
                   title: 'Pop-ups for muted chats',
                   subtitle: 'Off: muted chats show no notifications, top pill '
                       'or side pictures',
@@ -421,9 +421,9 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                 title: 'What notifies you',
                 rows: [
                   rules(Icons.person_outline_rounded, 'Direct chats', direct),
-                  rules(Icons.group_outlined, 'Groups', groups),
+                  rules(Icons.group_rounded, 'Groups', groups),
                   rules(Icons.alternate_email_rounded, 'When you are mentioned', mentions),
-                  rules(Icons.call_outlined, 'Calls', calls),
+                  rules(Icons.call_rounded, 'Calls', calls),
                 ],
               ),
             if (ownRules.isNotEmpty)
@@ -468,7 +468,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                               L10n.of(context).unableToRegisterDeviceForFirebase,
                             ),
                             leading: VibeIconTile(
-                              Icons.close,
+                              Icons.close_rounded,
                               color: theme.colorScheme.error,
                             ),
                           );
@@ -477,7 +477,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                       }
                       return ListTile(
                         title: Text(L10n.of(context).unifiedPushDistributors),
-                        leading: const VibeIconTile(Icons.info_outlined),
+                        leading: const VibeIconTile(Icons.info_rounded),
                         subtitle: SelectableText(distributors.join(', ')),
                         trailing: distributors.length >= 2
                             ? IconButton(
@@ -489,7 +489,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                                   onNoDistribDialogDismissed:
                                       () {}, // TODO: Implement me
                                 ).registerAppWithDialog(),
-                                icon: const Icon(Icons.edit_outlined),
+                                icon: const Icon(Icons.edit_rounded),
                                 style: IconButton.styleFrom(
                                   backgroundColor:
                                       theme.colorScheme.primaryContainer,

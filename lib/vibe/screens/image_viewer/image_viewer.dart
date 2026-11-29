@@ -148,7 +148,7 @@ class _ImageViewerState extends State<ImageViewer> {
           elevation: 0,
           leading: IconButton(
             style: iconButtonStyle,
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_rounded),
             onPressed: Navigator.of(context).pop,
             color: Colors.white,
             tooltip: L10n.of(context).close,
@@ -157,7 +157,7 @@ class _ImageViewerState extends State<ImageViewer> {
           actions: [
             IconButton(
               style: iconButtonStyle,
-              icon: const Icon(Icons.reply_outlined),
+              icon: const Icon(Icons.reply_rounded),
               onPressed: forwardAction,
               color: Colors.white,
               tooltip: L10n.of(context).share,
@@ -165,7 +165,7 @@ class _ImageViewerState extends State<ImageViewer> {
             const SizedBox(width: 8),
             IconButton(
               style: iconButtonStyle,
-              icon: const Icon(Icons.download_outlined),
+              icon: const Icon(Icons.download_rounded),
               onPressed: () => saveFileAction(context),
               color: Colors.white,
               tooltip: L10n.of(context).downloadFile,
@@ -255,7 +255,7 @@ class _ImageViewerState extends State<ImageViewer> {
                           child: IconButton(
                             style: iconButtonStyle,
                             tooltip: L10n.of(context).previous,
-                            icon: const Icon(Icons.arrow_upward_outlined),
+                            icon: const Icon(Icons.arrow_upward_rounded),
                             onPressed: prevImage,
                           ),
                         ),
@@ -265,7 +265,7 @@ class _ImageViewerState extends State<ImageViewer> {
                           child: IconButton(
                             style: iconButtonStyle,
                             tooltip: L10n.of(context).next,
-                            icon: const Icon(Icons.arrow_downward_outlined),
+                            icon: const Icon(Icons.arrow_downward_rounded),
                             onPressed: nextImage,
                           ),
                         ),

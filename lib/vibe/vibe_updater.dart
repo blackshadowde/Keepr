@@ -468,7 +468,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             FilledButton.icon(
               style: buttonStyle,
               onPressed: _start,
-              icon: const Icon(Icons.system_update_alt),
+              icon: const Icon(Icons.system_update_alt_rounded),
               label: const Text(
                 'Update now',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -596,7 +596,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                       color: blurple.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.rocket_launch, color: blurple),
+                    child: Icon(Icons.rocket_launch_rounded, color: blurple),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

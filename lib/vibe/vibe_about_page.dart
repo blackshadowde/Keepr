@@ -127,7 +127,7 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
                   color: _blurple,
                   alignment: Alignment.center,
                   child: const Icon(
-                    Icons.chat_bubble,
+                    Icons.chat_bubble_rounded,
                     size: 54,
                     color: Colors.white,
                   ),

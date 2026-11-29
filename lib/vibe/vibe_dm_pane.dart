@@ -152,7 +152,7 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Find a chat',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: theme.colorScheme.surfaceContainerLowest,
                   isDense: true,
@@ -305,7 +305,7 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        Icons.archive_outlined,
+                                        Icons.archive_rounded,
                                         size: 20,
                                         color: theme.colorScheme.onSurfaceVariant,
                                       ),
@@ -463,7 +463,7 @@ class _DmTile extends StatelessWidget {
                         ),
                         if (room.isFavourite) ...[
                           const SizedBox(width: 4),
-                          Icon(Icons.push_pin, size: 13, color: cs.onSurfaceVariant),
+                          Icon(Icons.push_pin_rounded, size: 13, color: cs.onSurfaceVariant),
                         ],
                         const SizedBox(width: 8),
                         Text(
@@ -539,7 +539,7 @@ class _InviteTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                icon: const Icon(Icons.close, color: Colors.redAccent),
+                icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
                 tooltip: 'Reject',
                 onPressed: () async {
                   try {
@@ -554,7 +554,7 @@ class _InviteTile extends StatelessWidget {
                 },
               ),
               IconButton(
-                icon: Icon(Icons.check, color: theme.colorScheme.onSurface),
+                icon: Icon(Icons.check_rounded, color: theme.colorScheme.onSurface),
                 tooltip: 'Accept',
                 onPressed: () async {
                   try {

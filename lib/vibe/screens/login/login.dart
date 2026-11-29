@@ -376,7 +376,7 @@ class _LoginState extends State<Login> {
                         ? null
                         : [AutofillHints.username],
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.account_box_outlined),
+                      prefixIcon: const Icon(Icons.account_box_rounded),
                       errorText: usernameError,
                       errorStyle: const TextStyle(color: Color(0xFFF23F42)),
                       hintText: '@username:domain',
@@ -398,15 +398,15 @@ class _LoginState extends State<Login> {
                     obscureText: !showPassword,
                     onSubmitted: (_) => login(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_outlined),
+                      prefixIcon: const Icon(Icons.lock_rounded),
                       errorText: passwordError,
                       errorStyle: const TextStyle(color: Color(0xFFF23F42)),
                       suffixIcon: IconButton(
                         onPressed: toggleShowPassword,
                         icon: Icon(
                           showPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
+                              ? Icons.visibility_off_rounded
+                              : Icons.visibility_rounded,
                           color: Colors.black,
                         ),
                       ),

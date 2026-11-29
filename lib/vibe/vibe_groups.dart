@@ -112,7 +112,7 @@ abstract class VibeGroups {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ListTile(
-                    leading: Icon(Icons.person_add, color: t1),
+                    leading: Icon(Icons.person_add_rounded, color: t1),
                     title: Text('New chat', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Message someone by their Keepr ID',
@@ -124,7 +124,7 @@ abstract class VibeGroups {
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.group_add, color: t1),
+                    leading: Icon(Icons.group_add_rounded, color: t1),
                     title: Text('Create group', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Chat with several people, end-to-end encrypted',
@@ -136,7 +136,7 @@ abstract class VibeGroups {
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.workspaces, color: t1),
+                    leading: Icon(Icons.workspaces_rounded, color: t1),
                     title: Text(
                       'Create community',
                       style: TextStyle(color: t1),
@@ -151,7 +151,7 @@ abstract class VibeGroups {
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.travel_explore, color: t1),
+                    leading: Icon(Icons.travel_explore_rounded, color: t1),
                     title: Text(
                       'Find public groups',
                       style: TextStyle(color: t1),
@@ -427,12 +427,12 @@ abstract class VibeGroupEdit {
               children: [
                 if (PlatformInfos.isMobile)
                   ListTile(
-                    leading: Icon(Icons.photo_camera, color: t1),
+                    leading: Icon(Icons.photo_camera_rounded, color: t1),
                     title: Text('Take a photo', style: TextStyle(color: t1)),
                     onTap: () => Navigator.pop(ctx, 'camera'),
                   ),
                 ListTile(
-                  leading: Icon(Icons.photo_library, color: t1),
+                  leading: Icon(Icons.photo_library_rounded, color: t1),
                   title: Text(
                     'Choose from gallery',
                     style: TextStyle(color: t1),
@@ -442,7 +442,7 @@ abstract class VibeGroupEdit {
                 if (room.avatar != null)
                   ListTile(
                     leading: Icon(
-                      Icons.delete,
+                      Icons.delete_rounded,
                       color: Theme.of(ctx).colorScheme.error,
                     ),
                     title: Text(
@@ -586,7 +586,7 @@ abstract class VibeGroupEdit {
               children: [
                 if (canRole && role != PowerLevelRole.admin && me >= 100)
                   ListTile(
-                    leading: Icon(Icons.shield, color: t1),
+                    leading: Icon(Icons.shield_rounded, color: t1),
                     title: Text('Make admin', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Can change everything, add admins and remove people',
@@ -596,7 +596,7 @@ abstract class VibeGroupEdit {
                   ),
                 if (canRole && role != PowerLevelRole.moderator && me >= 50)
                   ListTile(
-                    leading: Icon(Icons.verified_user, color: t1),
+                    leading: Icon(Icons.verified_user_rounded, color: t1),
                     title: Text('Make moderator', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Can remove people and delete messages',
@@ -606,7 +606,7 @@ abstract class VibeGroupEdit {
                   ),
                 if (canRole && role != PowerLevelRole.user)
                   ListTile(
-                    leading: Icon(Icons.person, color: t1),
+                    leading: Icon(Icons.person_rounded, color: t1),
                     title: Text(
                       role == PowerLevelRole.admin
                           ? 'Remove admin'
@@ -618,7 +618,7 @@ abstract class VibeGroupEdit {
                 if (canKick && u.membership != Membership.leave)
                   ListTile(
                     leading: Icon(
-                      Icons.person_remove,
+                      Icons.person_remove_rounded,
                       color: Theme.of(ctx).colorScheme.error,
                     ),
                     title: Text(
@@ -809,7 +809,7 @@ class _PrivacyState extends State<_Privacy> {
                   RadioListTile<bool>(
                     value: false,
                     enabled: canEdit,
-                    secondary: Icon(Icons.lock, color: t1),
+                    secondary: Icon(Icons.lock_rounded, color: t1),
                     title: Text('Private', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'People join by invite or link',
@@ -819,7 +819,7 @@ class _PrivacyState extends State<_Privacy> {
                   RadioListTile<bool>(
                     value: true,
                     enabled: canEdit,
-                    secondary: Icon(Icons.public, color: t1),
+                    secondary: Icon(Icons.public_rounded, color: t1),
                     title: Text('Public', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Anyone can find this $what and join',
@@ -1236,7 +1236,7 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
                           ),
                   ),
                   child: picture == null
-                      ? Icon(Icons.add_a_photo, color: t2)
+                      ? Icon(Icons.add_a_photo_rounded, color: t2)
                       : null,
                 ),
               ),
@@ -1249,7 +1249,7 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
                   style: TextStyle(color: t1, fontSize: 17),
                   decoration: deco(
                     _community ? 'Community name' : 'Group name',
-                    _community ? Icons.workspaces : Icons.groups,
+                    _community ? Icons.workspaces_rounded : Icons.groups_rounded,
                   ),
                 ),
               ),
@@ -1271,7 +1271,7 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
                   children: [
                     RadioListTile<bool>(
                       value: false,
-                      secondary: Icon(Icons.lock, color: t1),
+                      secondary: Icon(Icons.lock_rounded, color: t1),
                       title: Text('Private', style: TextStyle(color: t1)),
                       subtitle: Text(
                         _community
@@ -1282,7 +1282,7 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
                     ),
                     RadioListTile<bool>(
                       value: true,
-                      secondary: Icon(Icons.public, color: t1),
+                      secondary: Icon(Icons.public_rounded, color: t1),
                       title: Text('Public', style: TextStyle(color: t1)),
                       subtitle: Text(
                         'Anyone can find it in Find public groups and join',
@@ -1338,9 +1338,9 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
             keyboardType: TextInputType.emailAddress,
             onSubmitted: (_) => _addTyped(),
             style: TextStyle(color: t1),
-            decoration: deco('@name:server', Icons.alternate_email).copyWith(
+            decoration: deco('@name:server', Icons.alternate_email_rounded).copyWith(
               suffixIcon: IconButton(
-                icon: Icon(Icons.add_circle, color: t1),
+                icon: Icon(Icons.add_circle_rounded, color: t1),
                 onPressed: _addTyped,
               ),
             ),
@@ -1504,7 +1504,7 @@ class _MembersState extends State<_Members> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: 'Search members',
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   filled: true,
                   fillColor: VibeSettingsStyle.card(context),
                   border: OutlineInputBorder(
@@ -1686,9 +1686,9 @@ class _InviteState extends State<_Invite> {
               style: TextStyle(color: t1),
               decoration: InputDecoration(
                 hintText: '@name:server',
-                prefixIcon: Icon(Icons.alternate_email, color: t2),
+                prefixIcon: Icon(Icons.alternate_email_rounded, color: t2),
                 suffixIcon: IconButton(
-                  icon: Icon(Icons.send, color: t1),
+                  icon: Icon(Icons.send_rounded, color: t1),
                   onPressed: () => _invite(_id.text),
                 ),
                 filled: true,
@@ -1713,7 +1713,7 @@ class _InviteState extends State<_Invite> {
           ),
         SliverToBoxAdapter(
           child: ListTile(
-            leading: Icon(Icons.link, color: t1),
+            leading: Icon(Icons.link_rounded, color: t1),
             title: Text('Share invite link', style: TextStyle(color: t1)),
             subtitle: Text(
               'Anyone with the link can ask to join',

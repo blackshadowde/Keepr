@@ -207,7 +207,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                 prefixIcon: IconButton(
                   onPressed: () {},
                   icon: Icon(
-                    Icons.search_outlined,
+                    Icons.search_rounded,
                     color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
@@ -225,7 +225,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   tileColor: theme.colorScheme.secondaryContainer,
-                  leading: const Icon(Icons.emoji_emotions_outlined),
+                  leading: const Icon(Icons.emoji_emotions_rounded),
                   title: const Text('Import this sticker pack'),
                   subtitle: Text(_stickerLink!),
                   onTap: _importLink,
@@ -241,7 +241,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   tileColor: theme.colorScheme.secondaryContainer,
-                  leading: const Icon(Icons.emoji_emotions_outlined),
+                  leading: const Icon(Icons.emoji_emotions_rounded),
                   title: Text(
                     _stickerFiles.any((f) => VibeStickers.isPackFile(f.name))
                         ? 'Import sticker pack'

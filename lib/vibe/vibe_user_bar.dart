@@ -121,7 +121,7 @@ class VibeUserBar extends StatelessWidget {
                             if (onSearch != null)
                               IconButton(
                                 tooltip: 'Search',
-                                icon: const Icon(Icons.search),
+                                icon: const Icon(Icons.search_rounded),
                                 color: theme.colorScheme.onSurfaceVariant,
                                 onPressed: onSearch,
                               ),
@@ -131,7 +131,7 @@ class VibeUserBar extends StatelessWidget {
                                 icon: const VibeUpdateDot(
                                   child: VibeTapIcon(
                                     kind: VibeTap.spin,
-                                    child: Icon(Icons.settings),
+                                    child: Icon(Icons.settings_rounded),
                                   ),
                                 ),
                                 color: theme.colorScheme.onSurfaceVariant,

@@ -121,7 +121,7 @@ abstract class VibeSupport {
                       Navigator.of(sheet).pop();
                       open(ctx);
                     },
-                    icon: const Icon(Icons.favorite),
+                    icon: const Icon(Icons.favorite_rounded),
                     label: const Text(
                       'Support Keepr',
                       style: TextStyle(
@@ -281,7 +281,7 @@ class VibeSupportPage extends StatelessWidget {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => VibeSupport.payWithApp(context),
-              icon: const Icon(Icons.account_balance_wallet_outlined),
+              icon: const Icon(Icons.account_balance_wallet_rounded),
               label: const Text(
                 'Pay with a UPI app',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

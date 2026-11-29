@@ -124,7 +124,7 @@ abstract class VibeLock {
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(
                 children: [
-                  Icon(Icons.lock_outline, size: 22),
+                  Icon(Icons.lock_outline_rounded, size: 22),
                   SizedBox(width: 10),
                   Text(
                     'Locked chats',
@@ -216,7 +216,7 @@ class _VibeLockGateState extends State<VibeLockGate> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline, size: 64, color: cs.onSurfaceVariant),
+            Icon(Icons.lock_outline_rounded, size: 64, color: cs.onSurfaceVariant),
             const SizedBox(height: 16),
             const Text(
               'This chat is locked',
@@ -229,7 +229,7 @@ class _VibeLockGateState extends State<VibeLockGate> {
                 foregroundColor: Colors.white,
               ),
               onPressed: _unlock,
-              icon: const Icon(Icons.fingerprint),
+              icon: const Icon(Icons.fingerprint_rounded),
               label: const Text('Unlock'),
             ),
           ],

@@ -178,8 +178,8 @@ class PublicRoomDialog extends StatelessWidget {
                                                       : 1.0,
                                                   child: Icon(
                                                     copied
-                                                        ? Icons.check_circle
-                                                        : Icons.copy,
+                                                        ? Icons.check_circle_rounded
+                                                        : Icons.copy_rounded,
                                                     size: 12,
                                                     color: copied
                                                         ? Colors.green
@@ -247,7 +247,7 @@ class PublicRoomDialog extends StatelessWidget {
                     children: [
                       AdaptiveIconTextButton(
                         label: L10n.of(context).report,
-                        icon: Icons.gavel_outlined,
+                        icon: Icons.gavel_rounded,
                         onTap: () async {
                           Navigator.of(context).pop();
                           final reason = await showTextInputDialog(

@@ -94,7 +94,7 @@ class VibeThoughtBubble extends StatelessWidget {
                               color: ink,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.add, size: 17, color: fill),
+                            child: Icon(Icons.add_rounded, size: 17, color: fill),
                           ),
                         ),
                       ),
@@ -329,7 +329,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                 child: const SizedBox(
                   width: 48,
                   height: 48,
-                  child: Icon(Icons.block, size: 22),
+                  child: Icon(Icons.block_rounded, size: 22),
                 ),
               ),
             ],
@@ -365,7 +365,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
             width: 3,
           ),
         ),
-        child: s == null ? const Icon(Icons.block, size: 18) : null,
+        child: s == null ? const Icon(Icons.block_rounded, size: 18) : null,
       ),
     );
   }
@@ -812,7 +812,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: _emoji.isEmpty
-                                        ? Icon(Icons.sentiment_satisfied_alt_outlined, size: 24, color: sub)
+                                        ? Icon(Icons.sentiment_satisfied_alt_rounded, size: 24, color: sub)
                                         : Text(_emoji, style: const TextStyle(fontSize: 22)),
                                   ),
                                 ),

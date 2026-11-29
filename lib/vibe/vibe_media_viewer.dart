@@ -139,7 +139,7 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
@@ -168,14 +168,14 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
                   ),
                   IconButton(
                     icon: const Icon(
-                      Icons.download_outlined,
+                      Icons.download_rounded,
                       color: Colors.white,
                     ),
                     tooltip: 'Save to gallery',
                     onPressed: () => VibeMediaSaver.save(context, event),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.share_outlined, color: Colors.white),
+                    icon: const Icon(Icons.share_rounded, color: Colors.white),
                     tooltip: 'Share',
                     onPressed: () => event.shareFile(context),
                   ),
@@ -291,7 +291,7 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
                                 if (e.messageType == MessageTypes.Video)
                                   const Center(
                                     child: Icon(
-                                      Icons.play_circle_fill,
+                                      Icons.play_circle_fill_rounded,
                                       color: Colors.white,
                                       size: 22,
                                     ),

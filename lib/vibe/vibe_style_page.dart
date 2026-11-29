@@ -169,7 +169,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
               for (final (v, icon, title, sub) in const [
                 (
                   'own',
-                  Icons.palette_outlined,
+                  Icons.palette_rounded,
                   'Their own colour',
                   'Each person in a soft tone of the colour of their name',
                 ),
@@ -215,7 +215,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.image_outlined,
+                icon: Icons.image_rounded,
                 title: 'Pick another picture',
                 chevron: false,
                 onTap: () => Navigator.of(c).pop('pick'),
@@ -257,7 +257,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
           children: [
             if (dark)
               VibeSwitchRow(
-                icon: Icons.circle,
+                icon: Icons.circle_rounded,
                 title: 'Pure black',
                 subtitle: 'Black backgrounds in dark mode',
                 value: tc.pureBlack,
@@ -271,7 +271,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
                 },
               ),
             VibeSettingsRow(
-              icon: Icons.palette_outlined,
+              icon: Icons.palette_rounded,
               title: 'Your own theme',
               subtitle: 'Pick one colour, Keepr makes the rest',
               onTap: () => VibeThemeEditor.open(context),
@@ -297,14 +297,14 @@ class _VibeStylePageState extends State<VibeStylePage> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 VibeSettingsRow(
-                  icon: Icons.group_outlined,
+                  icon: Icons.group_rounded,
                   title: 'Their messages',
                   subtitle: _theirLabel(AppSettings.vibeTheirColour.value),
                   onTap: pickTheirColour,
                 ),
                 // Keepr's own wallpapers, or your photo
                 VibeSettingsRow(
-                  icon: Icons.image_outlined,
+                  icon: Icons.image_rounded,
                   title: 'Chat wallpaper',
                   subtitle: "Keepr's own, or your photo",
                   value: wallpaper,
@@ -375,14 +375,14 @@ class _VibeStylePageState extends State<VibeStylePage> {
               leading: const Icon(Icons.more_horiz_rounded),
               title: const Text('Typing indicator'),
               subtitle: const Text('What people see while you type'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => VibeTypingStylePage.open(context),
             ),
             ListTile(
               leading: const Icon(Icons.pets_rounded),
               title: const Text('Typing buddy'),
               subtitle: const Text('Bujji: outfits, on or off'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => VibeBuddyPage.open(context),
             ),
 

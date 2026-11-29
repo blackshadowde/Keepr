@@ -401,10 +401,10 @@ class _Strip extends StatelessWidget {
                           IconButton(
                             tooltip: 'Close',
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.close, size: 18),
+                            icon: const Icon(Icons.close_rounded, size: 18),
                             onPressed: VibeChatDock.close,
                           ),
-                          Icon(Icons.keyboard_arrow_up, color: cs.primary),
+                          Icon(Icons.keyboard_arrow_up_rounded, color: cs.primary),
                         ],
                       );
                     },

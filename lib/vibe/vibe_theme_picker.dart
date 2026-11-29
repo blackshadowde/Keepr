@@ -23,8 +23,8 @@ class VibeModeSwitch extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final sub = VibeSettingsStyle.text2(context);
     const modes = [
-      (ThemeMode.light, Icons.light_mode_outlined, 'Light'),
-      (ThemeMode.dark, Icons.dark_mode_outlined, 'Dark'),
+      (ThemeMode.light, Icons.light_mode_rounded, 'Light'),
+      (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
       (ThemeMode.system, Icons.contrast_rounded, 'Auto'),
     ];
     return Container(
@@ -607,7 +607,7 @@ abstract class VibeThemeEditor {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.edit_outlined,
+                icon: Icons.edit_rounded,
                 title: 'Change ${t.name}',
                 chevron: false,
                 onTap: () => Navigator.of(c).pop('edit'),

@@ -18,12 +18,12 @@ class FileSendStatusIndicator extends StatelessWidget {
         children: [
           switch (fileSendingStatus) {
             FileSendingStatus.generatingThumbnail => Icon(
-              Icons.compress_outlined,
+              Icons.compress_rounded,
               size: 18,
             ),
-            FileSendingStatus.encrypting => Icon(Icons.lock_outlined, size: 18),
+            FileSendingStatus.encrypting => Icon(Icons.lock_rounded, size: 18),
             FileSendingStatus.uploading => Icon(
-              Icons.upload_outlined,
+              Icons.upload_rounded,
               size: 18,
             ),
           },

@@ -214,7 +214,7 @@ class VibeMenuButton<T> extends StatelessWidget {
       tooltip: tooltip,
       color: iconColor,
       iconSize: iconSize,
-      icon: icon ?? const Icon(Icons.more_vert),
+      icon: icon ?? const Icon(Icons.more_vert_rounded),
       onPressed: enabled ? () => _open(context) : null,
     );
   }

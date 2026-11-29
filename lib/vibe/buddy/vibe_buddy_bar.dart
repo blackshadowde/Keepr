@@ -182,7 +182,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
             if (was != null &&
                 was != PresenceType.online &&
                 p.presence == PresenceType.online) {
-              _say(_Hint('$_them is here', Icons.waving_hand_outlined),
+              _say(_Hint('$_them is here', Icons.waving_hand_rounded),
                   mood: BuddyMood.happy, prop: BuddyProp.wave);
             }
           });
@@ -322,7 +322,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           _say(
             _Hint(
               "A device here isn't verified",
-              Icons.gpp_maybe_outlined,
+              Icons.gpp_maybe_rounded,
               () => context.go('/rooms/${room.id}/encryption'),
             ),
             mood: BuddyMood.worried,
@@ -367,7 +367,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
       _toldAsleep = true;
       _say(
         _Hint('${VibeBuddy.name} is asleep. Pet it to wake it',
-            Icons.bedtime_outlined, () => _tap()),
+            Icons.bedtime_rounded, () => _tap()),
         seconds: 5,
       );
     }
@@ -396,7 +396,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           _toldSecret = true;
           hint = const _Hint(
             'Looks like a password or card number',
-            Icons.visibility_off_outlined,
+            Icons.visibility_off_rounded,
           );
         }
       } else {
@@ -1289,14 +1289,14 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         if (!mounted || !_cross) return;
         if (_hideAway()) {
           _say(
-            const _Hint('Hiding. Find me and pet me', Icons.visibility_off_outlined),
+            const _Hint('Hiding. Find me and pet me', Icons.visibility_off_rounded),
             seconds: 4,
           );
           return;
         }
         // nowhere to hide: it stays turned away until you hold it
         _say(
-          const _Hint('Hold me to make up', Icons.touch_app_outlined),
+          const _Hint('Hold me to make up', Icons.touch_app_rounded),
           seconds: 4,
         );
       });
@@ -1374,7 +1374,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     setState(() => _wiggle++);
     if (wasAsleep) {
       // a stretch and a smile; the chat brightens
-      _say(const _Hint("I'm up", Icons.wb_sunny_outlined),
+      _say(const _Hint("I'm up", Icons.wb_sunny_rounded),
           mood: BuddyMood.happy, prop: BuddyProp.wave, seconds: 2);
       return;
     }
@@ -1466,7 +1466,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           children: [
             if (text.isNotEmpty)
               ListTile(
-                leading: const Icon(Icons.schedule_send_outlined),
+                leading: const Icon(Icons.schedule_send_rounded),
                 title: const Text('Send later'),
                 onTap: () => Navigator.of(ctx).pop('later'),
               ),

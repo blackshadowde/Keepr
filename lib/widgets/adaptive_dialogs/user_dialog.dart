@@ -134,8 +134,8 @@ class UserDialog extends StatelessWidget {
                                                 : 1.0,
                                             child: Icon(
                                               copied
-                                                  ? Icons.check_circle
-                                                  : Icons.copy,
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons.copy_rounded,
                                               size: 12,
                                               color: copied
                                                   ? Colors.green
@@ -203,7 +203,7 @@ class UserDialog extends StatelessWidget {
                 children: [
                   AdaptiveIconTextButton(
                     label: L10n.of(context).block,
-                    icon: Icons.block_outlined,
+                    icon: Icons.block_rounded,
                     onTap: client.userID == profile.userId
                         ? null
                         : () {
@@ -217,7 +217,7 @@ class UserDialog extends StatelessWidget {
                   ),
                   AdaptiveIconTextButton(
                     label: L10n.of(context).report,
-                    icon: Icons.gavel_outlined,
+                    icon: Icons.gavel_rounded,
                     onTap: client.userID == profile.userId
                         ? null
                         : () async {

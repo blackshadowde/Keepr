@@ -164,8 +164,8 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
                   children: [
                     Icon(
                       o.$1 == current
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_unchecked_rounded,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -193,7 +193,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
           VibeGroups(
             children: [
               ListTile(
-                leading: const Icon(Icons.pie_chart_outline),
+                leading: const Icon(Icons.pie_chart_outline_rounded),
                 title: const Text('Media on this phone'),
                 subtitle: Text(
                   used == null
@@ -203,7 +203,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.sd_storage_outlined),
+                leading: const Icon(Icons.sd_storage_rounded),
                 title: const Text('Maximum cache size'),
                 subtitle: Text(
                   VibeStorage.label(
@@ -211,7 +211,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
                     AppSettings.vibeCacheLimitMb.value,
                   ),
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () async {
                   final v = await _pick(
                     'Maximum cache size',
@@ -226,7 +226,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.history_outlined),
+                leading: const Icon(Icons.history_rounded),
                 title: const Text('Keep media'),
                 subtitle: Text(
                   VibeStorage.label(
@@ -234,7 +234,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
                     AppSettings.vibeKeepMediaDays.value,
                   ),
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () async {
                   final v = await _pick(
                     'Keep media',
@@ -248,10 +248,10 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.memory_outlined),
+                leading: const Icon(Icons.memory_rounded),
                 title: const Text('Memory for smooth scrolling'),
                 subtitle: Text('${memLabel.$2} · ${memLabel.$3}'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () async {
                   final v = await _pick(
                     'Memory for smooth scrolling',
@@ -270,7 +270,7 @@ class _VibeStoragePageState extends State<VibeStoragePage> {
               const Divider(),
               ListTile(
                 leading: Icon(
-                  Icons.delete_sweep_outlined,
+                  Icons.delete_sweep_rounded,
                   color: Theme.of(context).colorScheme.error,
                 ),
                 title: Text(

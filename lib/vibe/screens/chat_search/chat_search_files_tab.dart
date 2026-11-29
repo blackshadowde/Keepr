@@ -92,7 +92,7 @@ class ChatSearchFilesTab extends StatelessWidget {
                   color: theme.colorScheme.onInverseSurface,
                   clipBehavior: Clip.hardEdge,
                   child: ListTile(
-                    leading: const Icon(Icons.file_present_outlined),
+                    leading: const Icon(Icons.file_present_rounded),
                     title: Text(
                       filename,
                       maxLines: 1,

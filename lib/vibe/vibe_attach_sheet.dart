@@ -208,7 +208,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                 // Android's photo picker needs no access
                 FilledButton.tonalIcon(
                   onPressed: _pickSystem,
-                  icon: const Icon(Icons.photo_library_outlined),
+                  icon: const Icon(Icons.photo_library_rounded),
                   label: const Text('Choose from all photos'),
                 ),
               ],
@@ -239,7 +239,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.photo_library_outlined,
+                            Icons.photo_library_rounded,
                             size: 28,
                             color: cs.onSurface,
                           ),
@@ -282,7 +282,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      Icons.photo_camera,
+                      Icons.photo_camera_rounded,
                       size: 40,
                       color: cs.onSurfaceVariant,
                     ),
@@ -343,7 +343,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _Action(
-                          icon: Icons.photo_outlined,
+                          icon: Icons.photo_rounded,
                           label: 'Photos',
                           active: true,
                           onTap: VibeUpdater.fromPlay
@@ -370,7 +370,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           },
                         ),
                         _Action(
-                          icon: Icons.poll_outlined,
+                          icon: Icons.poll_rounded,
                           label: 'Poll',
                           onTap: () {
                             Navigator.of(context).pop();
@@ -380,7 +380,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           },
                         ),
                         _Action(
-                          icon: Icons.location_on_outlined,
+                          icon: Icons.location_on_rounded,
                           label: 'Location',
                           onTap: () {
                             Navigator.of(context).pop();
@@ -479,7 +479,7 @@ class _Tile extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.videocam, size: 13, color: Colors.white),
+                        const Icon(Icons.videocam_rounded, size: 13, color: Colors.white),
                         const SizedBox(width: 3),
                         Text(
                           _fmt(asset.videoDuration),

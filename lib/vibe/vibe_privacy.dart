@@ -73,8 +73,8 @@ class _VibePrivacyTilesState extends State<VibePrivacyTiles> {
                 children: [
                   Icon(
                     AppSettings.vibeStatusAudience.value == o.$1
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -177,7 +177,7 @@ class _VibePrivacyTilesState extends State<VibePrivacyTiles> {
             '${VibePrivacy.audienceLabel()}. People who can\'t see it see '
             'no status and not your time.',
           ),
-          trailing: const Icon(Icons.chevron_right_outlined),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: _pickAudience,
         ),
       ],

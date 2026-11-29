@@ -81,7 +81,7 @@ class ChatInputRow extends StatelessWidget {
                         onPressed: controller.deleteErrorEventsAction,
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.delete_forever_outlined),
+                            const Icon(Icons.delete_forever_rounded),
                             Text(L10n.of(context).delete),
                           ],
                         ),
@@ -95,7 +95,7 @@ class ChatInputRow extends StatelessWidget {
                         onPressed: controller.forwardEventsAction,
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.keyboard_arrow_left_outlined),
+                            const Icon(Icons.keyboard_arrow_left_rounded),
                             Text(L10n.of(context).forward),
                           ],
                         ),
@@ -114,7 +114,7 @@ class ChatInputRow extends StatelessWidget {
                                   child: Row(
                                     children: <Widget>[
                                       Text(L10n.of(context).reply),
-                                      const Icon(Icons.keyboard_arrow_right),
+                                      const Icon(Icons.keyboard_arrow_right_rounded),
                                     ],
                                   ),
                                 ),
@@ -250,7 +250,7 @@ class ChatInputRow extends StatelessWidget {
                                 dimension: 40,
                                 child: Icon(
                                   controller.showEmojiPicker
-                                      ? Icons.keyboard
+                                      ? Icons.keyboard_rounded
                                       : Icons.add_rounded,
                                   key: ValueKey(controller.showEmojiPicker),
                                   size: 26,

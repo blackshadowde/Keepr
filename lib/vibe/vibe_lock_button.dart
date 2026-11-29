@@ -105,7 +105,7 @@ class _VibeLockButtonState extends State<VibeLockButton> {
                             color: color,
                             size: 18,
                           )
-                        : Icon(Icons.lock_open, size: 17, color: color),
+                        : Icon(Icons.lock_open_rounded, size: 17, color: color),
                   ),
                 ),
               ),

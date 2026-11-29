@@ -18,7 +18,7 @@ abstract class VibeHideService {
     final ok = await showVibeDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.notifications_paused, size: 32),
+        icon: const Icon(Icons.notifications_paused_rounded, size: 32),
         title: const Text('Hide the permanent notification'),
         content: const Text(
           'Android shows it so Keepr may stay connected in the background. '

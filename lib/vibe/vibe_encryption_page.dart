@@ -150,7 +150,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_rounded),
             onPressed: () => context.go('/rooms'),
           ),
         ],
@@ -180,7 +180,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                 onTap: () => context.push('/rooms/settings/devices'),
                 child: Row(
                   children: [
-                    _Tile(Icons.lock_outline),
+                    _Tile(Icons.lock_outline_rounded),
                     const SizedBox(width: 14),
                     const Expanded(
                       child: Text(
@@ -194,7 +194,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                     _Badge(active),
                     const SizedBox(width: 6),
                     Icon(
-                      Icons.chevron_right,
+                      Icons.chevron_right_rounded,
                       size: 20,
                       color: cs.onSurfaceVariant,
                     ),
@@ -208,7 +208,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                   children: [
                     Row(
                       children: [
-                        _Tile(Icons.cloud_outlined),
+                        _Tile(Icons.cloud_rounded),
                         const SizedBox(width: 14),
                         const Expanded(
                           child: Text(
@@ -293,7 +293,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                   children: [
                     Row(
                       children: [
-                        _Tile(Icons.history),
+                        _Tile(Icons.history_rounded),
                         const SizedBox(width: 14),
                         const Expanded(
                           child: Text(
@@ -305,7 +305,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                           ),
                         ),
                         Icon(
-                          Icons.chevron_right,
+                          Icons.chevron_right_rounded,
                           size: 20,
                           color: cs.onSurfaceVariant,
                         ),
@@ -331,7 +331,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                 onTap: () => _technical(st),
                 child: Row(
                   children: [
-                    _Tile(Icons.terminal),
+                    _Tile(Icons.terminal_rounded),
                     const SizedBox(width: 14),
                     const Expanded(
                       child: Text(
@@ -343,7 +343,7 @@ class _VibeEncryptionPageState extends State<VibeEncryptionPage> {
                       ),
                     ),
                     Icon(
-                      Icons.chevron_right,
+                      Icons.chevron_right_rounded,
                       size: 20,
                       color: cs.onSurfaceVariant,
                     ),

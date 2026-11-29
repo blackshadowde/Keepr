@@ -45,12 +45,12 @@ final List<_PageData> _pages = [
     () => const _HeroWelcome(),
     const [
       _Fact(
-        Icons.lock,
+        Icons.lock_rounded,
         'Private by default',
         'Chats you start in Keepr are end-to-end encrypted.',
       ),
       _Fact(
-        Icons.person,
+        Icons.person_rounded,
         'No phone number',
         'Sign up with just a username and password.',
       ),
@@ -63,12 +63,12 @@ final List<_PageData> _pages = [
     () => const _HeroTransit(),
     const [
       _Fact(
-        Icons.verified_user,
+        Icons.verified_user_rounded,
         'Server cannot read it',
         'Message content is unreadable to the server and to anyone who intercepts it.',
       ),
       _Fact(
-        Icons.visibility_off,
+        Icons.visibility_off_rounded,
         'Be aware',
         'Servers can still see who chats with whom and when. Content stays private.',
       ),
@@ -81,12 +81,12 @@ final List<_PageData> _pages = [
     () => const _HeroKeys(),
     const [
       _Fact(
-        Icons.vpn_key,
+        Icons.vpn_key_rounded,
         'Back up once',
         'Set up message backup in Settings, Security, Encryption & Keys.',
       ),
       _Fact(
-        Icons.lock,
+        Icons.lock_rounded,
         'Keep the key safe',
         'Lose the key and every device, and old messages stay locked. That is the price of real privacy.',
       ),
@@ -99,17 +99,17 @@ final List<_PageData> _pages = [
     () => const _HeroSmall(),
     const [
       _Fact(
-        Icons.notifications,
+        Icons.notifications_rounded,
         'Quiet notifications',
         'Push alerts say "New message". They never include what was written.',
       ),
       _Fact(
-        Icons.code,
+        Icons.code_rounded,
         'Open standard',
         'Built on Matrix, a public protocol anyone can inspect, not a closed system.',
       ),
       _Fact(
-        Icons.check,
+        Icons.check_rounded,
         'Delete for everyone',
         'Remove your own messages from the chat for all members.',
       ),
@@ -189,7 +189,7 @@ class _VibeWelcomeState extends State<VibeWelcome> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
-                            Icons.lock,
+                            Icons.lock_rounded,
                             size: 16,
                             color: _lavender,
                           ),
@@ -283,7 +283,7 @@ class _VibeWelcomeState extends State<VibeWelcome> {
                           children: [
                             Text(_isLast ? 'Get started' : 'Next'),
                             const SizedBox(width: 8),
-                            const Icon(Icons.arrow_forward, size: 18),
+                            const Icon(Icons.arrow_forward_rounded, size: 18),
                           ],
                         ),
                       ),
@@ -613,7 +613,7 @@ class _HeroWelcomeState extends State<_HeroWelcome>
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.lock,
+                              Icons.lock_rounded,
                               size: 22,
                               color: Colors.white,
                             ),
@@ -806,16 +806,16 @@ class _HeroTransitState extends State<_HeroTransit>
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
               children: [
-                const _Node(Icons.smartphone, 'You'),
+                const _Node(Icons.smartphone_rounded, 'You'),
                 _track(_packet(p1, o1, 1 - scr1, scr1)),
                 const _Node(
-                  Icons.dns,
+                  Icons.dns_rounded,
                   'Server',
                   sub: 'sees •••••',
                   dim: true,
                 ),
                 _track(_packet(p2, o2, plain2, 1 - plain2)),
-                const _Node(Icons.smartphone, 'Friend'),
+                const _Node(Icons.smartphone_rounded, 'Friend'),
               ],
             ),
           );
@@ -863,7 +863,7 @@ class _HeroKeysState extends State<_HeroKeys>
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: cs.outlineVariant),
               ),
-              child: Icon(Icons.smartphone, size: 34, color: cs.onSurface),
+              child: Icon(Icons.smartphone_rounded, size: 34, color: cs.onSurface),
             ),
           ),
           Positioned(
@@ -878,7 +878,7 @@ class _HeroKeysState extends State<_HeroKeys>
                   color: cs.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.vpn_key, size: 16, color: Colors.white),
+                child: const Icon(Icons.vpn_key_rounded, size: 16, color: Colors.white),
               ),
             ),
           ),
@@ -927,7 +927,7 @@ class _HeroKeysState extends State<_HeroKeys>
                         child: const Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.verified_user, size: 40, color: _lavender),
+                            Icon(Icons.verified_user_rounded, size: 40, color: _lavender),
                             SizedBox(height: 6),
                             Text(
                               'Recovery key',
@@ -1078,7 +1078,7 @@ class _HeroSmall extends StatelessWidget {
                   part(0.0, 0.55),
                   _card(
                     context,
-                    icon: Icons.notifications,
+                    icon: Icons.notifications_rounded,
                     title: 'Keepr',
                     sub: 'New message',
                   ),
@@ -1088,7 +1088,7 @@ class _HeroSmall extends StatelessWidget {
                   part(0.4, 1.0),
                   _card(
                     context,
-                    icon: Icons.visibility_off,
+                    icon: Icons.visibility_off_rounded,
                     title: 'Message text',
                     sub: 'never leaves the chat',
                     ghost: true,

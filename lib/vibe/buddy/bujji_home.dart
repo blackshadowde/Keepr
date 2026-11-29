@@ -187,7 +187,7 @@ class BujjiToday extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    first.yearly ? Icons.cake_outlined : Icons.alarm_rounded,
+                    first.yearly ? Icons.cake_rounded : Icons.alarm_rounded,
                     size: 18,
                     color: cs.onSecondaryContainer,
                   ),
@@ -358,7 +358,7 @@ class _BujjiQuickState extends State<BujjiQuick> {
               ),
               IconButton(
                 tooltip: 'Notes and reminders',
-                icon: const Icon(Icons.sticky_note_2_outlined),
+                icon: const Icon(Icons.sticky_note_2_rounded),
                 onPressed: _openChat,
               ),
             ],

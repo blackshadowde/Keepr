@@ -180,8 +180,8 @@ class _SheetState extends State<_Sheet> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _RoundAction(
-                  icon: Icons.push_pin,
-                  offIcon: Icons.push_pin,
+                  icon: Icons.push_pin_rounded,
+                  offIcon: Icons.push_pin_rounded,
                   on: _pinned,
                   label: _pinned ? 'Unpin' : 'Pin',
                   onTap: () => _run(
@@ -191,8 +191,8 @@ class _SheetState extends State<_Sheet> {
                   ),
                 ),
                 _RoundAction(
-                  icon: Icons.notifications_off,
-                  offIcon: Icons.notifications,
+                  icon: Icons.notifications_off_rounded,
+                  offIcon: Icons.notifications_rounded,
                   on: _muted,
                   label: _muted ? 'Unmute' : 'Mute',
                   onTap: () => _run(
@@ -204,8 +204,8 @@ class _SheetState extends State<_Sheet> {
                   ),
                 ),
                 _RoundAction(
-                  icon: Icons.unarchive,
-                  offIcon: Icons.archive,
+                  icon: Icons.unarchive_rounded,
+                  offIcon: Icons.archive_rounded,
                   on: _archived,
                   label: _archived ? 'Unarchive' : 'Archive',
                   onTap: () => _run(
@@ -232,7 +232,7 @@ class _SheetState extends State<_Sheet> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.chat_bubble, color: t1),
+                    leading: Icon(Icons.chat_bubble_rounded, color: t1),
                     title: Text(
                       room.isSpace ? 'Open community' : 'Open chat',
                       style: TextStyle(color: t1),
@@ -242,7 +242,7 @@ class _SheetState extends State<_Sheet> {
                   if (!room.isSpace)
                   ListTile(
                     leading: Icon(
-                      locked ? Icons.lock_open : Icons.lock,
+                      locked ? Icons.lock_open_rounded : Icons.lock_rounded,
                       color: t1,
                     ),
                     title: Text(
@@ -259,7 +259,7 @@ class _SheetState extends State<_Sheet> {
                   ),
                   ListTile(
                     leading: const Icon(
-                      Icons.delete,
+                      Icons.delete_rounded,
                       color: Color(0xFFDA373C),
                     ),
                     title: Text(
@@ -270,7 +270,7 @@ class _SheetState extends State<_Sheet> {
                   ),
                   if (room.isUnread)
                     ListTile(
-                      leading: Icon(Icons.mark_chat_read, color: t1),
+                      leading: Icon(Icons.mark_chat_read_rounded, color: t1),
                       title: Text(
                         'Mark as read',
                         style: TextStyle(color: t1),
@@ -337,7 +337,7 @@ class _RoundAction extends StatelessWidget {
                   child: VibeTapIcon(
                     key: ValueKey(on),
                     // the bell rings, everything else pops
-                    kind: icon == Icons.notifications_off
+                    kind: icon == Icons.notifications_off_rounded
                         ? VibeTap.ring
                         : VibeTap.pop,
                     child: Icon(on ? icon : offIcon, color: fg, size: 26),

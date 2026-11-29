@@ -246,7 +246,7 @@ class _EmojiImportPreviewState extends State<_EmojiImportPreview> {
       children: [
         IconButton(
           onPressed: widget.onRemove,
-          icon: const Icon(Icons.remove_circle),
+          icon: const Icon(Icons.remove_circle_rounded),
           tooltip: L10n.of(context).remove,
         ),
         ValueListenableBuilder(
@@ -331,7 +331,7 @@ class _ImageFileError extends StatelessWidget {
           mainAxisSize: .min,
           crossAxisAlignment: .center,
           children: [
-            const Icon(Icons.error),
+            const Icon(Icons.error_rounded),
             Text(
               L10n.of(context).notAnImage,
               textAlign: TextAlign.center,

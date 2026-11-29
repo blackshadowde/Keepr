@@ -56,13 +56,13 @@ class UserDeviceListItem extends StatelessWidget {
               actions: [
                 AdaptiveModalAction(
                   value: UserDeviceListItemAction.rename,
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(Icons.edit_rounded),
                   label: L10n.of(context).changeDeviceName,
                 ),
                 if (!isOwnDevice && keys != null) ...{
                   AdaptiveModalAction(
                     value: UserDeviceListItemAction.verify,
-                    icon: const Icon(Icons.verified_outlined),
+                    icon: const Icon(Icons.verified_rounded),
                     label: L10n.of(context).verifyStart,
                   ),
                   if (!keys.blocked)
@@ -75,7 +75,7 @@ class UserDeviceListItem extends StatelessWidget {
                   if (keys.blocked)
                     AdaptiveModalAction(
                       value: UserDeviceListItemAction.unblock,
-                      icon: const Icon(Icons.block),
+                      icon: const Icon(Icons.block_rounded),
                       label: L10n.of(context).unblockDevice,
                       isDestructive: true,
                     ),
@@ -83,7 +83,7 @@ class UserDeviceListItem extends StatelessWidget {
                 if (!isOwnDevice)
                   AdaptiveModalAction(
                     value: UserDeviceListItemAction.remove,
-                    icon: const Icon(Icons.delete_outlined),
+                    icon: const Icon(Icons.delete_rounded),
                     label: L10n.of(context).delete,
                     isDestructive: true,
                   ),

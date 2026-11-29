@@ -171,7 +171,7 @@ class ChatListItem extends StatelessWidget {
                                 color: backgroundColor,
                                 borderRadius: BorderRadius.circular(16),
                                 child: const Icon(
-                                  Icons.arrow_drop_down_circle_outlined,
+                                  Icons.arrow_drop_down_circle_rounded,
                                   size: 18,
                                 ),
                               ),
@@ -196,7 +196,7 @@ class ChatListItem extends StatelessWidget {
                   if (isMuted)
                     const Padding(
                       padding: EdgeInsets.only(left: 4.0),
-                      child: Icon(Icons.notifications_off_outlined, size: 16),
+                      child: Icon(Icons.notifications_off_rounded, size: 16),
                     ),
                   if (room.isLowPriority)
                     Padding(
@@ -204,7 +204,7 @@ class ChatListItem extends StatelessWidget {
                         right: hasNotifications ? 4.0 : 0.0,
                       ),
                       child: Icon(
-                        Icons.low_priority,
+                        Icons.low_priority_rounded,
                         size: 16,
                         color: theme.colorScheme.primary,
                       ),
@@ -215,7 +215,7 @@ class ChatListItem extends StatelessWidget {
                         right: hasNotifications ? 4.0 : 0.0,
                       ),
                       child: Icon(
-                        Icons.push_pin,
+                        Icons.push_pin_rounded,
                         size: 16,
                         color: theme.colorScheme.primary,
                       ),
@@ -284,7 +284,7 @@ class ChatListItem extends StatelessWidget {
                               mainAxisSize: .min,
                               children: [
                                 Icon(
-                                  Icons.message_outlined,
+                                  Icons.message_rounded,
                                   size: 12,
                                   color: theme.colorScheme.outline,
                                 ),
@@ -377,7 +377,7 @@ class ChatListItem extends StatelessWidget {
                   ? room.membership == Membership.invite
                         ? IconButton(
                             tooltip: L10n.of(context).declineInvitation,
-                            icon: const Icon(Icons.delete_forever_outlined),
+                            icon: const Icon(Icons.delete_forever_rounded),
                             color: theme.colorScheme.error,
                             onPressed: () async {
                               final consent = await showOkCancelAlertDialog(
@@ -397,7 +397,7 @@ class ChatListItem extends StatelessWidget {
                           )
                         : null
                   : IconButton(
-                      icon: const Icon(Icons.delete_outlined),
+                      icon: const Icon(Icons.delete_rounded),
                       onPressed: onForget,
                     ),
             ),

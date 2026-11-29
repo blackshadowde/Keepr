@@ -174,7 +174,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 4),
@@ -209,7 +209,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       iconSize: 20,
-                      icon: const Icon(Icons.content_paste),
+                      icon: const Icon(Icons.content_paste_rounded),
                       tooltip: 'Paste',
                       onPressed: _paste,
                     ),
@@ -221,7 +221,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       iconSize: 20,
-                      icon: Icon(Icons.qr_code_scanner, color: cs.onPrimary),
+                      icon: Icon(Icons.qr_code_scanner_rounded, color: cs.onPrimary),
                       tooltip: 'Scan QR',
                       onPressed: _scan,
                     ),
@@ -351,7 +351,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                   const SizedBox(width: 16),
                   FilledButton.icon(
                     onPressed: _valid ? _start : null,
-                    icon: const Icon(Icons.chat_bubble_outline),
+                    icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Start Chat'),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(140, 46),

@@ -397,7 +397,7 @@ const vibeTour = (
       short: 'Bujji got a life of its own',
       [
         VibeTourItem(
-          Icons.handyman_outlined,
+          Icons.handyman_rounded,
           'I bring the right thing',
           "A hammer when you pin, a pen while you edit (I keep it until it's sent), a broom when you delete, coffee in the morning, headphones for a voice note.",
           null,
@@ -406,7 +406,7 @@ const vibeTour = (
           'Here I am, above the text box. Tap me, or drag me and let me go.',
         ),
         VibeTourItem(
-          Icons.photo_outlined,
+          Icons.photo_rounded,
           'A life of my own',
           "I hop onto a new photo to look, peek from behind your messages, run over to someone's typing dots and nap on the newest message at night. Start typing and I'm back.",
           null,
@@ -445,19 +445,19 @@ const vibeTour = (
           'Tap + and pick Location to send a spot, share live or check in.',
         ),
         VibeTourItem(
-          Icons.share_location_outlined,
+          Icons.share_location_rounded,
           'Live, or a check-in',
           "Share live for 15 minutes, 1 hour or 8 hours, or check in. I tell you when they're close, when they arrive, or if a check-in is missed.",
           null,
           BujjiTourDemos.live,
         ),
         VibeTourItem(
-          Icons.map_outlined,
+          Icons.map_rounded,
           'Everyone on one map',
           "Everyone sharing in a chat, with the time each has left, the way they're heading and their trail.",
         ),
         VibeTourItem(
-          Icons.notifications_outlined,
+          Icons.notifications_rounded,
           'Stop from anywhere',
           "A bar on the home screen shows when you're sharing, and the notification has Stop and +30 min.",
         ),
@@ -486,7 +486,7 @@ const vibeTour = (
           "Every thread in this chat is behind this button. Once a chat has a thread, it sits right beside the chat's name.",
         ),
         VibeTourItem(
-          Icons.poll_outlined,
+          Icons.poll_rounded,
           'Polls and View once',
           'Ask with a poll, or send a photo that can be opened only once.',
         ),
@@ -504,7 +504,7 @@ const vibeTour = (
       short: 'Filters, and unread as cards',
       [
         VibeTourItem(
-          Icons.dashboard_outlined,
+          Icons.dashboard_rounded,
           'Filters, and unread as cards',
           'A big Chats title with All, Unread, Groups, Direct and Spaces under it, your profile behind the three dots, and unread chats as cards you can answer right there.',
           null,
@@ -521,7 +521,7 @@ const vibeTour = (
       short: 'Post-quantum direct chats',
       [
         VibeTourItem(
-          Icons.enhanced_encryption_outlined,
+          Icons.enhanced_encryption_rounded,
           'Post-quantum direct chats',
           'ML-KEM-768 (libcrux, formally verified) inside the normal encryption. Look for the lock beside the name.',
           null,
@@ -979,7 +979,7 @@ class _ChannelChip extends StatelessWidget {
               ),
               if (done && !active) ...[
                 const SizedBox(width: 4),
-                Icon(Icons.check, size: 14, color: cs.primary),
+                Icon(Icons.check_rounded, size: 14, color: cs.primary),
               ],
             ],
           ),
@@ -1195,7 +1195,7 @@ class _TourMessageState extends State<_TourMessage>
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: ActionChip(
-                          avatar: Icon(Icons.touch_app_outlined, size: 16, color: cs.onPrimaryContainer),
+                          avatar: Icon(Icons.touch_app_rounded, size: 16, color: cs.onPrimaryContainer),
                           label: const Text('Show me where'),
                           labelStyle: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer),
                           backgroundColor: cs.primaryContainer,

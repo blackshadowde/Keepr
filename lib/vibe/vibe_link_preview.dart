@@ -201,7 +201,7 @@ class VibeLinkPreview extends StatelessWidget {
                           color: brand,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.graphic_eq, size: 12, color: onBrand),
+                        child: Icon(Icons.graphic_eq_rounded, size: 12, color: onBrand),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -214,7 +214,7 @@ class VibeLinkPreview extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(Icons.open_in_new, size: 16, color: cs.onSurfaceVariant),
+                      Icon(Icons.open_in_new_rounded, size: 16, color: cs.onSurfaceVariant),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -228,7 +228,7 @@ class VibeLinkPreview extends StatelessWidget {
                           child: image == null
                               ? ColoredBox(
                                   color: brand.withValues(alpha: 0.25),
-                                  child: Icon(Icons.music_note, color: brand),
+                                  child: Icon(Icons.music_note_rounded, color: brand),
                                 )
                               : MxcImage(
                                   client: event.room.client,

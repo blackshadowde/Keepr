@@ -366,7 +366,7 @@ abstract class VibeCall {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(video ? Icons.videocam : Icons.call, size: 40, color: VibePalette.accent),
+              Icon(video ? Icons.videocam_rounded : Icons.call_rounded, size: 40, color: VibePalette.accent),
               const SizedBox(height: 10),
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
@@ -385,7 +385,7 @@ abstract class VibeCall {
                         stopRinging();
                         Navigator.of(c).pop();
                       },
-                      icon: const Icon(Icons.call_end),
+                      icon: const Icon(Icons.call_end_rounded),
                       label: const Text('Decline'),
                     ),
                   ),
@@ -402,7 +402,7 @@ abstract class VibeCall {
                         Navigator.of(c).pop();
                         join(ctx, room, url, video: video, callEventId: e.eventId);
                       },
-                      icon: Icon(video ? Icons.videocam : Icons.call),
+                      icon: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
                       label: const Text('Answer'),
                     ),
                   ),
@@ -451,7 +451,7 @@ class VibeCallCard extends StatelessWidget {
               Icon(
                 live
                     ? (video ? Icons.videocam_outlined : Icons.call_outlined)
-                    : (video ? Icons.videocam_off_outlined : Icons.call_end_outlined),
+                    : (video ? Icons.videocam_off_rounded : Icons.call_end_outlined),
                 color: live ? VibePalette.accent : cs.onSurfaceVariant,
               ),
               const SizedBox(width: 10),
@@ -810,7 +810,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.call_end,
+                              Icons.call_end_rounded,
                               size: 17,
                               color: Colors.white,
                             ),

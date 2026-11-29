@@ -105,7 +105,7 @@ class _ChatPermissionsSettingsState extends State<ChatPermissionsSettings> {
             return Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.info_outlined),
+                  leading: const Icon(Icons.info_rounded),
                   subtitle: const Text(
                     'Choose who can do each thing in this chat: everyone, '
                     'moderators and admins, or admins only.',

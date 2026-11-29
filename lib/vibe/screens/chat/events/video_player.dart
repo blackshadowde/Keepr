@@ -120,8 +120,8 @@ class EventVideoPlayer extends StatelessWidget {
                     Center(
                       child: CircleAvatar(
                         child: supportsVideoPlayer
-                            ? const Icon(Icons.play_arrow_outlined)
-                            : const Icon(Icons.file_download_outlined),
+                            ? const Icon(Icons.play_arrow_rounded)
+                            : const Icon(Icons.file_download_rounded),
                       ),
                     ),
                     if (duration != null)

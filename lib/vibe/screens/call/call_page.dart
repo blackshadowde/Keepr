@@ -87,7 +87,7 @@ class CallPage extends StatelessWidget {
                 centerTitle: true,
                 actions: [
                   IconButton(
-                    icon: Icon(Icons.fullscreen_outlined),
+                    icon: Icon(Icons.fullscreen_rounded),
                     onPressed: () {
                       Matrix.of(context).callPosition.value = mini
                           ? .fullScreen
@@ -103,7 +103,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.camera_outlined),
+                              const Icon(Icons.camera_rounded),
                               Text(L10n.of(context).selectCamera),
                             ],
                           ),
@@ -114,7 +114,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.mic_outlined),
+                              const Icon(Icons.mic_rounded),
                               Text(L10n.of(context).selectMicrophone),
                             ],
                           ),
@@ -125,7 +125,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.speaker_phone_outlined),
+                              const Icon(Icons.speaker_phone_rounded),
                               Text(L10n.of(context).selectSpeaker),
                             ],
                           ),
@@ -405,8 +405,8 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         localParticipant.isMicrophoneEnabled()
-                            ? Icons.mic_outlined
-                            : Icons.mic_off_outlined,
+                            ? Icons.mic_rounded
+                            : Icons.mic_off_rounded,
                       ),
                     ),
                     IconButton(
@@ -417,8 +417,8 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         localParticipant.isCameraEnabled()
-                            ? Icons.videocam_outlined
-                            : Icons.videocam_off_outlined,
+                            ? Icons.videocam_rounded
+                            : Icons.videocam_off_rounded,
                       ),
                     ),
                     if (!PlatformInfos.isMobile) // TODO: Fix on mobile?
@@ -434,8 +434,8 @@ class CallPage extends StatelessWidget {
                         ),
                         icon: Icon(
                           userIsScreensharing
-                              ? Icons.stop_screen_share
-                              : Icons.screen_share_outlined,
+                              ? Icons.stop_screen_share_rounded
+                              : Icons.screen_share_rounded,
                         ),
                       ),
                     IconButton(
@@ -453,7 +453,7 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         ownHandRaised
-                            ? Icons.front_hand
+                            ? Icons.front_hand_rounded
                             : Icons.front_hand_outlined,
                       ),
                     ),
@@ -482,7 +482,7 @@ class CallPage extends StatelessWidget {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Icon(Icons.call_outlined),
+                                : Icon(Icons.call_rounded),
                             label: Text(
                               viewModel.value.isLoading
                                   ? L10n.of(context).loadingPleaseWait
@@ -502,8 +502,8 @@ class CallPage extends StatelessWidget {
                           : viewModel.togglePreviewMic,
                       icon: Icon(
                         (viewModel.value.startWithAudio)
-                            ? Icons.mic_outlined
-                            : Icons.mic_off_outlined,
+                            ? Icons.mic_rounded
+                            : Icons.mic_off_rounded,
                       ),
                     ),
                     IconButton(
@@ -516,8 +516,8 @@ class CallPage extends StatelessWidget {
                           : null,
                       icon: Icon(
                         !(localVideoTrack?.muted ?? true)
-                            ? Icons.videocam_outlined
-                            : Icons.videocam_off_outlined,
+                            ? Icons.videocam_rounded
+                            : Icons.videocam_off_rounded,
                       ),
                     ),
                   ],
@@ -551,7 +551,7 @@ class CallPage extends StatelessWidget {
                     ).merge(iconButtonStyle),
 
                     onPressed: () => viewModel.close(context),
-                    icon: Icon(Icons.call_end_outlined),
+                    icon: Icon(Icons.call_end_rounded),
                   ),
                 ],
               ),

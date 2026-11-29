@@ -60,7 +60,7 @@ class ChatSearchView extends StatelessWidget {
                 enabled: controller.tabController.index == 0,
                 decoration: InputDecoration(
                   hintText: L10n.of(context).search,
-                  prefixIcon: const Icon(Icons.search_outlined),
+                  prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: theme.colorScheme.secondaryContainer,
                   border: OutlineInputBorder(

@@ -271,7 +271,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inventory_2_outlined, size: 15, color: cs.outline),
+            Icon(Icons.inventory_2_rounded, size: 15, color: cs.outline),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -310,7 +310,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.inventory_2_outlined,
+                  Icons.inventory_2_rounded,
                   color: Colors.white,
                 ),
               ),
@@ -369,7 +369,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: () => joined.save(context),
-                    icon: const Icon(Icons.download_outlined, size: 18),
+                    icon: const Icon(Icons.download_rounded, size: 18),
                     label: const Text('Save'),
                   ),
                 ),
@@ -377,7 +377,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: () => joined.share(context),
-                    icon: const Icon(Icons.share_outlined, size: 18),
+                    icon: const Icon(Icons.share_rounded, size: 18),
                     label: const Text('Share'),
                   ),
                 ),
@@ -392,7 +392,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _join,
-                icon: const Icon(Icons.download_outlined, size: 18),
+                icon: const Icon(Icons.download_rounded, size: 18),
                 label: const Text('Download & save'),
               ),
             ),

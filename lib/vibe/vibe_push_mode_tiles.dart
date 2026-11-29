@@ -63,7 +63,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
       subtitle: Text(subtitle),
       isThreeLine: true,
       trailing: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+        selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
         color: selected ? cs.primary : null,
       ),
       onTap: _busy ? null : () => _set(mode),
@@ -98,7 +98,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           'Like Vibgram: Keepr stays connected to your server and shows '
               'messages the moment they arrive, with nothing in between. '
               'Shows a small permanent notification (you can hide it below).',
-          Icons.bolt,
+          Icons.bolt_rounded,
         ),
         _tile(
           'builtin',
@@ -106,7 +106,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           'Keepr keeps its own connection (ntfy). Works without Google '
               'services. Shows a small permanent notification and uses a '
               'little more battery.',
-          Icons.cell_tower,
+          Icons.cell_tower_rounded,
         ),
         // Without this, stock Android (Pixel) stops Vibe's connection while
         // the phone sleeps and notifications stop coming.
@@ -117,7 +117,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
             final ok = snap.data ?? true;
             return ListTile(
               leading: VibeIconTile(
-                ok ? Icons.battery_charging_full : Icons.battery_alert,
+                ok ? Icons.battery_charging_full_rounded : Icons.battery_alert_rounded,
                 color: ok ? null : theme.colorScheme.error,
               ),
               title: const Text('Run in the background'),
@@ -137,7 +137,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           },
         ),
         ListTile(
-            leading: const VibeIconTile(Icons.notifications_paused_outlined),
+            leading: const VibeIconTile(Icons.notifications_paused_rounded),
             title: const Text('Hide the permanent notification'),
             subtitle: const Text(
               'Keeps the connection, removes the "Connected for '

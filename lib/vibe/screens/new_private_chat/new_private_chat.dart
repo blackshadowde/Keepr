@@ -195,7 +195,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                     fontWeight: FontWeight.normal,
                   ),
                   prefixIcon: searchResponse == null
-                      ? const Icon(Icons.search_outlined)
+                      ? const Icon(Icons.search_rounded)
                       : FutureBuilder(
                           future: searchResponse,
                           builder: (context, snapshot) {
@@ -211,13 +211,13 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 ),
                               );
                             }
-                            return const Icon(Icons.search_outlined);
+                            return const Icon(Icons.search_rounded);
                           },
                         ),
                   suffixIcon: controller.text.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.clear_outlined),
+                          icon: const Icon(Icons.clear_rounded),
                           onPressed: () {
                             controller.clear();
                             searchUsers();
@@ -274,7 +274,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                   theme.colorScheme.tertiaryContainer,
                               foregroundColor:
                                   theme.colorScheme.onTertiaryContainer,
-                              child: const Icon(Icons.group_add_outlined),
+                              child: const Icon(Icons.group_add_rounded),
                             ),
                             title: Text(L10n.of(context).createGroup),
                             onTap: () => context.go('/rooms/newgroup'),
@@ -287,7 +287,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 foregroundColor:
                                     theme.colorScheme.onPrimaryContainer,
                                 child: const Icon(
-                                  Icons.qr_code_scanner_outlined,
+                                  Icons.qr_code_scanner_rounded,
                                 ),
                               ),
                               title: Text(L10n.of(context).scanQrCode),
@@ -359,7 +359,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 const SizedBox(height: 12),
                                 OutlinedButton.icon(
                                   onPressed: searchUsers,
-                                  icon: const Icon(Icons.refresh_outlined),
+                                  icon: const Icon(Icons.refresh_rounded),
                                   label: Text(L10n.of(context).tryAgain),
                                 ),
                               ],
@@ -374,7 +374,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                             return Column(
                               mainAxisAlignment: .center,
                               children: [
-                                const Icon(Icons.search_outlined, size: 86),
+                                const Icon(Icons.search_rounded, size: 86),
                                 Padding(
                                   padding: const EdgeInsets.all(16.0),
                                   child: Text(

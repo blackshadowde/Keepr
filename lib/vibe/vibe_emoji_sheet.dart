@@ -98,7 +98,7 @@ class _SheetState extends State<_Sheet> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search, size: 22, color: t2),
+          Icon(Icons.search_rounded, size: 22, color: t2),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -124,7 +124,7 @@ class _SheetState extends State<_Sheet> {
               },
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Icon(Icons.close, size: 20, color: t2),
+                child: Icon(Icons.close_rounded, size: 20, color: t2),
               ),
             ),
         ],

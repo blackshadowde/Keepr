@@ -127,19 +127,19 @@ class _VibeRecoveryEmailPageState extends State<VibeRecoveryEmailPage> {
                       ListTile(
                         leading: Icon(
                           id.medium == ThirdPartyIdentifierMedium.msisdn
-                              ? Icons.phone_android_outlined
+                              ? Icons.phone_android_rounded
                               : Icons.mail_outline_rounded,
                         ),
                         title: Text(id.address),
                         trailing: IconButton(
                           tooltip: l10n.delete,
-                          icon: const Icon(Icons.delete_outline),
+                          icon: const Icon(Icons.delete_outline_rounded),
                           color: Theme.of(context).colorScheme.error,
                           onPressed: () => _delete(id),
                         ),
                       ),
                     ListTile(
-                      leading: const Icon(Icons.add),
+                      leading: const Icon(Icons.add_rounded),
                       title: Text(l10n.addEmail),
                       onTap: _add,
                     ),

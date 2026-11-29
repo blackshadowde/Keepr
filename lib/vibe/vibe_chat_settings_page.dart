@@ -95,13 +95,13 @@ class _VibeChatSettingsPageState extends State<VibeChatSettingsPage> {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.sd_storage_outlined),
+                leading: const Icon(Icons.sd_storage_rounded),
                 title: const Text('Storage & cache'),
                 subtitle: Text(
                   'Cache ${VibeStorage.label(VibeStorage.cacheLimits, AppSettings.vibeCacheLimitMb.value)} · '
                   'keep media ${VibeStorage.label(VibeStorage.keepOptions, AppSettings.vibeKeepMediaDays.value).toLowerCase()}',
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () async {
                   await VibeStoragePage.open(context);
                   _refresh();

@@ -150,7 +150,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                       ),
                     ),
                     trailing: IconButton(
-                      icon: const Icon(Icons.add_outlined),
+                      icon: const Icon(Icons.add_rounded),
                       tooltip: L10n.of(context).createNewAddress,
                       onPressed: controller.addAlias,
                     ),
@@ -217,7 +217,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   title: Text(L10n.of(context).globalChatId),
                   subtitle: SelectableText(room.id),
                   trailing: IconButton(
-                    icon: const Icon(Icons.copy_outlined),
+                    icon: const Icon(Icons.copy_rounded),
                     onPressed: () => VibeShare.share(room.id, context),
                   ),
                 ),
@@ -232,7 +232,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   ),
                   trailing: room.canSendEvent(EventTypes.RoomTombstone)
                       ? IconButton(
-                          icon: const Icon(Icons.upgrade_outlined),
+                          icon: const Icon(Icons.upgrade_rounded),
                           onPressed: controller.updateRoomAction,
                         )
                       : null,
@@ -265,8 +265,8 @@ class _AliasListTile extends StatelessWidget {
 
     return ListTile(
       leading: isCanonicalAlias
-          ? const Icon(Icons.star)
-          : const Icon(Icons.link_outlined),
+          ? const Icon(Icons.star_rounded)
+          : const Icon(Icons.link_rounded),
       title: InkWell(
         onTap: () => VibeShare.share('https://matrix.to/#/$alias', context),
         child: SelectableText(
@@ -282,7 +282,7 @@ class _AliasListTile extends StatelessWidget {
       trailing: onDelete != null
           ? IconButton(
               color: theme.colorScheme.error,
-              icon: const Icon(Icons.delete_outlined),
+              icon: const Icon(Icons.delete_rounded),
               onPressed: onDelete,
             )
           : null,

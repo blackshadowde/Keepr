@@ -86,7 +86,7 @@ class StateMessage extends StatelessWidget {
                                       onTap: () =>
                                           UtdDialog.show(context, event),
                                       child: Icon(
-                                        Icons.info_outlined,
+                                        Icons.info_rounded,
                                         size: 14,
                                       ),
                                     ),

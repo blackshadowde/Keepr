@@ -91,7 +91,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                   final data = snapshot.data;
                   if (error != null) {
                     return ListTile(
-                      leading: const Icon(Icons.error_outlined),
+                      leading: const Icon(Icons.error_rounded),
                       title: Text(
                         error.toLocalizedString(
                           context,
@@ -110,7 +110,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                   final contacts = data.contacts;
                   if (supportPage == null && contacts == null) {
                     return ListTile(
-                      leading: const Icon(Icons.error_outlined),
+                      leading: const Icon(Icons.error_rounded),
                       title: Text(
                         L10n.of(context).noContactInformationProvided,
                         style: const TextStyle(fontSize: 14),
@@ -161,7 +161,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                       mainAxisAlignment: .center,
                       children: [
                         Icon(
-                          Icons.error_outlined,
+                          Icons.error_rounded,
                           color: theme.colorScheme.error,
                         ),
                         const SizedBox(height: 12),
@@ -219,7 +219,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                       mainAxisAlignment: .center,
                       children: [
                         Icon(
-                          Icons.error_outlined,
+                          Icons.error_rounded,
                           color: theme.colorScheme.error,
                         ),
                         const SizedBox(height: 12),

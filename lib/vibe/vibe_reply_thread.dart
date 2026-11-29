@@ -363,7 +363,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                 padding: const EdgeInsets.fromLTRB(16, 10, 6, 6),
                 child: Row(
                   children: [
-                    Icon(Icons.forum_outlined, color: cs.onSurfaceVariant),
+                    Icon(Icons.forum_rounded, color: cs.onSurfaceVariant),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -391,7 +391,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                     ),
                     IconButton(
                       tooltip: 'Close',
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -487,7 +487,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                 padding: const EdgeInsets.fromLTRB(18, 6, 12, 0),
                 child: Row(
                   children: [
-                    Icon(Icons.reply, size: 16, color: cs.onSurfaceVariant),
+                    Icon(Icons.reply_rounded, size: 16, color: cs.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text.rich(
@@ -545,7 +545,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                                     child: IconButton(
                                       padding: EdgeInsets.zero,
                                       tooltip: 'Add photo, video or file',
-                                      icon: const Icon(Icons.add, size: 26),
+                                      icon: const Icon(Icons.add_rounded, size: 26),
                                       onPressed: _sending ? null : _attach,
                                     ),
                                   ),

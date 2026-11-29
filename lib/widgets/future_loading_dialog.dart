@@ -122,7 +122,7 @@ class LoadingDialogState<T> extends State<LoadingDialog> {
       title: exception == null
           ? null
           : Icon(
-              Icons.error_outline_outlined,
+              Icons.error_outline_rounded,
               color: Theme.of(context).colorScheme.error,
               size: 48,
             ),

@@ -87,7 +87,7 @@ class CallTile extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Icon(
-                        Icons.front_hand_outlined,
+                        Icons.front_hand_rounded,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -114,18 +114,18 @@ class CallTile extends StatelessWidget {
                       children: [
                         if (audio != null)
                           Icon(
-                            audio?.muted == false ? Icons.mic : Icons.mic_off,
+                            audio?.muted == false ? Icons.mic_rounded : Icons.mic_off_rounded,
                             size: 12,
                           ),
                         if (this.video?.isScreenShare == true)
-                          Icon(Icons.screen_share_outlined, size: 12),
+                          Icon(Icons.screen_share_rounded, size: 12),
                         Text(
                           user.calcDisplayname(),
                           maxLines: 1,
                           style: TextStyle(fontSize: 12),
                         ),
                         if (!connected)
-                          Icon(Icons.portable_wifi_off_outlined, size: 12),
+                          Icon(Icons.portable_wifi_off_rounded, size: 12),
                       ],
                     ),
                   ),

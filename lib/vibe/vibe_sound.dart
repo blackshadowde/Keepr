@@ -127,7 +127,7 @@ class VibeSoundTile extends StatefulWidget {
 class _VibeSoundTileState extends State<VibeSoundTile> {
   @override
   Widget build(BuildContext context) => VibeSettingsRow(
-    icon: Icons.volume_up_outlined,
+    icon: Icons.volume_up_rounded,
     title: 'Sound',
     subtitle: VibeSound.label,
     trailing: IconButton(

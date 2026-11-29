@@ -22,7 +22,7 @@ class StoreRecoveryKeyView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         VibeHeader(
-          icon: Icons.vpn_key_outlined,
+          icon: Icons.vpn_key_rounded,
           title: 'Save your recovery key',
           description: L10n.of(context).storeRecoveryKeyDescription,
         ),
@@ -42,7 +42,7 @@ class StoreRecoveryKeyView extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.copy_outlined, color: cs.onSurfaceVariant),
+                icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
                 onPressed: () => VibeShare.share(key, context, copyOnly: true),
               ),
             ],

@@ -452,7 +452,7 @@ class _ImportSheetState extends State<_ImportSheet> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_rounded),
                 hintText: 'Search the gallery',
                 isDense: true,
               ),
@@ -468,7 +468,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                     child: TextButton.icon(
                       onPressed: () =>
                           setState(() => _gallery = VibeHydeImport.gallery()),
-                      icon: const Icon(Icons.refresh),
+                      icon: const Icon(Icons.refresh_rounded),
                       label: const Text('Couldn\'t load the gallery. Retry'),
                     ),
                   );
@@ -505,7 +505,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: VibeHydeImport.isImported(id)
-                          ? Icon(Icons.check_circle, color: cs.primary)
+                          ? Icon(Icons.check_circle_rounded, color: cs.primary)
                           : null,
                       onTap: () => _import(t.link, fallback: t.colors),
                     );

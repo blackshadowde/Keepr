@@ -310,7 +310,7 @@ class VibeDmDetail extends StatelessWidget {
                     onTap: () => open(_Kind.media),
                   ),
                   VibeTreeRow(
-                    icon: Icons.article_outlined,
+                    icon: Icons.article_rounded,
                     label: 'Files',
                     onTap: () => open(_Kind.files),
                   ),
@@ -336,7 +336,7 @@ class VibeDmDetail extends StatelessWidget {
                   title: 'Members',
                   children: [
                     VibeTreeRow(
-                      icon: Icons.group_outlined,
+                      icon: Icons.group_rounded,
                       label: 'Members',
                       meta: '${VibeGroups.memberCount(room)}',
                       onTap: () => VibeGroups.showMembers(context, room),
@@ -354,13 +354,13 @@ class VibeDmDetail extends StatelessWidget {
                   children: [
                     if (room.canChangeStateEvent(EventTypes.RoomAvatar))
                       VibeTreeRow(
-                        icon: Icons.image_outlined,
+                        icon: Icons.image_rounded,
                         label: 'Group picture',
                         onTap: () => VibeGroupEdit.changePicture(context, room),
                       ),
                     if (room.canChangeStateEvent(EventTypes.RoomName))
                       VibeTreeRow(
-                        icon: Icons.edit_outlined,
+                        icon: Icons.edit_rounded,
                         label: 'Rename group',
                         onTap: () => VibeGroups.rename(context, room),
                       ),
@@ -407,7 +407,7 @@ class VibeDmDetail extends StatelessWidget {
                     ),
                   if (shared.isNotEmpty)
                     VibeTreeRow(
-                      icon: Icons.diamond_outlined,
+                      icon: Icons.diamond_rounded,
                       label: 'In ${shared.join(', ')}',
                     ),
                   VibeTreeRow(
@@ -464,7 +464,7 @@ class VibePaneHeader extends StatelessWidget {
                   height: 32,
                   child: IconButton(
                     padding: EdgeInsets.zero,
-                    icon: Icon(Icons.add, size: 20, color: muted),
+                    icon: Icon(Icons.add_rounded, size: 20, color: muted),
                     onPressed: onAdd,
                   ),
                 ),
@@ -1103,7 +1103,7 @@ class _DmSheetState extends State<_DmSheet> {
                   if (e.messageType == MessageTypes.Video)
                     const Center(
                       child: Icon(
-                        Icons.play_circle_fill,
+                        Icons.play_circle_fill_rounded,
                         color: Colors.white,
                         size: 34,
                       ),
@@ -1132,7 +1132,7 @@ class _DmSheetState extends State<_DmSheet> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: VibePalette.accent.withAlpha(0x33),
-            child: const Icon(Icons.link, color: Color(0xFF8C96F6)),
+            child: const Icon(Icons.link_rounded, color: Color(0xFF8C96F6)),
           ),
           title: Text(host, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
@@ -1186,7 +1186,7 @@ class _DmSheetState extends State<_DmSheet> {
             child: Icon(
               e.messageType == MessageTypes.Audio
                   ? Icons.music_note_outlined
-                  : Icons.insert_drive_file_outlined,
+                  : Icons.insert_drive_file_rounded,
               color: const Color(0xFF8C96F6),
             ),
           ),
@@ -1237,7 +1237,7 @@ class _DmSheetState extends State<_DmSheet> {
       trailing: widget.kind == _Kind.starred
           ? IconButton(
               tooltip: 'Unstar',
-              icon: const Icon(Icons.star, color: Color(0xFFFAA61A)),
+              icon: const Icon(Icons.star_rounded, color: Color(0xFFFAA61A)),
               onPressed: () async {
                 await VibeStarred.toggle(widget.room.id, id);
                 if (mounted) setState(() => _ids = List.of(_ids)..remove(id));
@@ -1317,14 +1317,14 @@ class _ChatSettingsState extends State<_ChatSettings> {
         ),
         VibeTreeRow(
           icon: muted
-              ? Icons.notifications_active_outlined
+              ? Icons.notifications_active_rounded
               : Icons.notifications_off_outlined,
           label: muted ? 'Unmute notifications' : 'Mute notifications',
           onTap: _mute,
         ),
         if (VibePalette.isGlass)
           VibeTreeRow(
-            icon: Icons.wallpaper_outlined,
+            icon: Icons.wallpaper_rounded,
             label: 'Chat wallpaper',
             onTap: () => VibeGlassChat.choose(context, room),
           ),
@@ -1334,7 +1334,7 @@ class _ChatSettingsState extends State<_ChatSettings> {
           onTap: () => context.go('/rooms/${room.id}/encryption'),
         ),
         VibeTreeRow(
-          icon: Icons.timer_outlined,
+          icon: Icons.timer_rounded,
           label: 'Disappearing messages',
           meta: VibeDisappearing.label(VibeDisappearing.of(room)?.duration),
           onTap: () async {
@@ -1343,7 +1343,7 @@ class _ChatSettingsState extends State<_ChatSettings> {
           },
         ),
         VibeTreeRow(
-          icon: Icons.schedule_send_outlined,
+          icon: Icons.schedule_send_rounded,
           label: 'Scheduled messages',
           meta: scheduled == 0 ? null : '$scheduled',
           onTap: () => VibeSendLater.showList(context, room),

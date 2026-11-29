@@ -113,7 +113,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                       ).clearMaterialBanners();
                     });
                   },
-                  icon: const Icon(Icons.close_outlined),
+                  icon: const Icon(Icons.close_rounded),
                 ),
               ],
             ),

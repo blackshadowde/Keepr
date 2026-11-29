@@ -119,7 +119,7 @@ class EmotesSettingsView extends StatelessWidget {
                               horizontal: 4.0,
                             ),
                             child: FilterChip(
-                              label: const Icon(Icons.add_outlined, size: 20),
+                              label: const Icon(Icons.add_rounded, size: 20),
                               onSelected: controller.showSave
                                   ? null
                                   : (_) => controller.createImagePack(),
@@ -194,7 +194,7 @@ class EmotesSettingsView extends StatelessWidget {
                     suffixIcon: attributionUrl == null
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.link_outlined),
+                            icon: const Icon(Icons.link_rounded),
                             onPressed: () => UrlLauncher(
                               context,
                               attributionUrl.toString(),
@@ -209,7 +209,7 @@ class EmotesSettingsView extends StatelessWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: ElevatedButton.icon(
                   onPressed: controller.createStickers,
-                  icon: const Icon(Icons.upload_outlined),
+                  icon: const Icon(Icons.upload_rounded),
                   label: Text(L10n.of(context).createSticker),
                 ),
               ),
@@ -220,7 +220,7 @@ class EmotesSettingsView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: ElevatedButton.icon(
                     onPressed: controller.addVibePack,
-                    icon: const Icon(Icons.auto_awesome),
+                    icon: const Icon(Icons.auto_awesome_rounded),
                     label: const Text('Add Keepr animated emoji pack'),
                   ),
                 ),
@@ -263,7 +263,7 @@ class EmotesSettingsView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: ElevatedButton.icon(
                     onPressed: controller.addTeluguPack,
-                    icon: const Icon(Icons.translate),
+                    icon: const Icon(Icons.translate_rounded),
                     label: const Text('Add Keepr Telugu sticker pack'),
                   ),
                 ),
@@ -273,7 +273,7 @@ class EmotesSettingsView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: ElevatedButton.icon(
                     onPressed: () => controller.addVibePack(love: true),
-                    icon: const Icon(Icons.favorite),
+                    icon: const Icon(Icons.favorite_rounded),
                     label: const Text('Add Keepr love pack'),
                   ),
                 ),
@@ -378,7 +378,7 @@ class EmotesSettingsView extends StatelessWidget {
                                               ImagePackUsage.sticker,
                                             ) ??
                                             true)
-                                          const Icon(Icons.check_outlined),
+                                          const Icon(Icons.check_rounded),
                                         const SizedBox(width: 12),
                                         Text(L10n.of(context).useAsSticker),
                                       ],
@@ -393,14 +393,14 @@ class EmotesSettingsView extends StatelessWidget {
                                               ImagePackUsage.emoticon,
                                             ) ??
                                             true)
-                                          const Icon(Icons.check_outlined),
+                                          const Icon(Icons.check_rounded),
                                         const SizedBox(width: 12),
                                         Text(L10n.of(context).useAsEmoji),
                                       ],
                                     ),
                                   ),
                                 ],
-                                icon: const Icon(Icons.edit_outlined),
+                                icon: const Icon(Icons.edit_rounded),
                               ),
                           ],
                         ),
@@ -411,7 +411,7 @@ class EmotesSettingsView extends StatelessWidget {
                                 tooltip: L10n.of(context).delete,
                                 onPressed: () =>
                                     controller.removeImageAction(imageCode),
-                                icon: const Icon(Icons.delete_outlined),
+                                icon: const Icon(Icons.delete_rounded),
                               ),
                       );
                     },

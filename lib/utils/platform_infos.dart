@@ -66,7 +66,7 @@ abstract class PlatformInfos {
         Text(l10n.versionWithNumber(version)),
         TextButton.icon(
           onPressed: () => launchUrlString(AppConfig.sourceCodeUrl),
-          icon: const Icon(Icons.source_outlined),
+          icon: const Icon(Icons.source_rounded),
           label: Text(l10n.sourceCode),
         ),
         Builder(
@@ -76,7 +76,7 @@ abstract class PlatformInfos {
                 context.go('/logs');
                 Navigator.of(innerContext).pop();
               },
-              icon: const Icon(Icons.list_outlined),
+              icon: const Icon(Icons.list_rounded),
               label: Text(l10n.logs),
             );
           },
@@ -88,7 +88,7 @@ abstract class PlatformInfos {
                 context.go('/configs');
                 Navigator.of(innerContext).pop();
               },
-              icon: const Icon(Icons.settings_applications_outlined),
+              icon: const Icon(Icons.settings_applications_rounded),
               label: Text(l10n.advancedConfigs),
             );
           },

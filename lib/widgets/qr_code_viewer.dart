@@ -69,7 +69,7 @@ class QrCodeViewer extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: Colors.black.withAlpha(128),
           ),
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
           onPressed: Navigator.of(context).pop,
           color: Colors.white,
           tooltip: L10n.of(context).close,
@@ -95,7 +95,7 @@ class QrCodeViewer extends StatelessWidget {
             style: IconButton.styleFrom(
               backgroundColor: Colors.black.withAlpha(128),
             ),
-            icon: const Icon(Icons.download_outlined),
+            icon: const Icon(Icons.download_rounded),
             onPressed: () => _save(context),
             color: Colors.white,
             tooltip: L10n.of(context).downloadFile,

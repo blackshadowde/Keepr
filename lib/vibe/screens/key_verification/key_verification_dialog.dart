@@ -120,7 +120,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
 
     var title = L10n.of(context).verifyTitle;
     String? subtitle;
-    Widget hero = const VibeHeroIcon(Icons.shield_outlined, size: 64);
+    Widget hero = const VibeHeroIcon(Icons.shield_rounded, size: 64);
     Widget? body;
     final buttons = <Widget>[];
 
@@ -161,7 +161,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
       case KeyVerificationState.askSSSS:
         // prompt the user for their ssss passphrase / key
         textEditingController = TextEditingController();
-        hero = const VibeHeroIcon(Icons.vpn_key_outlined, size: 64);
+        hero = const VibeHeroIcon(Icons.vpn_key_rounded, size: 64);
         subtitle = L10n.of(context).askSSSSSign;
         body = TextField(
           controller: textEditingController,
@@ -319,7 +319,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
         break;
       case KeyVerificationState.done:
         title = L10n.of(context).verifySuccess;
-        hero = const VibeHeroIcon(Icons.verified_user, size: 64);
+        hero = const VibeHeroIcon(Icons.verified_user_rounded, size: 64);
         buttons.add(
           VibeButton(
             label: L10n.of(context).close,
@@ -339,7 +339,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
             shape: BoxShape.circle,
             color: cs.error.withAlpha(36),
           ),
-          child: Icon(Icons.close, size: 44, color: cs.error),
+          child: Icon(Icons.close_rounded, size: 44, color: cs.error),
         );
         buttons.add(
           VibeButton(

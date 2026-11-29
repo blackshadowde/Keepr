@@ -978,7 +978,7 @@ class VibeCheckInCard extends StatelessWidget {
                   cs.error,
                 ),
                 _ => (
-                  Icons.shield_moon_outlined,
+                  Icons.shield_moon_rounded,
                   late ? 'Check-in is late' : 'Check-in',
                   c['kind'] == 'arrive'
                       ? 'Will check in on reaching $name by ${VibeLive.time(until)}'
@@ -1246,7 +1246,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                             Row(
                               children: [
                                 VibeMapButton(
-                                  icon: Icons.arrow_back,
+                                  icon: Icons.arrow_back_rounded,
                                   tip: 'Back',
                                   onTap: () => Navigator.of(context).pop(),
                                 ),
@@ -1276,7 +1276,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: VibeMapButton(
-                                icon: Icons.layers_outlined,
+                                icon: Icons.layers_rounded,
                                 tip: 'Map style',
                                 onTap: () => _map.currentState?.nextStyle(),
                               ),

@@ -159,7 +159,7 @@ abstract class VibeNumbers {
                     ],
                   ),
                 ),
-                action(Icons.call_outlined, 'Call', () {
+                action(Icons.call_rounded, 'Call', () {
                   Navigator.of(sheet).pop();
                   launchUrl(Uri(scheme: 'tel', path: n.copy));
                 }),

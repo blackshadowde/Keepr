@@ -223,7 +223,7 @@ class _MxcImageState extends State<MxcImage> {
                     child: Material(
                       color: Theme.of(context).colorScheme.surfaceContainer,
                       child: Icon(
-                        Icons.broken_image_outlined,
+                        Icons.broken_image_rounded,
                         size: min(widget.height ?? 64, 64),
                         color: Theme.of(context).colorScheme.onSurface,
                       ),

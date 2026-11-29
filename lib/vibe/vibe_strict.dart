@@ -434,7 +434,7 @@ class _StrictIntroState extends State<_StrictIntro>
                   ),
                   const SizedBox(height: 28),
                   point(
-                    Icons.autorenew,
+                    Icons.autorenew_rounded,
                     'What it does',
                     'Every chat locks its messages with a key. Normally that key '
                         'stays the same for up to 100 messages or a week. With '
@@ -442,21 +442,21 @@ class _StrictIntroState extends State<_StrictIntro>
                         'key, in direct chats and groups alike.',
                   ),
                   point(
-                    Icons.shield_outlined,
+                    Icons.shield_rounded,
                     'Why it matters',
                     'If one key ever leaked from a phone or a backup, it would '
                         'unlock one message, not weeks of your chat. '
                         'Element and other Matrix apps can still read the chat.',
                   ),
                   point(
-                    Icons.group_outlined,
+                    Icons.group_rounded,
                     'Who can turn it on',
                     'Anyone allowed to change the chat\'s settings: in a direct '
                         'chat that\'s usually both of you, in a group its admins. '
                         'It covers everyone in the chat.',
                   ),
                   point(
-                    Icons.touch_app_outlined,
+                    Icons.touch_app_rounded,
                     'Where',
                     'Open a chat, tap the lock at the top, then switch on '
                         'Strict encryption. When it\'s on, the lock becomes a '

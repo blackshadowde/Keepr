@@ -190,7 +190,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                 child: Column(
                   mainAxisSize: .min,
                   children: <Widget>[
-                    const Icon(Icons.error_outlined),
+                    const Icon(Icons.error_rounded),
                     Text(snapshot.error.toString()),
                   ],
                 ),
@@ -215,7 +215,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 8.0),
                           child: ListTile(
                             leading: const CircleAvatar(
-                              child: Icon(Icons.info_outlined),
+                              child: Icon(Icons.info_rounded),
                             ),
                             subtitle: Text(
                               L10n.of(
@@ -268,7 +268,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                                 backgroundColor:
                                     theme.colorScheme.errorContainer,
                               ),
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(Icons.delete_outline_rounded),
                               onPressed: () => removeDevicesAction(
                                 notThisDevice,
                               ),

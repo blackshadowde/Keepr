@@ -1591,10 +1591,10 @@ class _VibeBuddyPageState extends State<VibeBuddyPage> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.sticky_note_2_outlined),
+            leading: const Icon(Icons.sticky_note_2_rounded),
             title: Text('${VibeBuddy.name}\'s notes and reminders'),
             subtitle: const Text('Or type @bujji chat in any chat'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => BujjiChatPage.open(context),
           ),
           const _BujjiModelTile(),

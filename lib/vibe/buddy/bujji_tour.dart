@@ -128,11 +128,11 @@ class _Tools extends StatefulWidget {
 class _ToolsState extends State<_Tools> with _Steps<_Tools> {
   static const _all = [
     (BuddyProp.hammer, BuddyMood.proud, Icons.push_pin_outlined, 'Pinning'),
-    (BuddyProp.pen, BuddyMood.curious, Icons.edit_outlined, 'Editing, until it\'s sent'),
+    (BuddyProp.pen, BuddyMood.curious, Icons.edit_rounded, 'Editing, until it\'s sent'),
     (BuddyProp.broom, BuddyMood.idle, Icons.delete_outline_rounded, 'Deleting'),
-    (BuddyProp.coffee, BuddyMood.sleepy, Icons.wb_sunny_outlined, 'Good morning'),
-    (BuddyProp.headphones, BuddyMood.happy, Icons.headphones_outlined, 'A voice note'),
-    (BuddyProp.umbrella, BuddyMood.curious, Icons.umbrella_outlined, 'Rain in the chat'),
+    (BuddyProp.coffee, BuddyMood.sleepy, Icons.wb_sunny_rounded, 'Good morning'),
+    (BuddyProp.headphones, BuddyMood.happy, Icons.headphones_rounded, 'A voice note'),
+    (BuddyProp.umbrella, BuddyMood.curious, Icons.umbrella_rounded, 'Rain in the chat'),
   ];
   @override
   int get steps => _all.length;
@@ -153,7 +153,7 @@ class _ToolsState extends State<_Tools> with _Steps<_Tools> {
             decoration: BoxDecoration(color: cs.surface, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                Icon(Icons.push_pin, size: 15, color: cs.primary),
+                Icon(Icons.push_pin_rounded, size: 15, color: cs.primary),
                 const SizedBox(width: 6),
                 Text('Dinner at 8, Paradise', style: TextStyle(fontSize: 12.5, color: cs.onSurface)),
               ],
@@ -548,7 +548,7 @@ class _Threads extends StatelessWidget {
           top: 10,
           child: Row(
             children: [
-              round(Icons.arrow_back),
+              round(Icons.arrow_back_rounded),
               const SizedBox(width: 6),
               Container(
                 height: 40,
@@ -643,7 +643,7 @@ class _Home extends StatelessWidget {
               const Spacer(),
               Icon(Icons.search_rounded, size: 20, color: cs.onSurface),
               const SizedBox(width: 10),
-              Icon(Icons.settings_outlined, size: 20, color: cs.onSurface),
+              Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
             ],
           ),
         ),

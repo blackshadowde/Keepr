@@ -224,12 +224,12 @@ class _IntroPageState extends State<IntroPage>
                           subtitle: Text(s.note),
                           trailing: s.name == current
                               ? Icon(
-                                  Icons.check_circle,
+                                  Icons.check_circle_rounded,
                                   size: 22,
                                   color: VibeSettingsStyle.accent,
                                 )
                               : Icon(
-                                  Icons.circle_outlined,
+                                  Icons.circle_rounded,
                                   size: 22,
                                   color: VibeSettingsStyle.line(ctx),
                                 ),
@@ -242,7 +242,7 @@ class _IntroPageState extends State<IntroPage>
                     children: [
                       ListTile(
                         title: const Text('Browse all public servers'),
-                        trailing: Icon(Icons.chevron_right, color: t2),
+                        trailing: Icon(Icons.chevron_right_rounded, color: t2),
                         onTap: () => Navigator.pop(ctx, 'vibe:browse'),
                       ),
                     ],
@@ -271,7 +271,7 @@ class _IntroPageState extends State<IntroPage>
                           borderSide: BorderSide.none,
                         ),
                         suffixIcon: IconButton(
-                          icon: Icon(Icons.arrow_forward, size: 20, color: t1),
+                          icon: Icon(Icons.arrow_forward_rounded, size: 20, color: t1),
                           onPressed: () =>
                               Navigator.pop(ctx, ctrl.text.trim()),
                         ),
@@ -391,7 +391,7 @@ class _IntroPageState extends State<IntroPage>
 
     Widget eye(bool shown, VoidCallback toggle) => IconButton(
       icon: Icon(
-        shown ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        shown ? Icons.visibility_off_rounded : Icons.visibility_rounded,
         size: 20,
         color: muted,
       ),
@@ -476,7 +476,7 @@ class _IntroPageState extends State<IntroPage>
                               ),
                             ),
                             Icon(
-                              Icons.keyboard_arrow_down,
+                              Icons.keyboard_arrow_down_rounded,
                               size: 18,
                               color: muted,
                             ),

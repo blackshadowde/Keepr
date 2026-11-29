@@ -49,7 +49,7 @@ class ParticipantListItem extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 2.0),
               child: Icon(
-                Icons.verified,
+                Icons.verified_rounded,
                 color: Theme.of(context).colorScheme.primary,
                 size: 16,
               ),

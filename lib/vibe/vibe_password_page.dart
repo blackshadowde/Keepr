@@ -112,13 +112,13 @@ class _VibePasswordPageState extends State<VibePasswordPage> {
               _field(
                 _old,
                 l10n.pleaseEnterYourCurrentPassword,
-                Icons.lock_outlined,
+                Icons.lock_rounded,
                 _oldError,
                 autofocus: true,
               ),
               const SizedBox(height: 12),
-              _field(_new1, l10n.newPassword, Icons.lock_reset_outlined, _new1Error),
-              _field(_new2, l10n.repeatPassword, Icons.repeat_outlined, _new2Error),
+              _field(_new1, l10n.newPassword, Icons.lock_reset_rounded, _new1Error),
+              _field(_new2, l10n.repeatPassword, Icons.repeat_rounded, _new2Error),
               const SizedBox(height: 12),
               FilledButton(
                 style: FilledButton.styleFrom(

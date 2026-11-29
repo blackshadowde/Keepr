@@ -238,7 +238,7 @@ class _BrowserState extends State<_Browser> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search, size: 22, color: t2),
+                    Icon(Icons.search_rounded, size: 22, color: t2),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(

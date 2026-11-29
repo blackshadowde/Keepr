@@ -293,7 +293,7 @@ class _VibeStartPaneState extends State<VibeStartPane> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: widget.onBack,
                   ),
                   const Text(
@@ -604,7 +604,7 @@ class _PlaceCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          space ? Icons.workspaces : Icons.tag,
+                          space ? Icons.workspaces_rounded : Icons.tag_rounded,
                           size: 16,
                           color: cs.primary,
                         ),

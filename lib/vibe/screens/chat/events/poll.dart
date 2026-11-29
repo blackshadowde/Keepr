@@ -85,7 +85,7 @@ class PollWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.poll_outlined, size: 16, color: cs.primary),
+              Icon(Icons.poll_rounded, size: 16, color: cs.primary),
               const SizedBox(width: 6),
               Text(
                 multi ? 'POLL · PICK ANY' : 'POLL',

@@ -253,7 +253,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                   ),
                 ),
               _Choice(
-                icon: Icons.timer_outlined,
+                icon: Icons.timer_rounded,
                 title: 'After a timer',
                 sub: 'You confirm you are OK when it ends',
                 filled: place == null,

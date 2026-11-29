@@ -32,19 +32,19 @@ abstract class VibeOwnProfile {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
+              leading: const Icon(Icons.camera_alt_rounded),
               title: const Text('Take a photo'),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_outlined),
+              leading: const Icon(Icons.photo_rounded),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
             if (hasPhoto)
               ListTile(
                 leading: Icon(
-                  Icons.delete_outline,
+                  Icons.delete_outline_rounded,
                   color: Theme.of(ctx).colorScheme.error,
                 ),
                 title: Text(

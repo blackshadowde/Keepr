@@ -542,8 +542,8 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
                       children: [
                         Icon(
                           device.deviceId == activeDeviceId
-                              ? Icons.check_circle_outlined
-                              : Icons.circle_outlined,
+                              ? Icons.check_circle_rounded
+                              : Icons.circle_rounded,
                         ),
                         Expanded(
                           child: Text(
@@ -601,8 +601,8 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
               children: [
                 Icon(
                   preferSpeaker
-                      ? Icons.check_circle_outlined
-                      : Icons.circle_outlined,
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_rounded,
                 ),
                 Expanded(
                   child: Text(

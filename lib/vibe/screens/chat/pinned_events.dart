@@ -91,7 +91,7 @@ class PinnedEvents extends StatelessWidget {
             splashRadius: 18,
             iconSize: 18,
             color: theme.colorScheme.primary,
-            icon: const Icon(Icons.push_pin),
+            icon: const Icon(Icons.push_pin_rounded),
             tooltip: L10n.of(context).unpin,
             onPressed: controller.room.canSendEvent(EventTypes.RoomPinnedEvents)
                 ? () => controller.unpinEvent(event!.eventId)

@@ -63,7 +63,7 @@ class MessageDownloadContent extends StatelessWidget {
                     CircleAvatar(
                       backgroundColor: textColor.withAlpha(32),
                       child: Icon(
-                        Icons.file_download_outlined,
+                        Icons.file_download_rounded,
                         color: textColor,
                       ),
                     ),

@@ -148,7 +148,7 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
           if (room.canInvite)
             IconButton(
               onPressed: () => context.go('/rooms/${room.id}/invite'),
-              icon: const Icon(Icons.person_add_outlined),
+              icon: const Icon(Icons.person_add_rounded),
             ),
         ],
       ),
@@ -162,12 +162,12 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
                   child: Column(
                     mainAxisSize: .min,
                     children: [
-                      const Icon(Icons.error_outline),
+                      const Icon(Icons.error_outline_rounded),
                       Text(error.toLocalizedString(context)),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: refreshMembers,
-                        icon: const Icon(Icons.refresh_outlined),
+                        icon: const Icon(Icons.refresh_rounded),
                         label: Text(L10n.of(context).tryAgain),
                       ),
                     ],
@@ -217,7 +217,7 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
                                 color: theme.colorScheme.onPrimaryContainer,
                                 fontWeight: FontWeight.normal,
                               ),
-                              prefixIcon: const Icon(Icons.search_outlined),
+                              prefixIcon: const Icon(Icons.search_rounded),
                               hintText: L10n.of(context).search,
                             ),
                           ),

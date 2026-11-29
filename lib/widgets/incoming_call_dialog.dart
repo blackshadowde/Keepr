@@ -91,7 +91,7 @@ class _IncomingCallDialogState extends State<IncomingCallDialog> {
             backgroundColor: Colors.red.shade700,
             foregroundColor: Colors.white,
           ),
-          icon: Icon(Icons.call_end_outlined),
+          icon: Icon(Icons.call_end_rounded),
           onPressed: () => context.pop(false),
         ),
         IconButton(
@@ -102,7 +102,7 @@ class _IncomingCallDialogState extends State<IncomingCallDialog> {
             backgroundColor: Colors.green.shade700,
             foregroundColor: Colors.white,
           ),
-          icon: Icon(Icons.call_outlined),
+          icon: Icon(Icons.call_rounded),
           onPressed: () => context.pop(true),
         ),
       ],

@@ -309,7 +309,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                           Row(
                             children: [
                               VibeMapButton(
-                                icon: Icons.arrow_back,
+                                icon: Icons.arrow_back_rounded,
                                 tip: 'Back',
                                 onTap: () => Navigator.of(context).pop(),
                               ),
@@ -635,7 +635,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: VibeMapButton(
-                          icon: Icons.arrow_back,
+                          icon: Icons.arrow_back_rounded,
                           tip: 'Back',
                           onTap: () => Navigator.of(context).pop(),
                         ),

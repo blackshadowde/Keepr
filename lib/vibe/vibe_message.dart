@@ -304,7 +304,7 @@ class _StatusBits extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.error_outline,
+                Icons.error_outline_rounded,
                 size: 16,
                 color: theme.colorScheme.error,
               ),
@@ -316,13 +316,13 @@ class _StatusBits extends StatelessWidget {
             ],
           ),
           _MiniAction(
-            icon: Icons.refresh,
+            icon: Icons.refresh_rounded,
             label: 'Retry',
             color: theme.colorScheme.primary,
             onTap: () => event.sendAgain(),
           ),
           _MiniAction(
-            icon: Icons.close,
+            icon: Icons.close_rounded,
             label: 'Cancel',
             color: theme.colorScheme.error,
             onTap: () => event.cancelSend(),
@@ -348,7 +348,7 @@ class _StatusBits extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           _MiniAction(
-            icon: Icons.close,
+            icon: Icons.close_rounded,
             label: 'Cancel',
             color: theme.colorScheme.error,
             onTap: () => event.cancelSend(),
@@ -616,7 +616,7 @@ class VibeMessage extends StatelessWidget {
             padding: EdgeInsets.zero,
             tooltip: L10n.of(context).select,
             icon: Icon(
-              selected ? Icons.check_circle : Icons.circle_outlined,
+              selected ? Icons.check_circle_rounded : Icons.circle_rounded,
             ),
             onPressed: () => onSelect(event),
           ),
@@ -691,7 +691,7 @@ class VibeMessage extends StatelessWidget {
               // header); only warn when a chat is NOT encrypted.
               if (!event.room.encrypted)
                 const Icon(
-                  Icons.lock_open,
+                  Icons.lock_open_rounded,
                   size: 14,
                   color: Colors.redAccent,
                 ),
@@ -980,7 +980,7 @@ class VibeMessage extends StatelessWidget {
                     ),
                   // only warn when a chat is NOT encrypted
                   if (last && event.status.isSent && !event.room.encrypted)
-                    const Icon(Icons.lock_open, size: 12, color: Colors.redAccent),
+                    const Icon(Icons.lock_open_rounded, size: 12, color: Colors.redAccent),
                   // Encrypting, Sent, Delivered: inside the bubble
                   if (ticks) _StatusBits(event, timeline, ink: meta),
                 ];
@@ -1175,7 +1175,7 @@ class VibeMessage extends StatelessWidget {
                 ),
                 // only warn when a chat is NOT encrypted
                 if (!event.room.encrypted)
-                  const Icon(Icons.lock_open, size: 12, color: Colors.redAccent),
+                  const Icon(Icons.lock_open_rounded, size: 12, color: Colors.redAccent),
               ],
             ),
           ),
@@ -1243,7 +1243,7 @@ class VibeMessage extends StatelessWidget {
                                                 ),
                                                 IconButton(
                                                   icon: const Icon(
-                                                    Icons.add_reaction_outlined,
+                                                    Icons.add_reaction_rounded,
                                                   ),
                                                   tooltip: L10n.of(
                                                     context,

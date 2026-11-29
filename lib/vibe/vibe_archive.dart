@@ -97,7 +97,7 @@ class _ArchiveSheetState extends State<_ArchiveSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Row(
                 children: [
-                  Icon(Icons.archive, color: t1, size: 22),
+                  Icon(Icons.archive_rounded, color: t1, size: 22),
                   const SizedBox(width: 10),
                   Text(
                     'Archived chats',

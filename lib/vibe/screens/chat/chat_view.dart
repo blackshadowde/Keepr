@@ -132,14 +132,14 @@ class ChatView extends StatelessWidget {
                 automaticallyImplyLeading: false,
                 leading: controller.selectMode
                     ? IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close_rounded),
                         onPressed: controller.clearSelectedEvents,
                         tooltip: L10n.of(context).close,
                         color: theme.colorScheme.onTertiaryContainer,
                       )
                     : activeThreadId != null
                     ? IconButton(
-                        icon: const Icon(Icons.arrow_back),
+                        icon: const Icon(Icons.arrow_back_rounded),
                         onPressed: controller.closeThread,
                         tooltip: L10n.of(context).backToMainChat,
                       )
@@ -169,7 +169,7 @@ class ChatView extends StatelessWidget {
                           controller,
                           actions: [
                             IconButton(
-                              icon: const Icon(Icons.search),
+                              icon: const Icon(Icons.search_rounded),
                               tooltip: 'Search this chat',
                               onPressed: controller.startSearch,
                             ),
@@ -179,7 +179,7 @@ class ChatView extends StatelessWidget {
                               // settings, all in one
                               IconButton(
                                 tooltip: 'More',
-                                icon: const Icon(Icons.more_vert),
+                                icon: const Icon(Icons.more_vert_rounded),
                                 onPressed: () => VibeDmDetail.openFromChat(
                                   context,
                                   controller.room,
@@ -210,17 +210,17 @@ class ChatView extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.keyboard_arrow_up),
+                          icon: const Icon(Icons.keyboard_arrow_up_rounded),
                           tooltip: 'Older',
                           onPressed: () => controller.searchStep(1),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.keyboard_arrow_down),
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
                           tooltip: 'Newer',
                           onPressed: () => controller.searchStep(-1),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close_rounded),
                           tooltip: 'Close search',
                           onPressed: controller.stopSearch,
                         ),
@@ -234,7 +234,7 @@ class ChatView extends StatelessWidget {
                       controller.activeThreadId != null) ...[
                     IconButton(
                       tooltip: 'Rename thread',
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(Icons.edit_rounded),
                       onPressed: () async {
                         final id = controller.activeThreadId!;
                         final root = await controller.room.getEventById(id);
@@ -256,7 +256,7 @@ class ChatView extends StatelessWidget {
                   if (controller.selectMode) ...[
                     if (controller.canEditSelectedEvents)
                       IconButton(
-                        icon: const Icon(Icons.edit_outlined),
+                        icon: const Icon(Icons.edit_rounded),
                         tooltip: L10n.of(context).edit,
                         onPressed: controller.editSelectedEventAction,
                       ),
@@ -264,14 +264,14 @@ class ChatView extends StatelessWidget {
                         controller.activeThreadId == null &&
                         controller.room.canSendDefaultMessages)
                       IconButton(
-                        icon: const Icon(Icons.message_outlined),
+                        icon: const Icon(Icons.message_rounded),
                         tooltip: L10n.of(context).replyInThread,
                         onPressed: () => controller.enterThread(
                           controller.selectedEvents.single.eventId,
                         ),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.copy_outlined),
+                      icon: const Icon(Icons.copy_rounded),
                       tooltip: L10n.of(context).copyToClipboard,
                       onPressed: controller.copyEventsAction,
                     ),
@@ -282,8 +282,8 @@ class ChatView extends StatelessWidget {
                                 controller.room.id,
                                 controller.selectedEvents.single.eventId,
                               )
-                              ? Icons.star
-                              : Icons.star_border,
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
                         ),
                         tooltip: 'Star message',
                         onPressed: () {
@@ -296,7 +296,7 @@ class ChatView extends StatelessWidget {
                       ),
                     if (controller.canRedactSelectedEvents)
                       IconButton(
-                        icon: const Icon(Icons.delete_outlined),
+                        icon: const Icon(Icons.delete_rounded),
                         tooltip: L10n.of(context).redactMessage,
                         onPressed: controller.redactEventsAction,
                       ),
@@ -322,7 +322,7 @@ class ChatView extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: .min,
                                 children: [
-                                  const Icon(Icons.push_pin_outlined),
+                                  const Icon(Icons.push_pin_rounded),
                                   const SizedBox(width: 12),
                                   Text(L10n.of(context).pinMessage),
                                 ],
@@ -336,7 +336,7 @@ class ChatView extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: .min,
                                 children: [
-                                  const Icon(Icons.download_outlined),
+                                  const Icon(Icons.download_rounded),
                                   const SizedBox(width: 12),
                                   Text(L10n.of(context).downloadFile),
                                 ],
@@ -347,7 +347,7 @@ class ChatView extends StatelessWidget {
                             child: Row(
                               mainAxisSize: .min,
                               children: [
-                                const Icon(Icons.info_outlined),
+                                const Icon(Icons.info_rounded),
                                 const SizedBox(width: 12),
                                 Text(L10n.of(context).messageInfo),
                               ],
@@ -360,7 +360,7 @@ class ChatView extends StatelessWidget {
                                 mainAxisSize: .min,
                                 children: [
                                   const Icon(
-                                    Icons.shield_outlined,
+                                    Icons.shield_rounded,
                                     color: Colors.red,
                                   ),
                                   const SizedBox(width: 12),
@@ -383,7 +383,7 @@ class ChatView extends StatelessWidget {
                         ChatAppBarListTile(
                           leading: IconButton(
                             color: theme.colorScheme.onSurfaceVariant,
-                            icon: const Icon(Icons.close),
+                            icon: const Icon(Icons.close_rounded),
                             tooltip: L10n.of(context).close,
                             onPressed: () {
                               controller.discardScrollUpBannerEventId();
@@ -595,7 +595,7 @@ class ChatView extends StatelessWidget {
                                 ),
                                 child: controller.room.isExtinct
                                     ? ElevatedButton.icon(
-                                        icon: const Icon(Icons.chevron_right),
+                                        icon: const Icon(Icons.chevron_right_rounded),
                                         label: Text(
                                           L10n.of(context).enterNewChat,
                                         ),
@@ -673,7 +673,7 @@ class ChatView extends StatelessWidget {
                                                           .error,
                                                     ),
                                                     icon: const Icon(
-                                                      Icons.archive_outlined,
+                                                      Icons.archive_rounded,
                                                     ),
                                                     onPressed:
                                                         controller.leaveChat,
@@ -689,7 +689,7 @@ class ChatView extends StatelessWidget {
                                                           ),
                                                     ),
                                                     icon: const Icon(
-                                                      Icons.forum_outlined,
+                                                      Icons.forum_rounded,
                                                     ),
                                                     onPressed:
                                                         controller.recreateChat,

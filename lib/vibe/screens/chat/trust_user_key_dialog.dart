@@ -43,7 +43,7 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
     builder: (context) => AlertDialog.adaptive(
       title: Center(
         child: Icon(
-          Icons.lock_outlined,
+          Icons.lock_rounded,
           size: 32,
           color: theme.colorScheme.primary,
         ),

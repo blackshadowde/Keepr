@@ -99,7 +99,7 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Search',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search_rounded),
                   isDense: true,
                   filled: true,
                   fillColor: cs.surfaceContainerHighest,
@@ -117,8 +117,8 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
                 }
               },
               tabs: const [
-                Tab(icon: Icon(Icons.forum_outlined), text: 'Matrix'),
-                Tab(icon: Icon(Icons.contact_phone_outlined), text: 'Phone'),
+                Tab(icon: Icon(Icons.forum_rounded), text: 'Matrix'),
+                Tab(icon: Icon(Icons.contact_phone_rounded), text: 'Phone'),
               ],
             ),
             Expanded(

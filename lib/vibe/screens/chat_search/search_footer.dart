@@ -61,7 +61,7 @@ class SearchFooter extends StatelessWidget {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Icon(Icons.arrow_downward_outlined),
+                  : const Icon(Icons.arrow_downward_rounded),
               label: Text(L10n.of(context).searchMore),
             ),
           ],

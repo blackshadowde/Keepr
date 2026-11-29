@@ -329,8 +329,8 @@ class Message extends StatelessWidget {
                             tooltip: L10n.of(context).select,
                             icon: Icon(
                               selected
-                                  ? Icons.check_circle
-                                  : Icons.circle_outlined,
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_rounded,
                             ),
                             onPressed: () => onSelect(event),
                           ),
@@ -380,8 +380,8 @@ class Message extends StatelessWidget {
                                       child: Icon(
                                         sender.powerLevel.role ==
                                                 PowerLevelRole.moderator
-                                            ? Icons.add_moderator_outlined
-                                            : Icons.admin_panel_settings,
+                                            ? Icons.add_moderator_rounded
+                                            : Icons.admin_panel_settings_rounded,
                                         size: 14,
                                         color: theme
                                             .colorScheme
@@ -650,7 +650,7 @@ class Message extends StatelessWidget {
                                   ),
                                   Text(' ', style: TextStyle(fontSize: 11)),
                                   Icon(
-                                    Icons.error_outlined,
+                                    Icons.error_rounded,
                                     size: 14,
                                     color: theme.colorScheme.error,
                                     shadows: wallpaperTextShadow,
@@ -745,7 +745,7 @@ class Message extends StatelessWidget {
                                                 ),
                                                 IconButton(
                                                   icon: const Icon(
-                                                    Icons.add_reaction_outlined,
+                                                    Icons.add_reaction_rounded,
                                                   ),
                                                   tooltip: L10n.of(
                                                     context,
@@ -899,7 +899,7 @@ class Message extends StatelessWidget {
                                     theme.colorScheme.secondaryContainer,
                               ),
                               onPressed: () => enterThread(event.eventId),
-                              icon: const Icon(Icons.message),
+                              icon: const Icon(Icons.message_rounded),
                               label: Text(
                                 '${L10n.of(context).countReplies(threadChildren.length)} | ${threadChildren.first.vibeBodyFallback(MatrixLocals(L10n.of(context)), withSenderNamePrefix: true)}',
                                 maxLines: 1,

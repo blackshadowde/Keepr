@@ -233,7 +233,7 @@ class _NewGroupState extends State<NewGroup> {
               child: CircleAvatar(
                 radius: Avatar.defaultSize,
                 child: avatar == null
-                    ? const Icon(Icons.add_a_photo_outlined)
+                    ? const Icon(Icons.add_a_photo_rounded)
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(90),
                         child: Image.memory(
@@ -254,7 +254,7 @@ class _NewGroupState extends State<NewGroup> {
                 autocorrect: false,
                 readOnly: loading,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.people_outlined),
+                  prefixIcon: const Icon(Icons.people_rounded),
                   labelText: createGroupType == CreateGroupType.space
                       ? L10n.of(context).spaceName
                       : L10n.of(context).groupName,
@@ -264,7 +264,7 @@ class _NewGroupState extends State<NewGroup> {
             const SizedBox(height: 16),
             SwitchListTile.adaptive(
               contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-              secondary: const Icon(Icons.public_outlined),
+              secondary: const Icon(Icons.public_rounded),
               title: Text(
                 createGroupType == CreateGroupType.space
                     ? L10n.of(context).spaceIsPublic
@@ -281,7 +281,7 @@ class _NewGroupState extends State<NewGroup> {
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 32,
                       ),
-                      secondary: const Icon(Icons.search_outlined),
+                      secondary: const Icon(Icons.search_rounded),
                       title: Text(L10n.of(context).groupCanBeFoundViaSearch),
                       value: groupCanBeFound,
                       onChanged: loading
@@ -300,7 +300,7 @@ class _NewGroupState extends State<NewGroup> {
                         horizontal: 32,
                       ),
                       secondary: Icon(
-                        Icons.lock_outlined,
+                        Icons.lock_rounded,
                         color: theme.colorScheme.onSurface,
                       ),
                       title: Text(
@@ -321,7 +321,7 @@ class _NewGroupState extends State<NewGroup> {
                       ),
                       trailing: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Icon(Icons.info_outlined),
+                        child: Icon(Icons.info_rounded),
                       ),
                       subtitle: Text(L10n.of(context).newSpaceDescription),
                     )
@@ -352,7 +352,7 @@ class _NewGroupState extends State<NewGroup> {
                   ? const SizedBox.shrink()
                   : ListTile(
                       leading: Icon(
-                        Icons.warning_outlined,
+                        Icons.warning_rounded,
                         color: theme.colorScheme.error,
                       ),
                       title: Text(

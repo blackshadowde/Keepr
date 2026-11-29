@@ -203,13 +203,13 @@ abstract class VibeSendLater {
             ),
             for (final o in options)
               ListTile(
-                leading: const Icon(Icons.schedule_send_outlined),
+                leading: const Icon(Icons.schedule_send_rounded),
                 title: Text(o.$1),
                 subtitle: Text(when(ctx, o.$2)),
                 onTap: () => Navigator.pop(ctx, o.$2),
               ),
             ListTile(
-              leading: const Icon(Icons.edit_calendar_outlined),
+              leading: const Icon(Icons.edit_calendar_rounded),
               title: const Text('Pick date & time'),
               onTap: () => Navigator.pop(ctx, 'custom'),
             ),
@@ -295,7 +295,7 @@ abstract class VibeSendLater {
                     ),
                   for (final s in list)
                     ListTile(
-                      leading: const Icon(Icons.schedule_send_outlined),
+                      leading: const Icon(Icons.schedule_send_rounded),
                       title: Text(
                         s.text,
                         maxLines: 2,
@@ -312,7 +312,7 @@ abstract class VibeSendLater {
                           ),
                           IconButton(
                             tooltip: 'Delete',
-                            icon: const Icon(Icons.delete_outline),
+                            icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () => remove(s.id),
                           ),
                         ],

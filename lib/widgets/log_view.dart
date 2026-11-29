@@ -31,11 +31,11 @@ class LogViewerState extends State<LogViewer> {
         leading: BackButton(onPressed: () => context.go('/')),
         actions: [
           IconButton(
-            icon: const Icon(Icons.zoom_in_outlined),
+            icon: const Icon(Icons.zoom_in_rounded),
             onPressed: () => setState(() => fontSize++),
           ),
           IconButton(
-            icon: const Icon(Icons.zoom_out_outlined),
+            icon: const Icon(Icons.zoom_out_rounded),
             onPressed: () => setState(() => fontSize--),
           ),
           VibeMenuButton<Level>(

@@ -177,8 +177,8 @@ class VibePendingFilesStrip extends StatelessWidget {
                             children: [
                               Icon(
                                 (f.mimeType ?? '').startsWith('video')
-                                    ? Icons.movie_outlined
-                                    : Icons.insert_drive_file_outlined,
+                                    ? Icons.movie_rounded
+                                    : Icons.insert_drive_file_rounded,
                                 size: 22,
                               ),
                               Text(
@@ -204,7 +204,7 @@ class VibePendingFilesStrip extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(3),
                       child: Icon(
-                        Icons.close,
+                        Icons.close_rounded,
                         size: 14,
                         color: cs.onInverseSurface,
                       ),

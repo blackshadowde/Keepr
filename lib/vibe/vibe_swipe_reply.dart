@@ -178,7 +178,7 @@ class _VibeSwipeReplyState extends State<VibeSwipeReply>
                         transitionBuilder: (c, a) =>
                             ScaleTransition(scale: a, child: c),
                         child: Icon(
-                          _quote ? Icons.format_quote_rounded : Icons.reply,
+                          _quote ? Icons.format_quote_rounded : Icons.reply_rounded,
                           key: ValueKey(_quote),
                           color: Theme.of(context).colorScheme.onPrimaryContainer,
                           size: 22,

@@ -411,7 +411,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
           'Reply',
           () => c.replyAction(replyTo: e),
         ),
-      if (canEdit) _Action(Icons.edit_outlined, 'Edit', _edit),
+      if (canEdit) _Action(Icons.edit_rounded, 'Edit', _edit),
       // pick some words to copy or quote; its numbers to copy
       if (text && !e.redacted)
         _Action(
@@ -437,7 +437,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
         ),
       if (canPin)
         _Action(
-          Icons.push_pin_outlined,
+          Icons.push_pin_rounded,
           pinned ? 'Unpin' : 'Pin',
           () => _withSelection(c.pinEvent),
           off: pinned,

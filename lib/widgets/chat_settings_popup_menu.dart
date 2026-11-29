@@ -143,7 +143,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.search,
               child: Row(
                 children: [
-                  const Icon(Icons.search_outlined),
+                  const Icon(Icons.search_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).search),
                 ],
@@ -155,8 +155,8 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 children: [
                   Icon(
                     !VibeMute.isMuted(widget.room)
-                        ? Icons.notifications_off_outlined
-                        : Icons.notifications_outlined,
+                        ? Icons.notifications_off_rounded
+                        : Icons.notifications_rounded,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -173,7 +173,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 value: ChatPopupMenuActions.wallpaper,
                 child: Row(
                   children: [
-                    Icon(Icons.wallpaper_outlined),
+                    Icon(Icons.wallpaper_rounded),
                     SizedBox(width: 12),
                     Text('Chat wallpaper'),
                   ],
@@ -183,7 +183,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.encryption,
               child: Row(
                 children: [
-                  const Icon(Icons.lock_outlined),
+                  const Icon(Icons.lock_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).encryption),
                 ],
@@ -193,7 +193,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.disappearing,
               child: Row(
                 children: [
-                  const Icon(Icons.timer_outlined),
+                  const Icon(Icons.timer_rounded),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -222,7 +222,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.scheduled,
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_send_outlined),
+                  const Icon(Icons.schedule_send_rounded),
                   const SizedBox(width: 12),
                   Text(
                     'Scheduled messages'
@@ -235,7 +235,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.leave,
               child: Row(
                 children: [
-                  const Icon(Icons.delete_outlined),
+                  const Icon(Icons.delete_rounded),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).leave),
                 ],

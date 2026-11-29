@@ -1310,7 +1310,7 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
       children: [
         for (final x in n)
           ListTile(
-            leading: const Icon(Icons.sticky_note_2_outlined),
+            leading: const Icon(Icons.sticky_note_2_rounded),
             title: Text(x.key.isEmpty ? x.value : Bujji.cap(x.key)),
             subtitle: x.key.isEmpty ? null : Text(x.value),
             trailing: IconButton(
@@ -1333,7 +1333,7 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
           ListTile(
             leading: Icon(
               x.yearly
-                  ? Icons.cake_outlined
+                  ? Icons.cake_rounded
                   : x.repeat.isNotEmpty
                   ? Icons.repeat_rounded
                   : Icons.alarm_rounded,

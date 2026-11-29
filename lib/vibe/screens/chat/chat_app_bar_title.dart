@@ -107,7 +107,7 @@ class ChatAppBarTitle extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: Icon(
-                          Icons.verified,
+                          Icons.verified_rounded,
                           size: 17,
                           color: Theme.of(context).colorScheme.primary,
                         ),
@@ -141,8 +141,8 @@ class ChatAppBarTitle extends StatelessWidget {
                         children: [
                           Icon(
                             room.encrypted
-                                ? Icons.lock_outline
-                                : Icons.lock_open,
+                                ? Icons.lock_outline_rounded
+                                : Icons.lock_open_rounded,
                             size: 12,
                             color: room.encrypted ? cs.primary : cs.error,
                           ),
@@ -370,7 +370,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                                     child: Tooltip(
                                       message: 'Verified',
                                       child: Icon(
-                                        Icons.verified,
+                                        Icons.verified_rounded,
                                         size: 15,
                                         color: Theme.of(context)
                                             .colorScheme

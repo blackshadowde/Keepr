@@ -256,7 +256,7 @@ class _Menu extends StatelessWidget {
                           width: 48,
                           height: 48,
                           child: Icon(
-                            Icons.sentiment_satisfied_alt_outlined,
+                            Icons.sentiment_satisfied_alt_rounded,
                             size: 22,
                           ),
                         ),
@@ -275,7 +275,7 @@ class _Menu extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Icon(
-                      Icons.arrow_back,
+                      Icons.arrow_back_rounded,
                       size: 20,
                       color: cs.onSurfaceVariant,
                     ),
@@ -320,7 +320,7 @@ class _Menu extends StatelessWidget {
               ),
             ),
             if (canSend)
-              item(Icons.reply, 'Reply', () {
+              item(Icons.reply_rounded, 'Reply', () {
                 _close();
                 controller.replyAction(replyTo: event);
               }),
@@ -355,13 +355,13 @@ class _Menu extends StatelessWidget {
                 }),
               ),
             if (canEdit)
-              item(Icons.edit_outlined, 'Edit', _edit, color: _blue),
+              item(Icons.edit_rounded, 'Edit', _edit, color: _blue),
             item(
-              Icons.shortcut,
+              Icons.shortcut_rounded,
               'Forward',
               () => _withSelection(controller.forwardEventsAction),
             ),
-            item(Icons.copy_outlined, 'Copy Text', () {
+            item(Icons.copy_rounded, 'Copy Text', () {
               _close();
               controller.selectedEvents
                 ..clear()
@@ -370,14 +370,14 @@ class _Menu extends StatelessWidget {
               controller.selectedEvents.clear();
             }),
             item(
-              starred ? Icons.bookmark : Icons.bookmark_border,
+              starred ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
               starred ? 'Remove Bookmark' : 'Bookmark Message',
               () {
                 _close();
                 VibeStarred.toggle(event.room.id, event.eventId);
               },
             ),
-            item(Icons.info_outline, 'Info', () {
+            item(Icons.info_outline_rounded, 'Info', () {
               _close();
               controller.showEventInfo(event);
             }),
@@ -389,21 +389,21 @@ class _Menu extends StatelessWidget {
             ),
             if (canRedact)
               item(
-                Icons.block,
+                Icons.block_rounded,
                 'Delete for Everyone',
                 () => _withSelection(controller.redactEventsAction),
                 color: _red,
               ),
             if (event.senderId != event.room.client.userID)
               item(
-                Icons.flag_outlined,
+                Icons.flag_rounded,
                 'Report',
                 () => _withSelection(controller.reportEventAction),
                 color: _red,
                 subtitle: 'Sends it to your server\'s admins.',
               ),
             item(
-              Icons.delete_outline,
+              Icons.delete_outline_rounded,
               'Hide on this device',
               () async {
                 _close();

@@ -338,7 +338,7 @@ mixin VibeSignUpMixin<T extends StatefulWidget> on State<T> {
             const SizedBox(height: 8),
             for (final l in links)
               TextButton.icon(
-                icon: const Icon(Icons.open_in_new, size: 18),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 label: Text(l.name),
                 onPressed: () => launchUrl(
                   Uri.parse(l.url),
@@ -406,7 +406,7 @@ mixin VibeSignUpMixin<T extends StatefulWidget> on State<T> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.mark_email_unread_outlined, size: 36),
+        icon: const Icon(Icons.mark_email_unread_rounded, size: 36),
         title: const Text('Check your email'),
         content: Text(
           'We sent a link to $email.\n\nOpen it, tap the confirm link, '
@@ -523,7 +523,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               autocorrect: false,
               decoration: deco(
                 'Username',
-                Icons.alternate_email,
+                Icons.alternate_email_rounded,
               ).copyWith(helperText: 'Your address: @username:$suHost'),
             ),
             const SizedBox(height: 14),
@@ -533,10 +533,10 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               obscureText: !suShowPass,
               decoration: deco(
                 'Password',
-                Icons.lock_outline,
+                Icons.lock_outline_rounded,
                 suffix: IconButton(
                   icon: Icon(
-                    suShowPass ? Icons.visibility_off : Icons.visibility,
+                    suShowPass ? Icons.visibility_off_rounded : Icons.visibility_rounded,
                   ),
                   onPressed: () => setState(() => suShowPass = !suShowPass),
                 ),
@@ -547,7 +547,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               controller: suPass2,
               enabled: !suBusy,
               obscureText: !suShowPass,
-              decoration: deco('Repeat password', Icons.lock_outline),
+              decoration: deco('Repeat password', Icons.lock_outline_rounded),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -557,7 +557,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               autocorrect: false,
               decoration: deco(
                 'Email (if the server asks)',
-                Icons.mail_outline,
+                Icons.mail_outline_rounded,
               ),
             ),
             const SizedBox(height: 22),

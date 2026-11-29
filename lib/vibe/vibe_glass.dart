@@ -856,7 +856,7 @@ class VibeGlassSettings extends StatelessWidget {
                 child: path == null
                     ? ColoredBox(
                         color: theme.colorScheme.surfaceContainerHighest,
-                        child: const Icon(Icons.wallpaper_outlined),
+                        child: const Icon(Icons.wallpaper_rounded),
                       )
                     : Image.file(File(path), fit: BoxFit.cover),
               ),
@@ -871,7 +871,7 @@ class VibeGlassSettings extends StatelessWidget {
                 ? null
                 : IconButton(
                     tooltip: 'Remove',
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () => VibeGlass.remove(),
                   ),
             onTap: () => _pick(context),
@@ -976,13 +976,13 @@ abstract class VibeGlassChat {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.wallpaper_outlined),
+              leading: const Icon(Icons.wallpaper_rounded),
               title: const Text('Choose a picture for this chat'),
               onTap: () => Navigator.of(c).pop('pick'),
             ),
             if (has)
               ListTile(
-                leading: const Icon(Icons.layers_clear_outlined),
+                leading: const Icon(Icons.layers_clear_rounded),
                 title: const Text('Use the app wallpaper'),
                 onTap: () => Navigator.of(c).pop('remove'),
               ),
@@ -1064,7 +1064,7 @@ class _HydeGalleryState extends State<_HydeGallery> {
                     onPressed: () => setState(
                       () => _walls = VibeGlass.hydeWalls(widget.palette),
                     ),
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(Icons.refresh_rounded),
                     label: const Text('Couldn\'t load the wallpapers. Retry'),
                   ),
                 );
@@ -1101,7 +1101,7 @@ class _HydeGalleryState extends State<_HydeGallery> {
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: theme.colorScheme.surfaceContainerHighest,
-                              child: const Icon(Icons.image_outlined),
+                              child: const Icon(Icons.image_rounded),
                             ),
                           ),
                         ),

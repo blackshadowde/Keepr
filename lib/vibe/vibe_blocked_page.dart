@@ -95,7 +95,7 @@ class _VibeBlockedPageState extends State<VibeBlockedPage> {
                       ),
                       suffixIcon: IconButton(
                         tooltip: l10n.block,
-                        icon: const Icon(Icons.block),
+                        icon: const Icon(Icons.block_rounded),
                         onPressed: _block,
                       ),
                     ),

@@ -335,13 +335,13 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
               subtitle: Text('Where should it go?'),
             ),
             ListTile(
-              leading: const Icon(Icons.phone_android),
+              leading: const Icon(Icons.phone_android_rounded),
               title: const Text('Save on this phone'),
               subtitle: const Text('Downloads/Keepr backups'),
               onTap: () => Navigator.of(ctx).pop('phone'),
             ),
             ListTile(
-              leading: const Icon(Icons.cloud_upload),
+              leading: const Icon(Icons.cloud_upload_rounded),
               title: const Text('Google Drive or another app'),
               onTap: () => Navigator.of(ctx).pop('share'),
             ),
@@ -465,7 +465,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
             children: [
               ListTile(title: Text('Chat backup', style: header)),
               ListTile(
-                leading: const Icon(Icons.backup),
+                leading: const Icon(Icons.backup_rounded),
                 title: const Text('Back up now'),
                 subtitle: const Text(
                   'Every chat\'s messages in one file, locked with a password',
@@ -473,7 +473,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                 onTap: _backupNow,
               ),
               ListTile(
-                leading: const Icon(Icons.folder_open),
+                leading: const Icon(Icons.folder_open_rounded),
                 title: const Text('Open a backup'),
                 subtitle: const Text(
                   'Read old chats from a backup file, even if the server deleted them',
@@ -487,7 +487,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
               children: [
                 ListTile(title: Text('Automatic backup', style: header)),
                 ListTile(
-                  leading: const Icon(Icons.update),
+                  leading: const Icon(Icons.update_rounded),
                   title: const Text('Back up automatically'),
                   subtitle: Text(switch (auto) {
                     'daily' => 'Every day · keeps the last 3',
@@ -498,7 +498,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                   onTap: _pickAuto,
                 ),
                 ListTile(
-                  leading: const Icon(Icons.add_to_drive),
+                  leading: const Icon(Icons.add_to_drive_rounded),
                   title: const Text('Back up to Google Drive'),
                   subtitle: Text(
                     _cloud ?? 'Off · automatic backups stay on this phone',
@@ -507,7 +507,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                       ? const Icon(Icons.chevron_right_outlined)
                       : IconButton(
                           tooltip: 'Stop',
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close_rounded),
                           onPressed: () async {
                             await AppSettings.vibeBackupCloudUri.setItem('');
                             if (mounted) setState(() => _cloud = null);
@@ -517,13 +517,13 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                 ),
                 if (auto != 'off')
                   ListTile(
-                    leading: const Icon(Icons.password),
+                    leading: const Icon(Icons.password_rounded),
                     title: const Text('Change backup password'),
                     onTap: _changePassword,
                   ),
                 if (auto != 'off' && result.isNotEmpty)
                   ListTile(
-                    leading: const Icon(Icons.info),
+                    leading: const Icon(Icons.info_rounded),
                     title: Text(result),
                   ),
               ],
@@ -687,10 +687,10 @@ class VibeBackupViewer extends StatelessWidget {
           final r = rooms[i];
           final msgs = (r['m'] as List? ?? const []).whereType<Map>().toList();
           return ListTile(
-            leading: Icon(r['dm'] == true ? Icons.person : Icons.group),
+            leading: Icon(r['dm'] == true ? Icons.person_rounded : Icons.group_rounded),
             title: Text('${r['name'] ?? 'Chat'}'),
             subtitle: Text('${msgs.length} messages'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => _BackupChat(

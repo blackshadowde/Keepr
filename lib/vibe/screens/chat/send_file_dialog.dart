@@ -341,7 +341,7 @@ class SendFileDialogState extends State<SendFileDialog> {
                                               width: 256,
                                               height: 256,
                                               child: Icon(
-                                                Icons.broken_image_outlined,
+                                                Icons.broken_image_rounded,
                                                 size: 64,
                                               ),
                                             ),
@@ -365,7 +365,7 @@ class SendFileDialogState extends State<SendFileDialog> {
                                                 width: 256,
                                                 height: 256,
                                                 child: Icon(
-                                                  Icons.broken_image_outlined,
+                                                  Icons.broken_image_rounded,
                                                   size: 64,
                                                 ),
                                               ),
@@ -384,7 +384,7 @@ class SendFileDialogState extends State<SendFileDialog> {
                                       child: IconButton(
                                         tooltip: L10n.of(context).editImage,
                                         icon: const Icon(
-                                          Icons.edit_outlined,
+                                          Icons.edit_rounded,
                                           color: Colors.white,
                                           size: 20,
                                         ),
@@ -406,12 +406,12 @@ class SendFileDialogState extends State<SendFileDialog> {
                         children: [
                           Icon(
                             uniqueFileType == null
-                                ? Icons.description_outlined
+                                ? Icons.description_rounded
                                 : uniqueFileType == 'video'
-                                ? Icons.video_file_outlined
+                                ? Icons.video_file_rounded
                                 : uniqueFileType == 'audio'
-                                ? Icons.audio_file_outlined
-                                : Icons.description_outlined,
+                                ? Icons.audio_file_rounded
+                                : Icons.description_rounded,
                             size: 32,
                           ),
                           const SizedBox(width: 8),
@@ -754,7 +754,7 @@ class _ImageEditPageState extends State<_ImageEditPage> {
           else
             IconButton(
               tooltip: l10n.save,
-              icon: const Icon(Icons.check),
+              icon: const Icon(Icons.check_rounded),
               onPressed: image == null ? null : _save,
             ),
         ],
@@ -768,7 +768,7 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                     segments: [
                       ButtonSegment(
                         value: _EditMode.crop,
-                        icon: const Icon(Icons.crop),
+                        icon: const Icon(Icons.crop_rounded),
                         label: Text(l10n.crop),
                       ),
                       ButtonSegment(
@@ -800,7 +800,7 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.broken_image_outlined, size: 64),
+                    const Icon(Icons.broken_image_rounded, size: 64),
                     const SizedBox(height: 16),
                     Text(l10n.oopsSomethingWentWrong),
                   ],
@@ -871,18 +871,18 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                             children: [
                               IconButton(
                                 tooltip: l10n.rotateLeft,
-                                icon: const Icon(Icons.rotate_left),
+                                icon: const Icon(Icons.rotate_left_rounded),
                                 onPressed: () => _rotate(-1),
                               ),
                               IconButton(
                                 tooltip: l10n.rotateRight,
-                                icon: const Icon(Icons.rotate_right),
+                                icon: const Icon(Icons.rotate_right_rounded),
                                 onPressed: () => _rotate(1),
                               ),
                               IconButton(
                                 tooltip: l10n.mirror,
                                 isSelected: _mirror,
-                                icon: const Icon(Icons.flip),
+                                icon: const Icon(Icons.flip_rounded),
                                 onPressed: _toggleMirror,
                               ),
                             ],
@@ -897,7 +897,7 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                                   tooltip: l10n.draw,
                                   isSelected: !_eraser,
                                   icon: const Icon(Icons.brush_outlined),
-                                  selectedIcon: const Icon(Icons.brush),
+                                  selectedIcon: const Icon(Icons.brush_rounded),
                                   onPressed: () =>
                                       setState(() => _eraser = false),
                                 ),
@@ -908,7 +908,7 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                                     Icons.cleaning_services_outlined,
                                   ),
                                   selectedIcon: const Icon(
-                                    Icons.cleaning_services,
+                                    Icons.cleaning_services_rounded,
                                   ),
                                   onPressed: () =>
                                       setState(() => _eraser = true),
@@ -924,14 +924,14 @@ class _ImageEditPageState extends State<_ImageEditPage> {
                                 ),
                                 IconButton(
                                   tooltip: l10n.undo,
-                                  icon: const Icon(Icons.undo),
+                                  icon: const Icon(Icons.undo_rounded),
                                   onPressed: _strokes.isEmpty
                                       ? null
                                       : () => setState(_strokes.removeLast),
                                 ),
                                 IconButton(
                                   tooltip: l10n.clear,
-                                  icon: const Icon(Icons.delete_outline),
+                                  icon: const Icon(Icons.delete_outline_rounded),
                                   onPressed: _strokes.isEmpty
                                       ? null
                                       : () => setState(_strokes.clear),

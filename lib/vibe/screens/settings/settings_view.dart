@@ -49,7 +49,7 @@ class SettingsView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.devices_outlined,
+                icon: Icons.devices_rounded,
                 title: L10n.of(context).devices,
                 subtitle: 'Where you are signed in',
                 onTap: () {
@@ -58,7 +58,7 @@ class SettingsView extends StatelessWidget {
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.dns_outlined,
+                icon: Icons.dns_rounded,
                 title: 'Your server',
                 subtitle: client.userID?.domain,
                 onTap: () {
@@ -82,7 +82,7 @@ class SettingsView extends StatelessWidget {
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.privacy_tip_outlined,
+                icon: Icons.privacy_tip_rounded,
                 title: L10n.of(context).privacy,
                 onTap: () => launchUrlString(AppSettings.privacyPolicy.value),
               ),
@@ -245,7 +245,7 @@ class SettingsView extends StatelessWidget {
               title: 'Account',
               rows: [
                 VibeSettingsRow(
-                  icon: Icons.shield_outlined,
+                  icon: Icons.shield_rounded,
                   title: 'Security & sign-in',
                   subtitle: 'Password, sign-in, blocked people',
                   onTap: () => context.go('/rooms/settings/security'),
@@ -261,7 +261,7 @@ class SettingsView extends StatelessWidget {
                   onTap: () => context.go('/rooms/settings/vibe-encryption'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.devices_outlined,
+                  icon: Icons.devices_rounded,
                   title: L10n.of(context).devices,
                   subtitle: 'Where you are signed in, your server',
                   onTap: () => _devicesSheet(context),
@@ -278,7 +278,7 @@ class SettingsView extends StatelessWidget {
                   onTap: () => context.go('/rooms/settings/notifications'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.palette_outlined,
+                  icon: Icons.palette_rounded,
                   title: 'Customisation',
                   subtitle: 'Theme, colours, font, Bujji',
                   onTap: () => context.go('/rooms/settings/style'),
@@ -290,7 +290,7 @@ class SettingsView extends StatelessWidget {
                   onTap: () => context.go('/rooms/settings/chat'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.backup_outlined,
+                  icon: Icons.backup_rounded,
                   title: 'Backups',
                   subtitle: 'Your chats, saved to a file',
                   value: AppSettings.vibeAutoBackup.value == 'off'
@@ -315,7 +315,7 @@ class SettingsView extends StatelessWidget {
                     ValueListenableBuilder<VibeRelease?>(
                       valueListenable: VibeUpdater.pending,
                       builder: (context, update, _) => VibeSettingsRow(
-                        icon: Icons.system_update_outlined,
+                        icon: Icons.system_update_rounded,
                         title: 'Updates',
                         subtitle: version.data == null
                             ? null

@@ -100,19 +100,19 @@ class SettingsController extends State<Settings> {
           value: AvatarAction.camera,
           label: l10n.openCamera,
           isDefaultAction: true,
-          icon: const Icon(Icons.camera_alt_outlined),
+          icon: const Icon(Icons.camera_alt_rounded),
         ),
       AdaptiveModalAction(
         value: AvatarAction.file,
         label: l10n.openGallery,
-        icon: const Icon(Icons.photo_outlined),
+        icon: const Icon(Icons.photo_rounded),
       ),
       if (profile?.avatarUrl != null)
         AdaptiveModalAction(
           value: AvatarAction.remove,
           label: l10n.removeYourAvatar,
           isDestructive: true,
-          icon: const Icon(Icons.delete_outlined),
+          icon: const Icon(Icons.delete_rounded),
         ),
     ];
     final action = actions.length == 1

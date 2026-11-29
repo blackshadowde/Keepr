@@ -117,7 +117,7 @@ class ReplyDisplay extends StatelessWidget {
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: L10n.of(context).close,
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(Icons.close_rounded, size: 20),
                         onPressed: controller.cancelReplyEventAction,
                       ),
                     ),

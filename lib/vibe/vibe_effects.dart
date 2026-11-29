@@ -403,19 +403,19 @@ class _SendOptionsSheet extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.schedule_send_outlined, color: t1),
+                    leading: Icon(Icons.schedule_send_rounded, color: t1),
                     title: Text('Send later', style: TextStyle(color: t1)),
-                    trailing: Icon(Icons.chevron_right, color: t2),
+                    trailing: Icon(Icons.chevron_right_rounded, color: t2),
                     onTap: () => Navigator.of(context).pop('later'),
                   ),
                   ListTile(
-                    leading: Icon(Icons.looks_one_outlined, color: t1),
+                    leading: Icon(Icons.looks_one_rounded, color: t1),
                     title: Text('View once', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Opens one time, then turns to dust',
                       style: TextStyle(color: t2, fontSize: 12.5),
                     ),
-                    trailing: Icon(Icons.chevron_right, color: t2),
+                    trailing: Icon(Icons.chevron_right_rounded, color: t2),
                     onTap: () => Navigator.of(context).pop('once'),
                   ),
                 ],

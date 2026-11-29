@@ -44,10 +44,10 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
 
   static IconData _iconOf(String page) => switch (page) {
     'Notifications' => Icons.notifications_none_rounded,
-    'Customisation' => Icons.palette_outlined,
+    'Customisation' => Icons.palette_rounded,
     'Chats & storage' => Icons.chat_bubble_outline_rounded,
-    'Security & sign-in' => Icons.shield_outlined,
-    _ => Icons.settings_outlined,
+    'Security & sign-in' => Icons.shield_rounded,
+    _ => Icons.settings_rounded,
   };
 
   List<BujjiSetting> _find(String q) {

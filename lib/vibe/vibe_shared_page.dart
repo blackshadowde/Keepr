@@ -238,7 +238,7 @@ class _LinksList extends StatelessWidget {
         }
         final (event, url) = links[i];
         return ListTile(
-          leading: Icon(Icons.link, color: theme.colorScheme.primary),
+          leading: Icon(Icons.link_rounded, color: theme.colorScheme.primary),
           title: Text(url, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text(event.originServerTs.localizedTime(context)),
           onTap: () => launchUrl(
@@ -325,7 +325,7 @@ class _StarredList extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: IconButton(
-                    icon: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
+                    icon: Icon(Icons.star_rounded, color: Theme.of(context).colorScheme.primary),
                     onPressed: () => VibeStarred.toggle(r.id, id),
                   ),
                   onTap: () {

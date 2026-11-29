@@ -418,7 +418,7 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
                             child: i < _s.emojis.length
                                 ? Text(_s.emojis[i],
                                     style: const TextStyle(fontSize: 30))
-                                : Icon(Icons.add,
+                                : Icon(Icons.add_rounded,
                                     color: i == _s.emojis.length
                                         ? cs.onSurfaceVariant
                                         : cs.outlineVariant),
@@ -462,13 +462,13 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () => _set(VibeTypingStyle.random()),
-            icon: const Icon(Icons.casino_outlined),
+            icon: const Icon(Icons.casino_rounded),
             label: const Text('Surprise me'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _set(const VibeTypingStyle()),
-            icon: const Icon(Icons.block),
+            icon: const Icon(Icons.block_rounded),
             label: const Text('Reset'),
           ),
         ],

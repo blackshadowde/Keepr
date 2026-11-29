@@ -37,7 +37,7 @@ class QrScannerModalState extends State<QrScannerModal> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close_outlined),
+          icon: const Icon(Icons.close_rounded),
           onPressed: Navigator.of(context).pop,
           tooltip: L10n.of(context).close,
         ),

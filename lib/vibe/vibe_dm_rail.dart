@@ -128,7 +128,7 @@ class VibeDmRail extends StatelessWidget {
                             shape: const CircleBorder(),
                             child: IconButton(
                               icon: Icon(
-                                Icons.add,
+                                Icons.add_rounded,
                                 color: addSelected
                                     ? theme.colorScheme.onPrimary
                                     : theme.colorScheme.primary,
@@ -259,7 +259,7 @@ class VibeDmRail extends StatelessWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
-                                      Icons.push_pin,
+                                      Icons.push_pin_rounded,
                                       size: 12,
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),

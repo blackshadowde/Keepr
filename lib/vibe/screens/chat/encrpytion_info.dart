@@ -70,7 +70,7 @@ class EncryptionInfo extends StatelessWidget {
                       TextSpan(
                         children: [
                           WidgetSpan(
-                            child: Icon(Icons.lock_person_outlined, size: 13),
+                            child: Icon(Icons.lock_person_rounded, size: 13),
                           ),
                           TextSpan(text: ' '),
                           TextSpan(

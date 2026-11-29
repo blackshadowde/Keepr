@@ -175,7 +175,7 @@ class _LinkSheet extends StatelessWidget {
                 SnackBar(content: Text(L10n.of(outer).copiedToClipboard)),
               );
             }),
-            action(Icons.share_outlined, 'Share', () {
+            action(Icons.share_rounded, 'Share', () {
               Navigator.of(context).pop();
               VibeShare.share(url, outer);
             }),

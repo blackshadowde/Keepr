@@ -220,7 +220,7 @@ class ChatEventList extends StatelessWidget {
                               : controller.requestFuture,
                           icon: timeline.isRequestingFuture
                               ? CircularProgressIndicator.adaptive(strokeWidth: 2)
-                              : const Icon(Icons.arrow_downward_outlined),
+                              : const Icon(Icons.arrow_downward_rounded),
                           label: Text(L10n.of(context).loadMore),
                         ),
                       ),
@@ -268,7 +268,7 @@ class ChatEventList extends StatelessWidget {
                             : controller.requestHistory,
                         icon: timeline.isRequestingHistory
                             ? CircularProgressIndicator.adaptive(strokeWidth: 2)
-                            : const Icon(Icons.arrow_upward_outlined),
+                            : const Icon(Icons.arrow_upward_rounded),
                         label: Text(L10n.of(context).loadMore),
                       ),
                     );

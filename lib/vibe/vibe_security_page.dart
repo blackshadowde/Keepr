@@ -266,7 +266,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                     ),
                   const VibePrivacyTiles(),
                   ListTile(
-                    trailing: const Icon(Icons.chevron_right_outlined),
+                    trailing: const Icon(Icons.chevron_right_rounded),
                     title: Text(L10n.of(context).blockedUsers),
                     subtitle: Text(
                       L10n.of(context).thereAreCountUsersBlocked(
@@ -308,7 +308,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                         },
                       ),
                       ListTile(
-                        trailing: const Icon(Icons.lock_reset_outlined),
+                        trailing: const Icon(Icons.lock_reset_rounded),
                         title: Text(L10n.of(context).resetPin),
                         onTap: setAppLockAction,
                       ),
@@ -368,7 +368,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                   if (publicMasterKey != null)
                     ListTile(
                       title: Text(L10n.of(context).yourPublicKey),
-                      leading: const Icon(Icons.verified_user_outlined),
+                      leading: const Icon(Icons.verified_user_rounded),
                       subtitle: SelectableText(
                         publicMasterKey.beautified,
                         style: const TextStyle(fontFamily: 'RobotoMono'),
@@ -376,7 +376,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                     ),
                   ListTile(
                     title: Text(L10n.of(context).deviceIdentityKey),
-                    leading: const Icon(Icons.mobile_friendly_outlined),
+                    leading: const Icon(Icons.mobile_friendly_rounded),
                     subtitle: SelectableText(
                       Matrix.of(context).client.fingerprintKey.beautified,
                       style: const TextStyle(fontFamily: 'RobotoMono'),
@@ -391,8 +391,8 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                       final url = snap.data;
                       if (url != null) {
                         return ListTile(
-                          leading: const Icon(Icons.password_outlined),
-                          trailing: const Icon(Icons.open_in_new_outlined),
+                          leading: const Icon(Icons.password_rounded),
+                          trailing: const Icon(Icons.open_in_new_rounded),
                           title: const Text('Password and email'),
                           subtitle: const Text(
                             'Managed on your server\'s account page',
@@ -409,8 +409,8 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                         return const SizedBox.shrink();
                       }
                       return ListTile(
-                        leading: const Icon(Icons.password_outlined),
-                        trailing: const Icon(Icons.chevron_right_outlined),
+                        leading: const Icon(Icons.password_rounded),
+                        trailing: const Icon(Icons.chevron_right_rounded),
                         title: Text(L10n.of(context).changePassword),
                         onTap: () =>
                             context.go('/rooms/settings/security/password'),
@@ -420,7 +420,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                   Divider(color: theme.dividerColor),
                   ListTile(
                     iconColor: Color(0xFF949BA4),
-                    leading: const Icon(Icons.delete_sweep_outlined),
+                    leading: const Icon(Icons.delete_sweep_rounded),
                     title: Text(
                       L10n.of(context).dehydrate,
                       style: const TextStyle(color: Color(0xFF949BA4)),
@@ -429,7 +429,7 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                   ),
                   ListTile(
                     iconColor: Colors.red,
-                    leading: const Icon(Icons.delete_outlined),
+                    leading: const Icon(Icons.delete_rounded),
                     title: Text(
                       L10n.of(context).deleteAccount,
                       style: const TextStyle(color: Colors.red),

@@ -937,7 +937,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                         label: 'Your photo',
                         picked: photoOn,
                         onTap: _photo,
-                        icon: Icons.add_photo_alternate_outlined,
+                        icon: Icons.add_photo_alternate_rounded,
                         child: photo == null
                             ? null
                             : MxcImage(

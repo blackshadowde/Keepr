@@ -174,7 +174,7 @@ abstract class VibeCommunities {
                 children: [
                   Expanded(
                     child: ChoiceChip(
-                      avatar: const Icon(Icons.tag, size: 18),
+                      avatar: const Icon(Icons.tag_rounded, size: 18),
                       label: const Text('Text'),
                       selected: !voice,
                       showCheckmark: false,
@@ -184,7 +184,7 @@ abstract class VibeCommunities {
                   const SizedBox(width: 8),
                   Expanded(
                     child: ChoiceChip(
-                      avatar: const Icon(Icons.volume_up, size: 18),
+                      avatar: const Icon(Icons.volume_up_rounded, size: 18),
                       label: const Text('Voice'),
                       selected: voice,
                       showCheckmark: false,
@@ -506,7 +506,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             if (canRemove)
               ListTile(
                 leading: const Icon(
-                  Icons.remove_circle_outline,
+                  Icons.remove_circle_outline_rounded,
                   color: Color(0xFFDA373C),
                 ),
                 title: const Text(
@@ -818,7 +818,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                 title: 'Community',
                 children: [
                   VibeTreeRow(
-                    icon: Icons.group_outlined,
+                    icon: Icons.group_rounded,
                     label: 'Members',
                     meta: '${VibeGroups.memberCount(space)}',
                     onTap: () => VibeGroups.showMembers(context, space),
@@ -831,13 +831,13 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                     ),
                   if (space.canChangeStateEvent(EventTypes.RoomAvatar))
                     VibeTreeRow(
-                      icon: Icons.image_outlined,
+                      icon: Icons.image_rounded,
                       label: 'Community picture',
                       onTap: () => VibeGroupEdit.changePicture(context, space),
                     ),
                   if (space.canChangeStateEvent(EventTypes.RoomName))
                     VibeTreeRow(
-                      icon: Icons.edit_outlined,
+                      icon: Icons.edit_rounded,
                       label: 'Rename community',
                       onTap: () => VibeGroups.rename(context, space),
                     ),
@@ -994,7 +994,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             ),
           ),
         VibeTreeRow(
-          icon: Icons.group_outlined,
+          icon: Icons.group_rounded,
           label: 'See everyone',
           onTap: () => VibeGroups.showMembers(context, space),
         ),
