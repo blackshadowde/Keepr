@@ -7,6 +7,7 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:vibe/vibe/screens/key_verification/key_verification_dialog.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
+import 'package:vibe/utils/matrix_sdk_extensions/device_extension.dart';
 import 'package:vibe/vibe/vibe_security_ui.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:flutter/material.dart';
