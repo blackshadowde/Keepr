@@ -1,7 +1,15 @@
 **Look**
+- Every screen in the same style: searching a chat, calls, stickers and emoji, who can join, encryption, saving your recovery key, the lock screen, message info, questions and sending photos
+- One rounded style for every icon in the app
+- The text box and voice recorder run nearly edge to edge
 - Pictures on the home screen keep their rounded-square shape, names have a soft shadow, and the home keeps its sizes when your phone's text is set larger
 - A new rounded font across the whole app
 - Home: each chat is a clean row with a rounded-square picture, the name on top and the last message below, under a larger Chats title
+
+**Signing in**
+- Signing in shows one ring and a lock with each real step under it; when it works the lock opens and your own picture says Welcome back, and when it doesn't it says why in plain words
+- Unlock your older messages: confirm on your other phone or use your recovery key, from two clear cards
+- Sign in with a QR code: on a phone that's signed in, your profile > Sign in on another device shows a code that works once; on the new device tap Scan QR code (your server has to allow it)
 
 **Messages**
 - Seen by now shows inside your message, where Sent and Delivered show, and the words change smoothly
@@ -11,6 +19,9 @@
 - Replies: the message you're answering peeks out from behind the top of your reply, as a smaller card in that person's own colour, with their picture (or the photo itself), their name and the first words. Tap it to go to the message
 - Select text: hold a message and pick Select to choose just some words, then Copy them (line breaks and all) or Quote them in a reply. The message's numbers are listed underneath, one tap to copy
 - Codes and phone numbers in messages are faintly underlined: tap a code to copy it, tap a phone number to call it or copy it
+- Videos sent in parts can be played right in the chat: Play joins the parts and plays it full screen
+- Message info shows when it was sent and delivered, who has seen it and when, and how it was encrypted
+- Sending photos opens a dark full screen with your photo big, your picks numbered below, and the caption and send at the bottom
 - Messages written without a connection wait and send themselves once you're back online, for up to two days, instead of failing after a few seconds. Messages still waiting when Keepr was closed are sent when it's online again
 - Once a message is pinned, its button in the hold menu shows the pin with a line through it, for Unpin
 - Messages scroll on behind Bujji's row down to the text box instead of stopping above it
@@ -27,11 +38,13 @@
 - Your status, your local time and what you're listening to are now end-to-end encrypted, sent only to the people you chat with (as your status privacy allows). The servers can no longer read them
 - Your group tag is encrypted the same way, for the people in your encrypted groups
 - People need this version to see your status and tag
+- Quantum-safe direct chats: each direct chat can switch the extra lock on or off in its encryption settings, Security has it for all direct chats, and Reset quantum-safe keys gives this phone a new key
 
 **Sounds**
 - Message sounds are now subtle: a soft swoosh when you send, a soft low sound when a message comes in
 - Pick your own notification sound from a sound file on your phone (Settings > Notifications > Sound > Your own sound)
 - Sound packs: Glass, Wood, Air and Classic, in Notifications > Sounds, each with a play button. A pack covers calls, notifications and two new message sounds
+- Classic has Keepr's own clean bell for calls and notifications
 - A short sound as your message goes, and one when a message comes into the chat you have open (not in muted chats). Each has its own switch, and they play along with your music instead of pausing it
 
 **Finding people**
@@ -45,6 +58,8 @@
 - With Bujji off, the reaction floats just above the send button instead
 
 **Profile and pictures**
+- Living portrait: after cropping a new picture, choose Living portrait to have it drawn in moving letters; on Android its eyes follow your finger
+- Profile panes in a new layout: the name on top, the picture in a rounded square, the status pill, and Message and Block side by side; tap the username to copy it
 - A square crop opens after you take or choose a profile picture, or a chat's or group's picture: move and resize the square, turn it, then Done. Moving pictures stay moving
 - Your animated profile picture plays on your own profile page
 - The clear-time choices under your status sit side by side again
@@ -59,6 +74,7 @@
 - For checking smoothness: tap the version in About five times for a frame timing graph and Smooth touch
 
 **And more**
+- Newer Matrix encryption: messages that couldn't be opened open once their key arrives
 - Block screenshots, in Security & sign-in (Android): screenshots and screen recordings of Keepr come out blank, and so does its preview in recent apps
 - Photos no longer show twice when one had to be sent again after a busy server or a dropped connection
 - "Sorry" writes itself across the screen in one soft, glowing handwritten stroke
