@@ -33,54 +33,106 @@ class ChatSearchView extends StatelessWidget {
       );
     }
 
-    final theme = Theme.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tabs = [
+      L10n.of(context).messages,
+      L10n.of(context).gallery,
+      L10n.of(context).files,
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const Center(child: BackButton()),
-        titleSpacing: 0,
-        title: Text(
-          L10n.of(context).searchIn(
-            room.getLocalizedDisplayname(MatrixLocals(L10n.of(context))),
-          ),
-        ),
-      ),
       body: MaxWidthBody(
         withScrolling: false,
         child: Column(
           children: [
             if (VibeThemes.isThreeColumnMode(context))
               const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: controller.searchController,
-                onSubmitted: (_) => controller.restartSearch(),
-                autofocus: true,
-                enabled: controller.tabController.index == 0,
-                decoration: InputDecoration(
-                  hintText: L10n.of(context).search,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  filled: true,
-                  fillColor: theme.colorScheme.secondaryContainer,
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide.none,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  hintStyle: TextStyle(
-                    color: theme.colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.normal,
-                  ),
+            // back, and the search box beside it
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: cs.surfaceContainerHigh,
+                        foregroundColor: cs.onSurface,
+                        fixedSize: const Size(46, 46),
+                      ),
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: controller.searchController,
+                        onSubmitted: (_) => controller.restartSearch(),
+                        autofocus: true,
+                        enabled: controller.tabController.index == 0,
+                        style: const TextStyle(fontSize: 16),
+                        decoration: InputDecoration(
+                          hintText: L10n.of(context).searchIn(
+                            room.getLocalizedDisplayname(
+                              MatrixLocals(L10n.of(context)),
+                            ),
+                          ),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                          ),
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: cs.surfaceContainerHigh,
+                          border: OutlineInputBorder(
+                            borderSide: BorderSide.none,
+                            borderRadius: BorderRadius.circular(23),
+                          ),
+                          hintStyle: TextStyle(
+                            color: cs.onSurfaceVariant,
+                            fontWeight: FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            TabBar(
-              controller: controller.tabController,
-              tabs: [
-                Tab(child: Text(L10n.of(context).messages)),
-                Tab(child: Text(L10n.of(context).gallery)),
-                Tab(child: Text(L10n.of(context).files)),
-              ],
+            // Messages, Photos, Files as chips
+            AnimatedBuilder(
+              animation: controller.tabController,
+              builder: (context, _) => Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      ChoiceChip(
+                        label: Text(tabs[i]),
+                        selected: controller.tabController.index == i,
+                        showCheckmark: false,
+                        onSelected: (_) => controller.tabController.animateTo(i),
+                        shape: const StadiumBorder(),
+                        side: BorderSide.none,
+                        backgroundColor: cs.surfaceContainerHigh,
+                        selectedColor: cs.primaryContainer,
+                        labelStyle: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: controller.tabController.index == i
+                              ? cs.onPrimaryContainer
+                              : cs.onSurfaceVariant,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
             Expanded(
               child: TabBarView(
