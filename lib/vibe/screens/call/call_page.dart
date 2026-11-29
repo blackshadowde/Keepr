@@ -52,17 +52,15 @@ class CallPage extends StatelessWidget {
         final ownHandRaised = viewModel.participantRaisedHand(ownUser.id);
         final userIsScreensharing =
             localParticipant?.isScreenShareEnabled() == true;
+        // round buttons on one bar
         final iconButtonStyle = IconButton.styleFrom(
-          backgroundColor: theme.colorScheme.surfaceBright.withAlpha(230),
-          disabledBackgroundColor: theme.colorScheme.surfaceBright.withAlpha(
-            230,
-          ),
-          iconSize: mini ? null : 28,
-          padding: EdgeInsets.all(mini ? 8.0 : 16.0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(99),
-            side: BorderSide(color: theme.colorScheme.surfaceContainerHighest),
-          ),
+          backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          disabledBackgroundColor: theme.colorScheme.surfaceContainerHighest
+              .withAlpha(160),
+          foregroundColor: theme.colorScheme.onSurface,
+          iconSize: mini ? null : 26,
+          padding: EdgeInsets.all(mini ? 8.0 : 17.0),
+          shape: const CircleBorder(),
         );
         final iconButtonStyleActive = IconButton.styleFrom(
           backgroundColor: theme.colorScheme.inverseSurface,
@@ -392,9 +390,12 @@ class CallPage extends StatelessWidget {
                       ),
                     ),
               floatingActionButtonLocation: .centerFloat,
-              floatingActionButton: Wrap(
+              floatingActionButton: _ControlBar(
+                mini: mini,
+                child: Wrap(
                 alignment: .center,
-                spacing: mini ? 8 : 16,
+                spacing: mini ? 8 : 12,
+                runSpacing: 12,
                 children: [
                   if (localParticipant != null) ...[
                     IconButton(
@@ -543,22 +544,49 @@ class CallPage extends StatelessWidget {
                       },
                       icon: const Icon(Icons.open_in_new_rounded),
                     ),
+                  // hang up: wide and red
                   IconButton(
                     tooltip: L10n.of(context).hangUp,
                     style: IconButton.styleFrom(
-                      backgroundColor: theme.colorScheme.errorContainer,
-                      foregroundColor: theme.colorScheme.onErrorContainer,
+                      backgroundColor: theme.colorScheme.error,
+                      foregroundColor: theme.colorScheme.onError,
+                      shape: const StadiumBorder(),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: mini ? 12 : 26,
+                        vertical: mini ? 8 : 17,
+                      ),
                     ).merge(iconButtonStyle),
-
                     onPressed: () => viewModel.close(context),
                     icon: Icon(Icons.call_end_rounded),
                   ),
                 ],
               ),
+              ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The call's buttons on one rounded bar (left as they are when small).
+class _ControlBar extends StatelessWidget {
+  final bool mini;
+  final Widget child;
+  const _ControlBar({required this.mini, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (mini) return child;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainer.withAlpha(240),
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: child,
     );
   }
 }
