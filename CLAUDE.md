@@ -342,10 +342,19 @@ Last updated: 2026-11-29.
     `lib/vibe/vibe_signing_in.dart` (`VibeSigningIn.show` pushes the screen;
     `say`, `welcome` (profile picture via `getProfileFromUserId`), `fail`;
     `_RingPainter`, `_LockPainter`, curves emphasized / standard / exit),
-    driven from `login()` in `screens/login/login.dart`. Not done yet from
-    the study: the "Unlock your older messages" sheet (it still goes to
-    `/backup`, FluffyChat's `BootstrapPage`) and the chats rising in; QR
-    sign-in (mockups on the canvas) is not built.
+    driven from `login()` in `screens/login/login.dart`. Then `/backup`:
+    `restore_bootstrap_view.dart` is the "Unlock your older messages" sheet
+    (`VibeRingPicture`, `VibePulse` in `vibe_signing_in.dart`; option cards
+    for the other phone and the recovery key, Not now, Start over); all
+    logic is still `BootstrapViewModel`. The chats rising in is the home's
+    own entrance (not checked on a phone).
+  - QR sign-in (`lib/vibe/vibe_qr_sign_in.dart`): `VibeQrShowPage` (profile
+    page > Sign in on another device) asks the server for a one-time login
+    token (`generateLoginToken`, needs the `m.get_login_token` capability,
+    off by default on Synapse; says so when off) and shows
+    `keepr://login?hs=…&token=…`; the sign-in page's Scan QR code
+    (`scanQr` in `login.dart`) reads it and signs in with `m.login.token`.
+    Keepr to Keepr only (Element's QR needs OAuth, which the SDK lacks).
   - Matrix SDK 18.0.0 with flutter_vodozemac 0.10.0 (vibe-next; Keepr check
     passes). `scripts/prepare-web.sh` falls back to the `v` tag
     (dart-vodozemac tags 0.10.0 as `v0.10.0`). `independent` is still on 17.
