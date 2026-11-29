@@ -374,6 +374,7 @@ Future<T?> showVibeSheet<T>({
   context: context,
   // every pane closes with a swipe down that follows the finger
   builder: (ctx) => VibeSheetDragClose(
+    dim: true,
     child: RepaintBoundary(
       // Glass look: frosted pane
       child: VibeGlassBlur(
@@ -383,6 +384,8 @@ Future<T?> showVibeSheet<T>({
     ),
   ),
   backgroundColor: backgroundColor,
+  // the pane draws its own dim, which follows the pull (VibeSheetDragClose)
+  barrierColor: Colors.transparent,
   clipBehavior: clipBehavior,
   constraints: constraints,
   isDismissible: isDismissible,

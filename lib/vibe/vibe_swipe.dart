@@ -5,6 +5,7 @@ import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_sheet_drag.dart';
 
 /// State for the "drag the chat in with your finger" gesture on the home
 /// screen. While [active] the chat route [targetRoute] follows [anim].
@@ -324,11 +325,12 @@ class _VibePageRoute<T> extends PageRoute<T>
   _VibePageRoute(VibePage<T> page) : super(settings: page);
 
   @override
-  Widget buildContent(BuildContext context) =>
-      VibeGlassBackdrop(
-        frost: (settings as VibePage<T>).frost,
-        child: (settings as VibePage<T>).child,
-      );
+  Widget buildContent(BuildContext context) => VibeStepBack(
+    child: VibeGlassBackdrop(
+      frost: (settings as VibePage<T>).frost,
+      child: (settings as VibePage<T>).child,
+    ),
+  );
 
   @override
   bool get maintainState => true;
@@ -381,7 +383,7 @@ class _VibeSheetPageRoute<T> extends PageRoute<T> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => _SheetPage(route: this, child: builder(context));
+  ) => _SheetPage(route: this, child: VibeStepBack(child: builder(context)));
 
   @override
   Widget buildTransitions(

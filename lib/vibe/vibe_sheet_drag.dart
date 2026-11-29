@@ -12,7 +12,12 @@ import 'package:flutter/physics.dart';
 /// its top moves the pane. Nested ones do nothing (the outer one handles it).
 class VibeSheetDragClose extends StatefulWidget {
   final Widget child;
-  const VibeSheetDragClose({required this.child, super.key});
+
+  /// Draws the pane's dim itself, so it fades as the pane is pulled down,
+  /// and lets the page behind step back (the pane's route has a clear
+  /// barrier then).
+  final bool dim;
+  const VibeSheetDragClose({required this.child, this.dim = false, super.key});
 
   @override
   State<VibeSheetDragClose> createState() => _VibeSheetDragCloseState();
@@ -44,8 +49,61 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
     return h > 50 ? h : MediaQuery.sizeOf(context).height;
   }
 
+  // the dim behind the pane, between the route's (clear) barrier and the
+  // pane, and how open the pane is: opening times not pulled down
+  OverlayEntry? _dimEntry;
+  Animation<double>? _open;
+  final _shown = ValueNotifier<double>(0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.dim || _open != null) return;
+    if (context.getInheritedWidgetOfExactType<_Marker>() != null) return;
+    final route = ModalRoute.of(context);
+    final open = route?.animation;
+    if (route == null || open == null || route.overlayEntries.length < 2) {
+      return;
+    }
+    _open = open;
+    open.addListener(_depth);
+    _pull.addListener(_depth);
+    final base =
+        Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+    final entry = _dimEntry = OverlayEntry(
+      builder: (_) => IgnorePointer(
+        child: ValueListenableBuilder<double>(
+          valueListenable: _shown,
+          builder: (_, v, _) =>
+              ColoredBox(color: base.withValues(alpha: base.a * v)),
+        ),
+      ),
+    );
+    final overlay = Overlay.of(context);
+    final pane = route.overlayEntries[1];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !pane.mounted) return;
+      overlay.insert(entry, below: pane);
+      _depth();
+    });
+  }
+
+  void _depth() {
+    if (!mounted) return;
+    final h = _height;
+    final pulled = h > 0 ? (_pull.value / h).clamp(0.0, 1.0) : 0.0;
+    final v = ((_open?.value ?? 0) * (1 - pulled)).clamp(0.0, 1.0);
+    _shown.value = v;
+    VibeSheetDepth.set(this, v);
+  }
+
   @override
   void dispose() {
+    _open?.removeListener(_depth);
+    VibeSheetDepth.set(this, 0);
+    _dimEntry?.remove();
+    _dimEntry?.dispose();
+    _shown.dispose();
     _pull.dispose();
     super.dispose();
   }
@@ -141,6 +199,51 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How far panes are open over the page, 0 to 1 (less while one is pulled
+/// down). Pages step back by it.
+abstract class VibeSheetDepth {
+  static final value = ValueNotifier<double>(0);
+  static final _open = <Object, double>{};
+
+  static void set(Object who, double v) {
+    if (v <= 0.001) {
+      _open.remove(who);
+    } else {
+      _open[who] = v;
+    }
+    var most = 0.0;
+    for (final x in _open.values) {
+      if (x > most) most = x;
+    }
+    value.value = most;
+  }
+}
+
+/// A page steps back while a pane is open over it: a little smaller, with
+/// rounded corners, following the pane as it opens or is pulled down.
+class VibeStepBack extends StatelessWidget {
+  final Widget child;
+  const VibeStepBack({required this.child, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return ValueListenableBuilder<double>(
+      valueListenable: VibeSheetDepth.value,
+      child: child,
+      // the same widgets at every value, so the page never rebuilds
+      builder: (context, d, child) => Transform.scale(
+        scale: still ? 1 : 1 - .06 * d,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(still ? 0 : 28 * d),
+          clipBehavior: d > 0 && !still ? Clip.antiAlias : Clip.none,
+          child: child,
         ),
       ),
     );
