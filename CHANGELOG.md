@@ -4,6 +4,8 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-29
+- Home: a faint edge keeps every picture's rounded square (also pictures with white sides), a mild shadow under chat names and the Chats title, and the home keeps its sizes when the phone's text is set larger ([e303dcde0](https://github.com/blackshadowde/keepr/commit/e303dcde0a1650c74f6a9177d63fa7d0eab8773c))
+- Message sounds are now subtle in every pack: a soft swoosh when you send, a soft low whomp when a message comes in; and Settings > Notifications > Sound has Your own sound, a sound file from your phone (kept in Notifications/Keepr) ([e53c91446](https://github.com/blackshadowde/keepr/commit/e53c914468367e59c04af4e8bd4799808f3f94d2))
 - New font: Google Sans Flex, fully rounded, everywhere in place of Figtree ([c13e61391](https://github.com/blackshadowde/keepr/commit/c13e61391543d7c8f4c380f2366eb0300b6e32bd))
 - Home: chat rows in the Music app's type and spacing: rounded-square pictures (52 px), name 16 semibold, last message 13 below it, time 13; title Chats 40 bold; filters 15 semibold ([c13e61391](https://github.com/blackshadowde/keepr/commit/c13e61391543d7c8f4c380f2366eb0300b6e32bd))
 - Typing shows the dots or the person's own typing style again, not their Bujji; your Bujji waves from the text box instead of going over to their dots ([49df40b91](https://github.com/blackshadowde/keepr/commit/49df40b913be7768d6500165eada2b3e9625face))

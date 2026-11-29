@@ -333,6 +333,26 @@ Last updated: 2026-11-29.
     and Smooth touch (`GestureBinding.resamplingEnabled`, offset -20 ms),
     settings `vibeFrameGraph` / `vibeSmoothTouch`, shown in About after
     five taps on the version.
+- On `vibe-next` after 3.1.171 / 3.1.172 (not built yet):
+  - Home: pictures get a faint `outlineVariant` edge via `shapeBorder` (white
+    sided pictures hid the rounded square), `_softShadow` under names and a
+    shadow on the title; `_RoomListBuilderState` clamps text scaling to 1 so
+    the home keeps the Music app's sizes with large system text.
+  - Message sounds (`assets/sounds/<pack>/sent|received.mp3`, made by
+    `scratchpad/sounds/msg.py`): soft swoosh out, soft low whomp in, quiet.
+  - Your own notification sound: `VibeSound.pickCustom` (file picker, then
+    `vibe/system` `addNotificationSound`, which copies it with MediaStore to
+    Notifications/Keepr and returns its content URI), kept in
+    `chat.keepr.custom_sound` as {uri, name, id}; channel
+    `<push channel>_custom_<id>`, `UriAndroidNotificationSound`. Android
+    only. The Kotlin part is not compiled by Keepr check: the next build
+    confirms it.
+  - Living portrait (waiting for the owner's approval): interactive
+    prototype is a private artifact (both profile pages, black with the
+    portrait, Material 3 with a photo, eyes follow the finger). Plan: choose
+    Photo / Living portrait after cropping; eyes found on the phone with
+    Android's built-in face finder (iPhone: CoreImage), sent with the
+    encrypted status; letters drawn with a glyph atlas.
 - Also on `vibe-next` after 3.1.168 (not built yet):
   - Font: Google Sans Flex, rounded (static instances made from the
     variable font with ROND 100, opsz 16, in `assets/fonts/GoogleSansFlex-*`,
