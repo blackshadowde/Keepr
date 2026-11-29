@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -8,7 +9,11 @@ import 'package:vibe/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:vibe/utils/size_string.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
+import 'package:chewie/chewie.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
 import 'package:matrix/matrix.dart';
 
 /// Large file transfer between Vibe users.
@@ -186,7 +191,25 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
 
   Map<String, Object?> get _info => VibeChunks.info(widget.event)!;
 
-  Future<void> _join() async {
+  // split videos can be played once joined, not only saved
+  bool get _isVideo {
+    final info = _info;
+    final mime = (info['mimetype'] as String?) ?? '';
+    final name = ((info['name'] as String?) ?? '').toLowerCase();
+    return mime.startsWith('video/') ||
+        RegExp(r'\.(mp4|m4v|mov|webm|mkv|3gp)$').hasMatch(name);
+  }
+
+  Future<void> _play() async {
+    if (_joined == null) await _join(thenSave: false);
+    final file = _joined;
+    if (file == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => _ChunkVideoPage(file)),
+    );
+  }
+
+  Future<void> _join({bool thenSave = true}) async {
     final info = _info;
     final total = info['total'] as int;
     final size = info['size'];
@@ -245,7 +268,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
         _joined = file;
         _progress = null;
       });
-      await file.save(context);
+      if (thenSave) await file.save(context);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -363,7 +386,23 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
               'Sending last part…',
               style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
             )
-          else if (joined != null)
+          else if (joined != null) ...[
+            if (_isVideo)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: VibePalette.accent,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _play,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: const Text('Play'),
+                  ),
+                ),
+              ),
             Row(
               children: [
                 Expanded(
@@ -379,6 +418,30 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                     onPressed: () => joined.share(context),
                     icon: const Icon(Icons.share_rounded, size: 18),
                     label: const Text('Share'),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (_isVideo)
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: VibePalette.accent,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _play,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: const Text('Play'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _join,
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: const Text('Save'),
                   ),
                 ),
               ],
@@ -404,6 +467,100 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A joined split video, played full screen.
+class _ChunkVideoPage extends StatefulWidget {
+  final MatrixFile file;
+  const _ChunkVideoPage(this.file);
+
+  @override
+  State<_ChunkVideoPage> createState() => _ChunkVideoPageState();
+}
+
+class _ChunkVideoPageState extends State<_ChunkVideoPage> {
+  VideoPlayerController? _video;
+  ChewieController? _chewie;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  Future<void> _open() async {
+    try {
+      final f = widget.file;
+      final VideoPlayerController video;
+      if (kIsWeb) {
+        video = VideoPlayerController.networkUrl(
+          Uri.dataFromBytes(f.bytes, mimeType: f.mimeType),
+        );
+      } else {
+        // the player needs a file: written once to the app's temp folder
+        final dir = await getTemporaryDirectory();
+        final out = File(
+          '${dir.path}/keepr_joined_${f.bytes.length}_${Uri.encodeComponent(f.name)}',
+        );
+        if (!await out.exists()) await out.writeAsBytes(f.bytes);
+        video = VideoPlayerController.file(out);
+      }
+      _video = video;
+      await video.initialize();
+      if (!mounted) return;
+      setState(() {
+        _chewie = ChewieController(
+          videoPlayerController: video,
+          autoPlay: true,
+          aspectRatio: video.value.aspectRatio,
+        );
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = "Couldn't play this video");
+    }
+  }
+
+  @override
+  void dispose() {
+    _chewie?.dispose();
+    _video?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chewie = _chewie;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: chewie != null
+                  ? Chewie(controller: chewie)
+                  : _error != null
+                  ? Text(_error!, style: const TextStyle(color: Colors.white70))
+                  : const CircularProgressIndicator(color: Colors.white),
+            ),
+            Positioned(
+              left: 12,
+              top: 8,
+              child: IconButton(
+                tooltip: 'Close',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white24,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
