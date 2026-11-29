@@ -488,7 +488,11 @@ class _RoomListBuilderState extends State<_RoomListBuilder> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context);
+  // the home keeps the Music app's sizes even with large system text
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1,
+    child: Builder(builder: widget.builder),
+  );
 }
 
 
@@ -682,6 +686,9 @@ class _BigTop extends StatelessWidget {
     final title = TextStyle(
       fontWeight: FontWeight.w700,
       color: cs.onSurface,
+      shadows: const [
+        Shadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 1)),
+      ],
     );
     return ValueListenableBuilder<double>(
       valueListenable: _homeLift,
