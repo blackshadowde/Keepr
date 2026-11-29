@@ -55,6 +55,25 @@ Widget _unwrap(Widget w) {
   return w;
 }
 
+/// A big round answer button in a question pane.
+ButtonStyle _answer(ColorScheme cs, {bool filled = false}) =>
+    TextButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      shape: const StadiumBorder(),
+      backgroundColor: filled ? cs.primary : cs.surfaceContainerHigh,
+      foregroundColor: filled ? cs.onPrimary : cs.onSurface,
+      textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+    );
+
+/// The red answer for questions that remove or end something.
+ButtonStyle vibeDangerAnswer(ColorScheme cs) => TextButton.styleFrom(
+  minimumSize: const Size.fromHeight(52),
+  shape: const StadiumBorder(),
+  backgroundColor: cs.error,
+  foregroundColor: cs.onError,
+  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+);
+
 class _DialogPane extends StatelessWidget {
   final Widget dialog;
   const _DialogPane({required this.dialog});
@@ -112,8 +131,9 @@ class _DialogPane extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: DefaultTextStyle.merge(
                       style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                         color: cs.onSurface,
                       ),
                       child: title,
@@ -140,12 +160,33 @@ class _DialogPane extends StatelessWidget {
                     // Android this changes nothing (already Material).
                     child: Theme(
                       data: theme.copyWith(platform: TargetPlatform.android),
-                      child: OverflowBar(
-                        alignment: MainAxisAlignment.end,
-                        spacing: 8,
-                        overflowAlignment: OverflowBarAlignment.end,
-                        children: actions,
-                      ),
+                      child: actions.length > 2
+                          ? OverflowBar(
+                              alignment: MainAxisAlignment.end,
+                              spacing: 8,
+                              overflowAlignment: OverflowBarAlignment.end,
+                              children: actions,
+                            )
+                          // one or two answers: big round buttons side by
+                          // side, the last one (the answer) filled
+                          : Row(
+                              children: [
+                                for (var i = 0; i < actions.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextButtonTheme(
+                                      data: TextButtonThemeData(
+                                        style: _answer(
+                                          cs,
+                                          filled: i == actions.length - 1,
+                                        ),
+                                      ),
+                                      child: actions[i],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                     ),
                   ),
               ],

@@ -24,6 +24,22 @@ Future<OkCancelResult?> showOkCancelAlertDialog({
   context: context,
   useRootNavigator: useRootNavigator,
   builder: (context) => AlertDialog.adaptive(
+    // questions that remove or end something carry a red sign
+    icon: isDestructive
+        ? Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              size: 26,
+              color: Theme.of(context).colorScheme.onErrorContainer,
+            ),
+          )
+        : null,
     title: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 256),
       child: Text(title),
@@ -51,16 +67,21 @@ Future<OkCancelResult?> showOkCancelAlertDialog({
             Navigator.of(context).pop<OkCancelResult>(OkCancelResult.cancel),
         child: Text(cancelLabel ?? L10n.of(context).cancel),
       ),
-      AdaptiveDialogAction(
-        key: Key('ok_cancel_alert_dialog_ok_button'),
-        onPressed: () =>
-            Navigator.of(context).pop<OkCancelResult>(OkCancelResult.ok),
-        autofocus: true,
-        child: Text(
-          okLabel ?? L10n.of(context).ok,
-          style: isDestructive
-              ? TextStyle(color: Theme.of(context).colorScheme.error)
-              : null,
+      // read the pane's own answer style, red when it removes something
+      Builder(
+        builder: (inPane) => TextButtonTheme(
+          data: isDestructive
+              ? TextButtonThemeData(
+                  style: vibeDangerAnswer(Theme.of(inPane).colorScheme),
+                )
+              : TextButtonTheme.of(inPane),
+          child: AdaptiveDialogAction(
+            key: Key('ok_cancel_alert_dialog_ok_button'),
+            onPressed: () =>
+                Navigator.of(context).pop<OkCancelResult>(OkCancelResult.ok),
+            autofocus: true,
+            child: Text(okLabel ?? L10n.of(context).ok),
+          ),
         ),
       ),
     ],
