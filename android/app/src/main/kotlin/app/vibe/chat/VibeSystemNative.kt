@@ -96,6 +96,11 @@ object VibeSystemNative {
                         MainActivity.current?.blockScreenshots(call.argument<Boolean>("on") ?: false)
                         result.success(null)
                     }
+                    "addNotificationSound" -> {
+                        val path = call.argument<String>("path")
+                        val name = call.argument<String>("name") ?: "Keepr sound"
+                        result.success(if (path == null) null else addNotificationSound(app, path, name))
+                    }
                     "isSpeaker" -> result.success(isSpeaker(app))
                     "lastExit" -> result.success(lastExit(app))
                     // Hypr Launcher's theme (Dart: VibeGlass.followLauncher)
@@ -132,6 +137,32 @@ object VibeSystemNative {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // Your own notification sound: copied into Notifications/Keepr so the
+    // phone can play it for Keepr's notifications.
+    private fun addNotificationSound(context: Context, path: String, name: String): String? = try {
+        val src = File(path)
+        val ext = src.extension.ifEmpty { name.substringAfterLast('.', "mp3") }.lowercase()
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "audio/mpeg"
+        val media = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, "${name.substringBeforeLast('.')}-${System.currentTimeMillis()}.$ext")
+            put(android.provider.MediaStore.Audio.Media.MIME_TYPE, mime)
+            put(android.provider.MediaStore.Audio.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_NOTIFICATIONS + "/Keepr")
+            put(android.provider.MediaStore.Audio.Media.IS_NOTIFICATION, 1)
+            put(android.provider.MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(media, values) ?: throw IllegalStateException("no place for the sound")
+        resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+        values.clear()
+        values.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        uri.toString()
+    } catch (e: Exception) {
+        Log.w("Keepr", "Could not add the notification sound", e)
+        null
     }
 
     private fun audio(context: Context) =
