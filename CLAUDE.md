@@ -495,15 +495,17 @@ Last updated: 2026-11-29.
     still to make before building.
   - FluffyChat leftovers (audit 2026-11-20 against FluffyChat 2.11.6):
     app, launcher, notification, splash and web icons are Keepr's. Left:
-    icons inside the app are mixed (about 370 outlined and 320 plain, which
-    is FluffyChat's style, against 270 rounded in Keepr's own screens);
     screens still mostly FluffyChat's layout: chat search, call page,
     stickers and emotes settings, encryption and access settings, backup
     setup (bootstrap), lock screen, event info, the adaptive dialogs and
-    the photo editor in `send_file_dialog.dart`; the four call sounds in
-    `assets/sounds/call_*.mp3` are FluffyChat's files; the iPhone share
-    extension is still the "FluffyChat Share" target and
-    `ios/Runner/GoogleService-Info.plist` is FluffyChat's Firebase project;
+    the photo editor in `send_file_dialog.dart` (mockups "Screens still in
+    the old layout" on the canvas, waiting for the owner); done 2026-11-29:
+    icons are all `_rounded` (27 `_outlined` kept where they pair with a
+    filled one for on/off), Classic call and notification sounds are
+    Keepr's own (`scratchpad` `classic_calls.py`), `call.ogg` / `phone.ogg`
+    removed, the iPhone share target is "Keepr Share" and FluffyChat's
+    unused Firebase file is gone (an iOS build hasn't run since; the
+    target rename needs one to confirm). Left:
     `assets/logo/mini/logo_font_mini.png` says Vibe (unused); macOS
     PRODUCT_NAME is Vibe. Keep: the AGPL credit (About page, SPDX lines)
     and the `im.fluffychat.*` / `chat.fluffy.*` storage and account data
@@ -511,7 +513,12 @@ Last updated: 2026-11-29.
     people's settings and data).
   - Post-quantum: steps 1 to 3 are in the code (`packages/keepr_pq`,
     `lib/vibe/vibe_pq.dart`) even though the boxes in `docs/post-quantum.md`
-    aren't ticked; step 4 (settings and wording) is next.
+    aren't ticked; step 4 is in too: `VibePq.wanted` (the chat's own switch
+    in `chat.keepr.pq_chats`, else `AppSettings.vibePqDirect`, on by
+    default as it worked before), "Quantum-safe (Keepr only)" in the chat's
+    encryption settings, the default and "Reset quantum-safe keys"
+    (`VibePq.reset`: new key pair, chat keys kept, republished in direct
+    chats) in Security. Next is step 5 (testing).
 - While the owner is away (until about 2026-12-16), a daily scheduled task
   watches for critical or high security fixes (Matrix SDK, vodozemac,
   FluffyChat, packages Keepr uses). It fixes them on a `hotfix/…` branch made

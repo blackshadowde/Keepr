@@ -91,10 +91,10 @@ RustCrypto). Photos and files, key backup and groups come later.
 - [ ] The "Quantum-safe" mark; a clear message when something can't be opened
 
 ### Step 4: settings and wording
-- [ ] Chat settings: "Quantum-safe (Keepr only)" switch, with what it does and
+- [x] Chat settings: "Quantum-safe (Keepr only)" switch, with what it does and
       what other apps will see
-- [ ] Settings > Security: on/off for new direct chats
-- [ ] Wipe and reset of the quantum-safe keys
+- [x] Settings > Security: on/off for new direct chats
+- [x] Wipe and reset of the quantum-safe keys
 
 ### Step 5: testing
 - [ ] Two Android phones, then Android + iPhone, then + web
