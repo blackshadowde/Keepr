@@ -63,6 +63,12 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   final TextEditingController _labelTextController = TextEditingController();
 
+  // photos: which one is big, and each file read once
+  int _page = 0;
+  final _pager = PageController();
+  final _bytes = <XFile, Future<Uint8List>>{};
+  Future<Uint8List> _read(XFile f) => _bytes[f] ??= f.readAsBytes();
+
   /// Mutable working copy of [SendFileDialog.files]. Editing an image replaces
   /// its entry with a new [XFile] whose bytes, mimetype and filename extension
   /// all reflect the edit result (always PNG). Keeping bytes + mimetype in one
@@ -246,6 +252,7 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   @override
   void dispose() {
+    _pager.dispose();
     _labelTextController.dispose();
     super.dispose();
   }
@@ -290,6 +297,9 @@ class SendFileDialogState extends State<SendFileDialog> {
       builder: (context, snapshot) {
         final sizeString =
             snapshot.data ?? L10n.of(context).calculatingFileSize;
+        if (uniqueFileType == 'image') {
+          return _photos(context, sendStr, sizeString, compressionSupported);
+        }
 
         return AlertDialog.adaptive(
           title: Text(sendStr),
@@ -526,6 +536,258 @@ class SendFileDialogState extends State<SendFileDialog> {
           ],
         );
       },
+    );
+  }
+
+  /// Photos: a dark full screen with the picture big, your picks numbered
+  /// below it, and the caption and send at the bottom.
+  Widget _photos(
+    BuildContext context,
+    String sendStr,
+    String sizeString,
+    bool compressionSupported,
+  ) {
+    const ink = Color(0xFF0F1015);
+    const field = Color(0xFF2A2C34);
+    const soft = Color(0x1FFFFFFF);
+    final cs = Theme.of(context).colorScheme;
+    final dark = cs.brightness == Brightness.dark;
+    final accent = dark ? cs.primary : cs.primaryContainer;
+    final onAccent = dark ? cs.onPrimary : cs.onPrimaryContainer;
+    Widget tool(
+      IconData icon,
+      String tip,
+      VoidCallback onTap, {
+      bool on = false,
+    }) => IconButton(
+      tooltip: tip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: on ? accent : soft,
+        foregroundColor: on ? onAccent : Colors.white,
+        fixedSize: const Size(46, 46),
+      ),
+      icon: Icon(icon, size: 22),
+    );
+    Widget picture(int i, BoxFit fit) => FutureBuilder<Uint8List>(
+      future: _read(_files[i]),
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+        return Image.memory(
+          bytes,
+          fit: fit,
+          errorBuilder: (_, _, _) => const Center(
+            child: Icon(
+              Icons.broken_image_rounded,
+              color: Colors.white54,
+              size: 48,
+            ),
+          ),
+        );
+      },
+    );
+    return Dialog.fullscreen(
+      backgroundColor: ink,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  tool(
+                    Icons.close_rounded,
+                    L10n.of(context).cancel,
+                    () => Navigator.of(context, rootNavigator: false).pop(),
+                  ),
+                  const Spacer(),
+                  tool(
+                    Icons.crop_rotate_rounded,
+                    L10n.of(context).editImage,
+                    () => _editImage(_page),
+                  ),
+                  const SizedBox(width: 8),
+                  tool(
+                    Icons.looks_one_rounded,
+                    'View once',
+                    () => setState(() => viewOnce = !viewOnce),
+                    on: viewOnce,
+                  ),
+                  if (compressionSupported) ...[
+                    const SizedBox(width: 8),
+                    tool(
+                      Icons.hd_rounded,
+                      'Full quality ($sizeString)',
+                      () => setState(() => compress = !compress),
+                      on: !compress,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: ColoredBox(
+                    color: Colors.black,
+                    child: PageView.builder(
+                      controller: _pager,
+                      itemCount: _files.length,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      itemBuilder: (_, i) => picture(i, BoxFit.contain),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (_files.length > 1)
+              SizedBox(
+                height: 78,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  itemCount: _files.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) => GestureDetector(
+                    onTap: () => _pager.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 56,
+                          height: 56,
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: i == _page ? accent : Colors.transparent,
+                              width: 2.5,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: picture(i, BoxFit.cover),
+                          ),
+                        ),
+                        Positioned(
+                          right: -5,
+                          top: -5,
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '${i + 1}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: onAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, bottom: 8),
+                    child: Text(
+                      viewOnce ? '$sendStr · View once' : sendStr,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _files.length == 1
+                            ? TextField(
+                                controller: _labelTextController,
+                                maxLength: 255,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Add a caption',
+                                  hintStyle: const TextStyle(
+                                    color: Colors.white54,
+                                  ),
+                                  filled: true,
+                                  fillColor: field,
+                                  counterText: '',
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 15,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderSide: BorderSide.none,
+                                    borderRadius: BorderRadius.circular(26),
+                                  ),
+                                ),
+                              )
+                            : Container(
+                                height: 52,
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: field,
+                                  borderRadius: BorderRadius.circular(26),
+                                ),
+                                child: Text(
+                                  sizeString,
+                                  style: const TextStyle(
+                                    color: Colors.white60,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      IconButton(
+                        tooltip: L10n.of(context).send,
+                        onPressed: () => _send('image'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: onAccent,
+                          fixedSize: const Size(52, 52),
+                        ),
+                        icon: const Icon(Icons.send_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
