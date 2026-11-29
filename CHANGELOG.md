@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-29
+- Living portrait: a finger on it plays with the letters only; the page no longer scrolls and the pane no longer closes from it (scroll and close from anywhere else) ([89ee1f2df](https://github.com/blackshadowde/keepr/commit/89ee1f2df1eea5731ed061a2386c5f42e7fad2e0))
 - Videos sent in parts get Play: it joins the parts and plays the video full screen; Save and Share stay ([d852dbc03](https://github.com/blackshadowde/keepr/commit/d852dbc03c0282b14ae99581d05cda5c85332b90))
 - The text box and the voice recorder run nearly edge to edge on phones ([87b2020c1](https://github.com/blackshadowde/keepr/commit/87b2020c19423d4d190a38591bc84e66095f02f6))
 - Before sending photos: a dark full screen with the photo big, your picks numbered below (tap one to see it), edit, view once and full quality at the top, caption and send at the bottom ([68ad2ca19](https://github.com/blackshadowde/keepr/commit/68ad2ca1907996baf50e699bd3981af9b2b56a27))
