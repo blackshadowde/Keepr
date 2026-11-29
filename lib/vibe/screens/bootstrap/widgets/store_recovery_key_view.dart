@@ -7,69 +7,165 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:vibe/utils/vibe_share.dart';
 import 'package:vibe/utils/platform_infos.dart';
-import 'package:vibe/vibe/vibe_security_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 
-class StoreRecoveryKeyView extends StatelessWidget {
+class StoreRecoveryKeyView extends StatefulWidget {
   final BootstrapViewModel viewModel;
   const StoreRecoveryKeyView(this.viewModel, {super.key});
+
+  @override
+  State<StoreRecoveryKeyView> createState() => _StoreRecoveryKeyViewState();
+}
+
+class _StoreRecoveryKeyViewState extends State<StoreRecoveryKeyView> {
+  // Continue waits for the tick, so nobody skips past their key
+  bool _saved = false;
+
+  BootstrapViewModel get viewModel => widget.viewModel;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final key = viewModel.value.recoveryKey ?? '';
+    // four groups a line, easier to copy by hand
+    final groups = key.split(RegExp(r'\s+'));
+    final lines = [
+      for (var i = 0; i < groups.length; i += 4)
+        groups.skip(i).take(4).join(' '),
+    ].join('\n');
+    final tonal = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(50),
+      backgroundColor: cs.primaryContainer,
+      foregroundColor: cs.onPrimaryContainer,
+      textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+    );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        VibeHeader(
-          icon: Icons.vpn_key_rounded,
-          title: 'Save your recovery key',
-          description: L10n.of(context).storeRecoveryKeyDescription,
-        ),
-        const VibeSectionLabel('Recovery key'),
-        VibeCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: SelectableText(
-                  key,
-                  style: const TextStyle(
-                    fontFamily: 'RobotoMono',
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
+        Center(
+          child: Container(
+            width: 112,
+            height: 112,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: cs.primaryContainer, width: 3),
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: cs.primaryContainer,
               ),
-              IconButton(
-                icon: Icon(Icons.copy_rounded, color: cs.onSurfaceVariant),
+              child: Icon(
+                Icons.key_rounded,
+                size: 38,
+                color: cs.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'Save your recovery key',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            height: 1.12,
+            letterSpacing: -.3,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            'It opens your older messages on a new phone. Keep it where only '
+            'you can reach it.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+          decoration: BoxDecoration(
+            color: VibeSettingsStyle.card(context),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: SelectableText(
+            lines,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+              height: 1.7,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          spacing: 10,
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                style: tonal,
                 onPressed: () => VibeShare.share(key, context, copyOnly: true),
+                icon: const Icon(Icons.copy_rounded, size: 20),
+                label: Text(L10n.of(context).copy),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        const VibeSectionLabel('Keep it safe'),
-        VibeCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              CheckboxListTile.adaptive(
-                value: viewModel.value.recoveryKeyDownloaded,
-                activeColor: cs.primary,
-                onChanged: (copied) =>
-                    viewModel.toggleRecoveryKeyDownloaded(copied, context),
-                title: Text(L10n.of(context).saveAsFile),
-              ),
-              if (viewModel.supportsSecureStorage)
-                CheckboxListTile.adaptive(
-                  value: viewModel.value.recoveryKeyStoredInSecureStorage,
-                  activeColor: cs.primary,
-                  onChanged: viewModel.toggleRecoveryKeyStoredInSecureStorage,
-                  title: Text(_getSecureStorageLocalizedName(context)),
+            ),
+            Expanded(
+              child: FilledButton.icon(
+                style: tonal,
+                onPressed: () =>
+                    viewModel.toggleRecoveryKeyDownloaded(true, context),
+                icon: Icon(
+                  viewModel.value.recoveryKeyDownloaded
+                      ? Icons.check_rounded
+                      : Icons.save_alt_rounded,
+                  size: 20,
                 ),
-            ],
+                label: const Text('Save to files'),
+              ),
+            ),
+          ],
+        ),
+        if (viewModel.supportsSecureStorage) ...[
+          const SizedBox(height: 10),
+          VibeSwitchRow(
+            title: _getSecureStorageLocalizedName(context),
+            value: viewModel.value.recoveryKeyStoredInSecureStorage,
+            onChanged: viewModel.toggleRecoveryKeyStoredInSecureStorage,
           ),
+        ],
+        const SizedBox(height: 8),
+        CheckboxListTile.adaptive(
+          value: _saved,
+          activeColor: cs.primary,
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          onChanged: (v) => setState(() => _saved = v == true),
+          title: const Text("I've saved it somewhere safe"),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            textStyle: const TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          onPressed: _saved ? () => context.go('/rooms') : null,
+          child: Text(L10n.of(context).continueText),
         ),
       ],
     );

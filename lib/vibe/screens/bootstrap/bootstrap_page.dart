@@ -22,7 +22,6 @@ class BootstrapPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return ViewModelBuilder(
       create: () =>
           BootstrapViewModel(client: Matrix.of(context).client, reset: reset),
@@ -66,26 +65,12 @@ class BootstrapPage extends StatelessWidget {
                     },
                   ),
             // unlocking shows its own title under your picture
-            title: cryptoIdentityState != null &&
-                    cryptoIdentityState.initialized &&
-                    !viewModel.value.reset
+            title: viewModel.value.recoveryKey != null ||
+                    (cryptoIdentityState != null &&
+                        cryptoIdentityState.initialized &&
+                        !viewModel.value.reset)
                 ? null
                 : Text(title),
-            actions: [
-              if (viewModel.value.recoveryKey != null)
-                Padding(
-                  padding: EdgeInsets.all(8),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: theme.colorScheme.onPrimary,
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    onPressed: () => context.go('/rooms'),
-                    child: Text(L10n.of(context).continueText),
-                  ),
-                ),
-            ],
           ),
 
           body: cryptoIdentityState == null
