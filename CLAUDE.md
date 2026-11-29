@@ -216,6 +216,11 @@ Last updated: 2026-11-29.
     Chat wallpaper is the account wallpaper (plain). Their messages: each
     person's own colour by default (`VibeCardColours`,
     `AppSettings.vibeTheirColour`: own / theme / plain).
+- Built, not published (2026-11-29, evening): Keepr 3.1.174 (release run
+  174 from `Vibe` at 7b329a415, Android only, publish off; artifact
+  `keepr-3.1.174`). Holds everything on `vibe-next` up to then: signing in,
+  unlock, QR sign-in, SDK 18, living portrait, the restyled screens, split
+  video Play, wider text box. RELEASE_NOTES.md covers it. No Play bundle.
 - Built, not published (2026-11-29, later): Keepr 3.1.173 (release run 173
   from `Vibe` at 827e9a62a, publish off; artifact `keepr-3.1.173`) and the
   Play bundle `keepr-play-3.1.173` (code 173). They hold everything below,
