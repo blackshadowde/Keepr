@@ -39,6 +39,9 @@ class AppLock extends State<AppLockWidget> with WidgetsBindingObserver {
       !_paused;
   bool get useBiometrics => _useBiometrics;
 
+  /// How many digits the PIN has (the lock screen shows that many dots).
+  int get pinLength => _pincode?.length ?? 6;
+
   @override
   void initState() {
     _useBiometrics = widget.useBiometrics;
