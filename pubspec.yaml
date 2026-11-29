@@ -197,3 +197,8 @@ flutter_launcher_icons:
 # 2. Always link an (upstream?) issue
 # 3. Explain how and when this can be removed (overrides must be temporarily)
 dependency_overrides:
+  # Flutter 3.50 needs a newer pana (through license_checker), which needs
+  # cli_util 0.5, while flutter_launcher_icons 0.14.4 still asks for 0.4.
+  # Both are tools run by hand, not part of the app. Remove once
+  # flutter_launcher_icons allows cli_util 0.5.
+  cli_util: ^0.5.0
