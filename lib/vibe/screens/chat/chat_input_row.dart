@@ -139,7 +139,7 @@ class ChatInputRow extends StatelessWidget {
                   // + lives inside the text box now, so the box is wider
                   Expanded(
                     child: Container(
-                      margin: const EdgeInsets.fromLTRB(10, 6, 0, 3),
+                      margin: const EdgeInsets.fromLTRB(8, 6, 0, 3),
                       // Vibgram proportions: slimmer pill, so the whole
                       // "# Message | name" hint fits.
                       padding: const EdgeInsets.fromLTRB(6, 4, 2, 4),
@@ -328,7 +328,7 @@ class ChatInputRow extends StatelessWidget {
                             icon: const Icon(Icons.send_rounded, size: 22),
                           ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                 ],
         );
       },

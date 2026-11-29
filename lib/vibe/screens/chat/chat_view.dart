@@ -589,7 +589,13 @@ class ChatView extends StatelessWidget {
                               ),
                               alignment: Alignment.center,
                               child: Container(
-                                margin: EdgeInsets.all(bottomSheetPadding),
+                                // on phones the bar runs edge to edge
+                                margin: EdgeInsets.symmetric(
+                                  horizontal: VibeThemes.isColumnMode(context)
+                                      ? bottomSheetPadding
+                                      : 0,
+                                  vertical: bottomSheetPadding,
+                                ),
                                 constraints: const BoxConstraints(
                                   maxWidth: VibeThemes.maxTimelineWidth,
                                 ),

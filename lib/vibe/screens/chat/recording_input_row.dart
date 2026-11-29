@@ -100,7 +100,7 @@ class RecordingInputRow extends StatelessWidget {
         child: Transform.translate(offset: Offset(0, 28 * (1 - v)), child: child),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
