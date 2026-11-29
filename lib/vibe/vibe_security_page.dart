@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/vibe/vibe_privacy.dart';
+import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/themes.dart';
@@ -263,6 +264,47 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                       onChanged: (on) => const MethodChannel(
                         'vibe/system',
                       ).invokeMethod('blockScreenshots', {'on': on}),
+                    ),
+                  if (!kIsWeb)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Quantum-safe direct chats',
+                      subtitle:
+                          'An extra lock on text messages in direct chats '
+                          'where every device runs Keepr. Each chat can '
+                          'change it in its encryption settings.',
+                      setting: AppSettings.vibePqDirect,
+                      onChanged: (_) => VibePq.changed.value++,
+                    ),
+                  if (!kIsWeb)
+                    ListTile(
+                      title: const Text('Reset quantum-safe keys'),
+                      subtitle: const Text(
+                        'A new key for this phone, if you think the old one '
+                        'got out.',
+                      ),
+                      onTap: () async {
+                        final ok = await showOkCancelAlertDialog(
+                          context: context,
+                          title: 'Reset quantum-safe keys?',
+                          message:
+                              'This phone gets a new key and shares it in '
+                              'your direct chats. Messages it could already '
+                              'open still open. A few sent to the old key '
+                              'before the other side sees the new one may '
+                              'not open here.',
+                          okLabel: 'Reset',
+                          cancelLabel: L10n.of(context).cancel,
+                          isDestructive: true,
+                        );
+                        if (ok != OkCancelResult.ok || !context.mounted) {
+                          return;
+                        }
+                        final client = Matrix.of(context).client;
+                        await showFutureLoadingDialog(
+                          context: context,
+                          future: () => VibePq.reset(client),
+                        );
+                      },
                     ),
                   const VibePrivacyTiles(),
                   ListTile(

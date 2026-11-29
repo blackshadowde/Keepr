@@ -10,8 +10,10 @@ import 'package:vibe/utils/beautify_string_extension.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
+import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/layouts/max_width_body.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -94,6 +96,32 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                                     }
                                   }
                                 : null,
+                          ),
+                        // the extra lock between Keepr devices (not on web)
+                        if (room.isDirectChat && room.encrypted && !kIsWeb)
+                          ValueListenableBuilder(
+                            valueListenable: VibePq.changed,
+                            builder: (context, _, _) {
+                              final want = VibePq.wanted(room);
+                              return VibeSwitchRow(
+                                title: 'Quantum-safe (Keepr only)',
+                                subtitle: !want
+                                    ? 'Off: messages here have the usual '
+                                          'encryption only'
+                                    : VibePq.ready(room)
+                                    ? 'On: text messages get an extra lock '
+                                          'that quantum computers can\'t open'
+                                    : 'Starts once every device in this chat '
+                                          'runs Keepr. Until then messages go '
+                                          'out as usual, so other apps can '
+                                          'still read them',
+                                value: want,
+                                onChanged: (on) {
+                                  VibeHaptics.medium();
+                                  VibePq.setFor(room, on);
+                                },
+                              );
+                            },
                           ),
                       ],
                     ),

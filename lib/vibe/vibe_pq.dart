@@ -11,6 +11,7 @@ import 'package:matrix/encryption/utils/json_signature_check_extension.dart';
 import 'package:matrix/matrix.dart';
 // ignore: implementation_imports
 import 'package:matrix/src/utils/markdown.dart';
+import 'package:vibe/config/setting_keys.dart';
 
 /// Post-quantum layer for direct chats (ML-KEM-768, FIPS 203, from libcrux;
 /// AES-256-GCM and HKDF-SHA256 from RustCrypto).
@@ -211,10 +212,57 @@ abstract class VibePq {
     return out.isEmpty ? null : out;
   }
 
+  static const _chatsKey = 'chat.keepr.pq_chats';
+
+  static Map<String, Object?> _chats() {
+    try {
+      return jsonDecode(AppSettings.store.getString(_chatsKey) ?? '{}')
+          as Map<String, Object?>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Whether you want the layer in [r]: the chat's own switch, else the one
+  /// in Settings > Security.
+  static bool wanted(Room r) =>
+      _chats()[r.id] as bool? ?? AppSettings.vibePqDirect.value;
+
+  /// The chat's own switch.
+  static Future<void> setFor(Room r, bool on) async {
+    final m = _chats()..[r.id] = on;
+    await AppSettings.store.setString(_chatsKey, jsonEncode(m));
+    changed.value++;
+  }
+
+  /// Whether every device in [r] has a checked key (the layer can work).
+  static bool ready(Room r) {
+    try {
+      return recipients(r) != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// A new key pair for this phone. Chat keys it already has stay, so
+  /// messages it could open still open; the new key goes to every direct
+  /// chat, and the others make new chat keys for it.
+  static Future<void> reset(Client c) async {
+    if (c.userID == null || c.deviceID == null) return;
+    final slot = _slot(c);
+    _cache.remove(slot);
+    await _storage.delete(key: slot);
+    await mine(c);
+    for (final r in c.rooms.where((r) => r.isDirectChat)) {
+      await publishIn(r);
+    }
+    changed.value++;
+  }
+
   /// Whether new messages in [r] get the post-quantum layer.
   static bool on(Room r) {
     try {
-      return recipients(r) != null;
+      return wanted(r) && recipients(r) != null;
     } catch (_) {
       return false;
     }
@@ -324,7 +372,7 @@ abstract class VibePq {
     );
     final me = r.client.userID;
     if (me == null || (parseCommands && text.startsWith('/'))) return plain();
-    final to = recipients(r);
+    final to = wanted(r) ? recipients(r) : null;
     if (to == null) return plain();
     final ({String id, String share, Uint8List key})? s;
     try {
