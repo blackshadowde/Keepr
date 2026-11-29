@@ -224,44 +224,17 @@ List<String>? _seenBy(Event event, Timeline timeline) {
   return names.isEmpty ? null : names.values.toList();
 }
 
-/// "Seen by Leo and Maya" under your newest read message.
-class _SeenBy extends StatelessWidget {
-  final Event event;
-  final Timeline timeline;
-  const _SeenBy(this.event, this.timeline);
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder(
-    stream: event.room.client.onSync.stream.where(
-      (u) =>
-          u.rooms?.join?[event.room.id]?.ephemeral?.any(
-            (e) => e.type == 'm.receipt',
-          ) ??
-          false,
-    ),
-    builder: (context, _) {
-      if (!event.status.isSynced) return const SizedBox.shrink();
-      final names = _seenBy(event, timeline);
-      if (names == null) return const SizedBox.shrink();
-      final who = switch (names.length) {
-        1 => names[0],
-        2 => '${names[0]} and ${names[1]}',
-        3 => '${names[0]}, ${names[1]} and ${names[2]}',
-        _ => '${names[0]}, ${names[1]} and ${names.length - 2} others',
-      };
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          'Seen by $who',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    },
-  );
+/// "Seen by Leo" for your newest read message, shown in its card where
+/// Sent and Delivered were.
+String? _seenWord(Event event, Timeline timeline) {
+  final names = _seenBy(event, timeline);
+  if (names == null) return null;
+  final who = switch (names.length) {
+    1 => names[0],
+    2 => '${names[0]} and ${names[1]}',
+    _ => '${names[0]} and ${names.length - 1} others',
+  };
+  return 'Seen by $who';
 }
 
 class _MiniAction extends StatelessWidget {
@@ -393,8 +366,8 @@ class _StatusBits extends StatelessWidget {
       ),
       builder: (context, _) {
         // one small word that changes in place: Encrypting, Sent,
-        // Delivered. Once read it goes away and "Seen by …" shows under
-        // your newest read message.
+        // Delivered, then "Seen by …" on your newest read message (older
+        // read ones show none).
         final offline =
             event.room.client.onSyncStatus.value?.status == SyncStatus.error;
         final String? word = status == EventStatus.sending
@@ -404,12 +377,17 @@ class _StatusBits extends StatelessWidget {
                   ? 'Encrypting'
                   : 'Sending')
             : _readByOther(event, timeline)
-            ? null
+            ? _seenWord(event, timeline)
             : status.isSynced
             ? 'Delivered'
             : 'Sent';
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
+        // the card's width eases along as the word changes
+        return AnimatedSize(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.centerRight,
+          child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 320),
           layoutBuilder: (current, previous) => Stack(
             alignment: Alignment.centerRight,
             children: [...previous, if (current != null) current],
@@ -429,8 +407,12 @@ class _StatusBits extends StatelessWidget {
               : Padding(
                   key: ValueKey(word),
                   padding: const EdgeInsets.only(left: 8),
-                  child: Text(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: Text(
                     word,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10.5,
                       height: 1.2,
@@ -440,7 +422,9 @@ class _StatusBits extends StatelessWidget {
                       shadows: const [],
                     ),
                   ),
+                  ),
                 ),
+          ),
         );
       },
     );
@@ -1195,7 +1179,6 @@ class VibeMessage extends StatelessWidget {
               ],
             ),
           ),
-        if (ownMessage) _SeenBy(event, timeline),
         // Sending / failed (with Retry and Cancel) stays under the message.
         if (ownMessage && _statusBelow(event))
           Padding(
