@@ -212,13 +212,13 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
               color: color.withAlpha(0x22),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Icon(icon, size: 22, color: color),
+            child: Icon(icon, size: 30, color: color),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -228,8 +228,9 @@ class _Summary extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 16.5,
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
+                    height: 1.2,
                     color: VibeSettingsStyle.text(context),
                   ),
                 ),

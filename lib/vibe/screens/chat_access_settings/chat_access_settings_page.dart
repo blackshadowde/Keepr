@@ -8,6 +8,7 @@ import 'package:vibe/vibe/screens/chat_access_settings/chat_access_settings_cont
 import 'package:vibe/utils/vibe_share.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:vibe/widgets/layouts/max_width_body.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:flutter/material.dart' hide Visibility;
 import 'package:matrix/matrix.dart';
 
@@ -17,16 +18,72 @@ class ChatAccessSettingsPageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
+    final cs = Theme.of(context).colorScheme;
     final room = controller.room;
-    return Scaffold(
-      appBar: AppBar(
-        leading: const Center(child: BackButton()),
-        title: Text(L10n.of(context).accessAndVisibility),
-      ),
-      body: MaxWidthBody(
-        child: StreamBuilder<Object>(
+    // each way in as a card; the chosen one is filled
+    IconData joinIcon(JoinRules r) => switch (r) {
+      JoinRules.public => Icons.public_rounded,
+      JoinRules.knock => Icons.front_hand_rounded,
+      JoinRules.restricted => Icons.workspaces_rounded,
+      JoinRules.knockRestricted => Icons.workspaces_rounded,
+      _ => Icons.group_rounded,
+    };
+    Widget choice(JoinRules r) {
+      final on = room.joinRules == r;
+      final can = !controller.joinRulesLoading && room.canChangeJoinRules;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: Material(
+          color: on ? cs.primaryContainer : VibeSettingsStyle.card(context),
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: can && !on ? () => controller.setJoinRule(r) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: on ? cs.surface : cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(joinIcon(r), size: 20, color: cs.onSurface),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      r.localizedString(
+                        L10n.of(context),
+                        controller.knownSpaceParents,
+                      ),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: on ? cs.onPrimaryContainer : cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    on
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: on ? cs.primary : cs.outline,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return VibeTitledPage(
+      title: 'Who can join',
+      children: [
+        StreamBuilder<Object>(
           stream: room.client.onRoomState.stream.where(
             (update) => update.roomId == controller.room.id,
           ),
@@ -38,210 +95,187 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                     ?.content
                     .tryGetList<String>('alt_aliases') ??
                 [];
-            return Column(
-              mainAxisSize: .min,
-              children: [
-                ListTile(
-                  title: Text(
-                    L10n.of(context).visibilityOfTheChatHistory,
-                    style: TextStyle(
-                      color: theme.colorScheme.secondary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                RadioGroup<HistoryVisibility>(
-                  groupValue: room.historyVisibility,
-                  onChanged:
-                      controller.historyVisibilityLoading ||
-                          !room.canChangeHistoryVisibility
-                      ? (_) {}
-                      : controller.setHistoryVisibility,
-                  child: Column(
-                    mainAxisSize: .min,
-                    children: [
-                      for (final historyVisibility in HistoryVisibility.values)
-                        RadioListTile<HistoryVisibility>.adaptive(
-                          title: Text(
-                            historyVisibility.getLocalizedString(
-                              MatrixLocals(L10n.of(context)),
-                            ),
-                          ),
-                          value: historyVisibility,
-                        ),
-                    ],
-                  ),
-                ),
-                Divider(color: theme.dividerColor),
-                ListTile(
-                  title: Text(
-                    L10n.of(context).whoIsAllowedToJoinThisGroup,
-                    style: TextStyle(
-                      color: theme.colorScheme.secondary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                RadioGroup(
-                  groupValue: room.joinRules,
-                  onChanged: controller.setJoinRule,
-                  child: Column(
-                    mainAxisSize: .min,
-                    children: [
-                      for (final joinRule in controller.availableJoinRules)
-                        if (joinRule != JoinRules.private)
-                          RadioListTile<JoinRules>.adaptive(
-                            enabled:
-                                !controller.joinRulesLoading &&
-                                room.canChangeJoinRules,
-                            title: Text(
-                              joinRule.localizedString(
-                                L10n.of(context),
-                                controller.knownSpaceParents,
-                              ),
-                            ),
-                            value: joinRule,
-                          ),
-                    ],
-                  ),
-                ),
-                Divider(color: theme.dividerColor),
-                if ({
-                  JoinRules.public,
-                  JoinRules.knock,
-                }.contains(room.joinRules)) ...[
-                  ListTile(
-                    title: Text(
-                      L10n.of(context).areGuestsAllowedToJoin,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  RadioGroup(
-                    groupValue: room.guestAccess,
-                    onChanged: controller.setGuestAccess,
-                    child: Column(
-                      mainAxisSize: .min,
+            return MaxWidthBody(
+              withScrolling: false,
+              child: Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final joinRule in controller.availableJoinRules)
+                    if (joinRule != JoinRules.private) choice(joinRule),
+                  if ({
+                    JoinRules.public,
+                    JoinRules.knock,
+                  }.contains(room.joinRules)) ...[
+                    VibeSectionLabel(L10n.of(context).publicChatAddresses),
+                    VibeCard(
                       children: [
-                        for (final guestAccess in GuestAccess.values)
-                          RadioListTile<GuestAccess>.adaptive(
-                            enabled:
-                                !controller.guestAccessLoading &&
-                                room.canChangeGuestAccess,
-                            title: Text(
-                              guestAccess.getLocalizedString(
-                                MatrixLocals(L10n.of(context)),
-                              ),
-                            ),
-                            value: guestAccess,
+                        if (canonicalAlias.isNotEmpty)
+                          _AliasListTile(
+                            alias: canonicalAlias,
+                            onDelete:
+                                room.canChangeStateEvent(
+                                  EventTypes.RoomCanonicalAlias,
+                                )
+                                ? () => controller.deleteAlias(canonicalAlias)
+                                : null,
+                            isCanonicalAlias: true,
                           ),
+                        for (final alias in altAliases)
+                          _AliasListTile(
+                            alias: alias,
+                            onDelete:
+                                room.canChangeStateEvent(
+                                  EventTypes.RoomCanonicalAlias,
+                                )
+                                ? () => controller.deleteAlias(alias)
+                                : null,
+                          ),
+                        FutureBuilder(
+                          future: room.client.getLocalAliases(room.id),
+                          builder: (context, snapshot) {
+                            final localAddresses = snapshot.data;
+                            if (localAddresses == null) {
+                              return const SizedBox.shrink();
+                            }
+                            localAddresses.remove(room.canonicalAlias);
+                            localAddresses.removeWhere(altAliases.contains);
+                            return Column(
+                              mainAxisSize: .min,
+                              children: localAddresses
+                                  .map(
+                                    (alias) => _AliasListTile(
+                                      alias: alias,
+                                      published: false,
+                                      onDelete: () =>
+                                          controller.deleteAlias(alias),
+                                    ),
+                                  )
+                                  .toList(),
+                            );
+                          },
+                        ),
+                        VibeSettingsRow(
+                          icon: Icons.add_rounded,
+                          title: L10n.of(context).createNewAddress,
+                          onTap: controller.addAlias,
+                          last: true,
+                        ),
                       ],
                     ),
-                  ),
-                  Divider(color: theme.dividerColor),
-                  ListTile(
-                    title: Text(
-                      L10n.of(context).publicChatAddresses,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    VibeCard(
+                      children: [
+                        FutureBuilder(
+                          future: room.client.getRoomVisibilityOnDirectory(
+                            room.id,
+                          ),
+                          builder: (context, snapshot) => VibeSwitchRow(
+                            icon: Icons.search_rounded,
+                            value: snapshot.data == Visibility.public,
+                            title: L10n.of(context)
+                                .chatCanBeDiscoveredViaSearchOnServer(
+                                  room.client.userID!.domain!,
+                                ),
+                            onChanged: controller.setChatVisibilityOnDirectory,
+                          ),
+                        ),
+                      ],
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.add_rounded),
-                      tooltip: L10n.of(context).createNewAddress,
-                      onPressed: controller.addAlias,
+                    VibeSectionLabel(L10n.of(context).areGuestsAllowedToJoin),
+                    VibeCard(
+                      children: [
+                        RadioGroup(
+                          groupValue: room.guestAccess,
+                          onChanged: controller.setGuestAccess,
+                          child: Column(
+                            mainAxisSize: .min,
+                            children: [
+                              for (final guestAccess in GuestAccess.values)
+                                RadioListTile<GuestAccess>.adaptive(
+                                  enabled:
+                                      !controller.guestAccessLoading &&
+                                      room.canChangeGuestAccess,
+                                  title: Text(
+                                    guestAccess.getLocalizedString(
+                                      MatrixLocals(L10n.of(context)),
+                                    ),
+                                  ),
+                                  value: guestAccess,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  if (canonicalAlias.isNotEmpty)
-                    _AliasListTile(
-                      alias: canonicalAlias,
-                      onDelete:
-                          room.canChangeStateEvent(
-                            EventTypes.RoomCanonicalAlias,
-                          )
-                          ? () => controller.deleteAlias(canonicalAlias)
-                          : null,
-                      isCanonicalAlias: true,
-                    ),
-                  for (final alias in altAliases)
-                    _AliasListTile(
-                      alias: alias,
-                      onDelete:
-                          room.canChangeStateEvent(
-                            EventTypes.RoomCanonicalAlias,
-                          )
-                          ? () => controller.deleteAlias(alias)
-                          : null,
-                    ),
-                  FutureBuilder(
-                    future: room.client.getLocalAliases(room.id),
-                    builder: (context, snapshot) {
-                      final localAddresses = snapshot.data;
-                      if (localAddresses == null) {
-                        return const SizedBox.shrink();
-                      }
-                      localAddresses.remove(room.canonicalAlias);
-                      localAddresses.removeWhere(altAliases.contains);
-                      return Column(
-                        mainAxisSize: .min,
-                        children: localAddresses
-                            .map(
-                              (alias) => _AliasListTile(
-                                alias: alias,
-                                published: false,
-                                onDelete: () => controller.deleteAlias(alias),
+                  ],
+                  VibeSectionLabel(L10n.of(context).visibilityOfTheChatHistory),
+                  VibeCard(
+                    children: [
+                      RadioGroup<HistoryVisibility>(
+                        groupValue: room.historyVisibility,
+                        onChanged:
+                            controller.historyVisibilityLoading ||
+                                !room.canChangeHistoryVisibility
+                            ? (_) {}
+                            : controller.setHistoryVisibility,
+                        child: Column(
+                          mainAxisSize: .min,
+                          children: [
+                            for (final historyVisibility
+                                in HistoryVisibility.values)
+                              RadioListTile<HistoryVisibility>.adaptive(
+                                title: Text(
+                                  historyVisibility.getLocalizedString(
+                                    MatrixLocals(L10n.of(context)),
+                                  ),
+                                ),
+                                value: historyVisibility,
                               ),
-                            )
-                            .toList(),
-                      );
-                    },
-                  ),
-                  Divider(color: theme.dividerColor),
-                  FutureBuilder(
-                    future: room.client.getRoomVisibilityOnDirectory(room.id),
-                    builder: (context, snapshot) => SwitchListTile.adaptive(
-                      value: snapshot.data == Visibility.public,
-                      title: Text(
-                        L10n.of(context).chatCanBeDiscoveredViaSearchOnServer(
-                          room.client.userID!.domain!,
+                          ],
                         ),
                       ),
-                      onChanged: controller.setChatVisibilityOnDirectory,
-                    ),
+                    ],
                   ),
+                  const VibeSectionLabel('Technical'),
+                  VibeCard(
+                    children: [
+                      VibeSettingsRow(
+                        icon: Icons.tag_rounded,
+                        title: L10n.of(context).globalChatId,
+                        subtitle: room.id,
+                        trailing: Icon(
+                          Icons.copy_rounded,
+                          size: 20,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        onTap: () => VibeShare.share(room.id, context),
+                      ),
+                      VibeSettingsRow(
+                        icon: Icons.layers_rounded,
+                        title: L10n.of(context).roomVersion,
+                        subtitle:
+                            room
+                                .getState(EventTypes.RoomCreate)!
+                                .content
+                                .tryGet<String>('room_version') ??
+                            'Unknown',
+                        trailing: room.canSendEvent(EventTypes.RoomTombstone)
+                            ? IconButton(
+                                icon: const Icon(Icons.upgrade_rounded),
+                                onPressed: controller.updateRoomAction,
+                              )
+                            : null,
+                        last: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
                 ],
-                ListTile(
-                  title: Text(L10n.of(context).globalChatId),
-                  subtitle: SelectableText(room.id),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.copy_rounded),
-                    onPressed: () => VibeShare.share(room.id, context),
-                  ),
-                ),
-                ListTile(
-                  title: Text(L10n.of(context).roomVersion),
-                  subtitle: SelectableText(
-                    room
-                            .getState(EventTypes.RoomCreate)!
-                            .content
-                            .tryGet<String>('room_version') ??
-                        'Unknown',
-                  ),
-                  trailing: room.canSendEvent(EventTypes.RoomTombstone)
-                      ? IconButton(
-                          icon: const Icon(Icons.upgrade_rounded),
-                          onPressed: controller.updateRoomAction,
-                        )
-                      : null,
-                ),
-              ],
+              ),
             );
           },
         ),
-      ),
+      ],
     );
   }
 }
@@ -272,10 +306,9 @@ class _AliasListTile extends StatelessWidget {
         child: SelectableText(
           alias,
           style: TextStyle(
-            decoration: TextDecoration.underline,
-            decorationColor: theme.colorScheme.primary,
-            color: theme.colorScheme.primary,
-            fontSize: 14,
+            color: theme.colorScheme.onSurface,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
