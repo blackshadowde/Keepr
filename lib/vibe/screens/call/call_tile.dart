@@ -64,12 +64,22 @@ class CallTile extends StatelessWidget {
             children: [
               video != null && !video.muted
                   ? lk.VideoTrackRenderer(video, fit: fit)
-                  : Center(
-                      child: Avatar(
-                        size: 64,
-                        mxContent: user.avatarUrl,
-                        name: user.calcDisplayname(),
-                      ),
+                  // no video: their picture big, as a rounded square
+                  : LayoutBuilder(
+                      builder: (context, c) {
+                        final size = (c.biggest.shortestSide * .5).clamp(
+                          64.0,
+                          200.0,
+                        );
+                        return Center(
+                          child: Avatar(
+                            size: size,
+                            borderRadius: BorderRadius.circular(size * .26),
+                            mxContent: user.avatarUrl,
+                            name: user.calcDisplayname(),
+                          ),
+                        );
+                      },
                     ),
               Positioned.fill(
                 child: GestureDetector(
