@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-11-30
+- Panes: the dim behind a pane fades as you pull it down, and the page behind steps back (a little smaller, rounded corners) while a pane is open ([b6f682c03](https://github.com/blackshadowde/keepr/commit/b6f682c0397d1018401ff3b2c490c2beec04d3b4))
+- Flutter 3.50.1 ([37cd1c088](https://github.com/blackshadowde/keepr/commit/37cd1c08896dfbfe5a8c8f6d7d7fa08d07074eb6)), with the hand-run license and icon tools sharing one version of a helper package ([47bfb684b](https://github.com/blackshadowde/keepr/commit/47bfb684b14d82e709fae3b8191ce4b3ee1cd27b))
+
 ## 2026-11-29
 - Living portrait: a finger on it plays with the letters only; the page no longer scrolls and the pane no longer closes from it (scroll and close from anywhere else) ([89ee1f2df](https://github.com/blackshadowde/keepr/commit/89ee1f2df1eea5731ed061a2386c5f42e7fad2e0))
 - Videos sent in parts get Play: it joins the parts and plays the video full screen; Save and Share stay ([d852dbc03](https://github.com/blackshadowde/keepr/commit/d852dbc03c0282b14ae99581d05cda5c85332b90))

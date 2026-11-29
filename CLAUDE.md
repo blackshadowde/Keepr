@@ -130,7 +130,7 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 - Released: Keepr 3.1.165 (2026-11-20, Android only; the Play app bundle
   `keepr-play-3.1.165` was built from `Vibe` for the owner to upload).
@@ -473,11 +473,24 @@ Last updated: 2026-11-29.
   now and then; it goes back into `vibe-next` when the owner says. The
   weekly "Keepr upstream watch" scheduled task (Mondays) writes
   `docs/upstream-watch.md` on `vibe-next`.
-- Waiting for the owner:
-  - Pane extras from the study (dim follows the pull, the page behind steps
-    back): they reach into Flutter's own pane code, so try them with a test
-    APK. Questions in Keepr already open as panes (`showVibeDialog`), so the
-    "popup grows from the button" idea fits menus rather than questions.
+- On `vibe-next` after 3.1.174 (2026-11-30, not built yet):
+  - Living portrait keeps the finger (`EagerGestureRecognizer` round its
+    `Listener`): no scroll or pane close from it.
+  - Pane extras (not tried on a phone): `showVibeSheet` gives the route a
+    clear barrier; `VibeSheetDragClose(dim: true)` puts its own dim entry
+    between the barrier and the pane (`route.overlayEntries[1]`), faded by
+    open x (1 - pull), and sets `VibeSheetDepth`; `VibeStepBack` (in
+    `_VibePageRoute.buildContent` and `_VibeSheetPageRoute.buildPage`)
+    scales pages to 0.94 with corner 28 by it. Questions already open as
+    panes, so the "popup grows from the button" idea fits menus.
+  - Flutter 3.50.1 (`.tool_versions.yaml`), with `cli_util: ^0.5.0` in
+    `dependency_overrides` (license_checker's pana vs
+    flutter_launcher_icons). Flutter 3.50 marks `package:flutter/material.dart`
+    deprecated in favour of `package:material_ui/material_ui.dart` (info only
+    for now; a later all-files change).
+  - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
+    with the four decisions and my picks in its note; the turned-down Bujji
+    sign-in boards are gone from the canvas.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
