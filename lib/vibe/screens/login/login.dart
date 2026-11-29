@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/widgets/layouts/login_scaffold.dart';
+import 'package:vibe/vibe/vibe_signing_in.dart';
 
 class Login extends StatefulWidget {
   final Client client;
@@ -56,6 +57,9 @@ class _LoginState extends State<Login> {
 
     _coolDown?.cancel();
 
+    // the signing-in screen: a ring, a lock, and the real step under it
+    final run = VibeSigningIn.show(context);
+    var server = '';
     try {
       final username = usernameController.text;
       AuthenticationIdentifier identifier;
@@ -73,6 +77,8 @@ class _LoginState extends State<Login> {
         identifier = AuthenticationUserIdentifier(user: username);
       }
       final client = await matrix.getLoginClient();
+      server = client.homeserver?.host ?? '';
+      run.say(2, 'Checking your password', 'Signing in as $username');
       await client.login(
         LoginType.mLoginPassword,
         identifier: identifier,
@@ -84,13 +90,38 @@ class _LoginState extends State<Login> {
         password: passwordController.text,
         initialDeviceDisplayName: PlatformInfos.appDisplayName,
       );
+      // the lock opens and your own picture takes its place
+      await run.welcome(client);
       if (mounted) {
         context.go('/backup');
       }
     } on MatrixException catch (exception) {
+      final (title, detail) = switch (exception.errcode) {
+        'M_FORBIDDEN' => (
+          "That password didn't work",
+          'Your account is safe. Nothing was changed.',
+        ),
+        'M_USER_DEACTIVATED' => ('This account is closed', exception.errorMessage),
+        'M_LIMIT_EXCEEDED' => ('Too many tries', 'Wait a moment, then try again.'),
+        _ => ("Couldn't sign in", exception.errorMessage),
+      };
+      await run.fail(title, detail);
+      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
       setState(() => passwordError = exception.errorMessage);
       return setState(() => loading = false);
     } catch (exception) {
+      final offline = exception is TimeoutException ||
+          '$exception'.contains('SocketException') ||
+          '$exception'.contains('ClientException');
+      await run.fail(
+        offline
+            ? (server.isEmpty ? "Can't reach the server" : "Can't reach $server")
+            : "Couldn't sign in",
+        offline ? 'Check your connection, then try again.' : '$exception',
+      );
+      if (mounted) Navigator.of(context).pop();
+      if (!mounted) return;
       setState(() => passwordError = exception.toString());
       return setState(() => loading = false);
     }
