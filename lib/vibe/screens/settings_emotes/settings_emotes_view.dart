@@ -8,13 +8,12 @@ import 'package:vibe/vibe/vibe_stickers.dart';
 import 'package:vibe/vibe/vibe_emoji_pack.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/l10n/l10n.dart';
-import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/widgets/layouts/max_width_body.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:vibe/widgets/mxc_image_viewer.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:vibe/widgets/matrix.dart';
@@ -57,7 +56,10 @@ class EmotesSettingsView extends StatelessWidget {
                 child: Text(L10n.of(context).cancel),
               )
             : null,
-        title: Text(L10n.of(context).customEmojisAndStickers),
+        title: const Text(
+          'Stickers and emoji',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
         actions: [
           if (controller.showSave)
             Padding(
@@ -207,7 +209,10 @@ class EmotesSettingsView extends StatelessWidget {
             if (!controller.readonly) ...[
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: ElevatedButton.icon(
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                  ),
                   onPressed: controller.createStickers,
                   icon: const Icon(Icons.upload_rounded),
                   label: Text(L10n.of(context).createSticker),
@@ -218,7 +223,10 @@ class EmotesSettingsView extends StatelessWidget {
                   !VibeEmojiPack.installed(client))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: ElevatedButton.icon(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
                     onPressed: controller.addVibePack,
                     icon: const Icon(Icons.auto_awesome_rounded),
                     label: const Text('Add Keepr animated emoji pack'),
@@ -230,29 +238,24 @@ class EmotesSettingsView extends StatelessWidget {
                   builder: (context, setLocal) {
                     final hidden = VibeStickers.hidden();
                     return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(20, 4, 20, 4),
-                          child: Text(
-                            'SHOWN IN THE STICKER TRAY',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
+                        const VibeSectionLabel('Shown in the sticker tray'),
+                        VibeCard(
+                          children: [
+                            for (final name in VibeStickers.packNames(client))
+                              VibeSwitchRow(
+                                icon: Icons.sticky_note_2_rounded,
+                                title: name,
+                                value: !hidden.contains(name),
+                                onChanged: (v) async {
+                                  await VibeStickers.setShown(name, v);
+                                  setLocal(() {});
+                                },
+                              ),
+                          ],
                         ),
-                        for (final name in VibeStickers.packNames(client))
-                          SwitchListTile.adaptive(
-                            title: Text(name),
-                            value: !hidden.contains(name),
-                            onChanged: (v) async {
-                              await VibeStickers.setShown(name, v);
-                              setLocal(() {});
-                            },
-                          ),
-                        const Divider(),
+                        const SizedBox(height: 12),
                       ],
                     );
                   },
@@ -261,7 +264,10 @@ class EmotesSettingsView extends StatelessWidget {
                   !VibeStickers.packNames(client).contains(VibeTeluguPack.name))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: ElevatedButton.icon(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
                     onPressed: controller.addTeluguPack,
                     icon: const Icon(Icons.translate_rounded),
                     label: const Text('Add Keepr Telugu sticker pack'),
@@ -271,20 +277,28 @@ class EmotesSettingsView extends StatelessWidget {
                   !VibeEmojiPack.installed(client, 'love_heart'))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: ElevatedButton.icon(
+                  child: FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
                     onPressed: () => controller.addVibePack(love: true),
                     icon: const Icon(Icons.favorite_rounded),
                     label: const Text('Add Keepr love pack'),
                   ),
                 ),
-              const Divider(),
             ],
             if (controller.room != null && imageKeys.isNotEmpty)
-              SwitchListTile.adaptive(
-                title: Text(L10n.of(context).enableEmotesGlobally),
-                value: controller.isGloballyActive(client),
-                onChanged: controller.setIsGloballyActive,
+              VibeCard(
+                children: [
+                  VibeSwitchRow(
+                    icon: Icons.public_rounded,
+                    title: L10n.of(context).enableEmotesGlobally,
+                    value: controller.isGloballyActive(client),
+                    onChanged: controller.setIsGloballyActive,
+                  ),
+                ],
               ),
+            if (imageKeys.isNotEmpty) const VibeSectionLabel('In this pack'),
             imageKeys.isEmpty
                 ? Center(
                     child: Padding(
@@ -295,124 +309,62 @@ class EmotesSettingsView extends StatelessWidget {
                       ),
                     ),
                   )
-                : ListView.separated(
+                // a grid of the pack; tap one to name it, pick where it
+                // shows, or delete it
+                : GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    separatorBuilder: (BuildContext context, int i) =>
-                        const SizedBox.shrink(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 92,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: .8,
+                        ),
                     itemCount: imageKeys.length,
-                    itemBuilder: (BuildContext context, int i) {
+                    itemBuilder: (context, i) {
                       final imageCode = imageKeys[i];
                       final image = controller.pack!.images[imageCode]!;
-                      // TODO: Dispose this
-                      final textEditingController = TextEditingController();
-                      textEditingController.text = imageCode;
-                      final useShortCuts =
-                          (PlatformInfos.isWeb || PlatformInfos.isDesktop);
-                      return ListTile(
-                        title: Row(
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: controller.readonly
+                            ? null
+                            : () => _editEmote(
+                                context,
+                                controller,
+                                imageCode,
+                                image,
+                              ),
+                        child: Column(
                           children: [
-                            Expanded(
-                              child: Shortcuts(
-                                shortcuts: !useShortCuts
-                                    ? {}
-                                    : {
-                                        LogicalKeySet(LogicalKeyboardKey.enter):
-                                            SubmitLineIntent(),
-                                      },
-                                child: Actions(
-                                  actions: !useShortCuts
-                                      ? {}
-                                      : {
-                                          SubmitLineIntent: CallbackAction(
-                                            onInvoke: (i) {
-                                              controller.submitImageAction(
-                                                imageCode,
-                                                image,
-                                                textEditingController,
-                                              );
-                                              return null;
-                                            },
-                                          ),
-                                        },
-                                  child: TextField(
-                                    readOnly: controller.readonly,
-                                    controller: textEditingController,
-                                    autocorrect: false,
-                                    minLines: 1,
-                                    maxLines: 1,
-                                    maxLength: 128,
-                                    decoration: InputDecoration(
-                                      hintText: L10n.of(context).emoteShortcode,
-                                      prefixText: ': ',
-                                      suffixText: ':',
-                                      counter: const SizedBox.shrink(),
-                                      filled: false,
-                                      enabledBorder: const OutlineInputBorder(
-                                        borderSide: BorderSide(
-                                          color: Colors.transparent,
-                                        ),
-                                      ),
-                                    ),
-                                    onSubmitted: (s) =>
-                                        controller.submitImageAction(
-                                          imageCode,
-                                          image,
-                                          textEditingController,
-                                        ),
-                                  ),
+                            AspectRatio(
+                              aspectRatio: 1,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
+                                alignment: Alignment.center,
+                                child: _EmoteImage(image.url),
                               ),
                             ),
-                            if (!controller.readonly)
-                              VibeMenuButton<ImagePackUsage>(
-                                onSelected: (usage) =>
-                                    controller.toggleUsage(imageCode, usage),
-                                itemBuilder: (context) => [
-                                  PopupMenuItem(
-                                    value: ImagePackUsage.sticker,
-                                    child: Row(
-                                      mainAxisSize: .min,
-                                      children: [
-                                        if (image.usage?.contains(
-                                              ImagePackUsage.sticker,
-                                            ) ??
-                                            true)
-                                          const Icon(Icons.check_rounded),
-                                        const SizedBox(width: 12),
-                                        Text(L10n.of(context).useAsSticker),
-                                      ],
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: ImagePackUsage.emoticon,
-                                    child: Row(
-                                      mainAxisSize: .min,
-                                      children: [
-                                        if (image.usage?.contains(
-                                              ImagePackUsage.emoticon,
-                                            ) ??
-                                            true)
-                                          const Icon(Icons.check_rounded),
-                                        const SizedBox(width: 12),
-                                        Text(L10n.of(context).useAsEmoji),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                icon: const Icon(Icons.edit_rounded),
+                            const SizedBox(height: 6),
+                            Text(
+                              ':$imageCode:',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               ),
+                            ),
                           ],
                         ),
-                        leading: _EmoteImage(image.url),
-                        trailing: controller.readonly
-                            ? null
-                            : IconButton(
-                                tooltip: L10n.of(context).delete,
-                                onPressed: () =>
-                                    controller.removeImageAction(imageCode),
-                                icon: const Icon(Icons.delete_rounded),
-                              ),
                       );
                     },
                   ),
@@ -421,6 +373,125 @@ class EmotesSettingsView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One sticker's pane: its short code, where it shows, delete.
+Future<void> _editEmote(
+  BuildContext context,
+  EmotesSettingsController controller,
+  String imageCode,
+  ImagePackImageContent image,
+) {
+  final text = TextEditingController(text: imageCode);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setLocal) {
+        final cs = Theme.of(context).colorScheme;
+        bool uses(ImagePackUsage u) => image.usage?.contains(u) ?? true;
+        Widget chip(ImagePackUsage u, String label) => FilterChip(
+          label: Text(label),
+          selected: uses(u),
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+          side: BorderSide.none,
+          backgroundColor: cs.surfaceContainerHigh,
+          selectedColor: cs.primaryContainer,
+          onSelected: (_) {
+            controller.toggleUsage(imageCode, u);
+            setLocal(() {});
+          },
+        );
+        void save() {
+          controller.submitImageAction(imageCode, image, text);
+          Navigator.of(context).pop();
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: _EmoteImage(image.url),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: TextField(
+                      controller: text,
+                      autocorrect: false,
+                      maxLength: 128,
+                      decoration: InputDecoration(
+                        hintText: L10n.of(context).emoteShortcode,
+                        prefixText: ':',
+                        suffixText: ':',
+                        counter: const SizedBox.shrink(),
+                      ),
+                      onSubmitted: (_) => save(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                children: [
+                  chip(ImagePackUsage.sticker, L10n.of(context).useAsSticker),
+                  chip(ImagePackUsage.emoticon, L10n.of(context).useAsEmoji),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        backgroundColor: cs.errorContainer,
+                        foregroundColor: cs.onErrorContainer,
+                      ),
+                      onPressed: () {
+                        controller.removeImageAction(imageCode);
+                        Navigator.of(context).pop();
+                      },
+                      child: Text(L10n.of(context).delete),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: save,
+                      child: Text(L10n.of(context).save),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  ).whenComplete(text.dispose);
 }
 
 class _EmoteImage extends StatelessWidget {
