@@ -2,7 +2,11 @@
 - Every screen in the same style: searching a chat, calls, stickers and emoji, who can join, encryption, saving your recovery key, the lock screen, message info, questions and sending photos
 - One rounded style for every icon in the app
 - The text box and voice recorder run nearly edge to edge
-- Pictures on the home screen keep their rounded-square shape, names have a soft shadow, and the home keeps its sizes when your phone's text is set larger
+- Pictures on the home screen have smooth rounded corners with a fine edge, chats without a picture get your theme's colour, rows sit closer together, and the home keeps its sizes when your phone's text is set larger
+- The chat's top bar is one floating island: back, the picture, the name and a live line under it (typing, the song they play, online or last seen with their local time), then threads, call and video. A ring round their picture fills as their song plays. Messages blur softly as they pass under it, and while you read older messages the island shrinks to back, picture and name
+- The hold-a-message menu has rounded buttons with Keepr's own icons; the one under your finger grows and shows its name
+- Home filters glide sideways in the direction you move
+- Panes dim the screen behind as they open and lighten as you pull them down, and the page behind steps back a little
 - A new rounded font across the whole app
 - Home: each chat is a clean row with a rounded-square picture, the name on top and the last message below, under a larger Chats title
 
@@ -10,6 +14,8 @@
 - Signing in shows one ring and a lock with each real step under it; when it works the lock opens and your own picture says Welcome back, and when it doesn't it says why in plain words
 - Unlock your older messages: confirm on your other phone or use your recovery key, from two clear cards
 - Sign in with a QR code: on a phone that's signed in, your profile > Sign in on another device shows a code that works once; on the new device tap Scan QR code (your server has to allow it)
+- Terms of use and privacy policy in plain words: a tick box on the first page, both readable in the app, and asked once before any other way of signing in
+- The first page now shows the signing-in screen and has Scan QR code too
 
 **Messages**
 - Seen by now shows inside your message, where Sent and Delivered show, and the words change smoothly
@@ -56,9 +62,10 @@
 - Hops over to messages less often while your music plays
 - When someone reacts to a message of yours that's scrolled away, Bujji holds the emoji up and hops now and then; tap Bujji to go to the message. Lots at once come in a small basket, tipped out above the text box, and Bujji is worn out for a moment
 - With Bujji off, the reaction floats just above the send button instead
+- Show Bujji in chats: a switch on Bujji's page hides the character in chats while its answers and everything else stay on
 
 **Profile and pictures**
-- Living portrait: after cropping a new picture, choose Living portrait to have it drawn in moving letters; on Android its eyes follow your finger
+- Living portrait: after cropping a new picture, choose Living portrait to have it drawn in moving letters; on Android its eyes follow your finger. Touching it no longer scrolls or closes the pane
 - Profile panes in a new layout: the name on top, the picture in a rounded square, the status pill, and Message and Block side by side; tap the username to copy it
 - A square crop opens after you take or choose a profile picture, or a chat's or group's picture: move and resize the square, turn it, then Done. Moving pictures stay moving
 - Your animated profile picture plays on your own profile page
