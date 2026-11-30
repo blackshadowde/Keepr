@@ -488,6 +488,17 @@ Last updated: 2026-11-30.
     flutter_launcher_icons). Flutter 3.50 marks `package:flutter/material.dart`
     deprecated in favour of `package:material_ui/material_ui.dart` (info only
     for now; a later all-files change).
+  - Terms (`lib/vibe/vibe_terms.dart`): `VibeTerms` (version 1, kept in
+    `AppSettings.vibeTermsAccepted`; raise `version` when the terms change),
+    `VibeTermsPage` (terms / privacy in plain words, same as the website's
+    terms.html and privacy.html), `ensure` (a question before any other
+    sign-in: `connectToHomeserverFlow`, `login.dart`). The first page
+    (`intro_page.dart`, the real sign-in and create-account page) has the
+    tick box and now also drives `VibeSigningIn` and Scan QR code
+    (`VibeQrSignIn.scanAndSignIn`); before this, the signing-in screen and
+    QR only ran on `login.dart`. At the next release, update the website's
+    privacy.html: status, local time, music and group tag are now
+    end-to-end encrypted (it still says the server can read them).
   - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
     with the four decisions and my picks in its note; the turned-down Bujji
     sign-in boards are gone from the canvas.
