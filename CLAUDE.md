@@ -132,6 +132,10 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-11-30.
 
+- Built, not published (2026-11-30, evening): Keepr 3.1.180 (release run
+  180 from `Vibe` at 74289a1aa, Android only, publish off; artifact
+  `keepr-3.1.180`): 3.1.179 plus the smooth fold and the hand of cards
+  menu. RELEASE_NOTES.md covers what's new since 3.1.179. No Play bundle.
 - Released: Keepr 3.1.179 (2026-11-30, Android only; release run 179 from
   `Vibe` at 15a3eb836, GitHub release v3.1.179 with `Keepr-3.1.179.apk`).
   It holds everything listed below up to the signing-in fixes of
