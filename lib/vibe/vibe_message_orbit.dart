@@ -747,14 +747,17 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
         ),
       ),
     );
+    // the box grows outwards, away from the message: its inner edge stays
+    final out = e.senderId == e.room.client.userID ? -1.0 : 1.0;
     return Positioned(
-      left: p.dx - 66,
+      left: out < 0 ? p.dx + _btn / 2 - 132 : p.dx - _btn / 2,
       top: p.dy - 30,
       width: 132,
       height: 60,
       child: Opacity(
         opacity: _stagger(v, i, _actions.length),
-        child: Center(
+        child: Align(
+          alignment: out < 0 ? Alignment.centerRight : Alignment.centerLeft,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _pick(i),
