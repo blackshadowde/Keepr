@@ -267,11 +267,13 @@ class _VibeSecurityPageState extends State<VibeSecurityPage> {
                     ),
                   if (!kIsWeb)
                     SettingsSwitchListTile.adaptive(
-                      title: 'Quantum-safe direct chats',
+                      // still being tested, so it says beta
+                      title: 'Quantum-safe direct chats (beta)',
                       subtitle:
                           'An extra lock on text messages in direct chats '
                           'where every device runs Keepr. Each chat can '
-                          'change it in its encryption settings.',
+                          'change it in its encryption settings. Still '
+                          'being tested.',
                       setting: AppSettings.vibePqDirect,
                       onChanged: (_) => VibePq.changed.value++,
                     ),

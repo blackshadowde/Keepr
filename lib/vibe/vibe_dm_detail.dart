@@ -216,7 +216,7 @@ class VibeDmDetail extends StatelessWidget {
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 5),
                                       child: Tooltip(
-                                        message: 'Quantum-safe',
+                                        message: 'Quantum-safe (beta)',
                                         child: Icon(
                                           Icons.enhanced_encryption_rounded,
                                           size: 18,
@@ -1593,7 +1593,7 @@ class _ChatSettingsState extends State<_ChatSettings> {
     final lock = !room.encrypted
         ? 'Off'
         : VibePq.on(room)
-        ? 'Quantum-safe'
+        ? 'Quantum-safe (beta)'
         : VibeStrict.isOn(room)
         ? 'Strict'
         : 'On';

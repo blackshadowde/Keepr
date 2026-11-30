@@ -32,7 +32,7 @@ const vibeReleaseNotes = <({String version, List<String> items})>[
       'Hold a message and slide onto an action or a reaction',
       'Threads one tap away, right beside the chat\'s name',
       'Home: your profile on top, unread chats as cards you can answer right there',
-      'Post-quantum direct chats between Keepr users',
+      'Post-quantum direct chats between Keepr users (beta)',
     ],
   ),
   (
@@ -517,17 +517,17 @@ const vibeTour = (
     VibeTourPage(
       Icons.shield_rounded,
       'Security',
-      'Direct chats between Keepr users get an extra post-quantum layer.',
-      short: 'Post-quantum direct chats',
+      'Direct chats between Keepr users get an extra post-quantum layer (beta, still being tested).',
+      short: 'Post-quantum direct chats (beta)',
       [
         VibeTourItem(
           Icons.enhanced_encryption_rounded,
-          'Post-quantum direct chats',
-          'ML-KEM-768 (libcrux, formally verified) inside the normal encryption. Look for the lock beside the name.',
+          'Post-quantum direct chats (beta)',
+          'ML-KEM-768 (libcrux, formally verified) inside the normal encryption. Look for the lock beside the name on the chat\'s details page.',
           null,
           BujjiTourDemos.pq,
           'tour.pill',
-          "A lock beside the chat's name means its new messages get the post-quantum layer.",
+          "A lock beside the name on the chat's details page means its new messages get the post-quantum layer.",
         ),
         VibeTourItem(
           Icons.key_rounded,

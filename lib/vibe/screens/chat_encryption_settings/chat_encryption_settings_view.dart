@@ -104,7 +104,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                             builder: (context, _, _) {
                               final want = VibePq.wanted(room);
                               return VibeSwitchRow(
-                                title: 'Quantum-safe (Keepr only)',
+                                title: 'Quantum-safe (beta, Keepr only)',
                                 subtitle: !want
                                     ? 'Off: messages here have the usual '
                                           'encryption only'

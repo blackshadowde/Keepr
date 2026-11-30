@@ -5,7 +5,7 @@
 - Pictures on the home screen have smooth rounded corners with a fine edge, chats without a picture get your theme's colour, rows sit closer together, and the home keeps its sizes when your phone's text is set larger
 - The chat's top bar is one quiet floating island: back, the picture, the name and a live line under it (typing, the song they play, online or last seen with their local time), then Call and More (video, search and the rest). A ring round their picture fills as their song plays. A thin soft blur sits just under it, messages tip back gently as they slide under it, and while you read older messages the island shrinks to back, picture and name
 - Search this chat sits in its own island too, with the matches and older / newer, so it reads over any wallpaper
-- A chat's details page in the settings look: their name big with the verified and quantum-safe marks, the handle to copy, what they're up to now, and their picture (or their living portrait) beside it. Call and Video side by side, then Mute and Search; the newest shared photos, files, links, voice messages and starred; this chat's encryption, disappearing and scheduled messages; Block and Leave
+- A chat's details page in the settings look: their name big with the verified and quantum-safe (beta) marks, the handle to copy, what they're up to now, and their picture (or their living portrait) beside it. Call and Video side by side, then Mute and Search; the newest shared photos, files, links, voice messages and starred; this chat's encryption, disappearing and scheduled messages; Block and Leave
 - The hold-a-message menu has rounded buttons with Keepr's own icons; the one under your finger grows and shows its name
 - Home filters glide sideways in the direction you move
 - Panes dim the screen behind as they open and lighten as you pull them down, and the page behind steps back a little; the pane itself stays bright
@@ -52,7 +52,7 @@
 - Your status, your local time and what you're listening to are now end-to-end encrypted, sent only to the people you chat with (as your status privacy allows). The servers can no longer read them
 - Your group tag is encrypted the same way, for the people in your encrypted groups
 - People need this version to see your status and tag
-- Quantum-safe direct chats: each direct chat can switch the extra lock on or off in its encryption settings, Security has it for all direct chats, and Reset quantum-safe keys gives this phone a new key
+- Quantum-safe direct chats (beta, still being tested): each direct chat can switch the extra lock on or off in its encryption settings, Security has it for all direct chats, and Reset quantum-safe keys gives this phone a new key. Your messages always keep the usual end-to-end encryption underneath
 
 **Sounds**
 - Message sounds are now subtle: a soft swoosh when you send, a soft low sound when a message comes in
