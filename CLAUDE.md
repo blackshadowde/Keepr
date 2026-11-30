@@ -509,9 +509,14 @@ Last updated: 2026-11-30.
     `VibeCall.startFrom`, more toggles the old actions);
     `lib/vibe/vibe_live_line.dart` has `VibeLiveLine` and `VibeSongRing`.
     `_TopVeil` in `chat_view.dart`: three stacked backdrop blurs plus a
-    surface gradient under the island. Not done: the island shrinking as
-    you scroll. The menu mockups (A arc, B lift and list, C thumb dock)
-    still wait for the owner's pick.
+    surface gradient under the island. The island shrinks (`_small`, from
+    `controller.scrollController` past 320 px) to back, picture and name
+    (width from a `TextPainter`, `AnimatedContainer`).
+  - Message menu (owner's direction): the orbit stays, with rounded boxes
+    (`_btn` 46, `_r` 134, 31 degrees apart); the hovered one grows outwards
+    to 124 x 52 with its label inside and is drawn last. Icons are
+    `VibeGlyph` / `VibeGlyphIcon` (`lib/vibe/vibe_glyphs.dart`): SVG-like
+    paths on a 24 grid, 1.7 line plus a 22% fill; `off` strikes through.
   - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
     with the four decisions and my picks in its note; the turned-down Bujji
     sign-in boards are gone from the canvas.
