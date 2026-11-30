@@ -573,6 +573,13 @@ Last updated: 2026-11-30.
     (`getTimeline(limit: 80)`, then `cancelSubscriptions`); `_ChatSettings`
     is the This chat card plus Block (`ignoreUser`) and Leave. The tree
     widgets (`vibe_tree.dart`) are no longer used here.
+  - Home (2026-11-30): `_BigTop` draws one "Chats" (FittedBox in a
+    `Positioned`) that scales 40 -> 19 and moves from under the buttons to
+    the bar's middle by `_homeLift` (scroll / 96, ease in out); the space
+    under the buttons folds with it. No chats yet (`client.prevBatch` set,
+    no rooms or spaces): `VibeHomeEmpty` (`vibe_home_empty.dart`) replaces
+    the list and `_HomeTop(empty:)` hides the filters. The + screen slides
+    like a page (`_pageOver` / `_drift` in the home's switcher).
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
