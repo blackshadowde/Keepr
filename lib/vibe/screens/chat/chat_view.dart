@@ -162,7 +162,7 @@ class ChatView extends StatelessWidget {
                           controller,
                           leading: VibeThemes.isColumnMode(context)
                               ? null
-                              : _BackUnread(controller.room),
+                              : _BackUnread(controller.room, plain: true),
                           actions: [
                             IconButton(
                               icon: const Icon(Icons.search_rounded),
@@ -823,7 +823,10 @@ bool _pill(ChatController c) =>
 
 class _BackUnread extends StatelessWidget {
   final Room room;
-  const _BackUnread(this.room);
+
+  /// Inside the chat's island: just the arrow, no circle of its own.
+  final bool plain;
+  const _BackUnread(this.room, {this.plain = false});
 
   @override
   Widget build(BuildContext context) => StreamBuilder<Object?>(
@@ -843,7 +846,9 @@ class _BackUnread extends StatelessWidget {
         textColor: Colors.white,
         offset: const Offset(-6, 6),
         // a round backdrop so it reads over the messages, like the pill
-        child: Material(
+        child: plain
+            ? const BackButton()
+            : Material(
           color: Theme.of(context).colorScheme.surfaceContainerHigh
               .withValues(alpha: 0.9),
           shape: const CircleBorder(),

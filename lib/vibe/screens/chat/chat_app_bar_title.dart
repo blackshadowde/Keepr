@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/vibe_pq.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -286,22 +285,15 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
     final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
     final dm = room.directChatMatrixID;
     final calls = !widget.controller.isArchived && !room.isArchived;
-    Widget round(IconData icon, String tip, VoidCallback onTap) => Padding(
-      padding: const EdgeInsetsDirectional.only(start: 6),
-      child: Material(
-        color: cs.surfaceContainerHighest,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: IconButton(
-          tooltip: tip,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 42, height: 42),
-          icon: Icon(icon, size: 20),
-          onPressed: onTap,
-        ),
-      ),
+    // plain buttons, nothing round behind them: the island stays quiet
+    Widget round(IconData icon, String tip, VoidCallback onTap) => IconButton(
+      tooltip: tip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 48),
+      icon: Icon(icon, size: 21),
+      onPressed: onTap,
     );
-    const nameStyle = TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700);
+    const nameStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: LayoutBuilder(
@@ -313,7 +305,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
             textDirection: Directionality.of(context),
           )..layout(maxWidth: 170);
           final narrow =
-              (widget.leading != null ? 54 : 0) + 4 + 48 + 10 + tp.width + 22;
+              (widget.leading != null ? 54 : 0) + 4 + 44 + 10 + tp.width + 22;
           tp.dispose();
           return Align(
             alignment: AlignmentDirectional.centerStart,
@@ -342,10 +334,15 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
         id: 'tour.pill',
         child: Material(
           color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
-          shape: const StadiumBorder(),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: cs.outlineVariant.withValues(alpha: .35),
+              width: .6,
+            ),
+          ),
           clipBehavior: Clip.antiAlias,
-          elevation: 3,
-          shadowColor: Colors.black38,
+          elevation: 1.5,
+          shadowColor: Colors.black26,
           // 4 + 48 + 4: as tall as the bar
           child: Padding(
             padding: const EdgeInsets.all(4),
@@ -367,14 +364,14 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                             child: VibeSongRing(
                               room: room,
                               userId: dm,
-                              radius: 13,
+                              radius: 12,
+                              // online shows in the live line, not as a dot
                               child: Avatar(
                                 mxContent: room.avatar,
                                 name: name,
-                                size: 42,
-                                borderRadius: BorderRadius.circular(13),
+                                size: 38,
+                                borderRadius: BorderRadius.circular(12),
                                 client: room.client,
-                                presenceUserId: dm,
                               ),
                             ),
                           ),
@@ -417,19 +414,10 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                     mainAxisSize: MainAxisSize.min,
                     children: _small
                         ? const []
+                        // more: video, search, the shield and the menu
                         : _open
-                        ? widget.actions
-                        : [
-                            if (calls) ...[
-                              round(
-                                Icons.call_rounded,
-                                'Call',
-                                () => VibeCall.startFrom(
-                                  context,
-                                  room,
-                                  video: false,
-                                ),
-                              ),
+                        ? [
+                            if (calls)
                               round(
                                 Icons.videocam_rounded,
                                 'Video call',
@@ -439,7 +427,19 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                                   video: true,
                                 ),
                               ),
-                            ],
+                            ...widget.actions,
+                          ]
+                        : [
+                            if (calls)
+                              round(
+                                Icons.call_rounded,
+                                'Call',
+                                () => VibeCall.startFrom(
+                                  context,
+                                  room,
+                                  video: false,
+                                ),
+                              ),
                             round(Icons.more_horiz_rounded, 'More', _toggle),
                           ],
                   ),
@@ -451,7 +451,8 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
       );
   }
 
-  /// The name (with verified and quantum-safe marks) and the live line.
+  /// The name and the live line (verified and quantum-safe show on the
+  /// chat's details page, keeping the island quiet).
   Widget _names(BuildContext context, ColorScheme cs, Room room, String name) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,37 +467,11 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              // everyone here is verified
-              if (room.allUsersVerified)
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Tooltip(
-                    message: 'Verified',
-                    child: Icon(
-                      Icons.verified_rounded,
-                      size: 15,
-                      color: cs.primary,
-                    ),
-                  ),
-                ),
-              // new messages get the post-quantum layer
-              if (VibePq.on(room))
-                Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Tooltip(
-                    message: 'Post-quantum encryption',
-                    child: Icon(
-                      Icons.enhanced_encryption_rounded,
-                      size: 15,
-                      color: cs.primary,
-                    ),
-                  ),
-                ),
             ],
           ),
           // connecting: •-•-• with a running light; then the live line
