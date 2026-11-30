@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Home filters: switching between All, Unread, Groups, Direct and Spaces now glides: the old list drifts away and fades quickly, the new one comes in from the side of the filter you picked and settles ([e9aca6a41](https://github.com/blackshadowde/keepr/commit/e9aca6a41e1a43bf7899160f714237d053414abb))
 - Terms: a box to tick (I accept Keepr's Terms of use and Privacy policy) before signing in or creating an account, remembered on the phone; both are readable inside the app in plain words, and every other way of signing in asks once too. The first page now also shows the signing-in screen and has Scan QR code ([93e2f7535](https://github.com/blackshadowde/keepr/commit/93e2f75357bc2a298ac4cc1244ad5a07d785f142))
 - Panes: the dim behind a pane fades as you pull it down, and the page behind steps back (a little smaller, rounded corners) while a pane is open ([b6f682c03](https://github.com/blackshadowde/keepr/commit/b6f682c0397d1018401ff3b2c490c2beec04d3b4))
 - Flutter 3.50.1 ([37cd1c088](https://github.com/blackshadowde/keepr/commit/37cd1c08896dfbfe5a8c8f6d7d7fa08d07074eb6)), with the hand-run license and icon tools sharing one version of a helper package ([47bfb684b](https://github.com/blackshadowde/keepr/commit/47bfb684b14d82e709fae3b8191ce4b3ee1cd27b))

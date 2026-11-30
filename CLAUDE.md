@@ -499,6 +499,12 @@ Last updated: 2026-11-30.
     QR only ran on `login.dart`. At the next release, update the website's
     privacy.html: status, local time, music and group tag are now
     end-to-end encrypted (it still says the server can read them).
+  - Home filters glide (`_slide` in `vibe_dm_pane.dart`, direction from
+    the filter order, 420 ms in on emphasized decelerate, 220 ms out) instead
+    of the block cascade; rows still cascade out when a chat opens.
+  - Mockups waiting for the owner: "Hold-a-message menu, and the chat's top
+    bar" on the canvas (menu A arc, B lift and list, C thumb dock; bar 1
+    island, 2 live second line, 3 centred).
   - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
     with the four decisions and my picks in its note; the turned-down Bujji
     sign-in boards are gone from the canvas.
