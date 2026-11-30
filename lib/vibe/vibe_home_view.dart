@@ -683,13 +683,7 @@ class _BigTop extends StatelessWidget {
         ),
       ),
     );
-    final title = TextStyle(
-      fontWeight: FontWeight.w700,
-      color: cs.onSurface,
-      shadows: const [
-        Shadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 1)),
-      ],
-    );
+    final title = TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface);
     return ValueListenableBuilder<double>(
       valueListenable: _homeLift,
       builder: (context, v, _) => Column(

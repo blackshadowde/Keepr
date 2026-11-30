@@ -404,11 +404,6 @@ class _SectionLabel extends StatelessWidget {
   );
 }
 
-// a mild shadow under names, so they lift off the page a little
-const _softShadow = [
-  Shadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 1)),
-];
-
 class _DmTile extends StatelessWidget {
   final Room room;
   final String name;
@@ -439,7 +434,7 @@ class _DmTile extends StatelessWidget {
     // rows are flat: only the open chat is tinted, and unread chats are
     // cards above the list
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Material(
       color: active
           ? cs.secondaryContainer.withValues(alpha: 0.92)
@@ -463,16 +458,19 @@ class _DmTile extends StatelessWidget {
                       mxContent: room.avatar,
                       name: name,
                       size: 52,
-                      // rounded squares, like the songs in the Music app; a
-                      // faint edge keeps the shape on pictures with white sides
+                      // smooth-cornered squares, like the songs in the Music
+                      // app; a hairline keeps the shape on white-sided
+                      // pictures, and no picture gets the theme's soft colour
                       borderRadius: BorderRadius.circular(12),
-                      shapeBorder: RoundedRectangleBorder(
+                      shapeBorder: RoundedSuperellipseBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: cs.outlineVariant.withValues(alpha: 0.7),
-                          width: 0.8,
+                          color: cs.outlineVariant.withValues(alpha: 0.35),
+                          width: 0.6,
                         ),
                       ),
+                      backgroundColor: cs.primaryContainer,
+                      textColor: cs.onPrimaryContainer,
                       client: room.client,
                       presenceUserId: room.directChatMatrixID,
                       hideOffline: true,
@@ -497,7 +495,6 @@ class _DmTile extends StatelessWidget {
                               fontSize: 16,
                               fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
                               color: cs.onSurface,
-                              shadows: _softShadow,
                             ),
                           ),
                         ),
@@ -512,6 +509,7 @@ class _DmTile extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             color: unread ? cs.primary : cs.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -787,13 +785,15 @@ class _UnreadCardState extends State<_UnreadCard> {
                         name: widget.name,
                         size: 40,
                         borderRadius: BorderRadius.circular(10),
-                        shapeBorder: RoundedRectangleBorder(
+                        shapeBorder: RoundedSuperellipseBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(
-                            color: cs.outlineVariant.withValues(alpha: 0.7),
-                            width: 0.8,
+                            color: cs.outlineVariant.withValues(alpha: 0.35),
+                            width: 0.6,
                           ),
                         ),
+                        backgroundColor: cs.primaryContainer,
+                        textColor: cs.onPrimaryContainer,
                         client: room.client,
                         presenceUserId: room.directChatMatrixID,
                         presenceBackgroundColor: card,
@@ -810,7 +810,6 @@ class _UnreadCardState extends State<_UnreadCard> {
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: ink,
-                          shadows: _softShadow,
                         ),
                       ),
                     ),

@@ -116,7 +116,8 @@ class Avatar extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: MxcImage(
               client: client,
-              borderRadius: borderRadius,
+              // a given shape clips the picture itself (smooth corners)
+              borderRadius: shapeBorder != null ? BorderRadius.zero : borderRadius,
               key: ValueKey(mxContent.toString()),
               cacheKey:
                   '${mxContent}_${size}_${animated ? 'animated' : 'static'}',
