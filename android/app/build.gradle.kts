@@ -32,7 +32,8 @@ configurations.all {
 
 android {
     namespace = "app.keepr.chat"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_secure_storage asks for Android 17 APIs to compile against (targetSdk stays as is)
+    compileSdk = 37 //flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
