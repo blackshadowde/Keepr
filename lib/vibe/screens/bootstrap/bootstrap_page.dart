@@ -64,8 +64,9 @@ class BootstrapPage extends StatelessWidget {
                       context.go('/rooms');
                     },
                   ),
-            // unlocking shows its own title under your picture
-            title: viewModel.value.recoveryKey != null ||
+            // loading and unlocking show their own words under your picture
+            title: cryptoIdentityState == null ||
+                    viewModel.value.recoveryKey != null ||
                     (cryptoIdentityState != null &&
                         cryptoIdentityState.initialized &&
                         !viewModel.value.reset)
@@ -73,11 +74,40 @@ class BootstrapPage extends StatelessWidget {
                 : Text(title),
           ),
 
+          // getting ready: your picture in the turning ring, and what's
+          // happening in plain words under it, in the middle of the screen
           body: cryptoIdentityState == null
               ? Center(
-                  child: VibeRingPicture(
-                    client: Matrix.of(context).client,
-                    busy: true,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        VibeRingPicture(
+                          client: Matrix.of(context).client,
+                          busy: true,
+                        ),
+                        const SizedBox(height: 32),
+                        const Text(
+                          'Getting your chats ready',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Looking for your older messages',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : !cryptoIdentityState.initialized || viewModel.value.reset
