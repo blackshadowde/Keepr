@@ -4,6 +4,8 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Typing to message in one move: when someone stops typing their dots stay up to 3 s for the message that usually follows, and when it comes the dots go and their room shrinks exactly as fast as the message grows in, so the chat glides once instead of dipping and jumping ([bd862dfd5](https://github.com/blackshadowde/keepr/commit/bd862dfd5c8d5b4f4654b390e61779c186ccec60))
+- Plugins built against old Android APIs are compiled against at least API 36, which the newer build tools need ([d40f49516](https://github.com/blackshadowde/keepr/commit/d40f49516c0d13cfec24813733c421522068c3d7))
 - The app compiles against Android API 37, which the secure storage library asks for with the newer build tools; the target Android version is unchanged ([38662057b](https://github.com/blackshadowde/keepr/commit/38662057ba87898532c747ad2a365e3378ae0a8a))
 - Android build tools moved to Gradle 9.3.1 and the Android Gradle plugin 9.1.1, which Flutter 3.50 needs to build the app; Kotlin settings in the newer form, release shrinking with optimizations on ([41cd75335](https://github.com/blackshadowde/keepr/commit/41cd75335d84f6b2774c4d66a6526f68f176a558))
 - Bujji: a new switch, Show Bujji in chats. Off keeps Bujji off the chat screen (no character above the text box, no wandering, the chat doesn't dim when it sleeps, reactions float above send), while notes, reminders, @bujji answers and the tour keep working ([2b7830c6d](https://github.com/blackshadowde/keepr/commit/2b7830c6db5430f14324715e1f1973eb8ea35279))
