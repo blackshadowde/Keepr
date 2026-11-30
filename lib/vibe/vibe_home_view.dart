@@ -324,7 +324,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                       NotificationListener<ScrollNotification>(
                         onNotification: (n) {
                           if (n.metrics.axis == Axis.vertical && selectedId == null) {
-                            _homeLift.value = (n.metrics.pixels / 64).clamp(0.0, 1.0);
+                            _homeLift.value = (n.metrics.pixels / 96).clamp(0.0, 1.0);
                           }
                           return false;
                         },
@@ -734,17 +734,35 @@ class _BigTop extends StatelessWidget {
       ),
     );
     final title = TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface);
-    return ValueListenableBuilder<double>(
-      valueListenable: _homeLift,
-      builder: (context, v, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-            Row(
+    final big = title.copyWith(fontSize: 40, height: 1, letterSpacing: -0.4);
+    return LayoutBuilder(
+      builder: (context, box) => ValueListenableBuilder<double>(
+        valueListenable: _homeLift,
+        builder: (context, v, _) {
+          // one title that shrinks and glides into the middle of the bar as
+          // the list scrolls (and back), instead of two that crossfade
+          final e = Curves.easeInOut.transform(v);
+          final tp = TextPainter(
+            text: TextSpan(text: 'Chats', style: big),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+          )..layout();
+          final w = tp.width, h = tp.height;
+          tp.dispose();
+          const small = 19 / 40;
+          final s = 1 + (small - 1) * e;
+          final x = 20 + ((box.maxWidth - w * small) / 2 - 20) * e;
+          // under the buttons (8 + 44 + 16), then in the middle of their row
+          final y = 68 + (8 + 22 - h * small / 2 - 68) * e;
+          return Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child:
+Row(
               children: [
                 // three dots: your profile page
                 BujjiSpot(
@@ -776,55 +794,31 @@ class _BigTop extends StatelessWidget {
                 ),
               ],
             ),
-            // the small title, once the big one has scrolled away: in the
-            // middle of the screen, not of the space between the buttons
-            IgnorePointer(
-              ignoring: v < 0.5,
-              child: Opacity(
-                opacity: ((v - 0.5) * 2).clamp(0.0, 1.0),
-                child: GestureDetector(
-                  onLongPress: onHold,
-                  child: Text(
-                    'Chats',
-                    textAlign: TextAlign.center,
-                    style: title.copyWith(fontSize: 19),
                   ),
-                ),
+                  // the room the big title takes folds as it rises
+                  SizedBox(height: 64 * (1 - e)),
+                  // a little room under the bar once the title has gone
+                  SizedBox(height: 10 * v),
+                ],
               ),
-            ),
-              ],
-            ),
-          ),
-          // the big title folds away as the list scrolls; hold it for
-          // locked chats
-          ClipRect(
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              heightFactor: 1 - v,
-              child: Opacity(
-                opacity: (1 - v * 1.6).clamp(0.0, 1.0),
+              // hold it for locked chats
+              Positioned(
+                left: x,
+                top: y,
+                width: w * s,
+                height: h * s,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onLongPress: onHold,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    child: Text(
-                      'Chats',
-                      maxLines: 1,
-                      style: title.copyWith(
-                        fontSize: 40,
-                        height: 1,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
+                  child: FittedBox(
+                    alignment: Alignment.topLeft,
+                    child: Text('Chats', maxLines: 1, style: big),
                   ),
                 ),
               ),
-            ),
-          ),
-          // a little room under the bar once the title has gone
-          SizedBox(height: 10 * v),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
