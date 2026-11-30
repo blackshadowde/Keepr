@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:vibe/vibe/screens/chat/chat.dart';
@@ -24,11 +25,40 @@ import 'package:vibe/vibe/buddy/bujji_life.dart';
 /// When they sent the newest message, the dots join the bottom of its card
 /// instead. Several people: the others small in the card. Their own typing
 /// style or typing buddy shows in the card instead of the dots.
-class TypingIndicators extends StatelessWidget {
+class TypingIndicators extends StatefulWidget {
   final ChatController controller;
   const TypingIndicators(this.controller, {super.key});
 
+  @override
+  State<TypingIndicators> createState() => _TypingIndicatorsState();
+}
+
+class _TypingIndicatorsState extends State<TypingIndicators> {
   static const _duration = Duration(milliseconds: 200);
+
+  /// How long their message takes to grow in (VibeEntrance: the first 45%
+  /// of 860 ms, ease out cubic). The dots' room shrinks just as fast, so
+  /// the chat above moves once, smoothly.
+  static const _handoff = Duration(milliseconds: 387);
+
+  /// "Stopped typing" usually comes a moment before the message itself, so
+  /// the dots stay this long for it instead of folding away first.
+  static const _hold = Duration(seconds: 3);
+  final _held = <String, ({User user, Timer timer})>{};
+  List<User> _shown = const [];
+  DateTime? _handing;
+
+  ChatController get controller => widget.controller;
+
+  void _let(String id) => _held.remove(id)?.timer.cancel();
+
+  @override
+  void dispose() {
+    for (final h in _held.values) {
+      h.timer.cancel();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,21 +73,60 @@ class TypingIndicators extends StatelessWidget {
       builder: (context, _) {
         final me = Matrix.of(context).client.userID;
         // a message just came from someone typing: it grows out of their
-        // picture, so the dots go at once here
+        // picture while their dots' room shrinks with it
         final newest = controller.timeline?.events.firstOrNull;
         final arrived =
             newest != null &&
             newest.senderId != me &&
             DateTime.now().difference(newest.originServerTs).inSeconds.abs() <
                 4;
-        final typingUsers = controller.room.typingUsers
-            .where(
-              (u) =>
-                  u.stateKey != me && !(arrived && newest.senderId == u.id),
-            )
+        final from = arrived ? newest?.senderId : null;
+        final live = controller.room.typingUsers
+            .where((u) => u.stateKey != me)
             .toList();
+        if (from != null) _let(from);
+        for (final u in live) {
+          _let(u.id);
+        }
+        // just stopped: keep their dots a moment, their message is on its way
+        for (final u in _shown) {
+          if (u.id == from ||
+              _held.containsKey(u.id) ||
+              live.any((l) => l.id == u.id)) {
+            continue;
+          }
+          _held[u.id] = (
+            user: u,
+            // no message after all: now they fold away
+            timer: Timer(_hold, () {
+              if (!mounted) return;
+              setState(() {
+                _let(u.id);
+                _shown = _shown.where((s) => s.id != u.id).toList();
+              });
+            }),
+          );
+        }
+        final typingUsers = [
+          ...live,
+          for (final h in _held.values) h.user,
+        ].where((u) => u.id != from).toList();
         final typing = typingUsers.isNotEmpty;
-        final duration = !typing && arrived ? Duration.zero : _duration;
+        if (!typing && from != null && _shown.any((u) => u.id == from)) {
+          _handing = DateTime.now();
+        }
+        _shown = typingUsers;
+        final handing =
+            !typing &&
+            _handing != null &&
+            DateTime.now().difference(_handing!) < _handoff;
+        final duration = handing
+            ? _handoff
+            : !typing && arrived
+            ? Duration.zero
+            : _duration;
+        // the dots themselves go at once when their message takes over
+        final fade = handing ? Duration.zero : duration;
         // the newest message shown, if its sender is the one writing on
         final timeline = controller.timeline;
         final shown = timeline?.events.firstWhereOrNull(
@@ -80,13 +149,13 @@ class TypingIndicators extends StatelessWidget {
         }
         return AnimatedSize(
           duration: duration,
-          curve: Curves.easeOut,
+          curve: handing ? Curves.easeOutCubic : Curves.easeOut,
           alignment: Alignment.topCenter,
           child: AnimatedOpacity(
-            duration: duration,
+            duration: fade,
             opacity: typing ? 1 : 0,
             child: AnimatedSlide(
-              duration: duration,
+              duration: fade,
               curve: Curves.easeOut,
               offset: typing ? Offset.zero : const Offset(0, 0.25),
               child: !typing
