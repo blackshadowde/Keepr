@@ -717,7 +717,10 @@ class _BigTop extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+            Row(
               children: [
                 // three dots: your profile page
                 BujjiSpot(
@@ -730,23 +733,7 @@ class _BigTop extends StatelessWidget {
                     () => VibeOwnProfile.show(context, client),
                   ),
                 ),
-                // the small title, once the big one has scrolled away
-                Expanded(
-                  child: IgnorePointer(
-                    ignoring: v < 0.5,
-                    child: Opacity(
-                      opacity: ((v - 0.5) * 2).clamp(0.0, 1.0),
-                      child: GestureDetector(
-                        onLongPress: onHold,
-                        child: Text(
-                          'Chats',
-                          textAlign: TextAlign.center,
-                          style: title.copyWith(fontSize: 19),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                const Spacer(),
                 round(
                   Icons.search_rounded,
                   'Search',
@@ -763,6 +750,24 @@ class _BigTop extends StatelessWidget {
                   onAdd,
                   glow: true,
                 ),
+              ],
+            ),
+            // the small title, once the big one has scrolled away: in the
+            // middle of the screen, not of the space between the buttons
+            IgnorePointer(
+              ignoring: v < 0.5,
+              child: Opacity(
+                opacity: ((v - 0.5) * 2).clamp(0.0, 1.0),
+                child: GestureDetector(
+                  onLongPress: onHold,
+                  child: Text(
+                    'Chats',
+                    textAlign: TextAlign.center,
+                    style: title.copyWith(fontSize: 19),
+                  ),
+                ),
+              ),
+            ),
               ],
             ),
           ),
