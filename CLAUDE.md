@@ -540,6 +540,28 @@ Last updated: 2026-11-30.
   - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
     with the four decisions and my picks in its note; the turned-down Bujji
     sign-in boards are gone from the canvas.
+- On `vibe-next` after 3.1.178 (2026-11-30, not built yet; Keepr check
+  passes):
+  - Chat search is an island (`_SearchIsland` in `chat_view.dart`) with the
+    veil under it; the bar's own search actions are gone.
+  - Pane dim: `showVibeSheet` pushes `VibeSheetRoute` (in
+    `vibe_sheet_drag.dart`), whose `buildModalBarrier` draws the dim from
+    `shown` (set by `VibeSheetDragClose._depth`). The old extra overlay
+    entry was moved above the pane by the navigator's `rearrange`.
+  - Veil under the island is 6 px below it (was 40). `VibeFoldIn`
+    (`vibe_fold_in.dart`, replaces the item `RepaintBoundary` in
+    `chat_event_list.dart`): a repaint boundary whose `TransformLayer`
+    tips the message back as it nears the island, updated with
+    `markNeedsCompositedLayerUpdate` on scroll and rebuild.
+  - Wallpaper: `VibeWallpaperPhoto` (the chat's photo look, shared by the
+    chat and the previews), `VibeWallpaperPaint(pattern:)` for live
+    previews, Motion (`AppSettings.vibeWallpaperMotion` /
+    `vibeWallpaperMotionAmount`, `VibeParallax`: accelerometer at game
+    rate against a slow resting angle, glides on a ticker only while
+    moving, up to 36 px, scaled so no edge shows).
+  - Mockups on the canvas, waiting for the owner's pick: chat details page
+    (A soft tiles, B like the profile pane) and a calmer top bar (1 quiet
+    island, 2 back apart, 3 no island); my picks A and 1.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the

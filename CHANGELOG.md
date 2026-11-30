@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Typing dots: a needless null check removed (analyzer warning) ([73a4c1b65](https://github.com/blackshadowde/keepr/commit/73a4c1b655bdb4305c488cad41a18eb86b4d3b1b))
 - Search this chat is an island like the chat's bar (field, 3 of 12, older, newer, close) over the soft veil, so it reads over any wallpaper; before, it floated with no surface ([9070fc4bd](https://github.com/blackshadowde/keepr/commit/9070fc4bd6e37d3752bf56fef875f96036bd8637))
 - Panes no longer dim themselves: the dim is the pane's own backdrop now, always right under it (it used to get moved above the pane) ([42002dba9](https://github.com/blackshadowde/keepr/commit/42002dba9c7262fb67c79916509c94962cfb16d0))
 - Wallpaper: the previews show each wallpaper as the chat will (your photo blurred, tinted and faded by Dim; the drawings at the Pattern strength), and follow the sliders as they move. New Motion switch with an Intensity slider: the wallpaper drifts a little as you tilt the phone, as if it sat behind the chat; the picked preview drifts too ([6f59287ee](https://github.com/blackshadowde/keepr/commit/6f59287ee504680c0754f4fc10757a4063d93761))
