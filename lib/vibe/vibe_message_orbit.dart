@@ -94,6 +94,8 @@ class _Action {
   });
 }
 
+const _reactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
 class _Orbit extends StatefulWidget {
   final ChatController controller;
   final Event event;
