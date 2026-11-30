@@ -150,7 +150,11 @@ class _SigningInPageState extends State<_SigningInPage>
       child: Scaffold(
         backgroundColor: cs.surface,
         body: SafeArea(
-          child: Column(
+          // the whole width, so the ring and words sit in the middle of the
+          // screen (on its own the column hugged its widest line, at the left)
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
             children: [
               SizedBox(height: size.height * .3 - stage / 2 - 24),
               SizedBox(
@@ -316,6 +320,7 @@ class _SigningInPageState extends State<_SigningInPage>
                 ],
               ),
             ],
+          ),
           ),
         ),
       ),
