@@ -21,6 +21,8 @@ import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_typing_pen.dart';
 import 'package:vibe/vibe/vibe_user_sheet.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
+import 'package:vibe/vibe/vibe_call.dart';
+import 'package:vibe/vibe/vibe_live_line.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
 import 'package:flutter/material.dart';
@@ -193,14 +195,21 @@ class ChatAppBarTitle extends StatelessWidget {
   }
 }
 
-/// The chat's bar as a floating pill: round picture and name. Tap it and it
-/// grows to show search, the lock shield and the menu; tap the picture or
-/// name again for their profile or the chat's details. It folds back by
-/// itself after a few seconds.
+/// The chat's bar as one floating island: back, their picture (a ring fills
+/// as their song plays), the name with a live second line, and call, video
+/// and more. Tap the picture or name for their profile or the chat's
+/// details; more swaps the calls for search, the lock shield and the menu,
+/// and folds back by itself after a few seconds.
 class ChatTitlePill extends StatefulWidget {
   final ChatController controller;
   final List<Widget> actions;
-  const ChatTitlePill(this.controller, {required this.actions, super.key});
+  final Widget? leading;
+  const ChatTitlePill(
+    this.controller, {
+    required this.actions,
+    this.leading,
+    super.key,
+  });
 
   @override
   State<ChatTitlePill> createState() => _ChatTitlePillState();
@@ -253,188 +262,200 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
     final cs = Theme.of(context).colorScheme;
     final room = widget.controller.room;
     final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: _pill(context, cs, room, name)),
-          // the chat's threads, one tap away
-          ValueListenableBuilder<int>(
-            valueListenable: VibeThreads.revision,
-            builder: (context, _, _) => FutureBuilder<bool>(
-              future: VibeThreads.hasAny(room),
-              builder: (context, snap) => snap.data != true
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 8),
-                      child: BujjiSpot(
-                        id: 'tour.threads',
-                        child: Material(
-                        color: cs.surfaceContainerHigh.withValues(alpha: 0.9),
-                        shape: const CircleBorder(),
-                        elevation: 2,
-                        shadowColor: Colors.black26,
-                        clipBehavior: Clip.antiAlias,
-                        // as tall as the pill (36 picture + 4 + 4)
-                        child: IconButton(
-                          tooltip: 'Threads',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 44,
-                            height: 44,
-                          ),
-                          icon: const Icon(VibeThreads.icon, size: 20),
-                          onPressed: () => VibeThreads.showList(
-                            context,
-                            room,
-                            onOpen: widget.controller.enterThread,
-                          ),
-                        ),
-                      ),
-                      ),
-                    ),
-            ),
-          ),
-        ],
+    final dm = room.directChatMatrixID;
+    final calls = !widget.controller.isArchived && !room.isArchived;
+    Widget round(IconData icon, String tip, VoidCallback onTap) => Padding(
+      padding: const EdgeInsetsDirectional.only(start: 6),
+      child: Material(
+        color: cs.surfaceContainerHighest,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          tooltip: tip,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+          icon: Icon(icon, size: 20),
+          onPressed: onTap,
+        ),
       ),
     );
-  }
-
-  Widget _pill(BuildContext context, ColorScheme cs, Room room, String name) {
-    // squeezes when pressed, then grows open; only as wide as it needs, so
-    // the threads button sits right beside it
-    return BujjiSpot(
-      id: 'tour.pill',
-      child: VibePressable(
-        scale: 0.95,
-        child: AnimatedSize(
-        duration: vibePillSpring.duration,
-        curve: vibePillSpring,
-        alignment: AlignmentDirectional.centerStart,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: BujjiSpot(
+        id: 'tour.pill',
         child: Material(
-          color: cs.surfaceContainerHigh.withValues(alpha: 0.9),
+          color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
-          elevation: 2,
-          shadowColor: Colors.black26,
+          elevation: 3,
+          shadowColor: Colors.black38,
+          // 4 + 48 + 4: as tall as the bar
           child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(4, 4, _open ? 2 : 16, 4),
+            padding: const EdgeInsets.all(4),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _open ? _details : _toggle,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      VibeTypingOverlay(
-                        room: room,
-                        child: VibeMuteBadge(
+                ?widget.leading,
+                const SizedBox(width: 6),
+                // the person: picture and name, tap for their profile
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _details,
+                    child: Row(
+                      children: [
+                        VibeTypingOverlay(
                           room: room,
-                          child: Avatar(
-                            mxContent: room.avatar,
-                            name: name,
-                            size: 36,
-                            client: room.client,
-                            presenceUserId: room.directChatMatrixID,
+                          child: VibeMuteBadge(
+                            room: room,
+                            child: VibeSongRing(
+                              room: room,
+                              userId: dm,
+                              radius: 13,
+                              child: Avatar(
+                                mxContent: room.avatar,
+                                name: name,
+                                size: 42,
+                                borderRadius: BorderRadius.circular(13),
+                                client: room.client,
+                                presenceUserId: dm,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: _open ? 110 : 190),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                // everyone here is verified
-                                if (room.allUsersVerified)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4),
-                                    child: Tooltip(
-                                      message: 'Verified',
-                                      child: Icon(
-                                        Icons.verified_rounded,
-                                        size: 15,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                      ),
-                                    ),
-                                  ),
-                                // new messages get the post-quantum layer
-                                if (VibePq.on(room))
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    child: Tooltip(
-                                      message: 'Post-quantum encryption',
-                                      child: Icon(
-                                        Icons.enhanced_encryption_rounded,
-                                        size: 15,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            // connecting: •-•-• with a running light; then
-                            // their local time (direct chats)
-                            StreamBuilder(
-                              stream: room.client.onSyncStatus.stream,
-                              builder: (context, _) {
-                                final status =
-                                    room.client.onSyncStatus.value ??
-                                    const SyncStatusUpdate(
-                                      SyncStatus.waitingForResponse,
-                                    );
-                                final syncing =
-                                    !(room.client.onSync.value != null &&
-                                        status.status != SyncStatus.error &&
-                                        room.client.prevBatch != null);
-                                final dmUser = room.directChatMatrixID;
-                                return VibeConnectBar(
-                                  syncing: syncing,
-                                  label: status.calcLocalizedString(context),
-                                  idle: dmUser != null
-                                      ? VibeTheirTime(room: room, userId: dmUser)
-                                      : const SizedBox.shrink(),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(child: _names(context, cs, room, name)),
+                      ],
+                    ),
                   ),
                 ),
-                if (_open) ...[
-                  const SizedBox(width: 2),
-                  ...widget.actions,
-                ],
+                // the chat's threads, one tap away
+                ValueListenableBuilder<int>(
+                  valueListenable: VibeThreads.revision,
+                  builder: (context, _, _) => FutureBuilder<bool>(
+                    future: VibeThreads.hasAny(room),
+                    builder: (context, snap) => snap.data != true
+                        ? const SizedBox.shrink()
+                        : BujjiSpot(
+                            id: 'tour.threads',
+                            child: round(
+                              VibeThreads.icon,
+                              'Threads',
+                              () => VibeThreads.showList(
+                                context,
+                                room,
+                                onOpen: widget.controller.enterThread,
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+                // calls, or (after more) search, the shield and the menu
+                AnimatedSize(
+                  duration: vibePillSpring.duration,
+                  curve: vibePillSpring,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _open
+                        ? widget.actions
+                        : [
+                            if (calls) ...[
+                              round(
+                                Icons.call_rounded,
+                                'Call',
+                                () => VibeCall.startFrom(
+                                  context,
+                                  room,
+                                  video: false,
+                                ),
+                              ),
+                              round(
+                                Icons.videocam_rounded,
+                                'Video call',
+                                () => VibeCall.startFrom(
+                                  context,
+                                  room,
+                                  video: true,
+                                ),
+                              ),
+                            ],
+                            round(Icons.more_horiz_rounded, 'More', _toggle),
+                          ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
-      ),
     );
   }
+
+  /// The name (with verified and quantum-safe marks) and the live line.
+  Widget _names(BuildContext context, ColorScheme cs, Room room, String name) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              // everyone here is verified
+              if (room.allUsersVerified)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Tooltip(
+                    message: 'Verified',
+                    child: Icon(
+                      Icons.verified_rounded,
+                      size: 15,
+                      color: cs.primary,
+                    ),
+                  ),
+                ),
+              // new messages get the post-quantum layer
+              if (VibePq.on(room))
+                Padding(
+                  padding: const EdgeInsets.only(left: 5),
+                  child: Tooltip(
+                    message: 'Post-quantum encryption',
+                    child: Icon(
+                      Icons.enhanced_encryption_rounded,
+                      size: 15,
+                      color: cs.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          // connecting: •-•-• with a running light; then the live line
+          StreamBuilder(
+            stream: room.client.onSyncStatus.stream,
+            builder: (context, _) {
+              final status =
+                  room.client.onSyncStatus.value ??
+                  const SyncStatusUpdate(SyncStatus.waitingForResponse);
+              final syncing =
+                  !(room.client.onSync.value != null &&
+                      status.status != SyncStatus.error &&
+                      room.client.prevBatch != null);
+              return VibeConnectBar(
+                syncing: syncing,
+                label: status.calcLocalizedString(context),
+                idle: VibeLiveLine(room: room),
+              );
+            },
+          ),
+        ],
+      );
 }

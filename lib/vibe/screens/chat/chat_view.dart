@@ -143,7 +143,8 @@ class ChatView extends StatelessWidget {
                         onPressed: controller.closeThread,
                         tooltip: L10n.of(context).backToMainChat,
                       )
-                    : VibeThemes.isColumnMode(context)
+                    // the back button sits inside the chat's island
+                    : VibeThemes.isColumnMode(context) || _pill(controller)
                     ? null
                     : Center(child: _BackUnread(controller.room)),
                 titleSpacing: VibeThemes.isColumnMode(context) ? 24 : 0,
@@ -167,6 +168,9 @@ class ChatView extends StatelessWidget {
                     : VibeDockPull(
                         child: ChatTitlePill(
                           controller,
+                          leading: VibeThemes.isColumnMode(context)
+                              ? null
+                              : _BackUnread(controller.room),
                           actions: [
                             IconButton(
                               icon: const Icon(Icons.search_rounded),
@@ -524,6 +528,21 @@ class ChatView extends StatelessWidget {
                             ),
                           ),
                         ),
+                        // messages nearing the island grow dull and soft,
+                        // so they never fight with it
+                        if (_pill(controller) &&
+                            !VibeThemes.isColumnMode(context))
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height:
+                                MediaQuery.paddingOf(context).top +
+                                (theme.appBarTheme.toolbarHeight ?? 56) +
+                                appbarBottomHeight +
+                                40,
+                            child: const IgnorePointer(child: _TopVeil()),
+                          ),
                         if (controller.room.isDirectChat &&
                             controller.routeSettled &&
                             AppSettings.vibeStatusBubble.value &&
@@ -813,6 +832,53 @@ class ChatView extends StatelessWidget {
 /// The back button shows how many other chats have unread messages.
 /// The plain chat view (not selecting, searching or in a thread) shows its
 /// bar as a floating pill.
+/// The band under the chat's island: messages passing under it blur more
+/// and more and fade toward the page colour, strongest at the top.
+class _TopVeil extends StatelessWidget {
+  const _TopVeil();
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    // three soft blurs, each on a shorter band, so the blur grows upwards
+    Widget band(double share, double sigma) => Align(
+      alignment: Alignment.topCenter,
+      child: FractionallySizedBox(
+        heightFactor: share,
+        widthFactor: 1,
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        band(1, 1.5),
+        band(.72, 2.5),
+        band(.45, 4),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                surface.withValues(alpha: .82),
+                surface.withValues(alpha: .5),
+                surface.withValues(alpha: 0),
+              ],
+              stops: const [0, .55, 1],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 bool _pill(ChatController c) =>
     !c.selectMode && !c.searching && c.activeThreadId == null;
 
