@@ -12,6 +12,7 @@ import 'package:vibe/utils/sign_in_flows/oidc_login.dart';
 import 'package:vibe/utils/sign_in_flows/sso_login.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:vibe/widgets/matrix.dart';
+import 'package:vibe/vibe/vibe_terms.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,9 @@ Future<void> connectToHomeserverFlow(
   void Function(AsyncSnapshot<bool>) setState,
   bool signUp,
 ) async {
+  // every sign-in and new account starts with the terms accepted
+  if (!await VibeTerms.ensure(context)) return;
+  if (!context.mounted) return;
   setState(AsyncSnapshot.waiting());
   try {
     final homeserverInput = homeserverData.name!;

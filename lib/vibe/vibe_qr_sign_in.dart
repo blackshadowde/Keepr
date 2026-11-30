@@ -3,9 +3,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
+import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/vibe/vibe_signing_in.dart';
+import 'package:vibe/widgets/matrix.dart';
 
 /// Sign in with a QR code between Keepr devices. The phone that's signed in
 /// shows a code (a one-time sign-in code from your server, about 2
@@ -17,6 +21,37 @@ abstract class VibeQrSignIn {
     host: 'login',
     queryParameters: {'hs': homeserver.toString(), 'token': token},
   );
+
+  /// From a sign-in page: scan the code, then sign in with it, showing the
+  /// signing-in screen, and go on to unlocking older messages.
+  static Future<void> scanAndSignIn(BuildContext context) async {
+    final uri = await scan(context);
+    if (uri == null || !context.mounted) return;
+    final hs = uri.queryParameters['hs'], token = uri.queryParameters['token'];
+    if (hs == null || token == null) return;
+    final matrix = Matrix.of(context);
+    final run = VibeSigningIn.show(context);
+    try {
+      final client = await matrix.getLoginClient();
+      run.say(1, 'Finding your server', Uri.parse(hs).host);
+      await client.checkHomeserver(Uri.parse(hs));
+      run.say(2, 'Signing in with your code');
+      await client.login(
+        LoginType.mLoginToken,
+        token: token,
+        initialDeviceDisplayName: PlatformInfos.appDisplayName,
+      );
+      await run.welcome(client);
+      if (context.mounted) context.go('/backup');
+    } catch (e) {
+      Logs().w('Keepr: QR sign-in failed', e);
+      await run.fail(
+        "Couldn't sign in with that code",
+        'It may have run out. Make a new one on your other phone.',
+      );
+      if (context.mounted) Navigator.of(context).pop();
+    }
+  }
 
   /// Opens the camera; returns the sign-in link once it reads one.
   static Future<Uri?> scan(BuildContext context) => Navigator.of(context)

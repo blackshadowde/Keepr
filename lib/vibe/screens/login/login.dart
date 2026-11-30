@@ -17,6 +17,7 @@ import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/widgets/layouts/login_scaffold.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
 import 'package:vibe/vibe/vibe_qr_sign_in.dart';
+import 'package:vibe/vibe/vibe_terms.dart';
 
 class Login extends StatefulWidget {
   final Client client;
@@ -38,6 +39,8 @@ class _LoginState extends State<Login> {
       setState(() => showPassword = !loading && !showPassword);
 
   Future<void> login() async {
+    if (!await VibeTerms.ensure(context)) return;
+    if (!mounted) return;
     final matrix = Matrix.of(context);
     if (usernameController.text.isEmpty) {
       setState(() => usernameError = L10n.of(context).pleaseEnterYourUsername);
@@ -203,6 +206,8 @@ class _LoginState extends State<Login> {
 
   /// Sign in by scanning the code your other phone shows.
   Future<void> scanQr() async {
+    if (!await VibeTerms.ensure(context)) return;
+    if (!mounted) return;
     final uri = await VibeQrSignIn.scan(context);
     if (uri == null || !mounted) return;
     final hs = uri.queryParameters['hs'], token = uri.queryParameters['token'];

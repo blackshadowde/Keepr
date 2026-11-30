@@ -12,7 +12,11 @@ import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_sign_up.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_qr_sign_in.dart';
+import 'package:vibe/vibe/vibe_signing_in.dart';
+import 'package:vibe/vibe/vibe_terms.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -43,6 +47,19 @@ class _IntroPageState extends State<IntroPage>
     with VibeSignUpMixin<IntroPage> {
   /// Start on "Create your account": most people are new to Matrix.
   bool _creating = true;
+
+  // the terms box; once ticked it stays ticked on this phone
+  bool _agreed = VibeTerms.accepted;
+
+  /// Nothing goes ahead until the terms are accepted.
+  bool _termsFirst() {
+    if (_agreed) return false;
+    setState(() {
+      _error = 'Tick the box to accept the terms first';
+      suError = _error;
+    });
+    return true;
+  }
 
   final TextEditingController _user = TextEditingController();
   final TextEditingController _pass = TextEditingController();
@@ -80,6 +97,7 @@ class _IntroPageState extends State<IntroPage>
   bool get suEmailRequired => true;
 
   Future<void> _signIn() async {
+    if (_termsFirst()) return;
     final username = _user.text.trim();
     final password = _pass.text;
     if (username.isEmpty || password.isEmpty) {
@@ -90,6 +108,9 @@ class _IntroPageState extends State<IntroPage>
       _busy = true;
       _error = null;
     });
+    // the signing-in screen: each step, then your picture, or why it failed
+    final run = VibeSigningIn.show(context);
+    var failed = false;
     try {
       // "@you:server" logs in on that server, whatever is picked below.
       final full = RegExp(r'^@[^:\s]+:([^\s]+)$').firstMatch(username);
@@ -100,7 +121,9 @@ class _IntroPageState extends State<IntroPage>
         }
       }
       final client = await Matrix.of(context).getLoginClient();
+      run.say(1, 'Finding your server', Uri.parse(_homeserver).host);
       await client.checkHomeserver(Uri.parse(_homeserver));
+      run.say(2, 'Checking your password', 'Signing in as $username');
       final AuthenticationIdentifier identifier =
           RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(username)
           ? AuthenticationThirdPartyIdentifier(
@@ -115,19 +138,30 @@ class _IntroPageState extends State<IntroPage>
         initialDeviceDisplayName: PlatformInfos.appDisplayName,
       );
       TextInput.finishAutofillContext(); // offer to save it in the password manager
+      await run.welcome(client);
       if (mounted) context.go('/backup');
     } on MatrixException catch (e) {
+      failed = true;
+      await run.fail(_friendly(e), 'Your account is safe. Nothing was changed.');
       if (mounted) setState(() => _error = _friendly(e));
     } catch (e) {
+      failed = true;
+      final offline =
+          e.toString().contains('SocketException') ||
+          e.toString().contains('ClientException');
+      await run.fail(
+        offline ? 'Can\'t reach the server' : 'Couldn\'t sign in',
+        offline ? 'Check your internet and try again.' : '',
+      );
       if (mounted) {
         setState(
-          () => _error = e.toString().contains('SocketException') ||
-                  e.toString().contains('ClientException')
+          () => _error = offline
               ? 'Can\'t reach the server. Check your internet and try again.'
               : e.toString(),
         );
       }
     } finally {
+      if (failed && mounted) Navigator.of(context).pop();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -141,20 +175,26 @@ class _IntroPageState extends State<IntroPage>
 
   /// Google (also Apple, GitHub) sign-in through matrix.org's account page.
   Future<void> _google() async {
+    if (_termsFirst()) return;
     setState(() => _homeserver = 'https://matrix.org');
     await _web(signUp: _creating);
   }
 
-  Future<void> _web({required bool signUp}) => connectToHomeserverFlow(
-    PublicHomeserverData(name: _homeserver),
-    context,
-    (snapshot) {
-      if (mounted) {
-        setState(() => _busy = snapshot.connectionState == ConnectionState.waiting);
-      }
-    },
-    signUp,
-  );
+  Future<void> _web({required bool signUp}) async {
+    if (_termsFirst()) return;
+    await connectToHomeserverFlow(
+      PublicHomeserverData(name: _homeserver),
+      context,
+      (snapshot) {
+        if (mounted) {
+          setState(
+            () => _busy = snapshot.connectionState == ConnectionState.waiting,
+          );
+        }
+      },
+      signUp,
+    );
+  }
 
   /// Popular servers shown first. `name` is what we connect to (server
   /// discovery via .well-known finds the real address).
@@ -612,11 +652,79 @@ class _IntroPageState extends State<IntroPage>
                       style: const TextStyle(color: danger, fontSize: 13),
                     ),
                   ),
-                const SizedBox(height: 22),
+                // the terms: a box to tick before signing in or creating
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _agreed,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        onChanged: busy
+                            ? null
+                            : (v) {
+                                setState(() {
+                                  _agreed = v == true;
+                                  _error = null;
+                                  suError = null;
+                                });
+                                VibeTerms.accept(_agreed);
+                              },
+                      ),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.35,
+                              color: muted,
+                            ),
+                            children: [
+                              const TextSpan(text: 'I accept Keepr\'s '),
+                              TextSpan(
+                                text: 'Terms of use',
+                                style: TextStyle(
+                                  color: blurple,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () => VibeTerms.show(context),
+                              ),
+                              const TextSpan(text: ' and '),
+                              TextSpan(
+                                text: 'Privacy policy',
+                                style: TextStyle(
+                                  color: blurple,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () =>
+                                      VibeTerms.show(context, privacy: true),
+                              ),
+                              TextSpan(
+                                text: _creating
+                                    ? '. Creating an account means you agree '
+                                          'to them.'
+                                    : '. Signing in means you agree to them.',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 if (_creating)
                   primary(
                     'Create account',
-                    suBusy ? null : suSubmit,
+                    suBusy
+                        ? null
+                        : () {
+                            if (!_termsFirst()) suSubmit();
+                          },
                     busy: suBusy ? (suStatus ?? 'Please wait…') : null,
                   )
                 else
@@ -655,14 +763,36 @@ class _IntroPageState extends State<IntroPage>
                   ),
                 ),
                 if (!_creating)
-                  Center(
-                    child: TextButton(
-                      onPressed: _busy ? null : () => _web(signUp: false),
-                      child: Text(
-                        'Use the server\'s login page',
-                        style: TextStyle(fontSize: 13.5, color: muted),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      // signed in on another phone: scan the code it shows
+                      TextButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () {
+                                if (!_termsFirst()) {
+                                  VibeQrSignIn.scanAndSignIn(context);
+                                }
+                              },
+                        icon: Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 18,
+                          color: muted,
+                        ),
+                        label: Text(
+                          'Scan QR code',
+                          style: TextStyle(fontSize: 13.5, color: muted),
+                        ),
                       ),
-                    ),
+                      TextButton(
+                        onPressed: _busy ? null : () => _web(signUp: false),
+                        child: Text(
+                          'Use the server\'s login page',
+                          style: TextStyle(fontSize: 13.5, color: muted),
+                        ),
+                      ),
+                    ],
                   ),
                 const SizedBox(height: 8),
                 Center(
@@ -693,35 +823,6 @@ class _IntroPageState extends State<IntroPage>
                         ],
                       ),
                       style: const TextStyle(fontSize: 14.5),
-                    ),
-                  ),
-                ),
-                // Google Play's user-content policy: users agree to the terms
-                // (no abuse, no illegal content) before they can chat.
-                Center(
-                  child: GestureDetector(
-                    onTap: () => launchUrlString(
-                      'https://get-keepr.github.io/terms.html',
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'By continuing you agree to the ',
-                            style: TextStyle(color: muted),
-                          ),
-                          TextSpan(
-                            text: 'Terms',
-                            style: TextStyle(
-                              color: blurple,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
                 ),

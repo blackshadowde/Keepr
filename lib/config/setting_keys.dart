@@ -133,6 +133,8 @@ enum AppSettings<T> {
   vibeSoundPack<String>('chat.keepr.sound_pack', 'glass'),
   // Android: no screenshots or screen recording of Keepr (read natively too)
   vibeBlockScreenshots<bool>('chat.keepr.block_screenshots', false),
+  // the version of the terms this person accepted (0: not yet)
+  vibeTermsAccepted<int>('chat.keepr.terms_accepted', 0),
   vibePqDirect<bool>('chat.keepr.pq_direct', true),
   vibeSentSound<bool>('chat.keepr.sent_sound', true),
   vibeReceivedSound<bool>('chat.keepr.received_sound', true),
