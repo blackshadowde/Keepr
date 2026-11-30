@@ -20,6 +20,7 @@
 **Messages**
 - Seen by now shows inside your message, where Sent and Delivered show, and the words change smoothly
 - Typing shows the dots, or the person's own typing style
+- When someone's message arrives, their typing dots make way for it in one smooth move instead of vanishing first
 - Drag photos or files onto a chat from another app: a tray rises from the text box, Bujji holds out a basket, and it tells you which chat they go to
 - The photo slideshow shows the photo softly blurred behind it, and short photos sit in the middle
 - Replies: the message you're answering peeks out from behind the top of your reply, as a smaller card in that person's own colour, with their picture (or the photo itself), their name and the first words. Tap it to go to the message
