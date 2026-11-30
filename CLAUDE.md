@@ -559,9 +559,14 @@ Last updated: 2026-11-30.
     `vibeWallpaperMotionAmount`, `VibeParallax`: accelerometer at game
     rate against a slow resting angle, glides on a ticker only while
     moving, up to 36 px, scaled so no edge shows).
-  - Mockups on the canvas, waiting for the owner's pick: chat details page
-    (A soft tiles, B like the profile pane) and a calmer top bar (1 quiet
-    island, 2 back apart, 3 no island); my picks A and 1.
+  - Quiet island (the owner's pick, "Top bar 1" on the canvas): `round` in
+    `ChatTitlePill` is a plain `IconButton`, `_BackUnread(plain: true)` in
+    the island, picture 38 without the presence dot, name 16 w600, no
+    verified / quantum-safe marks, Call and More; More shows Video call
+    plus `widget.actions`.
+  - Chat details page: the owner wants A's soft tiles with B's top
+    ("Chat details: B top, A tiles" on the canvas, `DetailsMix`); waiting
+    for his OK before building (`vibe_dm_detail.dart`).
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the

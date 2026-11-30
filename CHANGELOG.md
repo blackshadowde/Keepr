@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- The chat's island is quieter (the owner's pick, quiet island): nothing inside it sits in its own circle any more; a plain back arrow, the picture (online shows in the live line instead of a dot), the name and the live line, then Call and More. Video call moved into More with search and the rest; the verified and quantum-safe marks moved off the bar to the chat's details ([c16e6a492](https://github.com/blackshadowde/keepr/commit/c16e6a4921c7971f636bbaad31904e6c3e9265d0))
 - Typing dots: a needless null check removed (analyzer warning) ([73a4c1b65](https://github.com/blackshadowde/keepr/commit/73a4c1b655bdb4305c488cad41a18eb86b4d3b1b))
 - Search this chat is an island like the chat's bar (field, 3 of 12, older, newer, close) over the soft veil, so it reads over any wallpaper; before, it floated with no surface ([9070fc4bd](https://github.com/blackshadowde/keepr/commit/9070fc4bd6e37d3752bf56fef875f96036bd8637))
 - Panes no longer dim themselves: the dim is the pane's own backdrop now, always right under it (it used to get moved above the pane) ([42002dba9](https://github.com/blackshadowde/keepr/commit/42002dba9c7262fb67c79916509c94962cfb16d0))
