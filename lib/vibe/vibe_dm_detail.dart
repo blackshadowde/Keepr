@@ -21,13 +21,11 @@ import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/vibe/vibe_user_sheet.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/mxc_image.dart';
-import 'package:vibe/widgets/presence_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/vibe_cascade.dart';
-import 'package:vibe/vibe/vibe_tree.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_communities.dart';
 import 'package:vibe/vibe/vibe_chat_actions.dart';
@@ -37,6 +35,19 @@ import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:vibe/vibe/vibe_handle.dart' show formatDisplayHandle;
+import 'package:vibe/vibe/vibe_live_line.dart' show VibeLiveLine;
+import 'package:vibe/vibe/vibe_living_portrait.dart'
+    show VibeLivingPortrait, VibePortrait;
+import 'package:vibe/vibe/vibe_pq.dart' show VibePq;
+import 'package:vibe/vibe/vibe_settings_style.dart'
+    show
+        VibeCard,
+        VibeRoundButton,
+        VibeSectionLabel,
+        VibeSettingsRow,
+        VibeSettingsStyle;
 
 final RegExp _urlRegex = RegExp(r'https?://\S+');
 
@@ -91,11 +102,9 @@ class VibeDmDetail extends StatelessWidget {
 
     void open(_Kind kind) => _DmSheet.open(context, room, kind);
 
-    final sub = cs.onSurfaceVariant;
     final unread = room.notificationCount > 0
         ? room.notificationCount
         : (room.markedUnread ? 1 : 0);
-    final strict = room.encrypted && VibeStrict.isOn(room);
     // communities you both are in
     final shared = other == null || group
         ? const <String>[]
@@ -105,10 +114,41 @@ class VibeDmDetail extends StatelessWidget {
                 VibeGroups.nameOf(context, s),
           ];
 
+    // their living portrait, when they picked one
+    final living =
+        !group &&
+        other != null &&
+        room.avatar != null &&
+        VibePortrait.of(room, other).on;
+    void profile() {
+      if (other == null || group || invited) return;
+      VibeUserSheet.show(
+        context,
+        client: room.client,
+        userId: other,
+        displayName: name,
+        avatarUrl: room.avatar,
+        currentRoomId: room.id,
+      );
+    }
+
+    Widget pill(IconData icon, String label, VoidCallback onTap) => SizedBox(
+      height: 48,
+      child: FilledButton.tonalIcon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 20),
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+        ),
+        style: FilledButton.styleFrom(shape: const StadiumBorder()),
+      ),
+    );
+
     return Material(
-      // full screen, no box: a tint over the wallpaper so the text
-      // reads on light and dark wallpapers alike
-      color: cs.surfaceContainerLow.withValues(alpha: 0.88),
+      // the settings look: soft cards on the page colour, a little see-
+      // through so a wallpaper behind still shows at the edges
+      color: VibeSettingsStyle.page(context).withValues(alpha: 0.96),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -116,22 +156,170 @@ class VibeDmDetail extends StatelessWidget {
             bottom: 24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: vibeCascadeAll([
-            VibeTreeTop(
-              onBack: onBack,
-              onMore: invited
-                  ? null
-                  : () => VibeChatActions.show(
-                      context,
-                      room,
-                      onOpen: onOpenChat,
-                    ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Row(
                 children: [
+                  VibeRoundButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: onBack,
+                  ),
+                  const Spacer(),
+                  if (!invited)
+                    VibeRoundButton(
+                      icon: Icons.more_horiz_rounded,
+                      tooltip: 'More',
+                      onTap: () => VibeChatActions.show(
+                        context,
+                        room,
+                        onOpen: onOpenChat,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // the name big on the left, the picture on the right
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: profile,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              text: name,
+                              children: [
+                                if (room.allUsersVerified)
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 6),
+                                      child: Tooltip(
+                                        message: 'Verified',
+                                        child: Icon(
+                                          Icons.verified_rounded,
+                                          size: 20,
+                                          color: cs.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (VibePq.on(room))
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 5),
+                                      child: Tooltip(
+                                        message: 'Quantum-safe',
+                                        child: Icon(
+                                          Icons.enhanced_encryption_rounded,
+                                          size: 18,
+                                          color: cs.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 30,
+                              height: 1.12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          // their handle: tap to copy
+                          if (!group && other != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Material(
+                                color: VibeSettingsStyle.tile(context),
+                                shape: const StadiumBorder(),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: () {
+                                    Clipboard.setData(ClipboardData(text: other));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Copied'),
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 5,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            formatDisplayHandle(other),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              color: VibeSettingsStyle.text2(
+                                                context,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.copy_rounded,
+                                          size: 13,
+                                          color: VibeSettingsStyle.text2(
+                                            context,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          // what matters now: online and their time, the
+                          // song, typing; members for a group
+                          Padding(
+                            padding: const EdgeInsets.only(top: 9),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: cs.primaryContainer.withValues(
+                                  alpha: 0.55,
+                                ),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: VibeLiveLine(room: room),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  // a living portrait when they picked one (it plays with
+                  // your finger); otherwise the picture, tap for profile
                   GestureDetector(
-                    onTap: invited ? null : onOpenChat,
+                    onTap: invited
+                        ? null
+                        : group
+                        ? onOpenChat
+                        : profile,
                     onLongPress:
                         group && room.canChangeStateEvent(EventTypes.RoomAvatar)
                         ? () => VibeGroupEdit.changePicture(context, room)
@@ -139,75 +327,26 @@ class VibeDmDetail extends StatelessWidget {
                     child: VibeMuteBadge(
                       room: room,
                       size: 20,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Avatar(
-                            mxContent: room.avatar,
-                            name: name,
-                            size: 64,
-                            animated: true,
-                            client: room.client,
-                          ),
-                          if (!group && other != null)
-                            Positioned(
-                              right: -1,
-                              bottom: -1,
-                              child: PresenceBuilder(
+                      child: SizedBox.square(
+                        dimension: 96,
+                        child: living
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(28),
+                                child: VibeLivingPortrait(
+                                  uri: room.avatar,
+                                  client: room.client,
+                                  info: VibePortrait.of(room, other!),
+                                ),
+                              )
+                            : Avatar(
+                                mxContent: room.avatar,
+                                name: name,
+                                size: 96,
+                                borderRadius: BorderRadius.circular(28),
+                                animated: true,
                                 client: room.client,
-                                userId: other,
-                                builder: (context, p) =>
-                                    p?.presence.isOnline == true
-                                    ? Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF23A55A),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: cs.surface,
-                                            width: 3,
-                                          ),
-                                        ),
-                                      )
-                                    : const SizedBox.shrink(),
                               ),
-                            ),
-                        ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.24,
-                          ),
-                        ),
-                        Text(
-                          group
-                              ? '${VibeGroups.memberCount(room)} members'
-                              : (other ?? ''),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, color: sub),
-                        ),
-                        if (!group)
-                          VibeStatusLine(
-                            room: room,
-                            userId: other,
-                            alwaysTime: true,
-                            style: TextStyle(fontSize: 14, color: sub),
-                          ),
-                      ],
                     ),
                   ),
                 ],
@@ -215,222 +354,354 @@ class VibeDmDetail extends StatelessWidget {
             ),
             if (invited)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
                 child: _ApprovalBanner(room: room, name: name),
               )
             else ...[
-              VibeTreeSection(
-                title: 'Conversation',
-                children: [
-                  StreamBuilder<Object?>(
-                    stream: room.client.onSync.stream.where(
-                      (u) =>
-                          (u.rooms?.join?.containsKey(room.id) ?? false) ||
-                          (u.accountData?.isNotEmpty ?? false),
-                    ),
-                    builder: (context, _) => VibeTreeRow(
-                      icon: Icons.tag_rounded,
-                      label: 'Chat',
-                      bold: true,
-                      selected: true,
-                      meta: room.latestEventReceivedTime.localizedTimeShort(
-                        context,
+              // Call and Video side by side, then Mute and Search
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+                child: Row(
+                  children: [
+                    if (room.canSendDefaultMessages) ...[
+                      Expanded(
+                        child: pill(
+                          Icons.call_rounded,
+                          'Call',
+                          () => VibeCall.startFrom(context, room, video: false),
+                        ),
                       ),
-                      unread: unread,
-                      onTap: onOpenChat,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: pill(
+                          Icons.videocam_rounded,
+                          'Video',
+                          () => VibeCall.startFrom(context, room, video: true),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ] else
+                      const Spacer(),
+                    VibeMuteBuilder(
+                      room: room,
+                      builder: (context, muted) => VibeRoundButton(
+                        icon: muted
+                            ? Icons.notifications_off_rounded
+                            : Icons.notifications_rounded,
+                        tooltip: muted ? 'Unmute' : 'Mute',
+                        onTap: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            await VibeMute.set(room, !muted);
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  muted ? 'Notifications on' : 'Muted',
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          } catch (e) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text('$e')),
+                            );
+                          }
+                        },
+                      ),
                     ),
-                  ),
-                  if (room.canSendDefaultMessages) ...[
-                    VibeTreeRow(
-                      icon: Icons.call_rounded,
-                      label: 'Voice call',
-                      onTap: () =>
-                          VibeCall.startFrom(context, room, video: false),
-                    ),
-                    VibeTreeRow(
-                      icon: Icons.play_arrow_rounded,
-                      label: 'Video call',
-                      onTap: () =>
-                          VibeCall.startFrom(context, room, video: true),
+                    const SizedBox(width: 8),
+                    VibeRoundButton(
+                      icon: Icons.search_rounded,
+                      tooltip: 'Search this chat',
+                      onTap: () => context.go('/rooms/${room.id}/search'),
                     ),
                   ],
-                ],
+                ),
               ),
+              // from the home's pane: the chat itself, with what's new
+              if (!settings)
+                StreamBuilder<Object?>(
+                  stream: room.client.onSync.stream.where(
+                    (u) =>
+                        (u.rooms?.join?.containsKey(room.id) ?? false) ||
+                        (u.accountData?.isNotEmpty ?? false),
+                  ),
+                  builder: (context, _) => VibeCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    children: [
+                      VibeSettingsRow(
+                        icon: Icons.chat_bubble_rounded,
+                        title: 'Chat',
+                        value: unread > 0
+                            ? '$unread new'
+                            : room.latestEventReceivedTime.localizedTimeShort(
+                                context,
+                              ),
+                        dot: unread > 0 ? cs.primary : null,
+                        onTap: onOpenChat,
+                      ),
+                    ],
+                  ),
+                ),
               // threads made from messages, until they're closed
               ValueListenableBuilder<int>(
                 valueListenable: VibeThreads.revision,
                 builder: (context, _, _) {
                   final ids = VibeThreads.ids(room.id);
                   if (ids.isEmpty) return const SizedBox.shrink();
-                  return VibeTreeSection(
-                    title: 'Threads',
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final id in ids)
-                        FutureBuilder<Event?>(
-                          future: room.getEventById(id),
-                          builder: (context, snap) => VibeTreeRow(
-                            icon: VibeThreads.icon,
-                            label: VibeThreads.nameOf(room.id, id, snap.data),
-                            onTap: () {
-                              VibeThreads.openNext(room.id, id);
-                              onOpenChat();
-                            },
-                            onLongPress: () => VibeThreads.rename(
-                              context,
-                              room.id,
-                              id,
-                              snap.data,
-                            ),
-                            trailing: SizedBox(
-                              width: 32,
-                              height: 32,
-                              child: IconButton(
-                                padding: EdgeInsets.zero,
-                                tooltip: 'Close thread',
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                                onPressed: () => VibeThreads.confirmClose(
+                      const VibeSectionLabel('Threads'),
+                      VibeCard(
+                        children: [
+                          for (final id in ids)
+                            FutureBuilder<Event?>(
+                              future: room.getEventById(id),
+                              builder: (context, snap) => GestureDetector(
+                                onLongPress: () => VibeThreads.rename(
                                   context,
                                   room.id,
                                   id,
+                                  snap.data,
+                                ),
+                                child: VibeSettingsRow(
+                                  icon: VibeThreads.icon,
+                                  title: VibeThreads.nameOf(
+                                    room.id,
+                                    id,
+                                    snap.data,
+                                  ),
+                                  chevron: false,
+                                  onTap: () {
+                                    VibeThreads.openNext(room.id, id);
+                                    onOpenChat();
+                                  },
+                                  trailing: IconButton(
+                                    tooltip: 'Close thread',
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => VibeThreads.confirmClose(
+                                      context,
+                                      room.id,
+                                      id,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   );
                 },
               ),
-              VibeTreeSection(
-                title: 'Shared',
+              const VibeSectionLabel('Shared'),
+              VibeCard(
                 children: [
-                  VibeTreeRow(
-                    icon: Icons.grid_view_rounded,
-                    label: 'Media',
-                    onTap: () => open(_Kind.media),
-                  ),
-                  VibeTreeRow(
-                    icon: Icons.article_rounded,
-                    label: 'Files',
+                  _MediaStrip(room: room, onAll: () => open(_Kind.media)),
+                  VibeSettingsRow(
+                    icon: Icons.description_rounded,
+                    title: 'Files',
                     onTap: () => open(_Kind.files),
                   ),
-                  VibeTreeRow(
-                    icon: Icons.north_east_rounded,
-                    label: 'Links',
+                  VibeSettingsRow(
+                    icon: Icons.link_rounded,
+                    title: 'Links',
                     onTap: () => open(_Kind.links),
                   ),
-                  VibeTreeRow(
-                    icon: Icons.music_note_rounded,
-                    label: 'Voice messages',
+                  VibeSettingsRow(
+                    icon: Icons.mic_rounded,
+                    title: 'Voice messages',
                     onTap: () => open(_Kind.voice),
                   ),
-                  VibeTreeRow(
+                  VibeSettingsRow(
                     icon: Icons.star_rounded,
-                    label: 'Starred',
+                    title: 'Starred',
                     onTap: () => open(_Kind.starred),
                   ),
+                  if (shared.isNotEmpty)
+                    VibeSettingsRow(
+                      icon: Icons.diamond_rounded,
+                      title: 'In ${shared.join(', ')}',
+                      chevron: false,
+                    ),
                 ],
               ),
               if (group) ...[
-                VibeTreeSection(
-                  title: 'Members',
+                const VibeSectionLabel('Members'),
+                VibeCard(
                   children: [
-                    VibeTreeRow(
+                    VibeSettingsRow(
                       icon: Icons.group_rounded,
-                      label: 'Members',
-                      meta: '${VibeGroups.memberCount(room)}',
+                      title: 'Members',
+                      value: '${VibeGroups.memberCount(room)}',
                       onTap: () => VibeGroups.showMembers(context, room),
                     ),
                     if (room.canInvite)
-                      VibeTreeRow(
+                      VibeSettingsRow(
                         icon: Icons.person_add_alt_rounded,
-                        label: 'Invite people',
+                        title: 'Invite people',
                         onTap: () => VibeGroups.showInvite(context, room),
                       ),
                   ],
                 ),
-                VibeTreeSection(
-                  title: 'Group',
+                const VibeSectionLabel('Group'),
+                VibeCard(
                   children: [
                     if (room.canChangeStateEvent(EventTypes.RoomAvatar))
-                      VibeTreeRow(
+                      VibeSettingsRow(
                         icon: Icons.image_rounded,
-                        label: 'Group picture',
+                        title: 'Group picture',
                         onTap: () => VibeGroupEdit.changePicture(context, room),
                       ),
                     if (room.canChangeStateEvent(EventTypes.RoomName))
-                      VibeTreeRow(
+                      VibeSettingsRow(
                         icon: Icons.edit_rounded,
-                        label: 'Rename group',
+                        title: 'Rename group',
                         onTap: () => VibeGroups.rename(context, room),
                       ),
-                    VibeTreeRow(
+                    VibeSettingsRow(
                       icon: VibeGroups.isPublic(room)
                           ? Icons.public_rounded
                           : Icons.lock_rounded,
-                      label: 'Privacy',
-                      meta: VibeGroups.isPublic(room) ? 'Public' : 'Private',
+                      title: 'Privacy',
+                      value: VibeGroups.isPublic(room) ? 'Public' : 'Private',
                       onTap: () => VibeGroupEdit.privacy(context, room),
                     ),
-                    VibeTreeRow(
-                      icon: Icons.logout_rounded,
-                      label: 'Leave group',
-                      onTap: () => VibeGroups.leave(context, room),
-                    ),
-                    if (VibeGroups.canDelete(room))
-                      VibeTreeRow(
-                        icon: Icons.delete_outline_rounded,
-                        label: 'Delete group',
-                        color: cs.error,
-                        iconColor: cs.error,
-                        onTap: () => VibeGroups.delete(context, room),
-                      ),
                   ],
                 ),
               ],
               if (settings) _ChatSettings(room: room),
-              VibeTreeSection(
-                title: 'About',
-                children: [
-                  if (other != null && !group)
-                    VibeTreeRow(
-                      icon: Icons.adjust_rounded,
-                      label: 'Profile',
-                      onTap: () => VibeUserSheet.show(
-                        context,
-                        client: room.client,
-                        userId: other,
-                        displayName: name,
-                        avatarUrl: room.avatar,
-                        currentRoomId: room.id,
+              if (group)
+                VibeCard(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                  children: [
+                    VibeSettingsRow(
+                      icon: Icons.logout_rounded,
+                      title: 'Leave group',
+                      color: cs.error,
+                      chevron: false,
+                      onTap: () => VibeGroups.leave(context, room),
+                    ),
+                    if (VibeGroups.canDelete(room))
+                      VibeSettingsRow(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Delete group',
+                        color: cs.error,
+                        chevron: false,
+                        onTap: () => VibeGroups.delete(context, room),
                       ),
-                    ),
-                  if (shared.isNotEmpty)
-                    VibeTreeRow(
-                      icon: Icons.diamond_rounded,
-                      label: 'In ${shared.join(', ')}',
-                    ),
-                  VibeTreeRow(
-                    icon: Icons.key_rounded,
-                    label: room.encrypted
-                        ? 'Strict encryption'
-                        : 'Not encrypted',
-                    meta: room.encrypted ? (strict ? 'on' : 'off') : null,
-                    iconColor: strict ? const Color(0xFF23A55A) : null,
-                    onTap: room.encrypted
-                        ? () => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(VibeStrict.describe(room))),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ]),
         ),
       ),
     );
   }
+}
+
+/// The newest photos and videos of the chat, from what's already on the
+/// phone (nothing is fetched for it); tap for all of them.
+class _MediaStrip extends StatefulWidget {
+  final Room room;
+  final VoidCallback onAll;
+  const _MediaStrip({required this.room, required this.onAll});
+
+  @override
+  State<_MediaStrip> createState() => _MediaStripState();
+}
+
+class _MediaStripState extends State<_MediaStrip> {
+  late final Future<List<Event>> _media = _load();
+
+  Future<List<Event>> _load() async {
+    final t = await widget.room.getTimeline(limit: 80);
+    try {
+      return t.events
+          .where(
+            (e) =>
+                !e.redacted &&
+                (e.messageType == MessageTypes.Image ||
+                    e.messageType == MessageTypes.Video),
+          )
+          .take(4)
+          .toList();
+    } finally {
+      t.cancelSubscriptions();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Event>>(
+    future: _media,
+    builder: (context, snap) {
+      final media = snap.data ?? const <Event>[];
+      // none on the phone yet: a plain Media row
+      if (media.isEmpty) {
+        return VibeSettingsRow(
+          icon: Icons.photo_library_rounded,
+          title: 'Media',
+          onTap: widget.onAll,
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: GestureDetector(
+          onTap: widget.onAll,
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: i >= media.length
+                          ? ColoredBox(color: VibeSettingsStyle.tile(context))
+                          : Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                MxcImage(
+                                  event: media[i],
+                                  fit: BoxFit.cover,
+                                  width: 160,
+                                  height: 160,
+                                  placeholder: (_) => ColoredBox(
+                                    color: VibeSettingsStyle.tile(context),
+                                  ),
+                                ),
+                                // the last one opens all of them
+                                if (i == 3)
+                                  const ColoredBox(
+                                    color: Color(0x66000000),
+                                    child: Center(
+                                      child: Text(
+                                        'All',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class VibePaneHeader extends StatelessWidget {
@@ -1285,76 +1556,104 @@ class _ChatSettingsState extends State<_ChatSettings> {
     if (result.error == null) router.go('/rooms');
   }
 
-  Future<void> _mute() async {
-    final muted = VibeMute.isMuted(room);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await VibeMute.set(room, !muted);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(muted ? 'Notifications on' : 'Muted'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
-    }
+  /// Block (or unblock) the other person: their messages and invites stop
+  /// reaching you.
+  Future<void> _block(String userId, bool blocked) async {
+    final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
+    final ok = await showOkCancelAlertDialog(
+      context: context,
+      title: blocked ? 'Unblock $name?' : 'Block $name?',
+      message: blocked
+          ? 'You will see their messages and invites again.'
+          : 'Their messages and invites will no longer reach you, and '
+                'your direct chat with them is closed. You can unblock '
+                'them any time in Settings, Blocked people.',
+      okLabel: blocked ? 'Unblock' : 'Block',
+      cancelLabel: 'Cancel',
+      isDestructive: !blocked,
+    );
+    if (ok != OkCancelResult.ok || !mounted) return;
+    await showFutureLoadingDialog(
+      context: context,
+      future: () => blocked
+          ? room.client.unignoreUser(userId)
+          : room.client.ignoreUser(userId),
+    );
     if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final muted = VibeMute.isMuted(room);
     final scheduled = VibeSendLater.forRoom(room.id).length;
-    return VibeTreeSection(
-      title: 'Chat settings',
+    final group = VibeGroups.isGroup(room);
+    final other = group ? null : room.directChatMatrixID;
+    final blocked = other != null && room.client.ignoredUsers.contains(other);
+    final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
+    final lock = !room.encrypted
+        ? 'Off'
+        : VibePq.on(room)
+        ? 'Quantum-safe'
+        : VibeStrict.isOn(room)
+        ? 'Strict'
+        : 'On';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        VibeTreeRow(
-          icon: Icons.search_rounded,
-          label: 'Search',
-          onTap: () => context.go('/rooms/${room.id}/search'),
+        const VibeSectionLabel('This chat'),
+        VibeCard(
+          children: [
+            if (VibePalette.isGlass)
+              VibeSettingsRow(
+                icon: Icons.wallpaper_rounded,
+                title: 'Chat wallpaper',
+                onTap: () => VibeGlassChat.choose(context, room),
+              ),
+            VibeSettingsRow(
+              icon: Icons.lock_rounded,
+              title: L10n.of(context).encryption,
+              value: lock,
+              onTap: () => context.go('/rooms/${room.id}/encryption'),
+            ),
+            VibeSettingsRow(
+              icon: Icons.timer_rounded,
+              title: 'Disappearing messages',
+              value: VibeDisappearing.label(VibeDisappearing.of(room)?.duration),
+              onTap: () async {
+                await VibeDisappearing.pick(context, room);
+                if (mounted) setState(() {});
+              },
+            ),
+            VibeSettingsRow(
+              icon: Icons.schedule_send_rounded,
+              title: 'Scheduled messages',
+              value: scheduled == 0 ? null : '$scheduled',
+              onTap: () => VibeSendLater.showList(context, room),
+            ),
+          ],
         ),
-        VibeTreeRow(
-          icon: muted
-              ? Icons.notifications_active_rounded
-              : Icons.notifications_off_outlined,
-          label: muted ? 'Unmute notifications' : 'Mute notifications',
-          onTap: _mute,
-        ),
-        if (VibePalette.isGlass)
-          VibeTreeRow(
-            icon: Icons.wallpaper_rounded,
-            label: 'Chat wallpaper',
-            onTap: () => VibeGlassChat.choose(context, room),
+        // a group is left from its own card
+        if (!group)
+          VibeCard(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            children: [
+              if (other != null)
+                VibeSettingsRow(
+                  icon: Icons.block_rounded,
+                  title: blocked ? 'Unblock $name' : 'Block $name',
+                  color: cs.error,
+                  chevron: false,
+                  onTap: () => _block(other, blocked),
+                ),
+              VibeSettingsRow(
+                icon: Icons.logout_rounded,
+                title: L10n.of(context).leave,
+                color: cs.error,
+                chevron: false,
+                onTap: _leave,
+              ),
+            ],
           ),
-        VibeTreeRow(
-          icon: Icons.lock_outline_rounded,
-          label: L10n.of(context).encryption,
-          onTap: () => context.go('/rooms/${room.id}/encryption'),
-        ),
-        VibeTreeRow(
-          icon: Icons.timer_rounded,
-          label: 'Disappearing messages',
-          meta: VibeDisappearing.label(VibeDisappearing.of(room)?.duration),
-          onTap: () async {
-            await VibeDisappearing.pick(context, room);
-            if (mounted) setState(() {});
-          },
-        ),
-        VibeTreeRow(
-          icon: Icons.schedule_send_rounded,
-          label: 'Scheduled messages',
-          meta: scheduled == 0 ? null : '$scheduled',
-          onTap: () => VibeSendLater.showList(context, room),
-        ),
-        VibeTreeRow(
-          icon: Icons.logout_rounded,
-          label: L10n.of(context).leave,
-          color: cs.error,
-          iconColor: cs.error,
-          onTap: _leave,
-        ),
       ],
     );
   }
