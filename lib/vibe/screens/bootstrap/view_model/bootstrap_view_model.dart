@@ -250,14 +250,28 @@ class BootstrapViewModel extends ValueNotifier<BootstrapViewModelState> {
         );
       }
     }
+    // a soft pill in the app's own colours, not a green bar
+    final cs = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        duration: Duration(seconds: 5),
-        showCloseIcon: true,
-        backgroundColor: Colors.green.shade700,
-        content: Text(
-          L10n.of(context).youAreReadyToStart,
-          style: TextStyle(color: Colors.white),
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: const StadiumBorder(),
+        backgroundColor: cs.inverseSurface,
+        content: Row(
+          children: [
+            Icon(Icons.check_circle_rounded, size: 20, color: cs.inversePrimary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                "You're all set",
+                style: TextStyle(
+                  color: cs.onInverseSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
