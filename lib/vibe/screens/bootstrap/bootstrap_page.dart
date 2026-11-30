@@ -67,8 +67,7 @@ class BootstrapPage extends StatelessWidget {
             // loading and unlocking show their own words under your picture
             title: cryptoIdentityState == null ||
                     viewModel.value.recoveryKey != null ||
-                    (cryptoIdentityState != null &&
-                        cryptoIdentityState.initialized &&
+                    (cryptoIdentityState.initialized &&
                         !viewModel.value.reset)
                 ? null
                 : Text(title),
