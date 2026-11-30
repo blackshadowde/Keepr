@@ -3,10 +3,15 @@
 - One rounded style for every icon in the app
 - The text box and voice recorder run nearly edge to edge
 - Pictures on the home screen have smooth rounded corners with a fine edge, chats without a picture get your theme's colour, rows sit closer together, and the home keeps its sizes when your phone's text is set larger
-- The chat's top bar is one floating island: back, the picture, the name and a live line under it (typing, the song they play, online or last seen with their local time), then threads, call and video. A ring round their picture fills as their song plays. Messages blur softly as they pass under it, and while you read older messages the island shrinks to back, picture and name
+- The chat's top bar is one quiet floating island: back, the picture, the name and a live line under it (typing, the song they play, online or last seen with their local time), then Call and More (video, search and the rest). A ring round their picture fills as their song plays. A thin soft blur sits just under it, messages tip back gently as they slide under it, and while you read older messages the island shrinks to back, picture and name
+- Search this chat sits in its own island too, with the matches and older / newer, so it reads over any wallpaper
+- A chat's details page in the settings look: their name big with the verified and quantum-safe marks, the handle to copy, what they're up to now, and their picture (or their living portrait) beside it. Call and Video side by side, then Mute and Search; the newest shared photos, files, links, voice messages and starred; this chat's encryption, disappearing and scheduled messages; Block and Leave
 - The hold-a-message menu has rounded buttons with Keepr's own icons; the one under your finger grows and shows its name
 - Home filters glide sideways in the direction you move
-- Panes dim the screen behind as they open and lighten as you pull them down, and the page behind steps back a little
+- Panes dim the screen behind as they open and lighten as you pull them down, and the page behind steps back a little; the pane itself stays bright
+- Home: the Chats title shrinks and glides into the middle of the bar as you scroll, and grows back down the same way
+- The + screen slides in like a page, with the chat list drifting back under it
+- Someone with no chats yet sees four ways to begin: Start a chat, Add a friend, New group and Invite friends. The filters appear with the first chat
 - A new rounded font across the whole app
 - Home: each chat is a clean row with a rounded-square picture, the name on top and the last message below, under a larger Chats title
 
@@ -39,6 +44,8 @@
 - Your own photo is softened to fit: a little blur, tinted with your theme, with a Dim slider for how far it fades back
 - Music: the cover of the song you're playing (from your Last.fm or ListenBrainz connection) fills the chat's background, soft and calm, and changes with the song. Streamed songs get their cover too, and with nothing playing your photo shows (or the plain background)
 - The wallpaper now reaches the bottom edge, behind the navigation bar, and stays still when the keyboard opens
+- The previews show each wallpaper as the chat will, and follow the Dim and Pattern sliders as you move them
+- Motion: the wallpaper drifts a little as you tilt your phone, as if it sat behind the chat, with an Intensity slider
 - All in Customisation > Chat wallpaper
 
 **Privacy**
