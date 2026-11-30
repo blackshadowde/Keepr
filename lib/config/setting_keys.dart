@@ -110,6 +110,8 @@ enum AppSettings<T> {
   // chat wallpaper: 'photo' (yours, when set), 'none', or one of Keepr's own
   vibeWallpaper<String>('chat.keepr.wallpaper', 'photo'),
   vibeWallpaperPattern<double>('chat.keepr.wallpaper_pattern', 0.55),
+  vibeWallpaperMotion<bool>('chat.keepr.wallpaper_motion', false),
+  vibeWallpaperMotionAmount<double>('chat.keepr.wallpaper_motion_amount', 0.5),
   // smoothness checks (About): frame timing graph, smooth touch
   vibeFrameGraph<bool>('chat.keepr.frame_graph', false),
   vibeSmoothTouch<bool>('chat.keepr.smooth_touch', false),

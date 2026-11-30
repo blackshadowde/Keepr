@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:matrix/matrix.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/account_config.dart';
@@ -54,6 +58,20 @@ abstract class VibeWallpaper {
     version.value++;
   }
 
+  /// The wallpaper drifts a little as the phone tilts.
+  static bool get motion => AppSettings.vibeWallpaperMotion.value;
+
+  /// How far it drifts, 0 to 1.
+  static double get motionAmount => AppSettings.vibeWallpaperMotionAmount.value;
+
+  static Future<void> setMotion({bool? on, double? amount}) async {
+    if (on != null) await AppSettings.vibeWallpaperMotion.setItem(on);
+    if (amount != null) {
+      await AppSettings.vibeWallpaperMotionAmount.setItem(amount);
+    }
+    version.value++;
+  }
+
   /// One of Keepr's own is on.
   static bool get painted => styles.contains(style);
 
@@ -79,7 +97,11 @@ abstract class VibeWallpaper {
 /// picked).
 class VibeWallpaperPaint extends StatelessWidget {
   final String? style;
-  const VibeWallpaperPaint({this.style, super.key});
+
+  /// How strongly the drawings show (null: the setting), so a preview can
+  /// follow the slider as it moves.
+  final double? pattern;
+  const VibeWallpaperPaint({this.style, this.pattern, super.key});
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -97,7 +119,193 @@ class VibeWallpaperPaint extends StatelessWidget {
           s,
           theme.colorScheme,
           theme.brightness == Brightness.dark,
-          VibeWallpaper.pattern,
+          pattern ?? VibeWallpaper.pattern,
+        ),
+      );
+    },
+  );
+}
+
+/// Your photo as the chat shows it: a little blur, faded back by Dim, with a
+/// soft tint of the theme colour. The chat and the Wallpaper page's preview
+/// both use this, so the preview is what you get.
+class VibeWallpaperPhoto extends StatelessWidget {
+  final Uri uri;
+  final double opacity;
+  final double blur;
+  final double? width, height;
+
+  /// The full picture (the chat) or a smaller one (a preview).
+  final bool full;
+  const VibeWallpaperPhoto({
+    required this.uri,
+    required this.opacity,
+    this.blur = 3.0,
+    this.width,
+    this.height,
+    this.full = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: opacity.clamp(0.0, 1.0),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: MxcImage(
+            cacheKey: uri.toString(),
+            uri: uri,
+            fit: BoxFit.cover,
+            height: height,
+            width: width,
+            isThumbnail: !full,
+            placeholder: (_) => Container(),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+            backgroundBlendMode: BlendMode.color,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The wallpaper drifts a little as the phone tilts, as if it sat behind
+/// the screen. [on] and [amount] (0 to 1) default to the settings. Still
+/// when motion is reduced, on the web, or with Keepr in the background; it
+/// only draws while the phone actually moves.
+class VibeParallax extends StatefulWidget {
+  final Widget child;
+  final bool? on;
+  final double? amount;
+  const VibeParallax({required this.child, this.on, this.amount, super.key});
+
+  @override
+  State<VibeParallax> createState() => _VibeParallaxState();
+}
+
+class _VibeParallaxState extends State<VibeParallax>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  StreamSubscription<AccelerometerEvent>? _sub;
+  late final Ticker _ticker = createTicker(_tick);
+
+  /// Where it sits, -1 to 1 each way.
+  final _at = ValueNotifier<Offset>(Offset.zero);
+  Offset _goal = Offset.zero, _fast = Offset.zero, _rest = Offset.zero;
+  bool _first = true, _awake = true, _still = false;
+  Duration _last = Duration.zero;
+  double _px = 0;
+
+  bool get _wanted =>
+      !kIsWeb &&
+      (widget.on ?? VibeWallpaper.motion) &&
+      (widget.amount ?? VibeWallpaper.motionAmount) > 0 &&
+      _awake &&
+      !_still;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.disableAnimationsOf(context);
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(VibeParallax old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _awake = state == AppLifecycleState.resumed;
+    _sync();
+  }
+
+  void _sync() {
+    if (_wanted) {
+      if (_sub != null) return;
+      _first = true;
+      try {
+        _sub = accelerometerEventStream(
+          samplingPeriod: SensorInterval.gameInterval,
+        ).listen(_read, onError: (_) {}, cancelOnError: true);
+      } catch (_) {}
+    } else {
+      _sub?.cancel();
+      _sub = null;
+      _ticker.stop();
+      _goal = Offset.zero;
+      _at.value = Offset.zero;
+    }
+  }
+
+  // which way gravity pulls, against a slowly following resting angle, so
+  // however you hold the phone it rests in the middle
+  void _read(AccelerometerEvent e) {
+    final g = Offset(e.x, e.y);
+    if (_first) {
+      _fast = _rest = g;
+      _first = false;
+    }
+    _fast = Offset.lerp(_fast, g, .3)!;
+    _rest = Offset.lerp(_rest, g, .015)!;
+    // about 20 degrees of tilt moves it all the way
+    final d = (_fast - _rest) / 3.4;
+    _goal = Offset((-d.dx).clamp(-1.0, 1.0), (-d.dy).clamp(-1.0, 1.0));
+    if (!_ticker.isActive && (_goal - _at.value).distance * _px > .3) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  // glides to where the tilt says, then stops drawing
+  void _tick(Duration t) {
+    final dt = _last == Duration.zero
+        ? 1 / 60
+        : (t - _last).inMicroseconds / 1e6;
+    _last = t;
+    final now = Offset.lerp(_at.value, _goal, 1 - math.exp(-dt * 9))!;
+    _at.value = now;
+    if ((_goal - now).distance * _px < .15) _ticker.stop();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sub?.cancel();
+    _ticker.dispose();
+    _at.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      // up to 36 px each way, and a little bigger so no edge shows
+      _px = _wanted
+          ? 6 + 30 * (widget.amount ?? VibeWallpaper.motionAmount)
+          : 0.0;
+      final w = c.maxWidth.isFinite && c.maxWidth > 0 ? c.maxWidth : 400.0;
+      final grow = 1 + 2 * _px / w;
+      return ValueListenableBuilder<Offset>(
+        valueListenable: _at,
+        child: widget.child,
+        builder: (_, o, child) => Transform.translate(
+          offset: o * _px,
+          child: Transform.scale(scale: grow, child: child),
         ),
       );
     },
@@ -717,7 +925,7 @@ class VibeWallpaperPage extends StatefulWidget {
 }
 
 class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
-  double? _pattern, _dim;
+  double? _pattern, _dim, _motion;
 
   Future<void> _pick(String s) async {
     VibeHaptics.selection();
@@ -886,6 +1094,18 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
         final photo = config.wallpaperUrl;
         final photoOn = style == 'photo' && photo != null;
         final noneOn = style == 'none' || (style == 'photo' && photo == null);
+        // the previews show the wallpaper as the chat will, following the
+        // sliders as they move; the picked one drifts with Motion
+        final dim = _dim ?? (1 - (config.wallpaperOpacity ?? 0.5));
+        Widget photoLook(Uri uri) => VibeWallpaperPhoto(
+          uri: uri,
+          opacity: (1 - dim).clamp(0.05, 1.0),
+          blur: config.wallpaperBlur ?? 3.0,
+          width: 390,
+          height: 844,
+        );
+        Widget moving(bool picked, Widget w) =>
+            picked ? VibeParallax(amount: _motion, child: w) : w;
         return VibeTitledPage(
           title: 'Wallpaper',
           children: [
@@ -908,7 +1128,12 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                     label: VibeWallpaper.names[s]!,
                     picked: s == 'none' ? noneOn : style == s,
                     onTap: () => _pick(s),
-                    child: s == 'none' ? null : VibeWallpaperPaint(style: s),
+                    child: s == 'none'
+                        ? null
+                        : moving(
+                            style == s,
+                            VibeWallpaperPaint(style: s, pattern: _pattern),
+                          ),
                   );
                   return Wrap(
                     spacing: 12,
@@ -940,14 +1165,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                         icon: Icons.add_photo_alternate_rounded,
                         child: photo == null
                             ? null
-                            : MxcImage(
-                                uri: photo,
-                                cacheKey: photo.toString(),
-                                fit: BoxFit.cover,
-                                width: 390,
-                                height: 844,
-                                placeholder: (_) => const SizedBox.shrink(),
-                              ),
+                            : moving(photoOn, photoLook(photo)),
                       ),
                       // the cover of what you're playing
                       _Tile(
@@ -958,7 +1176,14 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                         icon: Icons.music_note_rounded,
                         child: cover == null
                             ? null
-                            : const VibeMusicWallpaper(),
+                            : moving(
+                                VibeWallpaper.music,
+                                VibeMusicWallpaper(
+                                  fallback: photo == null
+                                      ? const SizedBox.shrink()
+                                      : photoLook(photo),
+                                ),
+                              ),
                       ),
                     ],
                   );
@@ -1005,6 +1230,27 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                   ],
                   if (VibeWallpaper.music)
                     _musicNote(cs, photo: config.wallpaperUrl != null),
+                  if (VibeWallpaper.painted || photoOn || VibeWallpaper.music) ...[
+                    VibeSwitchRow(
+                      title: 'Motion',
+                      subtitle: 'The wallpaper drifts a little as you tilt '
+                          'your phone, as if it sat behind the chat',
+                      value: VibeWallpaper.motion,
+                      onChanged: (v) async {
+                        VibeHaptics.selection();
+                        await VibeWallpaper.setMotion(on: v);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                    if (VibeWallpaper.motion)
+                      _slider(
+                        'Intensity',
+                        'How far it moves as you tilt',
+                        _motion ?? VibeWallpaper.motionAmount,
+                        (v) => setState(() => _motion = v),
+                        (v) => VibeWallpaper.setMotion(amount: v),
+                      ),
+                  ],
                   if (!VibeWallpaper.painted && !photoOn && !VibeWallpaper.music)
                     Padding(
                       padding: const EdgeInsets.all(16),

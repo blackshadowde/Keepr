@@ -31,7 +31,6 @@ import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/vibe/vibe_dm_detail.dart';
 import 'package:vibe/widgets/matrix.dart';
-import 'package:vibe/widgets/mxc_image.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
@@ -389,41 +388,21 @@ class ChatView extends StatelessWidget {
                           valueListenable: VibeWallpaper.version,
                           builder: (context, _, _) {
                             // your photo
-                            Widget photo() => Opacity(
-                                    opacity: accountConfig.wallpaperOpacity ?? 0.5,
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      children: [
-                                        ImageFiltered(
-                                          imageFilter: ui.ImageFilter.blur(
-                                            sigmaX: accountConfig.wallpaperBlur ?? 3.0,
-                                            sigmaY: accountConfig.wallpaperBlur ?? 3.0,
-                                          ),
-                                          child: MxcImage(
-                                            cacheKey: accountConfig.wallpaperUrl.toString(),
-                                            uri: accountConfig.wallpaperUrl,
-                                            fit: BoxFit.cover,
-                                            height: MediaQuery.sizeOf(context).height,
-                                            width: MediaQuery.sizeOf(context).width,
-                                            isThumbnail: false,
-                                            placeholder: (_) => Container(),
-                                          ),
-                                        ),
-                                        DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: theme.colorScheme.primary
-                                                .withValues(alpha: 0.14),
-                                            backgroundBlendMode: BlendMode.color,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
+                            Widget photo() => VibeWallpaperPhoto(
+                              uri: accountConfig.wallpaperUrl!,
+                              opacity: accountConfig.wallpaperOpacity ?? 0.5,
+                              blur: accountConfig.wallpaperBlur ?? 3.0,
+                              width: MediaQuery.sizeOf(context).width,
+                              height: MediaQuery.sizeOf(context).height,
+                              full: true,
+                            );
                             return Positioned(
                               left: 0,
                               top: 0,
                               right: 0,
                               height: screenHeight,
+                              // drifts with the phone's tilt when Motion is on
+                              child: VibeParallax(
                               child: VibeWallpaper.painted
                                   // kept as one picture: scrolling (and Bujji
                                   // moving) doesn't redraw its blur and
@@ -450,6 +429,7 @@ class ChatView extends StatelessWidget {
                                           ? photo()
                                           : const SizedBox.shrink(),
                                     ),
+                              ),
                             );
                           },
                         ),
