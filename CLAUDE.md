@@ -588,6 +588,19 @@ Last updated: 2026-11-30.
     no rooms or spaces): `VibeHomeEmpty` (`vibe_home_empty.dart`) replaces
     the list and `_HomeTop(empty:)` hides the filters. The + screen slides
     like a page (`_pageOver` / `_drift` in the home's switcher).
+- On `vibe-next` after 3.1.179 (2026-11-30, not built yet):
+  - `VibeFoldIn` bends by screen height, not per message: each message's
+    layer gets a 2D perspective that takes its top and bottom edges to the
+    screen's bend there (`_wide`: 7% narrower at the island's edge, `_y`:
+    spacing down to 70% over 140 px), so a run's card keeps one edge.
+  - Hold menu as a deck of cards: motion study (private artifact "Message
+    menu deck") with A, fanned hand (rising from the message's end, the
+    reactions under the message) and B, spread deck (a tumbled stack from
+    the message's top, the lifted card slides out and the ones below make
+    room). Waiting for the owner's pick. For the build: blur the chat once
+    (a snapshot) and only fade it, cards move by transform and opacity
+    only; today's orbit animates a full-screen `BackdropFilter` sigma every
+    frame (`vibe_message_orbit.dart`), which is the stutter.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
