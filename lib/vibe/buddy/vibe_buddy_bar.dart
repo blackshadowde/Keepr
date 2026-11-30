@@ -543,7 +543,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   void _setSleep(bool v) {
     if (!mounted) return;
     if (_sleepy != v) setState(() => _sleepy = v);
-    VibeBuddy.dozing.value = v && VibeBuddy.on;
+    VibeBuddy.dozing.value = v && VibeBuddy.inChat;
     if (!v && _trip?.why == 'sleep') _comeBack();
     if (v && (VibeBuddy.night || VibeBuddy.bedtime)) {
       // late at night it curls up on the newest message
@@ -1028,7 +1028,9 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// Bujji on its trip: hopping in an arc from the text box to the message
   /// and sitting on it (or peeking from behind it).
-  Widget _wanderer(BuildContext context) => AnimatedBuilder(
+  Widget _wanderer(BuildContext context) => !VibeBuddy.inChat
+      ? const SizedBox.shrink()
+      : AnimatedBuilder(
     animation: Listenable.merge([_hopper, _moved]),
     builder: (context, _) {
       final trip = _trip;
@@ -1686,6 +1688,8 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
                 ),
               ),
             ),
+          // Bujji itself, unless it's kept out of chats
+          if (VibeBuddy.inChat)
           SizedBox(
             height: box + 4,
             child: LayoutBuilder(

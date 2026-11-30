@@ -82,6 +82,7 @@ class BuddyOutfit {
 abstract class VibeBuddy {
   static const stateType = 'chat.keepr.buddy';
   static const _on = 'keepr.buddy.on';
+  static const _inChat = 'keepr.buddy.in_chat';
   static const _share = 'keepr.buddy.share';
   static const _outfit = 'keepr.buddy.outfit';
   static const _count = 'keepr.buddy.sent';
@@ -120,6 +121,10 @@ abstract class VibeBuddy {
   static bool get bedtime => DateTime.now().hour >= 22;
 
   static bool get on => AppSettings.store.getBool(_on) ?? true;
+
+  /// Bujji on the chat screen (above the text box, wandering, dozing).
+  /// Off keeps everything else: notes, reminders, @bujji, the tour.
+  static bool get inChat => on && (AppSettings.store.getBool(_inChat) ?? true);
   /// Always Bujji.
   static const name = 'Bujji';
   static bool get shared => AppSettings.store.getBool(_share) ?? true;
@@ -128,11 +133,13 @@ abstract class VibeBuddy {
 
   static Future<void> set({
     bool? on,
+    bool? inChat,
     bool? shared,
     String? outfit,
   }) async {
     final s = AppSettings.store;
     if (on != null) await s.setBool(_on, on);
+    if (inChat != null) await s.setBool(_inChat, inChat);
     if (shared != null) await s.setBool(_share, shared);
     if (outfit != null) await s.setString(_outfit, outfit);
     _checked.clear();
@@ -1589,6 +1596,23 @@ class _VibeBuddyPageState extends State<VibeBuddyPage> {
               await VibeBuddy.set(on: v);
               setState(() {});
             },
+          ),
+          // Bujji off the chat screen only; the rest keeps working
+          SwitchListTile.adaptive(
+            title: Text('Show ${VibeBuddy.name} in chats'),
+            subtitle: Text(
+              VibeBuddy.inChat
+                  ? 'Above the text box, reacting as you type'
+                  : 'Kept out of chats. Notes, reminders and @bujji still '
+                        'work, and its answers still show above the text box',
+            ),
+            value: VibeBuddy.inChat,
+            onChanged: VibeBuddy.on
+                ? (v) async {
+                    await VibeBuddy.set(inChat: v);
+                    setState(() {});
+                  }
+                : null,
           ),
           ListTile(
             leading: const Icon(Icons.sticky_note_2_rounded),

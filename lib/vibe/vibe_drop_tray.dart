@@ -64,7 +64,7 @@ class _VibeDropTrayState extends State<VibeDropTray>
         // each piece comes in over its own part of the motion
         double part(double a, double b) =>
             _calm.transform(((v - a) / (b - a)).clamp(0.0, 1.0));
-        final bujji = VibeBuddy.on
+        final bujji = VibeBuddy.inChat
             ? VibeBuddyFace(
                 size: 64,
                 color: cs.primary,

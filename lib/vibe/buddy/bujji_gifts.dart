@@ -32,7 +32,8 @@ abstract class BujjiGifts {
   static const basket = 4;
 
   /// Bujji carries them (on and lively or calm); otherwise they float.
-  static bool get byBujji => VibeBuddy.on && BujjiLife.pace != BujjiPace.off;
+  static bool get byBujji =>
+      VibeBuddy.inChat && BujjiLife.pace != BujjiPace.off;
 
   static void add(BujjiGift g) {
     if (list.value.any((o) => o.reaction == g.reaction)) return;
