@@ -212,6 +212,41 @@ abstract class VibePq {
     return out.isEmpty ? null : out;
   }
 
+  /// The devices in direct chat [r] that keep the layer off: each has no
+  /// checked key yet (it needs Keepr, and to open this chat once). An empty
+  /// device id means someone's devices aren't known on this phone yet.
+  static List<({String user, String device, String name})> missing(Room r) {
+    final c = r.client;
+    final me = c.userID, other = r.directChatMatrixID;
+    if (!r.isDirectChat || me == null || other == null) return const [];
+    final out = <({String user, String device, String name})>[];
+    for (final u in [me, other]) {
+      final list = c.userDeviceKeys[u];
+      if (list == null || list.deviceKeys.isEmpty) {
+        out.add((user: u, device: '', name: 'Devices not loaded yet'));
+        continue;
+      }
+      final keys = keysOf(r, u);
+      for (final d in list.deviceKeys.entries) {
+        if (d.value.blocked || keys.containsKey(d.key)) continue;
+        final n = d.value.deviceDisplayName;
+        out.add((
+          user: u,
+          device: d.key,
+          name: n == null || n.isEmpty ? d.key : '$n (${d.key})',
+        ));
+      }
+    }
+    return out;
+  }
+
+  /// Whether [e] came with the post-quantum layer: null when it didn't,
+  /// true when this phone opened it, false when it can't (yet).
+  static bool? sealed(Event e) {
+    if (e.content.tryGetMap<String, Object?>(wrapKey) == null) return null;
+    return _openedIds.contains(e.eventId) || !identical(open(e), e);
+  }
+
   static const _chatsKey = 'chat.keepr.pq_chats';
 
   static Map<String, Object?> _chats() {

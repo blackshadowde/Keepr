@@ -12,6 +12,7 @@ import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
@@ -184,6 +185,30 @@ class EventInfoDialog extends StatelessWidget {
                     ? 'Sent from the device $device'
                     : 'Only the people in this chat can read it',
               ),
+              // the extra post-quantum lock (direct chats between Keepr
+              // devices): whether this message had it
+              if (originalSource != null &&
+                  event.room.isDirectChat &&
+                  event.type == EventTypes.Message)
+                Builder(
+                  builder: (context) {
+                    final sealed = VibePq.sealed(event);
+                    return VibeSettingsRow(
+                      icon: sealed == true
+                          ? Icons.enhanced_encryption_rounded
+                          : Icons.lock_outline_rounded,
+                      title: sealed == null
+                          ? 'Quantum-safe (beta): no'
+                          : 'Quantum-safe (beta): yes',
+                      wrap: true,
+                      subtitle: sealed == null
+                          ? 'Sent with the usual encryption only'
+                          : sealed
+                          ? 'Sealed with ML-KEM-768 and opened on this phone'
+                          : 'Sealed, but this phone can\'t open it yet',
+                    );
+                  },
+                ),
               VibeSettingsRow(
                 icon: Icons.code_rounded,
                 title: 'Technical details',

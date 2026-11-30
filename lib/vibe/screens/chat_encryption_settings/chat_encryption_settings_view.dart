@@ -103,7 +103,11 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                             valueListenable: VibePq.changed,
                             builder: (context, _, _) {
                               final want = VibePq.wanted(room);
-                              return VibeSwitchRow(
+                              final waiting = want && !VibePq.ready(room)
+                                  ? VibePq.missing(room)
+                                  : const <({String user, String device, String name})>[];
+                              final me = room.client.userID;
+                              final switchRow = VibeSwitchRow(
                                 title: 'Quantum-safe (beta, Keepr only)',
                                 subtitle: !want
                                     ? 'Off: messages here have the usual '
@@ -120,6 +124,36 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                                   VibeHaptics.medium();
                                   VibePq.setFor(room, on);
                                 },
+                              );
+                              if (waiting.isEmpty) return switchRow;
+                              // which devices keep it off, so you know which
+                              // one to update, open this chat on, or sign out
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  switchRow,
+                                  for (final m in waiting)
+                                    VibeSettingsRow(
+                                      icon: Icons.phonelink_lock_rounded,
+                                      title: m.name,
+                                      chevron: false,
+                                      wrap: true,
+                                      subtitle: m.device.isEmpty
+                                          ? (m.user == me
+                                                ? 'Your devices'
+                                                : room
+                                                      .unsafeGetUserFromMemoryOrFallback(
+                                                        m.user,
+                                                      )
+                                                      .calcDisplayname())
+                                          : m.user == me
+                                          ? 'Yours: open this chat in Keepr '
+                                                'on it, or sign it out'
+                                          : '${room.unsafeGetUserFromMemoryOrFallback(m.user).calcDisplayname()}: '
+                                                'needs Keepr, and to open '
+                                                'this chat once',
+                                    ),
+                                ],
                               );
                             },
                           ),
