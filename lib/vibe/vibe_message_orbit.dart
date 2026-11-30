@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -18,10 +19,12 @@ import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
 
-/// Long-press menu as an orbit: the held message lifts, the chat blurs, and
-/// its actions float round the message's end as small glass buttons on a
-/// thin dotted arc, with quick reactions on a closer inner arc. Slide
-/// without lifting and let go on one, or lift and tap.
+/// Long-press menu as a fanned hand of cards (the owner's pick, "Message
+/// menu deck" A): the held message lifts, the chat blurs, and its actions
+/// fan out from the message's end like cards from a deck, each one card
+/// with its icon and name; the quick reactions sit in a pill beside the
+/// message. Slide without lifting and the card under the finger lifts out;
+/// let go on it, or lift and tap.
 abstract class VibeMessageOrbit {
   static Rect? _anchor;
   static DateTime? _at;
@@ -113,23 +116,33 @@ class _Orbit extends StatefulWidget {
 }
 
 class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
-  static const _r = 134.0; // actions (room for the rounded boxes)
-  static const _rIn = 64.0; // reactions
-  static const _btn = 46.0;
+  static const _cardW = 128.0, _cardH = 56.0;
 
   late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
-    reverseDuration: const Duration(milliseconds: 220),
+    duration: const Duration(milliseconds: 460),
+    reverseDuration: const Duration(milliseconds: 240),
   )..forward();
+
+  // the hand's shape, worked out in build and used to find the card under
+  // the finger: where the cards turn round, which way they open, how far
+  // out they sit and each card's angle
+  Offset _pivot = Offset.zero;
+  double _side = 1, _radius = 220;
+  List<double> _angles = const [];
+  List<Rect> _rxRects = const [];
+
+  // the chat behind, blurred once when the menu opens; then it only fades,
+  // so no frame has to work out a blur again (that was the stutter)
+  ui.Image? _blurred;
+  Rect? _shotRect;
+  bool _shot = false;
 
   /// The action under the finger (0 and up), or a reaction (-1 and down).
   int? _hover;
   Offset? _finger;
   bool _following = true;
   bool _closing = false;
-  List<Offset> _spots = const [];
-  List<Offset> _rSpots = const [];
 
   /// A new finger after the menu opened: where it went down, and whether it
   /// has slid (then letting go on an action picks it).
@@ -154,9 +167,54 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shot) return;
+    _shot = true;
+    _takeShot(MediaQuery.sizeOf(context));
+  }
+
+  /// A small blurred picture of the chat as it is now.
+  void _takeShot(Size screen) {
+    try {
+      RenderObject? r = c.context.findRenderObject();
+      RenderRepaintBoundary? b;
+      while (r != null) {
+        if (r is RenderRepaintBoundary &&
+            r.hasSize &&
+            r.size.width >= screen.width * .9 &&
+            r.size.height >= screen.height * .8) {
+          b = r;
+          break;
+        }
+        r = r.parent;
+      }
+      if (b == null) return;
+      final img = b.toImageSync(pixelRatio: 0.25);
+      final rec = ui.PictureRecorder();
+      Canvas(rec).drawImage(
+        img,
+        Offset.zero,
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: 3,
+            sigmaY: 3,
+            tileMode: TileMode.clamp,
+          ),
+      );
+      _blurred = rec.endRecording().toImageSync(img.width, img.height);
+      img.dispose();
+      _shotRect = b.localToGlobal(Offset.zero) & b.size;
+    } catch (_) {
+      _blurred = null;
+    }
+  }
+
+  @override
   void dispose() {
     _stopFollowing();
     _anim.dispose();
+    _blurred?.dispose();
     super.dispose();
   }
 
@@ -166,42 +224,42 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     _follow?.cancel();
   }
 
-  /// The nearest action (or quick reaction, as -1 - i) within reach of
-  /// [p], if any.
+  /// The card under [p] (0 and up), a quick reaction (-1 - i), or none.
+  /// Found by the hand's shape, so it stays put while the lifted card
+  /// slides out from under the finger.
   int? _near(Offset p) {
-    int? hit;
-    var best = _btn * 0.95;
-    for (var i = 0; i < _spots.length; i++) {
-      final d = (_spots[i] - p).distance;
-      if (d < best) {
-        best = d;
-        hit = i;
+    for (var i = 0; i < _rxRects.length; i++) {
+      if (_rxRects[i].inflate(6).contains(p)) return -1 - i;
+    }
+    if (_angles.isEmpty) return null;
+    final v = p - _pivot;
+    final x = v.dx * _side;
+    final d = v.distance;
+    if (x < -20 || d < _radius - 30 || d > _radius + _cardW + 50) return null;
+    final ang = math.atan2(v.dy, x) * 180 / math.pi;
+    final step = _angles.length < 2
+        ? 30.0
+        : (_angles[1] - _angles[0]).abs();
+    int? best;
+    var gap = step / 2 + 4;
+    for (var i = 0; i < _angles.length; i++) {
+      final g = (ang - _angles[i]).abs();
+      if (g < gap) {
+        gap = g;
+        best = i;
       }
     }
-    for (var i = 0; i < _rSpots.length; i++) {
-      final d = (_rSpots[i] - p).distance;
-      if (d < best && d < 26) {
-        best = d;
-        hit = -1 - i;
-      }
-    }
-    return hit;
+    return best;
   }
-
-  Offset? _spot(int? i) => i == null
-      ? null
-      : i >= 0
-      ? _spots[i]
-      : _rSpots[-1 - i];
 
   /// The finger slid onto something new: light it up with a tick.
   void _hoverAt(Offset p) {
     final hit = _near(p);
-    if (hit != _hover && hit != null) VibeHaptics.selection();
-    setState(() {
-      _hover = hit;
-      _finger = p;
-    });
+    _finger = p;
+    // only a new card (or reaction) redraws, not every move of the finger
+    if (hit == _hover) return;
+    if (hit != null) VibeHaptics.selection();
+    setState(() => _hover = hit);
   }
 
   // a new finger on the open menu: slide across the actions, let go on one
@@ -418,11 +476,15 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
-    final route = _anim;
     final own = e.senderId == e.room.client.userID;
-    final side = own ? -1.0 : 1.0; // the orbit opens away from the edge
+    // the hand opens away from the message's side of the screen
+    final side = own ? -1.0 : 1.0;
+    _side = side;
+    final r = (size.width - _cardW - 40).clamp(180.0, 240.0).toDouble();
+    _radius = r;
 
-    // the held message, lifted (opened if it's post-quantum)
+    // the held message, lifted (opened if it's post-quantum); narrow enough
+    // that the nearest card never covers it
     final timeline = c.timeline!;
     final body = e
         .getDisplayEvent(timeline)
@@ -431,17 +493,9 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
           hideReply: true,
           plaintextBody: true,
         );
-    const inset = 45.0, gap = 10.0;
-    final room = _r + _btn / 2 + 8;
-    final maxW = math.max(
-      120.0,
-      math.min(size.width * 0.62, size.width - inset - gap - room),
-    );
-    final style = TextStyle(
-      fontSize: 15.5,
-      height: 1.35,
-      color: cs.onSurface,
-    );
+    const inset = 45.0;
+    final maxW = math.max(120.0, math.min(size.width * .62, r * .99 - 14 - inset));
+    final style = TextStyle(fontSize: 15.5, height: 1.35, color: cs.onSurface);
     final tp = TextPainter(
       text: TextSpan(text: body, style: style),
       textDirection: TextDirection.ltr,
@@ -450,185 +504,143 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     )..layout(maxWidth: maxW - 30);
     final bw = tp.width + 30, bh = tp.height + 20;
     tp.dispose();
-    final cy = widget.anchor.center.dy.clamp(
-      pad.top + room + 30,
-      size.height - pad.bottom - room - 10,
-    );
+
+    // low on the screen the hand rises above the message and the reactions
+    // sit under it; high up it's the other way round
+    final up = widget.anchor.center.dy > size.height * .42;
+    const rxH = 50.0, gap = 12.0;
+    final lo = up
+        ? pad.top + r + 84
+        : pad.top + 16 + rxH + gap + bh / 2;
+    final hi = up
+        ? size.height - pad.bottom - bh / 2 - gap - rxH - 16
+        : size.height - pad.bottom - r - 84;
+    final cy = lo <= hi
+        ? widget.anchor.center.dy.clamp(lo, hi).toDouble()
+        : (lo + hi) / 2;
     final bubbleLeft = own ? size.width - inset - bw : inset;
-    final cx = own
-        ? (bubbleLeft - gap).clamp(room, size.width - 100)
-        : (inset + bw + gap).clamp(100.0, size.width - room);
-    final center = Offset(cx.toDouble(), cy.toDouble());
+    _pivot = Offset(own ? size.width : 0, cy + (up ? -8 : 8));
 
-    Offset at(double radius, double deg) {
-      final a = deg * math.pi / 180;
-      return center + Offset(side * radius * math.cos(a), radius * math.sin(a));
-    }
-
+    // the cards' angles: the first nearest the message, fanning away
     final n = _actions.length;
-    final span = n <= 1 ? 0.0 : math.min(190.0, 31.0 * (n - 1));
-    _spots = [
-      for (var i = 0; i < n; i++)
-        at(_r, n <= 1 ? 0 : -span / 2 + i * span / (n - 1)),
-    ];
+    final step = n < 2 ? 0.0 : 90 / (n - 1);
+    _angles = [for (var i = 0; i < n; i++) up ? 5 - i * step : -5 + i * step];
+
+    // the quick reactions in a pill beside the message
     final reacts = e.room.canSendDefaultMessages;
-    _rSpots = [
+    const cell = 42.0;
+    final rxW = _reactions.length * cell + 44 + 12;
+    final rxLeft = own ? size.width - inset - rxW : inset - 6;
+    final rxTop = up ? cy + bh / 2 + gap : cy - bh / 2 - gap - rxH;
+    _rxRects = [
       if (reacts)
         for (var i = 0; i < _reactions.length; i++)
-          at(_rIn, -70 + i * 140 / (_reactions.length - 1)),
+          Rect.fromLTWH(rxLeft + 6 + i * cell, rxTop + 5, 40, 40),
     ];
-    final glass = dark
-        ? const Color(0xDC262932)
-        : cs.surfaceContainerHighest.withValues(alpha: 0.95);
-    final iconInk = dark ? const Color(0xFFDADDE8) : cs.onSurface;
-    final hi = Color.lerp(cs.primary, Colors.white, 0.45)!;
 
-    final orbit = AnimatedBuilder(
-      animation: route,
+    final card = dark ? cs.surfaceContainerHigh : cs.surfaceContainerLowest;
+    final hand = AnimatedBuilder(
+      animation: _anim,
       builder: (context, _) {
-        final t = Curves.easeOut.transform(route.value);
+        final v = _anim.value;
+        final t = Curves.easeOutCubic.transform(v);
+        // the card that's further up lies on top; the lifted one over all
+        final order = [
+          for (var j = 0; j < n; j++) up ? j : n - 1 - j,
+        ]..removeWhere((j) => j == _hover);
+        if (_hover != null && _hover! >= 0 && _hover! < n) order.add(_hover!);
         return Material(
           type: MaterialType.transparency,
           child: Stack(
-          children: [
-            // the chat blurs and dims; tap anywhere to close
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _close,
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 7 * t, sigmaY: 7 * t),
-                  child: ColoredBox(
-                    color: Colors.black.withValues(alpha: (dark ? .7 : .45) * t),
-                  ),
-                ),
-              ),
-            ),
-            // a soft glow of the theme colour behind the orbit
-            Positioned(
-              left: center.dx - 170,
-              top: center.dy - 170,
-              width: 340,
-              height: 340,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: t,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        colors: [
-                          cs.primary.withValues(alpha: 0.22),
-                          cs.primary.withValues(alpha: 0),
-                        ],
-                        stops: const [0, 0.62],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // the dotted orbit, the reactions' track and the finger's trail
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _OrbitPainter(
-                    center: center,
-                    side: side,
-                    r: _r,
-                    rIn: _rIn,
-                    span: span,
-                    t: t,
-                    line: hi.withValues(alpha: 0.3),
-                    track: (dark ? Colors.white : Colors.black).withValues(
-                      alpha: 0.07,
-                    ),
-                    finger: _finger,
-                    target: _spot(_hover),
-                    trail: cs.primary,
-                  ),
-                ),
-              ),
-            ),
-            // the held message, lifted a little
-            Positioned(
-              left: bubbleLeft,
-              top: center.dy - bh / 2,
-              child: Transform.scale(
-                scale: 1 + 0.03 * t,
-                alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  width: bw,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: own
-                        ? Color.alphaBlend(
-                            cs.primaryContainer,
-                            dark ? const Color(0xFF1B1B1F) : Colors.white,
-                          )
-                        : cs.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.5 * t),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
+            children: [
+              // the chat, blurred once, fades in and dims; tap to close
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _close,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_blurred != null && _shotRect != null)
+                        Positioned.fromRect(
+                          rect: _shotRect!,
+                          child: Opacity(
+                            opacity: t,
+                            child: RawImage(
+                              image: _blurred,
+                              fit: BoxFit.fill,
+                              filterQuality: FilterQuality.medium,
+                            ),
+                          ),
+                        ),
+                      ColoredBox(
+                        color: Colors.black.withValues(
+                          alpha: (dark ? .5 : .28) * t,
+                        ),
                       ),
                     ],
                   ),
-                  child: Text(
-                    body,
-                    maxLines: 6,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(
-                      color: own ? cs.onPrimaryContainer : cs.onSurface,
-                    ),
-                  ),
                 ),
               ),
-            ),
-            // quick reactions on the inner arc; hold one for all emoji
-            if (reacts)
-              for (var i = 0; i < _reactions.length; i++)
-                _place(
-                  Offset.lerp(
-                    center,
-                    at(_rIn, -70 + i * 140 / (_reactions.length - 1)),
-                    Curves.easeOutCubic.transform(
-                      _stagger(route.value, i, _reactions.length),
-                    ),
-                  )!,
-                  32,
-                  Opacity(
-                    opacity: t,
-                    child: GestureDetector(
-                      onTap: () => _react(_reactions[i]),
-                      onLongPress: _allEmoji,
-                      child: Center(
-                        // grows while a sliding finger is on it
-                        child: AnimatedScale(
-                          scale: _hover == -1 - i ? 1.45 : 1,
-                          duration: const Duration(milliseconds: 140),
-                          child: Text(
-                            _reactions[i],
-                            style: const TextStyle(fontSize: 19),
+              // the held message, lifted a little
+              Positioned(
+                left: bubbleLeft,
+                top: cy - bh / 2,
+                child: Transform.scale(
+                  scale: 1 + 0.03 * t,
+                  alignment: own ? Alignment.centerRight : Alignment.centerLeft,
+                  child: RepaintBoundary(
+                    child: Container(
+                      width: bw,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: own
+                            ? Color.alphaBlend(
+                                cs.primaryContainer,
+                                dark ? const Color(0xFF1B1B1F) : Colors.white,
+                              )
+                            : (dark ? cs.surfaceContainerHigh : Colors.white),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 30,
+                            offset: Offset(0, 12),
                           ),
+                        ],
+                      ),
+                      child: Text(
+                        body,
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: style.copyWith(
+                          color: own ? cs.onPrimaryContainer : cs.onSurface,
                         ),
                       ),
                     ),
                   ),
                 ),
-            // the actions, flying out of the message one after another
-            // the one under the finger is drawn last, over its neighbours
-            for (final i in [
-              for (var j = 0; j < n; j++)
-                if (j != _hover) j,
-              if (_hover != null && _hover! >= 0 && _hover! < n) _hover!,
-            ])
-              _button(i, center, route.value, glass, iconInk, cs),
-          ],
+              ),
+              // the reactions, rising (or dropping) into place
+              if (reacts)
+                Positioned(
+                  left: rxLeft,
+                  top: rxTop,
+                  width: rxW,
+                  height: rxH,
+                  child: Opacity(
+                    opacity: t,
+                    child: Transform.translate(
+                      offset: Offset(0, (up ? -10 : 10) * (1 - t)),
+                      child: _reactionPill(card, cs),
+                    ),
+                  ),
+                ),
+              for (final i in order) _card(i, v, up, card, cs),
+            ],
           ),
         );
       },
@@ -646,200 +658,175 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
           onPointerMove: _onMove,
           onPointerUp: _onUp,
           onPointerCancel: (_) => _down = null,
-          child: orbit,
+          child: hand,
         ),
       ),
     );
   }
 
-  double _stagger(double v, int i, int n) =>
-      ((v - i * 0.35 / n) / 0.65).clamp(0.0, 1.0);
-
-  Widget _place(Offset p, double d, Widget child) => Positioned(
-    left: p.dx - d / 2,
-    top: p.dy - d / 2,
-    width: d,
-    height: d,
-    child: child,
-  );
-
-  Widget _button(
-    int i,
-    Offset center,
-    double v,
-    Color glass,
-    Color iconInk,
-    ColorScheme cs,
-  ) {
-    final a = _actions[i];
-    final on = _hover == i;
-    final p = Offset.lerp(
-      center,
-      _spots[i],
-      Curves.easeOutCubic.transform(_stagger(v, i, _actions.length)),
-    )!;
-    // rounded boxes; the one under the finger grows into a wider box
-    // with its name beside the icon
-    final w = on ? 124.0 : _btn, h = on ? 52.0 : _btn;
-    final ink = a.danger ? const Color(0xFFF87171) : iconInk;
-    final button = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      width: w,
-      height: h,
+  /// The pill of quick reactions; hold one, or tap +, for all emoji.
+  Widget _reactionPill(Color card, ColorScheme cs) => RepaintBoundary(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(on ? 20 : 15),
-        color: on ? null : glass,
-        gradient: on
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(cs.primary, Colors.white, 0.45)!,
-                  cs.primary,
-                ],
-              )
-            : null,
-        border: on
-            ? null
-            : Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: [
-          on
-              ? BoxShadow(
-                  color: cs.primary.withValues(alpha: 0.45),
-                  blurRadius: 26,
-                  spreadRadius: 2,
-                )
-              : const BoxShadow(
-                  color: Color(0x73000000),
-                  blurRadius: 18,
-                  offset: Offset(0, 6),
-                ),
+        color: card,
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E000000),
+            blurRadius: 22,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              VibeGlyphIcon(
-                a.icon,
-                size: on ? 25 : 23,
-                color: on ? cs.onPrimary : ink,
-                off: a.off,
-              ),
-              if (on) ...[
-                const SizedBox(width: 8),
-                Text(
-                  a.label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onPrimary,
-                    decoration: TextDecoration.none,
+      child: Row(
+        children: [
+          for (var i = 0; i < _reactions.length; i++)
+            GestureDetector(
+              onTap: () => _react(_reactions[i]),
+              onLongPress: _allEmoji,
+              child: SizedBox(
+                width: 42,
+                height: 50,
+                child: Center(
+                  // grows while a sliding finger is on it
+                  child: AnimatedScale(
+                    scale: _hover == -1 - i ? 1.35 : 1,
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOutCubic,
+                    child: Text(
+                      _reactions[i],
+                      style: const TextStyle(fontSize: 24),
+                    ),
                   ),
                 ),
-              ],
-            ],
+              ),
+            ),
+          GestureDetector(
+            onTap: _allEmoji,
+            child: Container(
+              width: 36,
+              height: 36,
+              margin: const EdgeInsets.only(left: 4),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.add_rounded, size: 20, color: cs.onSurface),
+            ),
           ),
+        ],
+      ),
+    ),
+  );
+
+  /// One card of the hand at open-progress [v]: dealt from the deck at the
+  /// message's end, it sweeps round to its place; under the finger it
+  /// slides out along its line and turns dark.
+  Widget _card(int i, double v, bool up, Color card, ColorScheme cs) {
+    final a = _actions[i];
+    final n = _actions.length;
+    const lag = 0.05;
+    final own = _side < 0;
+    final p = ((v - i * lag) / (1 - lag * (n - 1))).clamp(0.0, 1.0);
+    final e = const Cubic(0.05, 0.7, 0.1, 1).transform(p);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _hover == i ? 1 : 0),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      child: _cardFace(a, card, cs),
+      builder: (context, lift, face) {
+        final ang = ui.lerpDouble(_angles.first, _angles[i], e)!;
+        final rad = ang * math.pi / 180;
+        final rr = ui.lerpDouble(_radius - 36, _radius, e)! + 22 * lift;
+        final at = _pivot + Offset(_side * rr * math.cos(rad), rr * math.sin(rad));
+        final turn = _side * (up ? ang + 40 : ang - 40) * .4 * math.pi / 180;
+        final s = ui.lerpDouble(.86, 1, e)! * (1 + .06 * lift);
+        final m = Matrix4.translationValues(at.dx, at.dy, 0)
+          ..multiply(Matrix4.rotationZ(turn))
+          ..multiply(Matrix4.diagonal3Values(s, s, 1))
+          ..multiply(Matrix4.translationValues(own ? -_cardW : 0, -_cardH / 2, 0));
+        final dark = a.danger ? cs.error : cs.inverseSurface;
+        final onDark = a.danger ? cs.onError : cs.onInverseSurface;
+        return Positioned(
+          left: 0,
+          top: 0,
+          child: Opacity(
+            opacity: (e * 1.6).clamp(0.0, 1.0),
+            child: Transform(
+              transform: m,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _pick(i),
+                // dark while lifted: the colours ease over with the lift
+                child: lift == 0
+                    ? face
+                    : _cardFace(
+                        a,
+                        Color.lerp(card, dark, lift)!,
+                        cs,
+                        ink: Color.lerp(
+                          a.danger ? cs.error : cs.onSurface,
+                          onDark,
+                          lift,
+                        ),
+                        shadow: lift,
+                      ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// A card: its name and icon at the free end, away from the message.
+  Widget _cardFace(
+    _Action a,
+    Color fill,
+    ColorScheme cs, {
+    Color? ink,
+    double shadow = 0,
+  }) {
+    final color = ink ?? (a.danger ? cs.error : cs.onSurface);
+    final own = _side < 0;
+    final name = Text(
+      a.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: color,
+        decoration: TextDecoration.none,
+      ),
+    );
+    final icon = VibeGlyphIcon(a.icon, size: 22, color: color, off: a.off);
+    return RepaintBoundary(
+      child: Container(
+        width: _cardW,
+        height: _cardH,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .2 + .15 * shadow),
+              blurRadius: 16 + 12 * shadow,
+              offset: Offset(0, 6 + 6 * shadow),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: own
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.end,
+          children: own
+              ? [icon, const SizedBox(width: 9), Flexible(child: name)]
+              : [Flexible(child: name), const SizedBox(width: 9), icon],
         ),
       ),
     );
-    // the box grows outwards, away from the message: its inner edge stays
-    final out = e.senderId == e.room.client.userID ? -1.0 : 1.0;
-    return Positioned(
-      left: out < 0 ? p.dx + _btn / 2 - 132 : p.dx - _btn / 2,
-      top: p.dy - 30,
-      width: 132,
-      height: 60,
-      child: Opacity(
-        opacity: _stagger(v, i, _actions.length),
-        child: Align(
-          alignment: out < 0 ? Alignment.centerRight : Alignment.centerLeft,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _pick(i),
-            child: button,
-          ),
-        ),
-      ),
-    );
   }
-}
-
-class _OrbitPainter extends CustomPainter {
-  final Offset center;
-  final double side, r, rIn, span, t;
-  final Color line, track, trail;
-  final Offset? finger, target;
-  const _OrbitPainter({
-    required this.center,
-    required this.side,
-    required this.r,
-    required this.rIn,
-    required this.span,
-    required this.t,
-    required this.line,
-    required this.track,
-    required this.trail,
-    this.finger,
-    this.target,
-  });
-
-  Offset _at(double radius, double deg) {
-    final a = deg * math.pi / 180;
-    return center + Offset(side * radius * math.cos(a), radius * math.sin(a));
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (t <= 0) return;
-    // the reactions' soft track
-    final band = Paint()
-      ..color = track.withValues(alpha: track.a * t)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 30
-      ..strokeCap = StrokeCap.round;
-    final rect = Rect.fromCircle(center: center, radius: rIn);
-    const sweep = 140 * math.pi / 180;
-    final start = side > 0 ? -70 * math.pi / 180 : math.pi - 70 * math.pi / 180;
-    canvas.drawArc(rect, start, sweep, false, band);
-    // the dotted orbit
-    final dot = Paint()..color = line.withValues(alpha: line.a * t);
-    final half = span / 2 + 6;
-    for (var d = -half; d <= half; d += 4.2) {
-      canvas.drawCircle(_at(r, d), 0.9, dot);
-    }
-    // the finger's light trail to the chosen action
-    final f = finger, g = target;
-    if (f != null && g != null) {
-      final mid = Offset((f.dx + g.dx) / 2 + side * 30, (f.dy + g.dy) / 2);
-      final path = Path()
-        ..moveTo(f.dx, f.dy)
-        ..quadraticBezierTo(mid.dx, mid.dy, g.dx, g.dy);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..shader = ui.Gradient.linear(f, g, [
-            trail.withValues(alpha: 0.1),
-            trail,
-          ])
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawCircle(f, 16, Paint()..color = trail.withValues(alpha: 0.18));
-      canvas.drawCircle(f, 5, Paint()..color = trail);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _OrbitPainter old) =>
-      old.center != center ||
-      old.t != t ||
-      old.finger != finger ||
-      old.target != target ||
-      old.span != span;
 }
