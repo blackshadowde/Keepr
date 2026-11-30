@@ -21,6 +21,7 @@
 - Sign in with a QR code: on a phone that's signed in, your profile > Sign in on another device shows a code that works once; on the new device tap Scan QR code (your server has to allow it)
 - Terms of use and privacy policy in plain words: a tick box on the first page, both readable in the app, and asked once before any other way of signing in
 - The first page now shows the signing-in screen and has Scan QR code too
+- After signing in, your picture turns in the ring while your chats get ready, and a soft "You're all set" shows when it's done
 
 **Messages**
 - Seen by now shows inside your message, where Sent and Delivered show, and the words change smoothly
