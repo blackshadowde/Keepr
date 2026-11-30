@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Quantum-safe is marked as beta wherever it shows (Security, a chat's encryption settings, the details page, the What's new tour and the release notes), since it is still being tested; it works as before. The tour now points to the lock on the chat's details page ([59817765d](https://github.com/blackshadowde/keepr/commit/59817765d16d3fa1d72c2041b8766f139174a6bd))
 - Home: the big Chats title is one title that shrinks and glides into the middle of the bar as the list scrolls, and grows back down the same way, instead of folding away while a small one faded in; it moves over a longer stretch of scrolling, so it's calmer ([dbe83244b](https://github.com/blackshadowde/keepr/commit/dbe83244b2b55e90e0d54c670068eef614915359))
 - Home with no chats yet (the owner's pick, "No chats yet A"): a small picture of a chat starting, No chats yet, and four tiles: Start a chat (opens the + screen), Add a friend, New group and Invite friends (shares your Keepr link). The filters stay hidden until the first chat and then slide in ([eed2cd5c1](https://github.com/blackshadowde/keepr/commit/eed2cd5c175719f8e929505eb9eb2e63261f0445))
 - Chat details: the verified mark's check now builds (its import was missing) ([53784a152](https://github.com/blackshadowde/keepr/commit/53784a152c388d4ee3f5ec1352ac61f7faffbc4d))
