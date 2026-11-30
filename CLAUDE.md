@@ -517,6 +517,15 @@ Last updated: 2026-11-30.
     to 124 x 52 with its label inside and is drawn last. Icons are
     `VibeGlyph` / `VibeGlyphIcon` (`lib/vibe/vibe_glyphs.dart`): SVG-like
     paths on a 24 grid, 1.7 line plus a 22% fill; `off` strikes through.
+  - Show Bujji in chats (`VibeBuddy.inChat`, store key
+    `keepr.buddy.in_chat`, switch on Bujji's page under Show the buddy):
+    off hides the character row in `VibeBuddyBar` (answers still show),
+    `_wanderer`, dozing, `BujjiGifts.byBujji` and the drop tray's Bujji.
+  - Home rows match the Music app's song rows: `RoundedSuperellipseBorder`
+    (corner 12, hairline `outlineVariant` .35), placeholders in
+    `primaryContainer`; `Avatar` no longer clips the picture with its own
+    radius when a `shapeBorder` is given; text shadows removed (`_softShadow`
+    and the title's); no gap between rows; tabular times.
   - Nearby mockups on the canvas ("Nearby: chat with phones around you"),
     with the four decisions and my picks in its note; the turned-down Bujji
     sign-in boards are gone from the canvas.
