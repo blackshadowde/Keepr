@@ -15,6 +15,7 @@ import 'package:vibe/vibe/vibe_communities.dart';
 import 'package:vibe/vibe/vibe_cascade.dart';
 import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_home_empty.dart';
 import 'package:vibe/vibe/vibe_dm_detail.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -266,6 +267,10 @@ class _VibeHomeViewState extends State<VibeHomeView> {
           for (final r in joinedRooms.where((r) => r.isFavourite)) {
             add(r);
           }
+          // someone new: no chats at all (only once the first sync is in,
+          // so it never flashes while the list loads)
+          final empty =
+              client.prevBatch != null && rooms.isEmpty && spaces.isEmpty;
           Room? selected;
           for (final r in [...rooms, ...spaces]) {
             if (r.id == selectedId) selected = r;
@@ -288,6 +293,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                     // communities as tiles (hidden while one is open)
                     if (selectedId == null)
                       _HomeTop(
+                        empty: empty,
                         quick: quick,
                         chatsUnread: chatsUnread,
                         spacesUnread: spacesUnread,
@@ -361,6 +367,12 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                             ? VibeStartPane(
                                 key: const ValueKey(_startId),
                                 onBack: () => setState(() => selectedId = null),
+                              )
+                            : selected == null && empty
+                            ? VibeHomeEmpty(
+                                key: const ValueKey('empty'),
+                                onStart: () =>
+                                    setState(() => selectedId = _startId),
                               )
                             : selected == null
                             ? VibeDmPane(
@@ -525,6 +537,9 @@ class _RoomListBuilderState extends State<_RoomListBuilder> {
 /// The top of the home screen: "Chats" with search and new chat, then the
 /// communities as tiles (Direct first, + last).
 class _HomeTop extends StatelessWidget {
+  /// No chats yet: no filters until the first one.
+  final bool empty;
+
   /// Pinned, unread and recent chats for the rail.
   final List<Room> quick;
 
@@ -539,6 +554,7 @@ class _HomeTop extends StatelessWidget {
   final void Function(Room room) onLongPress;
   final VoidCallback onLockedChats;
   const _HomeTop({
+    required this.empty,
     required this.quick,
     required this.chatsUnread,
     required this.spacesUnread,
@@ -608,10 +624,18 @@ class _HomeTop extends StatelessWidget {
           // three dots (your profile), search, new chat; the big "Chats"
           // (hold it for locked chats), then the filters
           _BigTop(onHold: onLockedChats, onSearch: onSearch, onAdd: onAdd),
-          _Filters(
-            filter: filter,
-            unread: chatsUnread + spacesUnread,
-            onFilter: onFilter,
+          // the filters come in with the first chat
+          AnimatedSize(
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: empty
+                ? const SizedBox(width: double.infinity)
+                : _Filters(
+                    filter: filter,
+                    unread: chatsUnread + spacesUnread,
+                    onFilter: onFilter,
+                  ),
           ),
           const SizedBox(height: 4),
           // sharing your live location (or a check-in): who with, Stop
