@@ -80,7 +80,7 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
             newest.senderId != me &&
             DateTime.now().difference(newest.originServerTs).inSeconds.abs() <
                 4;
-        final from = arrived ? newest?.senderId : null;
+        final from = arrived ? newest.senderId : null;
         final live = controller.room.typingUsers
             .where((u) => u.stateKey != me)
             .toList();
