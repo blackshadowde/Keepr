@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:matrix/matrix.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -77,7 +78,7 @@ abstract class VibeMessageOrbit {
 }
 
 class _Action {
-  final IconData icon;
+  final VibeGlyph icon;
   final String label;
   final VoidCallback run;
   final bool danger;
@@ -92,77 +93,6 @@ class _Action {
     this.off = false,
   });
 }
-
-/// An icon with a slash across it and a thin gap either side of the slash,
-/// so taking something back (Unpin) looks different from doing it.
-class _OffIcon extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  final Color color;
-  const _OffIcon(this.icon, {required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox.square(
-      dimension: size,
-      child: Stack(
-        children: [
-          ClipPath(
-            clipper: const _SlashGap(),
-            child: Icon(icon, size: size, color: color),
-          ),
-          CustomPaint(size: Size.square(size), painter: _SlashLine(color)),
-        ],
-      ),
-    ),
-  );
-}
-
-class _SlashGap extends CustomClipper<Path> {
-  const _SlashGap();
-
-  @override
-  Path getClip(Size size) {
-    final s = size.width, h = s * 0.11 / math.sqrt2;
-    final band = Path()
-      ..moveTo(s * 0.1 + h, s * 0.1 - h)
-      ..lineTo(s * 0.9 + h, s * 0.9 - h)
-      ..lineTo(s * 0.9 - h, s * 0.9 + h)
-      ..lineTo(s * 0.1 - h, s * 0.1 + h)
-      ..close();
-    return Path.combine(
-      PathOperation.difference,
-      Path()..addRect(Offset.zero & size),
-      band,
-    );
-  }
-
-  @override
-  bool shouldReclip(_SlashGap old) => false;
-}
-
-class _SlashLine extends CustomPainter {
-  final Color color;
-  const _SlashLine(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    canvas.drawLine(
-      Offset(s * 0.14, s * 0.14),
-      Offset(s * 0.86, s * 0.86),
-      Paint()
-        ..color = color
-        ..strokeWidth = s * 0.085
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SlashLine old) => old.color != color;
-}
-
-const _reactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 class _Orbit extends StatefulWidget {
   final ChatController controller;
@@ -183,7 +113,7 @@ class _Orbit extends StatefulWidget {
 class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
   static const _r = 118.0; // actions
   static const _rIn = 64.0; // reactions
-  static const _btn = 44.0;
+  static const _btn = 46.0;
 
   late final AnimationController _anim = AnimationController(
     vsync: this,
@@ -407,57 +337,57 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     return [
       if (canSend)
         _Action(
-          Icons.reply_rounded,
+          VibeGlyph.reply,
           'Reply',
           () => c.replyAction(replyTo: e),
         ),
-      if (canEdit) _Action(Icons.edit_rounded, 'Edit', _edit),
+      if (canEdit) _Action(VibeGlyph.edit, 'Edit', _edit),
       // pick some words to copy or quote; its numbers to copy
       if (text && !e.redacted)
         _Action(
-          Icons.select_all_rounded,
+          VibeGlyph.select,
           'Select',
           () => c.quotePartAction(e),
         ),
       _Action(
-        Icons.content_copy_rounded,
+        VibeGlyph.copy,
         'Copy',
         () => _withSelection(c.copyEventsAction),
       ),
       _Action(
-        Icons.shortcut_rounded,
+        VibeGlyph.forward,
         'Forward',
         () => _withSelection(c.forwardEventsAction),
       ),
       if (!own && canSend && c.activeThreadId == null)
         _Action(
-          VibeThreads.icon,
+          VibeGlyph.thread,
           VibeThreads.isPinned(e.room.id, e.eventId) ? 'Open thread' : 'Thread',
           () => c.createThread(e),
         ),
       if (canPin)
         _Action(
-          Icons.push_pin_rounded,
+          VibeGlyph.pin,
           pinned ? 'Unpin' : 'Pin',
           () => _withSelection(c.pinEvent),
           off: pinned,
         ),
       if (!own)
         _Action(
-          starred ? Icons.star_rounded : Icons.star_outline_rounded,
+          starred ? VibeGlyph.starred : VibeGlyph.star,
           starred ? 'Unstar' : 'Star',
           () => VibeStarred.toggle(e.room.id, e.eventId),
         ),
       if (own && canRedact)
         _Action(
-          Icons.delete_outline_rounded,
+          VibeGlyph.delete,
           'Delete',
           () => _withSelection(c.redactEventsAction),
           danger: true,
         ),
       // everything else (info, report, hide, star on yours) in the sheet
       _Action(
-        Icons.more_horiz_rounded,
+        VibeGlyph.more,
         'More',
         () {
           if (parent.mounted) VibeMessageMenu.sheet(parent, c, e);
@@ -741,15 +671,16 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
       _spots[i],
       Curves.easeOutCubic.transform(_stagger(v, i, _actions.length)),
     )!;
-    final d = on ? 56.0 : _btn;
+    // rounded boxes; the one under the finger grows wider and taller
+    final w = on ? 64.0 : _btn, h = on ? 56.0 : _btn;
     final ink = a.danger ? const Color(0xFFF87171) : iconInk;
     final button = AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
-      width: d,
-      height: d,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: w,
+      height: h,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(on ? 20 : 15),
         color: on ? null : glass,
         gradient: on
             ? LinearGradient(
@@ -778,23 +709,20 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
                 ),
         ],
       ),
-      child: a.off
-          ? _OffIcon(
-              a.icon,
-              size: on ? 25 : 21,
-              color: on ? cs.onPrimary : ink,
-            )
-          : Icon(
-              a.icon,
-              size: on ? 25 : 21,
-              color: on ? cs.onPrimary : ink,
-            ),
+      child: Center(
+        child: VibeGlyphIcon(
+          a.icon,
+          size: on ? 27 : 23,
+          color: on ? cs.onPrimary : ink,
+          off: a.off,
+        ),
+      ),
     );
     return Stack(
       children: [
         _place(
           p,
-          56,
+          66,
           Opacity(
             opacity: _stagger(v, i, _actions.length),
             child: GestureDetector(
@@ -809,7 +737,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
           Positioned(
             left: p.dx - 70,
             width: 140,
-            top: p.dy - 28 - 38,
+            top: p.dy - 28 - 40,
             child: IgnorePointer(
               child: Center(
                 child: Container(
