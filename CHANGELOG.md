@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- The app compiles against Android API 37, which the secure storage library asks for with the newer build tools; the target Android version is unchanged ([38662057b](https://github.com/blackshadowde/keepr/commit/38662057ba87898532c747ad2a365e3378ae0a8a))
 - Android build tools moved to Gradle 9.3.1 and the Android Gradle plugin 9.1.1, which Flutter 3.50 needs to build the app; Kotlin settings in the newer form, release shrinking with optimizations on ([41cd75335](https://github.com/blackshadowde/keepr/commit/41cd75335d84f6b2774c4d66a6526f68f176a558))
 - Bujji: a new switch, Show Bujji in chats. Off keeps Bujji off the chat screen (no character above the text box, no wandering, the chat doesn't dim when it sleeps, reactions float above send), while notes, reminders, @bujji answers and the tour keep working ([2b7830c6d](https://github.com/blackshadowde/keepr/commit/2b7830c6db5430f14324715e1f1973eb8ea35279))
 - Home: chat pictures have smooth corners like song covers, a lighter hairline edge, and the theme's soft colour when there's no picture; names and the title have no shadow; rows sit as close as songs in a list, and times line up ([87e28c46f](https://github.com/blackshadowde/keepr/commit/87e28c46fc459b22656d989ec6facbe6dfd70c92))
