@@ -132,7 +132,16 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-11-30.
 
-- Released: Keepr 3.1.165 (2026-11-20, Android only; the Play app bundle
+- Released: Keepr 3.1.179 (2026-11-30, Android only; release run 179 from
+  `Vibe` at 15a3eb836, GitHub release v3.1.179 with `Keepr-3.1.179.apk`).
+  It holds everything listed below up to the signing-in fixes of
+  2026-11-30 (centred signing in, Getting your chats ready, the You're
+  all set pill). RELEASE_NOTES.md was its notes; rewrite it for the next
+  release. No Play bundle for it yet. Quantum-safe is labelled beta in the
+  app, notes and website (the owner isn't sure it works yet). The
+  website's privacy.html now says status, local time, music and group tag
+  are end-to-end encrypted, and index.html marks post-quantum as beta.
+- Released before: Keepr 3.1.165 (2026-11-20, Android only; the Play app bundle
   `keepr-play-3.1.165` was built from `Vibe` for the owner to upload).
   iPhone and web are still on 3.1.158. Before that, 3.1.161 had:
   - One card per run for messages, with the picture nested beside the newest
@@ -507,9 +516,8 @@ Last updated: 2026-11-30.
     (`intro_page.dart`, the real sign-in and create-account page) has the
     tick box and now also drives `VibeSigningIn` and Scan QR code
     (`VibeQrSignIn.scanAndSignIn`); before this, the signing-in screen and
-    QR only ran on `login.dart`. At the next release, update the website's
-    privacy.html: status, local time, music and group tag are now
-    end-to-end encrypted (it still says the server can read them).
+    QR only ran on `login.dart`. The website's privacy.html was updated for
+    the encrypted status at 3.1.179.
   - Home filters glide (`_slide` in `vibe_dm_pane.dart`, direction from
     the filter order, 420 ms in on emphasized decelerate, 220 ms out) instead
     of the block cascade; rows still cascade out when a chat opens.
