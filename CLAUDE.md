@@ -605,6 +605,17 @@ Last updated: 2026-11-30.
     (a snapshot) and only fade it, cards move by transform and opacity
     only; today's orbit animates a full-screen `BackdropFilter` sigma every
     frame (`vibe_message_orbit.dart`), which is the stutter.
+  - Hold menu built as the owner's pick A (fanned hand) in
+    `vibe_message_orbit.dart`: `_takeShot` blurs a 0.25x picture of the chat
+    once (`toImageSync`, shown with `RawImage`, only faded); cards dealt from
+    the message's end sweep round a pivot at the screen edge (`_pivot`,
+    `_angles`, radius from the width), hit-tested by angle in `_near`;
+    reactions in a pill (`_reactionPill`). In 3.1.180.
+  - Quantum-safe checks: `VibePq.missing(room)` lists devices without a
+    checked key (shown under the switch in the chat's encryption settings),
+    `VibePq.sealed(event)` (null / true / false) for message info's
+    "Quantum-safe (beta)" row. The owner's test message "Hmmmm" had no
+    layer, so a device in that chat has no key yet.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
