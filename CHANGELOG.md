@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Getting your chats ready: a needless check and an unused import removed (analyzer warnings) ([b597cda9f](https://github.com/blackshadowde/keepr/commit/b597cda9f05e845438137af0565214685c5692b5))
 - After unlocking: a soft pill in the app's own colours with a tick, "You're all set", instead of the green bar with a close button ([0de5c2d4c](https://github.com/blackshadowde/keepr/commit/0de5c2d4c69f1f28418a7b752a9bc93b2d29f614))
 - Getting your chats ready (after signing in): your picture in the turning ring with "Getting your chats ready" and "Looking for your older messages" under it, in the middle of the screen; the bar no longer says Loading... Please wait ([7f8be1101](https://github.com/blackshadowde/keepr/commit/7f8be11016102c346b0b65e5193307212128375c))
 - Signing in: the ring, the lock, the words and the step bars sit in the middle of the screen (the column hugged its widest line and sat to the left) ([3f9b24594](https://github.com/blackshadowde/keepr/commit/3f9b24594558f2d6d7d9dc6ebc0fc18a3db8dbae))
