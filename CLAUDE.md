@@ -564,9 +564,15 @@ Last updated: 2026-11-30.
     the island, picture 38 without the presence dot, name 16 w600, no
     verified / quantum-safe marks, Call and More; More shows Video call
     plus `widget.actions`.
-  - Chat details page: the owner wants A's soft tiles with B's top
-    ("Chat details: B top, A tiles" on the canvas, `DetailsMix`); waiting
-    for his OK before building (`vibe_dm_detail.dart`).
+  - Chat details page (owner's pick "Chat details: B top, A tiles",
+    `DetailsMix` on the canvas, with the living portrait when they picked
+    one): `VibeDmDetail.build` in `vibe_dm_detail.dart` uses `VibeCard`,
+    `VibeSettingsRow`, `VibeSectionLabel`, `VibeRoundButton` (imported with
+    `show`, since `vibe_settings_style.dart` has its own `VibeGroups`);
+    `_MediaStrip` reads the newest photos from the phone's own timeline
+    (`getTimeline(limit: 80)`, then `cancelSubscriptions`); `_ChatSettings`
+    is the This chat card plus Block (`ignoreUser`) and Leave. The tree
+    widgets (`vibe_tree.dart`) are no longer used here.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
