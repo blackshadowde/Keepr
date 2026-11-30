@@ -5,6 +5,7 @@
 
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
@@ -219,8 +220,29 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
   bool _open = false;
   Timer? _fold;
 
+  // reading older messages: the island steps aside to picture and name
+  bool _small = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final c = widget.controller.scrollController;
+    if (!c.hasClients) return;
+    final small = c.position.pixels > 320;
+    if (small == _small) return;
+    setState(() {
+      _small = small;
+      if (small) _open = false;
+    });
+  }
+
   @override
   void dispose() {
+    widget.controller.scrollController.removeListener(_onScroll);
     _fold?.cancel();
     super.dispose();
   }
@@ -279,9 +301,44 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
         ),
       ),
     );
+    const nameStyle = TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: BujjiSpot(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // small: back, picture and the name, just as wide as they need
+          final tp = TextPainter(
+            text: TextSpan(text: name, style: nameStyle),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+          )..layout(maxWidth: 170);
+          final narrow =
+              (widget.leading != null ? 54 : 0) + 4 + 48 + 10 + tp.width + 22;
+          tp.dispose();
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 420),
+              curve: const Cubic(0.2, 0, 0, 1),
+              width: _small ? math.min(narrow, box.maxWidth) : box.maxWidth,
+              child: _island(context, cs, room, name, dm, calls, round),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _island(
+    BuildContext context,
+    ColorScheme cs,
+    Room room,
+    String name,
+    String? dm,
+    bool calls,
+    Widget Function(IconData, String, VoidCallback) round,
+  ) {
+    return BujjiSpot(
         id: 'tour.pill',
         child: Material(
           color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
@@ -323,12 +380,15 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(child: _names(context, cs, room, name)),
+                        Expanded(
+                          child: _names(context, cs, room, name),
+                        ),
                       ],
                     ),
                   ),
                 ),
                 // the chat's threads, one tap away
+                if (!_small)
                 ValueListenableBuilder<int>(
                   valueListenable: VibeThreads.revision,
                   builder: (context, _, _) => FutureBuilder<bool>(
@@ -355,7 +415,9 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                   curve: vibePillSpring,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: _open
+                    children: _small
+                        ? const []
+                        : _open
                         ? widget.actions
                         : [
                             if (calls) ...[
@@ -386,8 +448,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   /// The name (with verified and quantum-safe marks) and the live line.
@@ -439,6 +500,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
             ],
           ),
           // connecting: •-•-• with a running light; then the live line
+          if (!_small)
           StreamBuilder(
             stream: room.client.onSyncStatus.stream,
             builder: (context, _) {
