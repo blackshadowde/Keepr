@@ -113,7 +113,7 @@ class _Orbit extends StatefulWidget {
 }
 
 class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
-  static const _r = 118.0; // actions
+  static const _r = 134.0; // actions (room for the rounded boxes)
   static const _rIn = 64.0; // reactions
   static const _btn = 46.0;
 
@@ -466,7 +466,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     }
 
     final n = _actions.length;
-    final span = n <= 1 ? 0.0 : math.min(168.0, 28.0 * (n - 1));
+    final span = n <= 1 ? 0.0 : math.min(190.0, 31.0 * (n - 1));
     _spots = [
       for (var i = 0; i < n; i++)
         at(_r, n <= 1 ? 0 : -span / 2 + i * span / (n - 1)),
@@ -621,7 +621,12 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
                   ),
                 ),
             // the actions, flying out of the message one after another
-            for (var i = 0; i < n; i++)
+            // the one under the finger is drawn last, over its neighbours
+            for (final i in [
+              for (var j = 0; j < n; j++)
+                if (j != _hover) j,
+              if (_hover != null && _hover! >= 0 && _hover! < n) _hover!,
+            ])
               _button(i, center, route.value, glass, iconInk, cs),
           ],
           ),
@@ -673,8 +678,9 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
       _spots[i],
       Curves.easeOutCubic.transform(_stagger(v, i, _actions.length)),
     )!;
-    // rounded boxes; the one under the finger grows wider and taller
-    final w = on ? 64.0 : _btn, h = on ? 56.0 : _btn;
+    // rounded boxes; the one under the finger grows into a wider box
+    // with its name beside the icon
+    final w = on ? 124.0 : _btn, h = on ? 52.0 : _btn;
     final ink = a.danger ? const Color(0xFFF87171) : iconInk;
     final button = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -712,62 +718,50 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
         ],
       ),
       child: Center(
-        child: VibeGlyphIcon(
-          a.icon,
-          size: on ? 27 : 23,
-          color: on ? cs.onPrimary : ink,
-          off: a.off,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              VibeGlyphIcon(
+                a.icon,
+                size: on ? 25 : 23,
+                color: on ? cs.onPrimary : ink,
+                off: a.off,
+              ),
+              if (on) ...[
+                const SizedBox(width: 8),
+                Text(
+                  a.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onPrimary,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
-    return Stack(
-      children: [
-        _place(
-          p,
-          66,
-          Opacity(
-            opacity: _stagger(v, i, _actions.length),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _pick(i),
-              child: Center(child: button),
-            ),
+    return Positioned(
+      left: p.dx - 66,
+      top: p.dy - 30,
+      width: 132,
+      height: 60,
+      child: Opacity(
+        opacity: _stagger(v, i, _actions.length),
+        child: Center(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pick(i),
+            child: button,
           ),
         ),
-        // its name floats just above it while it's chosen
-        if (on)
-          Positioned(
-            left: p.dx - 70,
-            width: 140,
-            top: p.dy - 28 - 40,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xF0141619),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(
-                      color: cs.primary.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Text(
-                    a.label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Color.lerp(cs.primary, Colors.white, 0.5),
-                      decoration: TextDecoration.none,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
