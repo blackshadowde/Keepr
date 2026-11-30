@@ -216,6 +216,17 @@ Last updated: 2026-11-30.
     Chat wallpaper is the account wallpaper (plain). Their messages: each
     person's own colour by default (`VibeCardColours`,
     `AppSettings.vibeTheirColour`: own / theme / plain).
+- Built, not published (2026-11-30): Keepr 3.1.178 (release run 178 from
+  `Vibe` at 2d9a00c47, Android only, publish off; artifact `keepr-3.1.178`).
+  Holds everything below, plus: Android build tools for Flutter 3.50
+  (Gradle 9.3.1, Android Gradle plugin 9.1.1, no `kotlin-android` in the app
+  (Flutter applies it), `kotlin { compilerOptions }`, R8
+  `proguard-android-optimize.txt`, app `compileSdk = 37` for
+  flutter_secure_storage, plugins raised to compileSdk 36 by `finalizeDsl` in
+  `android/build.gradle.kts`); runs 175 to 177 failed on these. Typing dots
+  hand over to the message (`_TypingIndicatorsState`: dots held 3 s after
+  typing stops, then shrink in 387 ms ease out cubic, the same as
+  `VibeEntrance`'s grow). No Play bundle.
 - Built, not published (2026-11-29, evening): Keepr 3.1.174 (release run
   174 from `Vibe` at 7b329a415, Android only, publish off; artifact
   `keepr-3.1.174`). Holds everything on `vibe-next` up to then: signing in,
