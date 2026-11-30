@@ -17,7 +17,7 @@ import 'package:vibe/vibe/vibe_groups.dart';
 import 'package:vibe/vibe/vibe_media_viewer.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
-import 'package:vibe/vibe/vibe_status.dart';
+import 'package:vibe/utils/verified_room_extension.dart';
 import 'package:vibe/vibe/vibe_user_sheet.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/mxc_image.dart';
@@ -335,7 +335,7 @@ class VibeDmDetail extends StatelessWidget {
                                 child: VibeLivingPortrait(
                                   uri: room.avatar,
                                   client: room.client,
-                                  info: VibePortrait.of(room, other!),
+                                  info: VibePortrait.of(room, other),
                                 ),
                               )
                             : Avatar(
