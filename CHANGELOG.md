@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-11-30
+- Chat details: the verified mark's check now builds (its import was missing) ([53784a152](https://github.com/blackshadowde/keepr/commit/53784a152c388d4ee3f5ec1352ac61f7faffbc4d))
 - Home: when the list is scrolled, the small Chats title sits in the middle of the screen (it was centred between the buttons, so it leaned left) ([84a4a66ef](https://github.com/blackshadowde/keepr/commit/84a4a66ef40741a386d7b46b2005a2aceef60c66))
 - The + button's Start something screen now moves like the app's pages: it slides over from the right while the chat list drifts left and dims under it, and back the same way; the rows no longer leave and arrive as strips ([199db80e7](https://github.com/blackshadowde/keepr/commit/199db80e78e5d96a95987bc5cc5877736e6d5e82))
 - Chat details page in the settings look (the owner's pick, "Chat details: B top, A tiles"): the name big on the left with the verified and quantum-safe marks, the handle as a chip you tap to copy, the live line in a pill; the picture on the right, or their living portrait when they picked one. Call and Video side by side, then Mute and Search. Soft cards: the chat (from the home), threads, Shared with the newest photos already on the phone, members and group for groups, This chat (Encryption with its kind, Disappearing, Scheduled), and Block and Leave in red. The tree lines are gone ([23368cdbf](https://github.com/blackshadowde/keepr/commit/23368cdbff6255e29efc8aa8ff6f075bf0e608b8))
