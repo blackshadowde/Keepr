@@ -65,6 +65,44 @@ class _VibeDmPaneState extends State<VibeDmPane> {
   /// Unread cards opened by hand while they're folded (more than 5 unread).
   final _opened = <String>{};
 
+  // which way the lists move when the filter changes: to a filter on the
+  // right the new list comes in from the right
+  double _dir = 1;
+
+  @override
+  void didUpdateWidget(VibeDmPane old) {
+    super.didUpdateWidget(old);
+    if (old.filter != widget.filter) {
+      _dir = widget.filter.index > old.filter.index ? 1 : -1;
+    }
+  }
+
+  /// One filter to the next: the old list drifts away and fades quickly, the
+  /// new one glides in from the side of the filter you picked and settles.
+  Widget _slide(Widget child, Animation<double> animation) {
+    final coming = child.key == ValueKey(widget.filter);
+    final move = CurvedAnimation(
+      parent: animation,
+      curve: coming ? const Cubic(0.05, 0.7, 0.1, 1) : Curves.easeInCubic,
+    );
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: coming
+          ? const Interval(0.2, 1, curve: Curves.easeOut)
+          : const Interval(0.55, 1, curve: Curves.easeIn),
+    );
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(
+        position: Tween(
+          begin: Offset((coming ? 0.12 : -0.08) * _dir, 0),
+          end: Offset.zero,
+        ).animate(move),
+        child: child,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _filter.dispose();
@@ -257,15 +295,17 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                   ];
                   // every chat its own pill; the archive one more pill
                   // under them
-                  // Chats <-> Spaces: the old rows leave as blocks, the
-                  // new ones come in
+                  // one filter to another: the lists glide sideways
                   return AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 560),
+                    duration: const Duration(milliseconds: 420),
+                    reverseDuration: const Duration(milliseconds: 220),
                     layoutBuilder: (current, previous) => Stack(
                       fit: StackFit.expand,
                       children: [...previous, ?current],
                     ),
-                    transitionBuilder: vibeCascadeSwitch,
+                    // a new closure each time, so the leaving list is
+                    // rebuilt with its way out (not its way in, reversed)
+                    transitionBuilder: (c, a) => _slide(c, a),
                     child: CustomScrollView(
                     key: ValueKey(widget.filter),
                     cacheExtent: 600,
