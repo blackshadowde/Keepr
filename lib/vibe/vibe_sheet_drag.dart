@@ -49,11 +49,10 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
     return h > 50 ? h : MediaQuery.sizeOf(context).height;
   }
 
-  // the dim behind the pane, between the route's (clear) barrier and the
-  // pane, and how open the pane is: opening times not pulled down
-  OverlayEntry? _dimEntry;
+  // the pane's route draws the dim in its own barrier, right under the
+  // pane: how open it is times how far it isn't pulled down
+  VibeSheetRoute<dynamic>? _route;
   Animation<double>? _open;
-  final _shown = ValueNotifier<double>(0);
 
   @override
   void didChangeDependencies() {
@@ -62,30 +61,12 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
     if (context.getInheritedWidgetOfExactType<_Marker>() != null) return;
     final route = ModalRoute.of(context);
     final open = route?.animation;
-    if (route == null || open == null || route.overlayEntries.length < 2) {
-      return;
-    }
+    if (route is! VibeSheetRoute || open == null) return;
+    _route = route;
     _open = open;
     open.addListener(_depth);
     _pull.addListener(_depth);
-    final base =
-        Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
-    final entry = _dimEntry = OverlayEntry(
-      builder: (_) => IgnorePointer(
-        child: ValueListenableBuilder<double>(
-          valueListenable: _shown,
-          builder: (_, v, _) =>
-              ColoredBox(color: base.withValues(alpha: base.a * v)),
-        ),
-      ),
-    );
-    final overlay = Overlay.of(context);
-    final pane = route.overlayEntries[1];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !pane.mounted) return;
-      overlay.insert(entry, below: pane);
-      _depth();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _depth());
   }
 
   void _depth() {
@@ -93,7 +74,7 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
     final h = _height;
     final pulled = h > 0 ? (_pull.value / h).clamp(0.0, 1.0) : 0.0;
     final v = ((_open?.value ?? 0) * (1 - pulled)).clamp(0.0, 1.0);
-    _shown.value = v;
+    _route?.shown.value = v;
     VibeSheetDepth.set(this, v);
   }
 
@@ -101,9 +82,6 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
   void dispose() {
     _open?.removeListener(_depth);
     VibeSheetDepth.set(this, 0);
-    _dimEntry?.remove();
-    _dimEntry?.dispose();
-    _shown.dispose();
     _pull.dispose();
     super.dispose();
   }
@@ -247,5 +225,57 @@ class VibeStepBack extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A pane's route whose own barrier is the dim, so the dim always sits right
+/// under the pane and follows it ([VibeSheetDragClose] sets [shown]). A
+/// separate overlay entry got moved above the pane whenever the navigator
+/// rearranged its entries, dimming the pane too.
+class VibeSheetRoute<T> extends ModalBottomSheetRoute<T> {
+  VibeSheetRoute({
+    required super.builder,
+    required super.isScrollControlled,
+    super.capturedThemes,
+    super.barrierLabel,
+    super.barrierOnTapHint,
+    super.backgroundColor,
+    super.shape,
+    super.clipBehavior,
+    super.constraints,
+    super.isDismissible,
+    super.showDragHandle,
+    super.useSafeArea,
+    super.sheetAnimationStyle,
+    this.dimColor = Colors.black54,
+  }) : super(modalBarrierColor: Colors.transparent);
+
+  /// The dim at full strength.
+  final Color dimColor;
+
+  /// 0 closed or pulled away, 1 fully open.
+  final shown = ValueNotifier<double>(0);
+
+  @override
+  Widget buildModalBarrier() => Stack(
+    fit: StackFit.expand,
+    children: [
+      IgnorePointer(
+        child: ValueListenableBuilder<double>(
+          valueListenable: shown,
+          builder: (_, v, _) => ColoredBox(
+            color: dimColor.withValues(alpha: dimColor.a * v),
+          ),
+        ),
+      ),
+      // the clear barrier still closes the pane on a tap
+      super.buildModalBarrier(),
+    ],
+  );
+
+  @override
+  void dispose() {
+    shown.dispose();
+    super.dispose();
   }
 }

@@ -370,30 +370,40 @@ Future<T?> showVibeSheet<T>({
 }) {
   // a pane rising gets a light tap, as in Vibe X
   VibeHaptics.light();
-  return showModalBottomSheet<T>(
-  context: context,
-  // every pane closes with a swipe down that follows the finger
-  builder: (ctx) => VibeSheetDragClose(
-    dim: true,
-    child: RepaintBoundary(
-      // Glass look: frosted pane
-      child: VibeGlassBlur(
-        radius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: builder(ctx),
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final l = MaterialLocalizations.of(context);
+  return navigator.push(
+    VibeSheetRoute<T>(
+      // every pane closes with a swipe down that follows the finger
+      builder: (ctx) => VibeSheetDragClose(
+        dim: true,
+        child: RepaintBoundary(
+          // Glass look: frosted pane
+          child: VibeGlassBlur(
+            radius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: builder(ctx),
+          ),
+        ),
       ),
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      barrierLabel: l.scrimLabel,
+      barrierOnTapHint: l.scrimOnTapHint(l.bottomSheetLabel),
+      // the dim is the route's own barrier, following the pull
+      dimColor:
+          Theme.of(context).bottomSheetTheme.modalBarrierColor ??
+          Colors.black54,
+      backgroundColor: backgroundColor,
+      clipBehavior: clipBehavior,
+      constraints: constraints,
+      isDismissible: isDismissible,
+      isScrollControlled: isScrollControlled,
+      shape: shape,
+      sheetAnimationStyle: sheetAnimationStyle ?? vibeSheetStyle,
+      showDragHandle: showDragHandle,
+      useSafeArea: useSafeArea,
     ),
-  ),
-  backgroundColor: backgroundColor,
-  // the pane draws its own dim, which follows the pull (VibeSheetDragClose)
-  barrierColor: Colors.transparent,
-  clipBehavior: clipBehavior,
-  constraints: constraints,
-  isDismissible: isDismissible,
-  isScrollControlled: isScrollControlled,
-  shape: shape,
-  sheetAnimationStyle: sheetAnimationStyle ?? vibeSheetStyle,
-  showDragHandle: showDragHandle,
-  useRootNavigator: useRootNavigator,
-  useSafeArea: useSafeArea,
-);
+  );
 }
