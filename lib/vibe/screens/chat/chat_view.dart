@@ -144,21 +144,14 @@ class ChatView extends StatelessWidget {
                         tooltip: L10n.of(context).backToMainChat,
                       )
                     // the back button sits inside the chat's island
-                    : VibeThemes.isColumnMode(context) || _pill(controller)
+                    : VibeThemes.isColumnMode(context) ||
+                          _pill(controller) ||
+                          controller.searching
                     ? null
                     : Center(child: _BackUnread(controller.room)),
                 titleSpacing: VibeThemes.isColumnMode(context) ? 24 : 0,
                 title: controller.searching
-                    ? TextField(
-                        controller: controller.searchController,
-                        autofocus: true,
-                        onChanged: controller.onSearchChanged,
-                        textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          hintText: 'Search this chat',
-                          border: InputBorder.none,
-                        ),
-                      )
+                    ? _SearchIsland(controller)
                     : controller.activeThreadId != null
                     ? _ThreadTitle(controller)
                     // pull the name down to dock this chat
@@ -194,41 +187,7 @@ class ChatView extends StatelessWidget {
                         ),
                       ),
                 actions: controller.searching
-                    ? [
-                        // "3 of 12", older / newer match, close
-                        Center(
-                          child: Text(
-                            controller.searchHits.isEmpty
-                                ? (controller.searchController.text
-                                              .trim()
-                                              .length <
-                                          2
-                                      ? ''
-                                      : 'No results')
-                                : '${controller.searchIndex + 1} of '
-                                      '${controller.searchHits.length}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                          tooltip: 'Older',
-                          onPressed: () => controller.searchStep(1),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                          tooltip: 'Newer',
-                          onPressed: () => controller.searchStep(-1),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          tooltip: 'Close search',
-                          onPressed: controller.stopSearch,
-                        ),
-                      ]
+                    ? const []
                     : _pill(controller)
                     ? const []
                     : [
@@ -530,7 +489,7 @@ class ChatView extends StatelessWidget {
                         ),
                         // messages nearing the island grow dull and soft,
                         // so they never fight with it
-                        if (_pill(controller) &&
+                        if ((_pill(controller) || controller.searching) &&
                             !VibeThemes.isColumnMode(context))
                           Positioned(
                             top: 0,
@@ -1013,4 +972,83 @@ class _InputBack extends CustomPainter {
   // it follows the bar's layout, which changes without a rebuild
   @override
   bool shouldRepaint(_InputBack old) => true;
+}
+
+/// Searching this chat: one island like the chat's bar, holding the field,
+/// "3 of 12", older / newer and close, so it reads over any wallpaper.
+class _SearchIsland extends StatelessWidget {
+  final ChatController controller;
+  const _SearchIsland(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final hits = controller.searchHits;
+    final short = controller.searchController.text.trim().length < 2;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Material(
+        color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        elevation: 3,
+        shadowColor: Colors.black38,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              const SizedBox(width: 14),
+              Icon(Icons.search_rounded, size: 20, color: cs.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: controller.searchController,
+                  autofocus: true,
+                  onChanged: controller.onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: const InputDecoration(
+                    hintText: 'Search this chat',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              Text(
+                hits.isEmpty
+                    ? (short ? '' : 'No results')
+                    : '${controller.searchIndex + 1} of ${hits.length}',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: cs.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                tooltip: 'Older',
+                onPressed: hits.isEmpty ? null : () => controller.searchStep(1),
+              ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                tooltip: 'Newer',
+                onPressed: hits.isEmpty
+                    ? null
+                    : () => controller.searchStep(-1),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'Close search',
+                onPressed: controller.stopSearch,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
