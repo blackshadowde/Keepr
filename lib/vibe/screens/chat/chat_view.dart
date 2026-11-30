@@ -479,7 +479,7 @@ class ChatView extends StatelessWidget {
                                 MediaQuery.paddingOf(context).top +
                                 (theme.appBarTheme.toolbarHeight ?? 56) +
                                 appbarBottomHeight +
-                                40,
+                                6,
                             child: const IgnorePointer(child: _TopVeil()),
                           ),
                         if (controller.room.isDirectChat &&
