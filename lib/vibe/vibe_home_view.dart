@@ -59,6 +59,10 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     setState(() => _filter = f);
   }
   String? selectedId;
+
+  // the start pane just closed: the list comes back the way a page does
+  String? _shownBefore;
+  DateTime? _startClosed;
   String? _lastOpenedId;
 
   bool _dragging = false;
@@ -200,6 +204,15 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final client = Matrix.of(context).client;
+    if (_shownBefore == _startId && selectedId != _startId) {
+      _startClosed = DateTime.now();
+    }
+    _shownBefore = selectedId;
+    final startMove =
+        selectedId == _startId ||
+        (_startClosed != null &&
+            DateTime.now().difference(_startClosed!) <
+                const Duration(milliseconds: 700));
     return PopScope(
       canPop: selectedId == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -326,11 +339,24 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                           fit: StackFit.expand,
                           children: [...previous, ?current],
                         ),
-                        // the start pane has no rows of blocks: it fades
-                        transitionBuilder: (child, animation) =>
-                            child.key == const ValueKey(_startId)
-                            ? FadeTransition(opacity: animation, child: child)
-                            : vibeCascadeSwitch(child, animation),
+                        // the start pane moves like the app's pages: it
+                        // slides over the list, which drifts left and dims
+                        // under it (no rows leaving as blocks)
+                        transitionBuilder: (child, animation) {
+                          if (child.key == const ValueKey(_startId)) {
+                            return _pageOver(child, animation);
+                          }
+                          final under =
+                              startMove && child.key == const ValueKey('list');
+                          return _drift(
+                            animation,
+                            under,
+                            vibeCascadeSwitch(
+                              child,
+                              under ? kAlwaysCompleteAnimation : animation,
+                            ),
+                          );
+                        },
                         child: selectedId == _startId
                             ? VibeStartPane(
                                 key: const ValueKey(_startId),
@@ -889,3 +915,44 @@ class _Filters extends StatelessWidget {
     );
   }
 }
+
+// the app's page move, played by the home's switcher
+double _pageT(Animation<double> a) => a.status == AnimationStatus.reverse
+    ? 1 - vibePageSpring.transform(1 - a.value)
+    : vibePageSpring.transform(a.value);
+
+/// Slides over from the right, as a page does.
+Widget _pageOver(Widget child, Animation<double> a) => AnimatedBuilder(
+  animation: a,
+  child: child,
+  builder: (context, child) => FractionalTranslation(
+    translation: Offset(1 - _pageT(a), 0),
+    child: child,
+  ),
+);
+
+/// Under a page sliding over: drifts a little left and dims. When [on] is
+/// false it stays put (the same widgets, so the list keeps its place).
+Widget _drift(Animation<double> a, bool on, Widget child) => AnimatedBuilder(
+  animation: a,
+  child: child,
+  builder: (context, child) {
+    final t = on ? _pageT(a) : 1.0;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FractionalTranslation(
+          translation: Offset(-0.25 * (1 - t), 0),
+          child: child,
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: 0.16 * (1 - t)),
+            ),
+          ),
+        ),
+      ],
+    );
+  },
+);
