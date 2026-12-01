@@ -29,7 +29,6 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/vibe_wallpaper.dart';
-import 'package:vibe/vibe/vibe_fold_in.dart';
 
 class ChatEventList extends StatelessWidget {
   final ChatController controller;
@@ -324,9 +323,7 @@ class ChatEventList extends StatelessWidget {
                 key: ValueKey(stableId),
                 index: i,
                 controller: controller.scrollController,
-                // its own layer, which tips back under the island
-                child: VibeFoldIn(
-                  on: !VibeThemes.isColumnMode(context),
+                child: RepaintBoundary(
                   child: VibeEntrance(
                   animate: animateIn,
                   fromRight:
