@@ -830,7 +830,7 @@ class _VibeNearbyChatState extends State<VibeNearbyChat> with WidgetsBindingObse
     );
     if (!mounted) return;
     if (pick == 'fav') await VibeNearby.setFavourite(chat, !(p?.favourite ?? false));
-    if (pick == 'delete') {
+    if (pick == 'delete' && mounted) {
       final ok = await showOkCancelAlertDialog(
         context: context,
         title: 'Delete this chat?',
