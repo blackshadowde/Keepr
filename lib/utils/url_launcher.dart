@@ -53,7 +53,9 @@ class UrlLauncher {
       return;
     }
 
+    var asked = false;
     if (name != null && url != name) {
+      asked = true;
       // If there is a name which differs from the url, we need to make sure
       // that the user can see the actual url before opening the browser.
       final consent = await showOkCancelAlertDialog(
@@ -103,6 +105,19 @@ class UrlLauncher {
           return;
         }
       }
+      // links into other apps (tel:, upi:, an app's own link) open only
+      // after you've seen where they go
+      if (!asked) {
+        if (!context.mounted) return;
+        final consent = await showOkCancelAlertDialog(
+          context: context,
+          title: 'Open in another app?',
+          message: url,
+          okLabel: l10n.open,
+          cancelLabel: l10n.cancel,
+        );
+        if (consent != OkCancelResult.ok) return;
+      }
       launchUrlString(url!);
       return;
     }
@@ -125,6 +140,31 @@ class UrlLauncher {
               : hostPart;
         })
         .join('.');
+    // letters from other alphabets can make an address look like another
+    // site: show the real one first
+    if (newHost.split('.').any((p) => p.startsWith('xn--'))) {
+      if (!context.mounted) return;
+      final readable = newHost
+          .split('.')
+          .map((p) {
+            if (!p.startsWith('xn--')) return p;
+            try {
+              return punycodeDecode(p.substring(4));
+            } catch (_) {
+              return p;
+            }
+          })
+          .join('.');
+      final consent = await showOkCancelAlertDialog(
+        context: context,
+        title: 'Check this address',
+        message:
+            'It uses letters from other alphabets, which can look like a different site.\n\n$readable\n$newHost',
+        okLabel: l10n.open,
+        cancelLabel: l10n.cancel,
+      );
+      if (consent != OkCancelResult.ok) return;
+    }
     // Force LaunchMode.externalApplication, otherwise url_launcher will default
     // to opening links in a webview on mobile platforms.
     launchUrlString(

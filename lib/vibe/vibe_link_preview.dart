@@ -6,7 +6,7 @@ import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
-import 'package:url_launcher/url_launcher_string.dart';
+import 'package:vibe/utils/url_launcher.dart';
 
 /// Discord-style link preview card under a text message.
 ///
@@ -96,7 +96,7 @@ class VibeLinkPreview extends StatelessWidget {
   Widget _plainLink(BuildContext context, String url) {
     final cs = Theme.of(context).colorScheme;
     return InkWell(
-      onTap: () => launchUrlString(url, mode: LaunchMode.externalApplication),
+      onTap: () => UrlLauncher(context, url).launchUrl(),
       onLongPress: () => VibeLinks.options(context, url),
       child: Text(
         url,
@@ -168,7 +168,7 @@ class VibeLinkPreview extends StatelessWidget {
   ) {
     final cs = Theme.of(context).colorScheme;
     final (app, brand) = music;
-    void open() => launchUrlString(url, mode: LaunchMode.externalApplication);
+    void open() => UrlLauncher(context, url).launchUrl();
     final onBrand = brand.computeLuminance() > 0.5 ? Colors.black : Colors.white;
     // Discord's "Listening to Spotify" card: plain surface, app line on
     // top, big cover, title and artist, then a play button.
@@ -322,7 +322,8 @@ class VibeLinkPreview extends StatelessWidget {
         }
         final title = _str(p, 'og:title');
         final desc = _str(p, 'og:description');
-        final site = _str(p, 'og:site_name') ?? Uri.tryParse(url)?.host;
+        // the real address, not the name a page gives itself (which can be faked)
+        final site = Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '');
         final image = VibeLowData.on ? null : p.ogImage;
         if (title == null && desc == null && image == null) {
           return only ? _plainLink(context, url) : const SizedBox.shrink();
@@ -344,7 +345,7 @@ class VibeLinkPreview extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () =>
-                    launchUrlString(url, mode: LaunchMode.externalApplication),
+                    UrlLauncher(context, url).launchUrl(),
                 onLongPress: () => VibeLinks.options(context, url),
                 child: Container(
                   decoration: BoxDecoration(
@@ -453,7 +454,7 @@ class VibeLinkPreview extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () =>
-                launchUrlString(url, mode: LaunchMode.externalApplication),
+                UrlLauncher(context, url).launchUrl(),
             onLongPress: () => VibeLinks.options(context, url),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
