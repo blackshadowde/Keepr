@@ -1079,7 +1079,10 @@ class ChatController extends State<ChatPageWithRoom>
           .then((id) {
             if (id == null && !isCommand) _sendFailed();
           })
-          .catchError((Object _) => _sendFailed());
+          // a failed send shows as not sent once, with no second error
+          .catchError((Object _) {
+            _sendFailed();
+          });
     }
     sendController.value = TextEditingValue(
       text: pendingText,
