@@ -560,11 +560,7 @@ Last updated: 2026-11-30.
     `vibe_sheet_drag.dart`), whose `buildModalBarrier` draws the dim from
     `shown` (set by `VibeSheetDragClose._depth`). The old extra overlay
     entry was moved above the pane by the navigator's `rearrange`.
-  - Veil under the island is 6 px below it (was 40). `VibeFoldIn`
-    (`vibe_fold_in.dart`, replaces the item `RepaintBoundary` in
-    `chat_event_list.dart`): a repaint boundary whose `TransformLayer`
-    tips the message back as it nears the island, updated with
-    `markNeedsCompositedLayerUpdate` on scroll and rebuild.
+  - Veil under the island is 6 px below it (was 40).
   - Wallpaper: `VibeWallpaperPhoto` (the chat's photo look, shared by the
     chat and the previews), `VibeWallpaperPaint(pattern:)` for live
     previews, Motion (`AppSettings.vibeWallpaperMotion` /
@@ -593,10 +589,6 @@ Last updated: 2026-11-30.
     the list and `_HomeTop(empty:)` hides the filters. The + screen slides
     like a page (`_pageOver` / `_drift` in the home's switcher).
 - On `vibe-next` after 3.1.179 (2026-11-30, not built yet):
-  - `VibeFoldIn` bends by screen height, not per message: each message's
-    layer gets a 2D perspective that takes its top and bottom edges to the
-    screen's bend there (`_wide`: 7% narrower at the island's edge, `_y`:
-    spacing down to 70% over 140 px), so a run's card keeps one edge.
   - Hold menu as a deck of cards: motion study (private artifact "Message
     menu deck") with A, fanned hand (rising from the message's end, the
     reactions under the message) and B, spread deck (a tumbled stack from
@@ -611,6 +603,14 @@ Last updated: 2026-11-30.
     the message's end sweep round a pivot at the screen edge (`_pivot`,
     `_angles`, radius from the width), hit-tested by angle in `_near`;
     reactions in a pill (`_reactionPill`). In 3.1.180.
+  - 2026-12-01: the bend under the island (`VibeFoldIn`) is removed for
+    good (the owner found it made things worse); items are a plain
+    `RepaintBoundary` again. The hold menu's cards are now small (112 x 38,
+    `_cardW`, `_cardH`, `_gap` 6) in a column beside the message (`_slots`,
+    `_turns`): level with it they stand 12 px off its free edge, past it they
+    curl up to 64 px in under (or over) it with a turn up to 0.14 rad; one
+    card height plus 6 px apart, so none overlaps. `_near` picks the slot by
+    row. Reactions pill on the other side.
   - Quantum-safe checks: `VibePq.missing(room)` lists devices without a
     checked key (shown under the switch in the chat's encryption settings),
     `VibePq.sealed(event)` (null / true / false) for message info's
