@@ -883,9 +883,9 @@ class _VibeNearbyChatState extends State<VibeNearbyChat> with WidgetsBindingObse
                     ? '$nick is out of range. Messages wait here and go when they are back.'
                     : '$nick is out of range. Messages wait and hop on when a phone comes by.',
               ),
+            // with Nearby off, messages wait and go once it's on
             _Input(
-              hint: 'Message $nick',
-              enabled: s.on || s.wanted,
+              hint: s.on ? 'Message $nick' : 'Message $nick, sent when Nearby is on',
               onSend: (t) => VibeNearby.sendPrivate(chat, t),
             ),
           ],
