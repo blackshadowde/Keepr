@@ -132,6 +132,13 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-12-01.
 
+- Built, not published (2026-12-01): Keepr 3.1.182 (release run 182 from
+  `Vibe` at 2e7bd1bbe, Android only, publish off; artifact `keepr-3.1.182`,
+  kept until 2027-03-01). Holds Nearby (steps 1 to 3, see `docs/nearby.md`;
+  not yet tried on real phones), the link safety changes, the smaller hold
+  menu cards and the bend removed. RELEASE_NOTES.md covers what's new since
+  3.1.179. Run 181 (3.1.181) is the same minus the Location hint. No Play
+  bundle (a Play release needs the connectedDevice declaration first).
 - Built, not published (2026-11-30, evening): Keepr 3.1.180 (release run
   180 from `Vibe` at 74289a1aa, Android only, publish off; artifact
   `keepr-3.1.180`): 3.1.179 plus the smooth fold and the hand of cards
