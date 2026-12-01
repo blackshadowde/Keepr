@@ -20,6 +20,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.content.ContextCompat
+import android.location.LocationManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -495,6 +496,8 @@ object NearbyChannel {
                     reply(m.snapshot() + mapOf(
                         "wanted" to st.wanted, "stopOnLeave" to st.stopOnLeave, "others" to st.others,
                         "error" to KeeprNearby.error,
+                        // some phones find nothing over Bluetooth while Location is off
+                        "locationOff" to ((app.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.isLocationEnabled == false),
                     ))
                 }
                 "start" -> result.success(KeeprNearby.turnOn(app))

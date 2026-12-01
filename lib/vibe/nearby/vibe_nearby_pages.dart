@@ -379,6 +379,11 @@ class _HomeState extends State<_Home> {
             ),
           ],
         ),
+        if (s.on && s.locationOff)
+          const _Strip(
+            Icons.location_off_rounded,
+            'Location is off. Some phones only find others over Bluetooth with Location on.',
+          ),
         VibeCard(
           children: [
             VibeSettingsRow(

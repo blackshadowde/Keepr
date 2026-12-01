@@ -129,6 +129,7 @@ class NearbyState {
   final int carrying;
   final bool stopOnLeave;
   final bool others;
+  final bool locationOff;
 
   const NearbyState({
     this.loaded = false,
@@ -143,6 +144,7 @@ class NearbyState {
     this.carrying = 0,
     this.stopOnLeave = false,
     this.others = true,
+    this.locationOff = false,
   });
 
   factory NearbyState.from(Map m) {
@@ -174,6 +176,7 @@ class NearbyState {
       carrying: (m['carrying'] as num?)?.toInt() ?? 0,
       stopOnLeave: m['stopOnLeave'] == true,
       others: m['others'] != false,
+      locationOff: m['locationOff'] == true,
     );
   }
 
@@ -199,6 +202,7 @@ class NearbyState {
       carrying: carrying,
       stopOnLeave: stopOnLeave,
       others: others,
+      locationOff: locationOff,
     );
   }
 
