@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-01
+- Nearby: private messages can be written while Nearby is off and go once it's on; `test/nearby_test.dart` checks what the screens read from Android (order, unread, bitchat phones hidden when off, status updates) ([964147f48](https://github.com/blackshadowde/keepr/commit/964147f483899f9d4e15e5c1899fde2146a12355))
 - Nearby (Android): Bluetooth on/off watcher registered the safe way, callback types matching Android's, release notes for Nearby and link safety ([b6aef1aa9](https://github.com/blackshadowde/keepr/commit/b6aef1aa93dca3e61b7903ad11383d3ce153d9d3))
 - Nearby: `tools/nearby_sim/run.sh` runs the mesh engine in a simulation on a plain JVM (phones in a line, lost frames, crossing handshakes, carried notes, sync; with `BITCHAT` set, the handshake against bitchat's Noise library) ([e6888e5ef](https://github.com/blackshadowde/keepr/commit/e6888e5ef068428a9ef417fd376fc04b0e0cadb6))
 - Links (safety): links that open another app (tel:, upi:, an app's own link) now ask first and show where they go; addresses written with letters from other alphabets (look-alike sites) show the real address and ask before opening; link preview cards open through the same checks instead of straight away, and show the real address instead of the name a page gives itself ([d228bf24d](https://github.com/blackshadowde/keepr/commit/d228bf24d282f9828bd9eff1f5b79d509ea326df))
