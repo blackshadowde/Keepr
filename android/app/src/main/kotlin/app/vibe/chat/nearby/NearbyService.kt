@@ -200,7 +200,7 @@ internal object KeeprNearby {
         m.others = st.others
         m.log = { Log.d(TAG, it) }
         mesh = m
-        if (!saverOn) { saverOn = true; handler.postDelayed(::saver, 3_000L) }
+        if (!saverOn) { saverOn = true; handler.postDelayed({ saver() }, 3_000L) }
         return m
     }
 
@@ -214,7 +214,7 @@ internal object KeeprNearby {
                 if (calm != b.saving) { b.saving = calm; b.retune() }
             }
         }
-        handler.postDelayed(::saver, 3_000L)
+        handler.postDelayed({ saver() }, 3_000L)
     }
 
     private fun save() {
@@ -447,7 +447,7 @@ class NearbyService : Service() {
                     }
                 }
             }
-            registerReceiver(btWatch, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+            ContextCompat.registerReceiver(this, btWatch, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         KeeprNearby.begin(this)
         return START_STICKY

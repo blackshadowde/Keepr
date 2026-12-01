@@ -142,10 +142,10 @@ internal class NearbyBle(
 
         override fun onCharacteristicWriteRequest(
             device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
-            preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?,
+            preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray,
         ) {
             if (responseNeeded) try { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null) } catch (e: Exception) {}
-            if (!active || characteristic.uuid != CHAR || value == null) return
+            if (!active || characteristic.uuid != CHAR) return
             val link = "s:${device.address}"
             if (subscribed.putIfAbsent(device.address, device) == null) handler.post { up(link) }
             val data = value.copyOf()
@@ -154,10 +154,10 @@ internal class NearbyBle(
 
         override fun onDescriptorWriteRequest(
             device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor,
-            preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?,
+            preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray,
         ) {
             if (responseNeeded) try { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null) } catch (e: Exception) {}
-            if (!active || descriptor.uuid != CCCD || value == null) return
+            if (!active || descriptor.uuid != CCCD) return
             val link = "s:${device.address}"
             if (value.contentEquals(BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE)) {
                 if (subscribed.remove(device.address) != null) handler.post { down(link) }
