@@ -644,8 +644,8 @@ Last updated: 2026-12-01.
     owner asked for all of it while away); how it's built and what's left
     (tests on real phones, iPhone, changing ids) is in `docs/nearby.md`.
     Kotlin in `android/app/src/main/kotlin/app/vibe/chat/nearby/` (engine
-    `NearbyMesh.kt` has no Android in it: a JVM simulation of it lives in the
-    session scratchpad only), Dart in `lib/vibe/nearby/`. Google Play: the
+    `NearbyMesh.kt` has no Android in it: `tools/nearby_sim/run.sh` runs it in
+    a JVM simulation), Dart in `lib/vibe/nearby/`. Google Play: the
     new foreground service type connectedDevice (Nearby) needs a declaration
     with a short video before a Play release.
   - FluffyChat leftovers (audit 2026-11-20 against FluffyChat 2.11.6):
