@@ -130,7 +130,7 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 - Built, not published (2026-11-30, evening): Keepr 3.1.180 (release run
   180 from `Vibe` at 74289a1aa, Android only, publish off; artifact
@@ -616,6 +616,12 @@ Last updated: 2026-11-30.
     `VibePq.sealed(event)` (null / true / false) for message info's
     "Quantum-safe (beta)" row. The owner's test message "Hmmmm" had no
     layer, so a device in that chat has no key yet.
+- On `vibe-next` (2026-12-01): link safety after the CERT-In WhatsApp
+  advisory: `UrlLauncher.launchUrl` asks before any non-web link (except
+  geo with coordinates) and shows look-alike (punycode) hosts both ways
+  before opening; `vibe_link_preview.dart` opens through `UrlLauncher` and
+  shows the real host, not `og:site_name`. Audit: no raw SQL (SDK uses bound
+  parameters, sqlcipher), system CAs only, no certificate bypass.
 - Open threads of work:
   - Google Play: the owner applied for production access (2026-11-20). The
     Play listing still shows the old mockups from before the redesign (the
@@ -634,8 +640,14 @@ Last updated: 2026-11-30.
     Play" (`vibe-play.yml`).
   - "Could not be sent": the owner's report was messages failing quickly
     offline; the two-day waiting change above is the fix (not released).
-  - Nearby (offline chat over Bluetooth): plan in `docs/nearby.md`, decisions
-    still to make before building.
+  - Nearby (offline chat over Bluetooth): steps 1 to 3 built 2026-12-01 (the
+    owner asked for all of it while away); how it's built and what's left
+    (tests on real phones, iPhone, changing ids) is in `docs/nearby.md`.
+    Kotlin in `android/app/src/main/kotlin/app/vibe/chat/nearby/` (engine
+    `NearbyMesh.kt` has no Android in it: a JVM simulation of it lives in the
+    session scratchpad only), Dart in `lib/vibe/nearby/`. Google Play: the
+    new foreground service type connectedDevice (Nearby) needs a declaration
+    with a short video before a Play release.
   - FluffyChat leftovers (audit 2026-11-20 against FluffyChat 2.11.6):
     app, launcher, notification, splash and web icons are Keepr's. Left:
     screens still mostly FluffyChat's layout: chat search, call page,

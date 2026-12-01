@@ -5,7 +5,45 @@ account. Messages hop from phone to phone (mesh) and wait for people who are
 out of range (store and forward). Separate from Matrix: nothing here touches
 the Matrix account, rooms or keys.
 
-Status: research done, nothing built yet. Steps are checked off as they land.
+Status (2026-12-01): steps 1 to 3 are built (Android). Not yet tried on real
+phones; the mesh was checked in a simulation (phones in a line, lost frames,
+crossing handshakes, store and forward, sync) and Keepr's Noise handshake was
+checked against bitchat's own Noise library. Steps are checked off as they land.
+
+## How it's built
+
+- `android/app/src/main/kotlin/app/vibe/chat/nearby/`
+  - `NearbyCrypto.kt`: X25519, Ed25519, ChaCha20-Poly1305, SHA-256 (Bouncy
+    Castle `bcprov-jdk18on`), Noise XX (`HandshakeXX`) and a one-way Noise X
+    (`SealX`) for notes other phones carry.
+  - `NearbyWire.kt`: bitchat's packet layout (v1/v2, flags, compression with
+    raw deflate, padding to 256/512/1024/2048, signature over the packet with
+    TTL 0), fragments (469 bytes max per piece, 512 per write), announce TLV
+    (plus a Keepr mark, TLV 0x4B), private message TLV, the sync request with
+    its Golomb-coded set.
+  - `NearbyMesh.kt`: the engine on one thread, no Android in it (tested on a
+    plain JVM): seen list, signature checks, relay (TTL, 10-220 ms, fanout
+    when more than 4 links, TTL 5 cap with 6+ links), sessions and handshake
+    collisions (the higher id yields), outbox (retry every 10 s, then slower,
+    for a day), couriers (`T.COURIER` = 0x4B, Keepr only: deposited with TTL 0
+    to up to 3 Keepr neighbours, held 24 h, 16 KiB, favourites 5 / others 2,
+    forwarded with TTL 7 when the person shows up), sync every 15 s.
+  - `NearbyBle.kt`: GATT server + advertiser (service data = our 8-byte id),
+    scanner (8 s on / 2 s off; 3 / 27 when nothing is linked and the screen is
+    off), clients (MTU 517, notifications), one frame in flight per link.
+  - `NearbyService.kt`: `KeeprNearby` (thread, load/save, notifications),
+    `NearbyStore` (keys and state encrypted with an Android Keystore AES key),
+    `NearbyService` (foreground, type connectedDevice, Stop, Bluetooth on/off,
+    Stop when I leave Keepr via `onTaskRemoved`), `NearbyChannel`
+    (`keepr/nearby`, `keepr/nearby/events`).
+- `lib/vibe/nearby/vibe_nearby.dart` (state, channel, permissions) and
+  `vibe_nearby_pages.dart` (the screens). Entry points: Settings > Nearby, the
+  empty home's Nearby tile, Nearby's notifications.
+- Decisions taken (the owner's picks on the canvas): bitchat's format and
+  service (Talk to bitchat phones too only hides or shows them; their packets
+  are always relayed so the mesh holds together), encryption in Kotlin, a
+  random name, off until turned on. Couriers are Keepr only (bitchat has no
+  matching packet).
 
 ## What the research found
 
@@ -91,35 +129,35 @@ WHITEPAPER.md, July 2026).
 ## Roadmap
 
 ### Step 1: phone-to-phone (no relaying)
-- [ ] Kotlin `KeeprNearbyService`: advertise + GATT server + scan +
+- [x] Kotlin `KeeprNearbyService`: advertise + GATT server + scan +
       client, one service UUID and one characteristic for packets
-- [ ] Packet encode/decode (format above), fragmenting and reassembly
-- [ ] Identity keys made on first use, kept in Android Keystore-backed storage
-- [ ] Noise XX handshake and encrypted private messages
-- [ ] Public nearby room (signed, not encrypted, as in bitchat)
-- [ ] Dart side: `lib/vibe/nearby/` channel, models, local message store
-- [ ] UI: "Nearby" row in the server rail, people around you, the public
+- [x] Packet encode/decode (format above), fragmenting and reassembly
+- [x] Identity keys made on first use, kept in Android Keystore-backed storage
+- [x] Noise XX handshake and encrypted private messages
+- [x] Public nearby room (signed, not encrypted, as in bitchat)
+- [x] Dart side: `lib/vibe/nearby/` channel, models, local message store
+- [x] UI: "Nearby" row in the server rail, people around you, the public
       room, private chats; plain wording, no emojis in menus
-- [ ] Settings → Nearby: on/off, nickname, "Stop when I leave the app"
+- [x] Settings → Nearby: on/off, nickname, "Stop when I leave the app"
 - [ ] Test between two Android phones
 
 ### Step 2: mesh relaying
-- [ ] TTL, seen list (1000 / 5 min), random 10–220 ms relay delay
-- [ ] Send broadcasts to ~log2(links) neighbours, never back to the sender
-- [ ] Private messages relayed as sealed packets (relays can't read them)
-- [ ] Padding to 256/512/1024/2048
-- [ ] Show how many hops a message took (optional)
+- [x] TTL, seen list (1000 / 5 min), random 10–220 ms relay delay
+- [x] Send broadcasts to ~log2(links) neighbours, never back to the sender
+- [x] Private messages relayed as sealed packets (relays can't read them)
+- [x] Padding to 256/512/1024/2048
+- [x] Show how many hops a message took (optional)
 - [ ] Test with 3 phones in a line (A can't reach C directly)
 
 ### Step 3: store and forward
-- [ ] Outbox: 100 per person, 24 h, up to 8 retries, delivered when they
+- [x] Outbox: 100 per person, 24 h, up to 8 retries, delivered when they
       come in range
-- [ ] Couriers: up to 3 phones carry a sealed message (24 h, 16 KiB),
+- [x] Couriers: up to 3 phones carry a sealed message (24 h, 16 KiB),
       with deposit limits (favourites 5, others 2)
-- [ ] History sync every ~15 s with new neighbours (last 6 h, 1000 packets)
-- [ ] Delivered / read ticks across the mesh
-- [ ] Favourites (people you trust as couriers)
-- [ ] "Wipe Nearby" in settings (keys, history, outbox)
+- [x] History sync every ~15 s with new neighbours (last 6 h, 1000 packets)
+- [x] Delivered / read ticks across the mesh
+- [x] Favourites (people you trust as couriers)
+- [x] "Wipe Nearby" in settings (keys, history, outbox)
 
 ### Later
 - [ ] iPhone (Swift, CoreBluetooth; works mainly while Keepr is open)
