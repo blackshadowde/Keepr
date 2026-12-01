@@ -18,6 +18,8 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby_pages.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:url_launcher/url_launcher.dart';
@@ -283,6 +285,18 @@ class SettingsView extends StatelessWidget {
                   subtitle: 'Theme, colours, font, Bujji',
                   onTap: () => context.go('/rooms/settings/style'),
                 ),
+                if (VibeNearby.supported)
+                  ValueListenableBuilder<NearbyState>(
+                    valueListenable: VibeNearby.state,
+                    builder: (context, nearby, _) => VibeSettingsRow(
+                      icon: Icons.bluetooth_rounded,
+                      title: 'Nearby',
+                      subtitle: 'Chat with phones around you, no internet',
+                      value: nearby.on ? 'On' : null,
+                      dot: nearby.on ? VibeSettingsStyle.ok(context) : null,
+                      onTap: () => VibeNearbyPage.open(context),
+                    ),
+                  ),
                 VibeSettingsRow(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Chats & storage',

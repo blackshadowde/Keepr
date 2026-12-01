@@ -52,6 +52,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         current = this
+        app.keepr.chat.nearby.NearbyChannel.checkOpen(intent)
         VibeDropNative.silenceDesktopDrop(this)
         requestHighRefreshRate()
     }
@@ -108,6 +109,11 @@ class MainActivity : FlutterFragmentActivity() {
         if (requestCode == PICK_BACKUP) {
             VibeBackupNative.picked(this, if (resultCode == RESULT_OK) data?.data else null)
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        app.keepr.chat.nearby.NearbyChannel.checkOpen(intent)
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? {

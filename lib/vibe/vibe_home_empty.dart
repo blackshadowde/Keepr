@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:vibe/utils/vibe_share.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby_pages.dart';
 import 'package:vibe/vibe/vibe_add_contact.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 
@@ -91,6 +93,16 @@ class VibeHomeEmpty extends StatelessWidget {
             ),
           ],
         ),
+        // no internet, or friends right here: chat over Bluetooth
+        if (VibeNearby.supported) ...[
+          const SizedBox(height: 10),
+          _Tile(
+            icon: Icons.bluetooth_rounded,
+            title: 'Nearby',
+            sub: 'Chat with phones around you, no internet needed',
+            onTap: () => VibeNearbyPage.open(context),
+          ),
+        ],
       ],
     );
   }

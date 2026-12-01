@@ -26,6 +26,7 @@ import 'package:universal_html/universal_html.dart' as web;
 
 import 'config/setting_keys.dart';
 import 'vibe/vibe_storage.dart';
+import 'vibe/nearby/vibe_nearby_pages.dart';
 import 'vibe/vibe_photo_picker.dart';
 import 'utils/background_push.dart';
 import 'widgets/vibe_app.dart';
@@ -68,6 +69,8 @@ void main(List<String> args) async {
   VibeSmooth.start();
   // Telegram-style caches: pictures in memory, media on the phone.
   VibeStorage.start();
+  // Nearby (Bluetooth chat): follow it, and open it from its notifications
+  VibeNearbyPage.boot();
   Logs().i('Welcome to ${AppSettings.applicationName.value} <3');
 
   kEnableMatrixSdkBenchmarks = AppSettings.benchmarksInLogs.value;

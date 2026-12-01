@@ -376,6 +376,13 @@ internal object KeeprNearby {
         } catch (e: Exception) {}
     }
 
+    /** A Nearby notification was tapped. */
+    fun open(): Boolean {
+        if (sink == null) return false
+        emit(mapOf("kind" to "open"))
+        return true
+    }
+
     fun clearNote(ctx: Context, chat: String) {
         try { ctx.getSystemService(NotificationManager::class.java)?.cancel(chat.hashCode()) } catch (e: Exception) {}
     }
@@ -443,6 +450,15 @@ class NearbyService : Service() {
 
 /** keepr/nearby: what the app asks of Nearby, and keepr/nearby/events back. */
 object NearbyChannel {
+    @Volatile private var openAsked = false
+
+    /** Keepr was opened from a Nearby notification: show Nearby. */
+    fun checkOpen(intent: Intent?) {
+        if (intent?.getBooleanExtra("keepr_nearby", false) != true) return
+        intent.removeExtra("keepr_nearby")
+        if (!KeeprNearby.open()) openAsked = true
+    }
+
     fun register(context: Context, engine: FlutterEngine) {
         val app = context.applicationContext
         val main = Handler(Looper.getMainLooper())
@@ -474,6 +490,7 @@ object NearbyChannel {
                 "viewing" -> { KeeprNearby.viewing = call.argument<String>("chat"); result.success(true) }
                 "setNick" -> KeeprNearby.use(app) { m -> m.setNick(call.argument<String>("nick") ?: ""); reply(m.me.nick) }
                 "randomName" -> result.success(Names.random())
+                "takeOpen" -> { result.success(openAsked); openAsked = false }
                 "setFavourite" -> KeeprNearby.use(app) { m ->
                     m.setFavourite(call.argument<String>("peer") ?: "", call.argument<Boolean>("on") == true); reply(true)
                 }
