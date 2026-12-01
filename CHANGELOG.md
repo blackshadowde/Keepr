@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-01
+- Hold a message: the cards are smaller (112 by 38) and dealt close round the message: level with it they stand right beside it, past it they curl in under (or over) it with a slight turn, one card height plus a gap apart so none overlaps another or the message. The reactions pill sits on the other side. Dealing is a slide from the first card's place ([40d1759d8](https://github.com/blackshadowde/keepr/commit/40d1759d802cdea047adf4c322857a6ac46146c1))
+- The bend for messages sliding under the chat's top bar is gone (the owner found it made things worse); messages scroll flat again under the soft blur ([d0c3267e1](https://github.com/blackshadowde/keepr/commit/d0c3267e19db5115ced0846b5787a8ce9f922c7c))
+
 ## 2026-11-30
 - Quantum-safe (beta), easier to check: when it's on but not working yet, a direct chat's encryption settings list each device that keeps it off (yours: open this chat in Keepr on it, or sign it out; theirs: needs Keepr and to open the chat once). Message info says for each message whether it was quantum-safe: sealed and opened on this phone, sealed but not opened yet, or sent with the usual encryption only ([f80b1969b](https://github.com/blackshadowde/keepr/commit/f80b1969b826ed4f75d1bcbc298aae1b6b23d1a0))
 - Hold a message (the owner's pick, "Message menu deck" A): the actions fan out from the message's end like a hand of cards, dealt from the deck and sweeping round into place; each is one card with its icon and name. Slide over them and the card under your finger slides out and turns dark; let go to pick it, or lift and tap. The hand rises above the message low on the screen and drops below it high up, with the reactions in a pill on the other side (+ for all emoji). Smoother: the chat behind is blurred once when the menu opens and only fades, the cards only move and fade, and only a new card under the finger redraws (before, the blur was worked out again on every frame, which stuttered) ([186c33370](https://github.com/blackshadowde/keepr/commit/186c333704729de5405d62291a0e9bf31cfa3f74))
