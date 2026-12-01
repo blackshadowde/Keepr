@@ -6,7 +6,7 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-11-28 09:12 UTC (window 2026-11-27 to 2026-11-28)
+Last checked: 2026-12-01 09:18 UTC (window 2026-11-28 to 2026-12-01)
 
 ## For the owner
 
@@ -62,6 +62,28 @@ Last checked: 2026-11-28 09:12 UTC (window 2026-11-27 to 2026-11-28)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-01
+
+- Keepr itself: `Vibe` and `vibe-next` both ask for matrix ^18.0.0 and
+  flutter_vodozemac ^0.10.0 now (3.1.179 released, 3.1.180 built), so the
+  SDK 17 / 18 items under "For the owner" are already in. `pubspec.lock`
+  still says matrix 10.0.1 and flutter_vodozemac 0.7.1 (not pinned, see
+  below).
+- Matrix Dart SDK: nothing after 18.0.0 (2026-11-25) found. No change.
+  https://github.com/famedly/matrix-dart-sdk/releases
+- vodozemac / flutter_vodozemac: no advisory newer than the February
+  analysis. No change. https://matrix.org/category/cryptography
+- libcrux: only the older libcrux-intrinsics advisory (GHSA-2cgv-28vr-rv6j,
+  already outside the window); Keepr pins libcrux-ml-kem 0.0.11. No change.
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- FluffyChat: newest is still 2.11.6 (2026-11-23, "Bugfixes and stability
+  improvements"). Commits not checked. No change.
+  https://apt.izzysoft.de/fdroid/index/apk/chat.fluffy.fluffychat?repo=main
+- RustSec: the advisory list could not be read this run. Not checked.
+- GitHub advisories (pub, rust) and FluffyChat commits: still not reachable
+  (the task is only given blackshadowde/Keepr). Not checked.
 
 ### 2026-11-28
 
