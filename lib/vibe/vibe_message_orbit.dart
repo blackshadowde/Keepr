@@ -19,11 +19,11 @@ import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
 
-/// Long-press menu as a fanned hand of cards (the owner's pick, "Message
-/// menu deck" A): the held message lifts, the chat blurs, and its actions
-/// fan out from the message's end like cards from a deck, each one card
-/// with its icon and name; the quick reactions sit in a pill beside the
-/// message. Slide without lifting and the card under the finger lifts out;
+/// Long-press menu as a deck of small cards (the owner's pick, "Message
+/// menu deck" A, made smaller and closer): the held message lifts, the chat
+/// blurs, and its actions are dealt beside the message and curl round under
+/// (or over) it, each one card with its icon and name, never overlapping;
+/// the quick reactions sit in a pill on the other side of the message. Slide without lifting and the card under the finger lifts out;
 /// let go on it, or lift and tap.
 abstract class VibeMessageOrbit {
   static Rect? _anchor;
@@ -116,7 +116,7 @@ class _Orbit extends StatefulWidget {
 }
 
 class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
-  static const _cardW = 128.0, _cardH = 56.0;
+  static const _cardW = 112.0, _cardH = 38.0, _gap = 6.0;
 
   late final AnimationController _anim = AnimationController(
     vsync: this,
@@ -124,12 +124,12 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     reverseDuration: const Duration(milliseconds: 240),
   )..forward();
 
-  // the hand's shape, worked out in build and used to find the card under
-  // the finger: where the cards turn round, which way they open, how far
-  // out they sit and each card's angle
-  Offset _pivot = Offset.zero;
-  double _side = 1, _radius = 220;
-  List<double> _angles = const [];
+  // where each card sits (its middle) and how it's turned, worked out in
+  // build and used to find the card under the finger; which side of the
+  // message the cards are on
+  List<Offset> _slots = const [];
+  List<double> _turns = const [];
+  double _side = 1;
   List<Rect> _rxRects = const [];
 
   // the chat behind, blurred once when the menu opens; then it only fades,
@@ -225,27 +225,21 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
   }
 
   /// The card under [p] (0 and up), a quick reaction (-1 - i), or none.
-  /// Found by the hand's shape, so it stays put while the lifted card
+  /// Found by the cards' places, so it stays put while the lifted card
   /// slides out from under the finger.
   int? _near(Offset p) {
     for (var i = 0; i < _rxRects.length; i++) {
       if (_rxRects[i].inflate(6).contains(p)) return -1 - i;
     }
-    if (_angles.isEmpty) return null;
-    final v = p - _pivot;
-    final x = v.dx * _side;
-    final d = v.distance;
-    if (x < -20 || d < _radius - 30 || d > _radius + _cardW + 50) return null;
-    final ang = math.atan2(v.dy, x) * 180 / math.pi;
-    final step = _angles.length < 2
-        ? 30.0
-        : (_angles[1] - _angles[0]).abs();
+    // the card level with the finger, if the finger is near the cards
     int? best;
-    var gap = step / 2 + 4;
-    for (var i = 0; i < _angles.length; i++) {
-      final g = (ang - _angles[i]).abs();
-      if (g < gap) {
-        gap = g;
+    var nearest = (_cardH + _gap) / 2 + 2;
+    for (var i = 0; i < _slots.length; i++) {
+      final c = _slots[i];
+      if ((p.dx - c.dx).abs() > _cardW / 2 + 28) continue;
+      final dy = (p.dy - c.dy).abs();
+      if (dy < nearest) {
+        nearest = dy;
         best = i;
       }
     }
@@ -477,14 +471,12 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
     final own = e.senderId == e.room.client.userID;
-    // the hand opens away from the message's side of the screen
+    // the cards sit on the free side of the message
     final side = own ? -1.0 : 1.0;
     _side = side;
-    final r = (size.width - _cardW - 40).clamp(180.0, 240.0).toDouble();
-    _radius = r;
 
     // the held message, lifted (opened if it's post-quantum); narrow enough
-    // that the nearest card never covers it
+    // that the cards fit beside it
     final timeline = c.timeline!;
     final body = e
         .getDisplayEvent(timeline)
@@ -494,7 +486,10 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
           plaintextBody: true,
         );
     const inset = 45.0;
-    final maxW = math.max(120.0, math.min(size.width * .62, r * .99 - 14 - inset));
+    final maxW = math.max(
+      120.0,
+      math.min(size.width * .62, size.width - inset - _cardW - 12 - 16),
+    );
     final style = TextStyle(fontSize: 15.5, height: 1.35, color: cs.onSurface);
     final tp = TextPainter(
       text: TextSpan(text: body, style: style),
@@ -505,26 +500,44 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     final bw = tp.width + 30, bh = tp.height + 20;
     tp.dispose();
 
-    // low on the screen the hand rises above the message and the reactions
-    // sit under it; high up it's the other way round
-    final up = widget.anchor.center.dy > size.height * .42;
-    const rxH = 50.0, gap = 12.0;
-    final lo = up
-        ? pad.top + r + 84
-        : pad.top + 16 + rxH + gap + bh / 2;
-    final hi = up
-        ? size.height - pad.bottom - bh / 2 - gap - rxH - 16
-        : size.height - pad.bottom - r - 84;
-    final cy = lo <= hi
-        ? widget.anchor.center.dy.clamp(lo, hi).toDouble()
-        : (lo + hi) / 2;
-    final bubbleLeft = own ? size.width - inset - bw : inset;
-    _pivot = Offset(own ? size.width : 0, cy + (up ? -8 : 8));
-
-    // the cards' angles: the first nearest the message, fanning away
+    // the deck: a column of small cards starting level with the message and
+    // running down (or up, low on the screen), each one card high plus a
+    // gap apart so none overlaps another; the reactions go on the other side
     final n = _actions.length;
-    final step = n < 2 ? 0.0 : 90 / (n - 1);
-    _angles = [for (var i = 0; i < n; i++) up ? 5 - i * step : -5 + i * step];
+    const step = _cardH + _gap;
+    final column = n * step - _gap;
+    const rxH = 50.0, gap = 12.0;
+    final top = pad.top + 12, bottom = size.height - pad.bottom - 12;
+    final ay = widget.anchor.center.dy;
+    final down = ay - bh / 2 + column <= bottom
+        ? true
+        : ay + bh / 2 - column >= top
+        ? false
+        : ay < size.height / 2;
+    final up = !down;
+    final lo = down ? top + rxH + gap + bh / 2 : top + column - bh / 2;
+    final hi = down ? bottom - column + bh / 2 : bottom - rxH - gap - bh / 2;
+    final cy = lo <= hi ? ay.clamp(lo, hi).toDouble() : (lo + hi) / 2;
+    final bubbleLeft = own ? size.width - inset - bw : inset;
+    final xEnd = own ? bubbleLeft : bubbleLeft + bw;
+
+    // level with the message the cards stand right beside it; past it they
+    // curl in under (or over) it, so the deck spreads round the message
+    final beside = bh / 2 + _cardH / 2 + 4;
+    final slots = <Offset>[], turns = <double>[];
+    for (var i = 0; i < n; i++) {
+      final dy = down
+          ? -bh / 2 + _cardH / 2 + i * step
+          : bh / 2 - _cardH / 2 - i * step;
+      final past = math.max(0.0, dy.abs() - beside);
+      final k = Curves.easeOut.transform((past / 150).clamp(0.0, 1.0));
+      final x = xEnd + side * (12 + _cardW / 2 - 64 * k);
+      slots.add(Offset(x, cy + dy));
+      // a slight turn as they curl, like cards fanned round
+      turns.add(-side * (down ? 1 : -1) * 0.14 * k);
+    }
+    _slots = slots;
+    _turns = turns;
 
     // the quick reactions in a pill beside the message
     final reacts = e.room.canSendDefaultMessages;
@@ -720,14 +733,13 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     ),
   );
 
-  /// One card of the hand at open-progress [v]: dealt from the deck at the
-  /// message's end, it sweeps round to its place; under the finger it
-  /// slides out along its line and turns dark.
+  /// One card of the deck at open-progress [v]: dealt from the first
+  /// card's place, it slides to its own; under the finger it slides out a
+  /// little and turns dark.
   Widget _card(int i, double v, bool up, Color card, ColorScheme cs) {
     final a = _actions[i];
     final n = _actions.length;
     const lag = 0.05;
-    final own = _side < 0;
     final p = ((v - i * lag) / (1 - lag * (n - 1))).clamp(0.0, 1.0);
     final e = const Cubic(0.05, 0.7, 0.1, 1).transform(p);
     return TweenAnimationBuilder<double>(
@@ -736,16 +748,17 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
       curve: Curves.easeOutCubic,
       child: _cardFace(a, card, cs),
       builder: (context, lift, face) {
-        final ang = ui.lerpDouble(_angles.first, _angles[i], e)!;
-        final rad = ang * math.pi / 180;
-        final rr = ui.lerpDouble(_radius - 36, _radius, e)! + 22 * lift;
-        final at = _pivot + Offset(_side * rr * math.cos(rad), rr * math.sin(rad));
-        final turn = _side * (up ? ang + 40 : ang - 40) * .4 * math.pi / 180;
-        final s = ui.lerpDouble(.86, 1, e)! * (1 + .06 * lift);
+        // dealt from the first card's place, sliding down (or up) to its own;
+        // lifted, it slides a little away from the message
+        final at =
+            Offset.lerp(_slots.first, _slots[i], e)! +
+            Offset(_side * 10 * lift, 0);
+        final turn = ui.lerpDouble(0, _turns[i], e)!;
+        final s = ui.lerpDouble(.9, 1, e)! * (1 + .05 * lift);
         final m = Matrix4.translationValues(at.dx, at.dy, 0)
           ..multiply(Matrix4.rotationZ(turn))
           ..multiply(Matrix4.diagonal3Values(s, s, 1))
-          ..multiply(Matrix4.translationValues(own ? -_cardW : 0, -_cardH / 2, 0));
+          ..multiply(Matrix4.translationValues(-_cardW / 2, -_cardH / 2, 0));
         final dark = a.danger ? cs.error : cs.inverseSurface;
         final onDark = a.danger ? cs.onError : cs.onInverseSurface;
         return Positioned(
@@ -780,7 +793,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     );
   }
 
-  /// A card: its name and icon at the free end, away from the message.
+  /// A small card: its icon, then its name.
   Widget _cardFace(
     _Action a,
     Color fill,
@@ -789,42 +802,36 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     double shadow = 0,
   }) {
     final color = ink ?? (a.danger ? cs.error : cs.onSurface);
-    final own = _side < 0;
     final name = Text(
       a.label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 15,
+        fontSize: 13.5,
         fontWeight: FontWeight.w600,
         color: color,
         decoration: TextDecoration.none,
       ),
     );
-    final icon = VibeGlyphIcon(a.icon, size: 22, color: color, off: a.off);
+    final icon = VibeGlyphIcon(a.icon, size: 18, color: color, off: a.off);
     return RepaintBoundary(
       child: Container(
         width: _cardW,
         height: _cardH,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(13),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: .2 + .15 * shadow),
-              blurRadius: 16 + 12 * shadow,
-              offset: Offset(0, 6 + 6 * shadow),
+              color: Colors.black.withValues(alpha: .14 + .14 * shadow),
+              blurRadius: 10 + 10 * shadow,
+              offset: Offset(0, 3 + 5 * shadow),
             ),
           ],
         ),
         child: Row(
-          mainAxisAlignment: own
-              ? MainAxisAlignment.start
-              : MainAxisAlignment.end,
-          children: own
-              ? [icon, const SizedBox(width: 9), Flexible(child: name)]
-              : [Flexible(child: name), const SizedBox(width: 9), icon],
+          children: [icon, const SizedBox(width: 8), Flexible(child: name)],
         ),
       ),
     );
