@@ -15,7 +15,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.content.ContextCompat
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -169,6 +173,7 @@ internal object KeeprNearby {
     @Volatile var sink: EventChannel.EventSink? = null
     @Volatile var viewing: String? = null
     private var lastNote = 0L
+    @Volatile private var around = 0
     private var saverOn = false
 
     /** Runs [f] on Nearby's thread with everything loaded. */
@@ -246,10 +251,27 @@ internal object KeeprNearby {
         }
     }
 
-    fun turnOn(ctx: Context) {
+    /** Bluetooth and location allowed; Android ends the app if the service starts without them. */
+    fun allowed(ctx: Context): Boolean {
+        val need = if (Build.VERSION.SDK_INT >= 31) {
+            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE,
+                Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.ACCESS_FINE_LOCATION)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        return need.all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
+    }
+
+    fun turnOn(ctx: Context): Boolean {
         val c = ctx.applicationContext
         NearbyStore(c).wanted = true
+        if (!allowed(c)) {
+            error = "permissions"
+            return false
+        }
+        error = null
         c.startForegroundService(Intent(c, NearbyService::class.java))
+        return true
     }
 
     fun turnOff(ctx: Context) {
@@ -287,6 +309,7 @@ internal object KeeprNearby {
         when (e["kind"]) {
             "private" -> (e["message"] as? Map<*, *>)?.let { message(it) }
             "peers" -> {
+                around = mesh?.peerList()?.count { it["here"] == true } ?: 0
                 val now = System.currentTimeMillis()
                 if (now - lastNote > 5_000L) { lastNote = now; note() }
             }
@@ -324,8 +347,6 @@ internal object KeeprNearby {
 
     fun notification(ctx: Context): Notification {
         channels(ctx)
-        val m = mesh
-        val around = m?.peerList()?.count { it["here"] == true } ?: 0
         val text = when {
             error == "bluetooth-off" -> "Bluetooth is off"
             around == 0 -> "Looking for phones around you"
@@ -476,7 +497,7 @@ object NearbyChannel {
                         "error" to KeeprNearby.error,
                     ))
                 }
-                "start" -> { KeeprNearby.turnOn(app); result.success(true) }
+                "start" -> result.success(KeeprNearby.turnOn(app))
                 "stop" -> { KeeprNearby.turnOff(app); result.success(true) }
                 "sendPublic" -> KeeprNearby.use(app) { m -> m.sendPublic(call.argument<String>("text") ?: ""); reply(true) }
                 "sendPrivate" -> KeeprNearby.use(app) { m ->

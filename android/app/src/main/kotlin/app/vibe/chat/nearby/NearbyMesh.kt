@@ -188,7 +188,7 @@ internal class Mesh(
         if (held.removeIf { now > it.until }) dirty = true
         syncMsgs.entries.removeIf { now - it.value.timestamp > SYNC_AGE }
         syncAnnounces.entries.removeIf { now - it.value.timestamp > STALE }
-        for (p in peers.values) if (reachable(p)) {
+        for (p in peers.values.toList()) if (reachable(p)) {
             if (outbox.any { it.peer == p.id }) flush(p.id)
             if (held.any { it.to == p.id }) deliverHeld(p.id)
         }

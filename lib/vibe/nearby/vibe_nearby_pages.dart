@@ -22,7 +22,7 @@ void _say(BuildContext context, String text) => ScaffoldMessenger.of(
 String _errorText(String? e) => switch (e) {
   'bluetooth-off' => 'Bluetooth is off. Turn it on to find phones around you.',
   'no-bluetooth' => 'This phone has no Bluetooth Low Energy, so Nearby can\'t run here.',
-  'permissions' => 'Nearby needs Bluetooth and location permission to find phones.',
+  'permissions' => 'Nearby needs the Nearby devices and precise location permissions (Android asks for location to scan for Bluetooth).',
   null => '',
   _ => 'Nearby couldn\'t start ($e).',
 };
