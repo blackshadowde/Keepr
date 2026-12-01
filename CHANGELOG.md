@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-01
+- Nearby: Delete this chat only asks while the chat is still open ([aeb66f08a](https://github.com/blackshadowde/keepr/commit/aeb66f08ae03cff5725212cb5780e15e7da47a47))
 - Nearby: build fix in `MainActivity` (the local `app` hid the `app.keepr` package; `NearbyChannel` is imported now); someone known only from a neighbour's catch-up counts as around for as long as their announcement says, not three more minutes ([44ca27152](https://github.com/blackshadowde/keepr/commit/44ca271522e9648f944d7b4665f379305757648d))
 - Nearby: private messages can be written while Nearby is off and go once it's on; `test/nearby_test.dart` checks what the screens read from Android (order, unread, bitchat phones hidden when off, status updates) ([964147f48](https://github.com/blackshadowde/keepr/commit/964147f483899f9d4e15e5c1899fde2146a12355))
 - Nearby (Android): Bluetooth on/off watcher registered the safe way, callback types matching Android's, release notes for Nearby and link safety ([b6aef1aa9](https://github.com/blackshadowde/keepr/commit/b6aef1aa93dca3e61b7903ad11383d3ce153d9d3))
