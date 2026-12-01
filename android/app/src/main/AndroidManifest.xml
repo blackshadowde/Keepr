@@ -18,6 +18,13 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
+    <!-- Nearby: chat with phones around you over Bluetooth -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -141,6 +148,10 @@
         <!-- UnifiedPush pushes use the app's engine (see UnifiedPushService) -->
         <service android:name="org.unifiedpush.flutter.connector.UnifiedPushService"
             tools:node="remove" />
+        <!-- Nearby: keeps the Bluetooth chat going, with a "Nearby is on" notification -->
+        <service android:name="app.keepr.chat.nearby.NearbyService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <service android:name=".UnifiedPushService"
             android:exported="false">
             <intent-filter>

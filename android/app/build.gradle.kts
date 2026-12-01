@@ -12,6 +12,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") // For flutter_local_notifications // Workaround for: https://github.com/MaikuB/flutter_local_notifications/issues/2286
     implementation("androidx.core:core-ktx:1.17.0") // For Android Auto
     implementation("androidx.work:work-runtime-ktx:2.10.0") // periodic "Checking for new messages"
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80") // Nearby: X25519, Ed25519, ChaCha20-Poly1305
 }
 
 
