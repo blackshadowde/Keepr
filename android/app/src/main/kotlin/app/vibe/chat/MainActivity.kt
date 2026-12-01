@@ -6,6 +6,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
 import android.content.Context
+import app.keepr.chat.nearby.NearbyChannel
 import android.os.Build
 
 class MainActivity : FlutterFragmentActivity() {
@@ -52,7 +53,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         current = this
-        app.keepr.chat.nearby.NearbyChannel.checkOpen(intent)
+        NearbyChannel.checkOpen(intent)
         VibeDropNative.silenceDesktopDrop(this)
         requestHighRefreshRate()
     }
@@ -113,7 +114,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        app.keepr.chat.nearby.NearbyChannel.checkOpen(intent)
+        NearbyChannel.checkOpen(intent)
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? {
@@ -153,7 +154,7 @@ class MainActivity : FlutterFragmentActivity() {
             VibeBackupNative.register(context, eng)
             VibeSystemNative.register(context, eng)
             VibeDropNative.register(eng)
-            app.keepr.chat.nearby.NearbyChannel.register(context, eng)
+            NearbyChannel.register(context, eng)
             // revives Keepr every 15 min if the phone stopped it
             VibeCheckWorker.schedule(app)
             engine = eng

@@ -368,7 +368,8 @@ internal class Mesh(
         peer.nick = cleanNick(a.nick).ifEmpty { "anon" }
         peer.keepr = a.keepr
         peer.left = false
-        peer.lastSeen = loop.now()
+        // an announcement passed on by a neighbour's catch-up is as old as it says
+        peer.lastSeen = if (p.ttl > 0) loop.now() else maxOf(peer.lastSeen, minOf(loop.now(), p.timestamp))
         if (p.ttl > 0) peer.hops = hops
         val old = syncAnnounces[peer.id]
         if (old == null || old.timestamp <= p.timestamp) syncAnnounces[peer.id] = p.copy()
