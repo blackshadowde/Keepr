@@ -6,9 +6,15 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-01 09:18 UTC (window 2026-11-28 to 2026-12-01)
+Last checked: 2026-12-02 09:14 UTC (window 2026-12-01 to 2026-12-02)
 
 ## For the owner
+
+- Matrix Dart SDK 18.0.1 (2026-12-01): a push notification no longer
+  overwrites the room name, and dehydrated devices are kept while the master
+  key isn't verified yet. Bug fixes, no security rating. `pubspec.yaml` asks
+  for ^18.0.0 and the lock file isn't pinned, so the next build already
+  picks it up. https://pub.dev/packages/matrix/changelog
 
 - Matrix Dart SDK 17.1.0 (2026-11-23) also has "fix: don't log call
   encryption keys": group call encryption keys were written to the app's
@@ -62,6 +68,30 @@ Last checked: 2026-12-01 09:18 UTC (window 2026-11-28 to 2026-12-01)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-02
+
+- Matrix Dart SDK 18.0.1 (2026-12-01): bug fixes only (see "For the
+  owner"). No change. https://pub.dev/packages/matrix/changelog
+- RustSec RUSTSEC-2026-0625 libcrux-ecdsa (high, 8.2, 2026-12-01): timing
+  leak in P-256 signing. Keepr's post-quantum layer uses only
+  libcrux-ml-kem 0.0.11, which doesn't pull in libcrux-ecdsa. Not affected.
+  No change. https://rustsec.org/advisories/RUSTSEC-2026-0625.html
+- RustSec RUSTSEC-2026-0620 curve25519-dalek (2026-11-29): wrong results
+  only with the AVX-512 backend on x86_64, which is opt-in and not used on
+  phones (vodozemac comes through flutter_vodozemac). Not affected. No
+  change. https://rustsec.org/advisories/RUSTSEC-2026-0620.html
+- Other RustSec entries 2026-11-29 to 2026-12-01 (snow, sevenz-rust2,
+  sequoia-openpgp / sequoia-net, openpgp-cert-d, sqz, sad-rsa, hipstr,
+  wavers): not crates Keepr uses. No change. https://rustsec.org/advisories/
+- vodozemac / flutter_vodozemac: nothing new. No change.
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- FluffyChat: newest is still 2.11.6 (2026-11-23). Commits not checked.
+  https://apt.izzysoft.de/fdroid/index/apk/chat.fluffy.fluffychat?repo=main
+- GitHub advisories (pub, rust) and FluffyChat / SDK / vodozemac repos:
+  still not reachable (the task is only given blackshadowde/Keepr). Not
+  checked.
 
 ### 2026-12-01
 
