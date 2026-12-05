@@ -6,9 +6,17 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-02 09:14 UTC (window 2026-12-01 to 2026-12-02)
+Last checked: 2026-12-05 09:20 UTC (window 2026-12-02 to 2026-12-05)
 
 ## For the owner
+
+- Matrix Dart SDK 19.0.0 (2026-12-04): a new major version. Fixes "keep a
+  single sync loop after abortSync" and "clear the access token expiry with
+  the session", plus "merge event power levels instead of replacing server
+  defaults". No security rating or advisory. Breaking: room, event, user,
+  device IDs and aliases become typed (`RoomId`, `EventId`, `UserId`,
+  `DeviceId`, `RoomAlias`), so moving to it touches many files. Keepr stays
+  on ^18.0.0 until you decide. https://pub.dev/packages/matrix/changelog
 
 - Matrix Dart SDK 18.0.1 (2026-12-01): a push notification no longer
   overwrites the room name, and dehydrated devices are kept while the master
@@ -68,6 +76,25 @@ Last checked: 2026-12-02 09:14 UTC (window 2026-12-01 to 2026-12-02)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-05
+
+- Matrix Dart SDK 19.0.0 (2026-12-04): sync loop and token expiry fixes in
+  a breaking major version; not rated (see "For the owner"). No change.
+  https://pub.dev/packages/matrix/changelog
+- RustSec 2026-12-02 to 2026-12-05: wasmtime and wasmtime-wasi-http
+  (RUSTSEC-2026-0629 to 0648, two critical, two high), calamine
+  (RUSTSEC-2026-0628, high), cargo-component and cap-async-std
+  (unmaintained). Keepr's Rust code (libcrux-ml-kem, aes-gcm, hkdf, sha2,
+  getrandom, tract-onnx, tokenizers) doesn't use wasmtime or calamine. Not
+  affected. No change. https://rustsec.org/advisories/
+- vodozemac / flutter_vodozemac and libcrux-ml-kem: nothing new. No change.
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- FluffyChat: newest is still 2.11.6 (2026-11-23). Commits not checked.
+  https://apt.izzysoft.de/fdroid/index/apk/chat.fluffy.fluffychat?repo=main
+- GitHub advisories (pub, rust) and FluffyChat / SDK repos: still not
+  reachable (the task is only given blackshadowde's repos). Not checked.
 
 ### 2026-12-02
 
