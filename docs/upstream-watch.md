@@ -7,33 +7,151 @@ FluffyChat and Flutter. Each item gets a decision: "Act soon", "Worth
 adopting" (with the INDEPENDENCE.md level it fits) or "Just so you know".
 The daily security watch (`docs/security-watch.md`) covers the urgent side.
 
-Last checked: 2026-11-30 03:30 UTC (window 2026-11-23 to 2026-11-30)
+Last checked: 2026-12-07 03:30 UTC (window 2026-11-30 to 2026-12-07; FluffyChat
+commits from 2026-11-16)
 
 ## For the owner
 
-- Act soon: nothing this week.
-- Worth adopting (Level 0): bring `Vibe`'s Flutter up to 3.50.1. `vibe-next`
-  moved to Flutter 3.50.1 on 2026-11-29 (37cd1c088); `Vibe` and
-  `independent` are still on 3.47.9. It goes to `Vibe` with the next
-  release.
-- Worth adopting (Level 0): merge `vibe-next` into `independent`. It is
-  still on Matrix SDK 17.0.0 and flutter_vodozemac 0.9.x, while `vibe-next`
-  and `Vibe` are on SDK 18.0.0 with flutter_vodozemac 0.10.0.
-- Worth adopting (Level 0): `pubspec.lock` on `Vibe` and `vibe-next` still
-  says matrix 10.0.1 and flutter_vodozemac 0.7.1; builds re-resolve it, so
-  what a build gets is not pinned. `independent` already keeps a real one.
-- Level 0 in INDEPENDENCE.md is now outdated: its first box asks for Matrix
-  SDK 17.0.0, but SDK 18.0.0 (2026-11-25) is out and already on `vibe-next`
-  and `Vibe`. Flutter 3.50.1 is done on `vibe-next` but isn't listed there.
-- This run again could not read GitHub's API outside Keepr's own repo
-  (FluffyChat commits, GitHub advisories, release lists), and `add_repo`
-  was not available. FluffyChat commits since 2026-11-16 are still not
-  checked. To fix it, ask Claude in a new chat to add every repo this task
-  needs (blackshadowde/Keepr, krille-chan/fluffychat,
-  famedly/matrix-dart-sdk, matrix-org/vodozemac, famedly/dart-vodozemac,
-  element-hq/synapse, element-hq/element-x-android,
-  element-hq/element-x-ios, element-hq/element-web) and remake the task
-  there.
+- Act soon: nothing that breaks sign-in, sync, media, notifications or
+  encryption, and no security fix that applies to Keepr this week.
+- Worth adopting (Level 0, catch-up fixes from FluffyChat, 2026-12-02), not in
+  Keepr yet on `Vibe`, `vibe-next` or `independent`:
+  - Forwarding copies the message's `m.relates_to`, so a forwarded reply or
+    edit arrives as a reply or edit in the other chat
+    (`forwardEventsAction` in `lib/vibe/screens/chat/chat.dart`,
+    `forwardAction` in `lib/vibe/screens/image_viewer/image_viewer.dart`).
+  - A biometric error (sensor locked, none enrolled) throws out of
+    `unlockWithBiometrics` (`lib/widgets/app_lock.dart`, no try/catch)
+    instead of falling back to the PIN.
+  - A pasted picture goes as a nameless file (`sendImageFromClipBoard` in
+    `chat.dart` uses `XFile.fromData` with no name or type).
+- Worth adopting (Level 0): Flutter 3.50.2 (2026-12-05, Dart 3.14.2), a
+  hotfix on top of 3.50.1, which `Vibe` and `vibe-next` use.
+- Worth deciding (Level 0): Matrix Dart SDK 19.0.0 (2026-12-04) makes room,
+  event, user and device IDs typed, which touches many files; 18.0.1
+  (2026-12-01) is a bug fix that the next build picks up anyway.
+- Still open from last week (Level 0): merge `vibe-next` into `independent`
+  (still Flutter 3.47.9, SDK 17.0.0); `pubspec.lock` on `Vibe` and
+  `vibe-next` still says matrix 10.0.1 and flutter_vodozemac 0.7.1.
+- Level 0 in INDEPENDENCE.md is outdated: it asks for SDK 17.0.0 (18.0.0 is
+  in use, 19.0.0 is out) and doesn't list Flutter 3.50 or the move to 19.
+- This run could again only read Keepr's own repo through GitHub's API
+  (FluffyChat, Matrix SDK, vodozemac, Synapse, Element repos and the
+  advisory database were refused), so FluffyChat's diffs, Synapse's notes
+  and GitHub advisories came from search or weren't read. To fix it, ask
+  Claude in a new chat to add every repo this task needs
+  (blackshadowde/Keepr, krille-chan/fluffychat, famedly/matrix-dart-sdk,
+  matrix-org/vodozemac, famedly/dart-vodozemac, element-hq/synapse,
+  element-hq/element-x-android, element-hq/element-x-ios,
+  element-hq/element-web) and remake the task there.
+
+## 2026-12-07
+
+Versions Keepr uses:
+
+- `Vibe` (2e7bd1bbe) and `vibe-next` (d71505dc8): Flutter 3.50.1, matrix
+  ^18.0.0, flutter_vodozemac ^0.10.0, flutter_local_notifications ^22.3.0.
+  `pubspec.lock` is stale (matrix 10.0.1, flutter_vodozemac 0.7.1).
+- `independent` (76c669000, unchanged since 2026-11-20): Flutter 3.47.9,
+  matrix 17.0.0, flutter_vodozemac 0.9.1, flutter_local_notifications
+  22.3.3 (pinned).
+- `packages/keepr_pq/rust`: libcrux-ml-kem =0.0.11, aes-gcm 0.10, hkdf
+  0.12, sha2 0.10, tract-onnx 0.23, tokenizers 0.21. Still no `Cargo.lock`
+  in the repo.
+
+Items:
+
+- Matrix Dart SDK 19.0.0 (2026-12-04). Breaking: IDs and aliases become
+  typed (`RoomId`, `EventId`, `UserId`, `DeviceId`, `RoomAlias`). Fixes:
+  one sync loop after `abortSync`, the access token expiry cleared with the
+  session, event power levels merged with the server defaults instead of
+  replacing them. No security rating.
+  Decision: Worth adopting, Level 0, but as its own step with a test APK:
+  it touches most of `lib/vibe/` and `lib/utils/` where IDs are strings
+  (`pubspec.yaml`, `pubspec.lock`). Better done on `independent` after the
+  merge from `vibe-next`.
+  https://pub.dev/packages/matrix/changelog
+- Matrix Dart SDK 18.0.1 (2026-12-01): a push no longer overwrites the
+  room name; dehydrated devices are kept while the master key isn't
+  verified yet.
+  Decision: Just so you know. `^18.0.0` and the unpinned lock file mean the
+  next build gets it.
+  https://pub.dev/packages/matrix/changelog
+- vodozemac and flutter_vodozemac: no new release or advisory found in the
+  window. The last ones remain RUSTSEC-2026-0445 (weaker wiping of secrets
+  from memory in 0.11.0 and 0.11.1) and RUSTSEC-2026-0510, both fixed in
+  vodozemac 0.11.2; flutter_vodozemac 0.10.0, which Keepr uses, came after.
+  Decision: Just so you know.
+  https://osv.dev/vulnerability/RUSTSEC-2026-0445
+- Matrix spec, This Week in Matrix 2026-12-04: no MSC accepted and none in
+  final comment. New proposals: MSC4591 (formatted room names), MSC4592
+  (pronouns in profiles), MSC4593 (allowed OAuth response modes), MSC4594
+  (transaction ID order in QR sign-in sessions), MSC4595 (SFU publishing),
+  MSC4596 (selective ignores), MSC4597 (post-quantum hybrid server signing
+  keys). Closed: MSC3971 (sharing image packs), MSC4086, MSC4447, MSC3751.
+  No new spec version, no client deadlines, nothing on MSC4153.
+  Decision: Just so you know. MSC4597 is server-to-server, not the same as
+  Keepr's own post-quantum layer (`vibe_pq.dart`), but worth following.
+  https://matrix.org/blog/2026/12/04/this-week-in-matrix-2026-12-04/
+- Homeservers in the same post: continuwuity v26.11.0 removed the old
+  unauthenticated media endpoints completely and turns off unstable
+  features by default.
+  Decision: Just so you know. The Matrix SDK already fetches media the
+  authenticated way when the server supports it; a Keepr user on
+  continuwuity is where a missing picture would show first.
+- Matrix security: no new post or advisory found (search only). Fractal
+  mentions a run of its own advisories, without details.
+  Decision: Just so you know.
+  https://matrix.org/category/security/
+- Element X Android/iOS and Element Web: no new release found for the
+  window (search only). Element is bringing shared emoji and sticker packs
+  (MSC2545) to its apps.
+  Decision: Just so you know. MSC2545 is already on the Level 3 list.
+- Synapse 1.166.0 (2026-11-24) and 1.167.0rc1 (2026-12-01): their notes
+  could not be read this run. No client-facing deprecation found by search.
+  Decision: Just so you know. Read the notes next week.
+  https://github.com/element-hq/synapse/releases
+- FluffyChat: no release after 2.11.6 found. 29 commits on 2026-12-01 and
+  2026-12-02 (list from a public upstream-sync issue, diffs not read).
+  Checked in Keepr by logic:
+  - "do not forward message relations" and "do not forward relations from
+    image viewer": not in Keepr. `forwardEventsAction` passes
+    `event.content.copy()` and the image viewer passes `content` to
+    `ContentShareItem` with `m.relates_to` intact.
+    Decision: Worth adopting, Level 0 (later Level 2 when the chat screen
+    is Keepr's own). Touches `lib/vibe/screens/chat/chat.dart`,
+    `lib/vibe/screens/image_viewer/image_viewer.dart`, or once in
+    `lib/widgets/share_scaffold_dialog.dart`.
+  - "fall back to PIN on biometric errors": not in Keepr.
+    `AppLock.unlockWithBiometrics` calls `authenticate` without try/catch.
+    Decision: Worth adopting, Level 0. Touches `lib/widgets/app_lock.dart`
+    and `lib/widgets/lock_screen.dart`.
+  - "pasted images are sent as nameless files": not in Keepr
+    (`XFile.fromData(image)` in `sendImageFromClipBoard`).
+    Decision: Worth adopting, Level 0. Touches `chat.dart`.
+  - Not checked against Keepr (diffs not read): do not connect call after
+    hangup; join calls without camera; SAS emoji used before loaded; range
+    error inserting a suggestion without a cursor (Keepr's
+    `insertSuggestion` in `input_bar.dart` reads `selection.baseOffset`
+    without a check, so likely the same); ignore push for an unavailable
+    event; do not block app start on a MediaKit error; check mounted before
+    scrolling to an event or animating a message in; duplicated search
+    results when switching tabs; stretched spinner on the lock screen;
+    UnifiedPush distributor button; animated voice message icons; several
+    "don't report" changes to their error reporter (Keepr has none).
+    Decision: Worth adopting, Level 0, one by one once the diffs can be
+    read (calls: `lib/vibe/vibe_call.dart` and the call screen; push:
+    the push helper; verification: the key verification screen).
+  https://github.com/krille-chan/fluffychat/commits/main
+- Flutter 3.50.2 (2026-12-05, Dart 3.14.2): hotfix release; its list of
+  fixes could not be read.
+  Decision: Worth adopting, Level 0. `.tool_versions.yaml` and
+  `snap/snapcraft.yaml` on `vibe-next`, then a Keepr check.
+  https://flutterreleases.com/release/3.50.2/
+- Other direct dependencies (pub and Rust): GitHub advisories could not be
+  queried; the daily security watch found nothing critical or high through
+  2026-12-05.
+  Decision: Just so you know.
 
 ## 2026-11-30
 
