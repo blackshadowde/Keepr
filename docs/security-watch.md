@@ -6,7 +6,7 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-05 09:20 UTC (window 2026-12-02 to 2026-12-05)
+Last checked: 2026-12-08 09:20 UTC (window 2026-12-05 to 2026-12-08)
 
 ## For the owner
 
@@ -76,6 +76,27 @@ Last checked: 2026-12-05 09:20 UTC (window 2026-12-02 to 2026-12-05)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-08
+
+- RustSec RUSTSEC-2026-0649 and 0650 serde_json (2026-12-07, not rated):
+  RawValue from a Map skips JSON checks; deeply nested untrusted JSON can
+  overflow the stack. serde_json only comes in through `tokenizers`, which
+  reads Bujji's own tokenizer file on the phone, never JSON from other
+  people. Not affected. No change. https://rustsec.org/advisories/
+- Other RustSec entries 2026-12-05 to 2026-12-07 (wasmtime and
+  wasmtime-wasi-http, pqcrypto-falcon, pqcrypto-mldsa, compress-tools,
+  starship): not crates Keepr uses. No change.
+- Matrix Dart SDK: nothing after 19.0.0 found (the changelog page could only
+  be read from an old copy). No change. https://pub.dev/packages/matrix/changelog
+- vodozemac / flutter_vodozemac: newest is still 0.10.0. No change.
+  https://pub.dev/packages/flutter_vodozemac/changelog
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- FluffyChat: newest is still 2.11.6 (2026-11-23). Commits not checked.
+  https://apt.izzysoft.de/fdroid/index/apk/chat.fluffy.fluffychat?repo=main
+- GitHub advisories (pub, rust) and FluffyChat / SDK repos: still not
+  reachable (the task is only given blackshadowde's repos). Not checked.
 
 ### 2026-12-05
 
