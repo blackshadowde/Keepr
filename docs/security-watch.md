@@ -6,7 +6,7 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-08 09:20 UTC (window 2026-12-05 to 2026-12-08)
+Last checked: 2026-12-09 09:20 UTC (window 2026-12-08 to 2026-12-09)
 
 ## For the owner
 
@@ -76,6 +76,32 @@ Last checked: 2026-12-08 09:20 UTC (window 2026-12-05 to 2026-12-08)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-09
+
+- RustSec RUSTSEC-2026-0660 datadog-opentelemetry (high, 7.5, 2026-12-08):
+  remote denial of service from long tracestate headers. Not a crate Keepr
+  uses. Not affected. No change. https://rustsec.org/advisories/
+- RustSec RUSTSEC-2026-0659 serde_json (2026-12-08, not rated): a bool map
+  key can give a broken error message. serde_json only comes in through
+  `tokenizers`, which reads Bujji's own tokenizer file on the phone. Not
+  affected. No change. https://rustsec.org/advisories/
+- RustSec 0651 to 0658 (pqcrypto-falcon, pqcrypto-mldsa, starship,
+  compress-tools, 2026-12-07): not crates Keepr uses (its post-quantum layer
+  is libcrux-ml-kem 0.0.11). No change.
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- This Week in Matrix 2026-12-04: the Continuwuity server (26.11.0) drops
+  the old unauthenticated media endpoints. Keepr's code has no direct calls
+  to them (the SDK 18 it uses fetches media the authenticated way). Not
+  affected. No change.
+  https://matrix.org/blog/2026/12/04/this-week-in-matrix-2026-12-04/
+- FluffyChat: newest is still 2.11.6 (2026-11-23). Commits not checked.
+  https://apt.izzysoft.de/ftp/repo/fdroid/index/apk/chat.fluffy.fluffychat?repo=main
+- Matrix Dart SDK and flutter_vodozemac changelogs: could not be read this
+  run. Not checked.
+- GitHub advisories (pub, rust) and FluffyChat / SDK repos: still not
+  reachable (the task is only given blackshadowde's repos). Not checked.
 
 ### 2026-12-08
 
