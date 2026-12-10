@@ -6,9 +6,17 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-09 09:20 UTC (window 2026-12-08 to 2026-12-09)
+Last checked: 2026-12-10 UTC (window 2026-12-09 to 2026-12-10)
 
 ## For the owner
+
+- Matrix Dart SDK 20.0.0 (2026-12-08): a new major version again. Has
+  "fix: never download more than the claimed size for a preview" (a link
+  or media preview could pull down more data than the server said it
+  would). Not rated and no advisory, so it's left for you. Breaking: typed
+  Matrix IDs in the generated API (on top of 19.0.0's typed IDs). Keepr
+  stays on ^18.0.0 until you decide; if you move, go straight to the
+  newest. https://pub.dev/packages/matrix/changelog
 
 - Matrix Dart SDK 19.0.0 (2026-12-04): a new major version. Fixes "keep a
   single sync loop after abortSync" and "clear the access token expiry with
@@ -76,6 +84,21 @@ Last checked: 2026-12-09 09:20 UTC (window 2026-12-08 to 2026-12-09)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-10
+
+- Matrix Dart SDK 20.0.0 (2026-12-08): preview download size fix in a
+  breaking major version; not rated (see "For the owner"). No change.
+  https://pub.dev/packages/matrix/changelog
+- RustSec RUSTSEC-2026-0661 aws-smithy-json (high, 7.5, 2026-12-09):
+  remote denial of service from deeply nested JSON. Not a crate Keepr uses.
+  Not affected. No change. https://rustsec.org/advisories/
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- flutter_vodozemac changelog and the matrix.org blog: could not be read
+  this run. Not checked.
+- GitHub advisories (pub, rust) and FluffyChat commits: still not reachable
+  (the task is only given blackshadowde's repos). Not checked.
 
 ### 2026-12-09
 
