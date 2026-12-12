@@ -6,7 +6,7 @@ libcrux, FluffyChat and the pub and Rust packages in the lock files. Critical
 or high items are fixed on a `hotfix/…` branch and released (Android only);
 everything else is listed under "For the owner".
 
-Last checked: 2026-12-10 UTC (window 2026-12-09 to 2026-12-10)
+Last checked: 2026-12-12 14:50 UTC (window 2026-12-10 to 2026-12-12)
 
 ## For the owner
 
@@ -84,6 +84,23 @@ Last checked: 2026-12-10 UTC (window 2026-12-09 to 2026-12-10)
   matters if QR sign-in is added.
 
 ## Log
+
+### 2026-12-12
+
+- RustSec 2026-12-09 to 2026-12-11: RUSTSEC-2026-0672 oxml (high, 7.5),
+  0663 gotatun (high, 7.5), 0664 ark-crypto-primitives (high, 7.5),
+  0665 to 0669 lettre, 0662 p521, 0670 ordered_hash_map, 0671
+  static-alloc. None are crates Keepr's Rust code uses (libcrux-ml-kem,
+  aes-gcm, hkdf, sha2, getrandom, tract-onnx, tokenizers). Not affected.
+  No change. https://rustsec.org/feed.xml
+- flutter_vodozemac: newest is still 0.10.0. No change.
+  https://pub.dev/packages/flutter_vodozemac/changelog
+- matrix.org: no security post since 2026-02-18. No change.
+  https://matrix.org/category/security/
+- Matrix Dart SDK changelog: only an old copy (September) could be read;
+  nothing after 20.0.0 checked. Not checked.
+- GitHub advisories (pub, rust) and FluffyChat commits: still not reachable
+  (the task is only given blackshadowde's repos). Not checked.
 
 ### 2026-12-10
 
