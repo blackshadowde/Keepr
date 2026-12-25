@@ -62,7 +62,7 @@ Not answered yet: speed, battery and memory on a real phone; `.aab` and
 
 | Part | Risk | What to check |
 |---|---|---|
-| Staying signed in, keys on the phone | high | No way found in the library to take over the Dart SDK's keys. So: sign in as a new device and restore from the key backup |
+| Staying signed in, keys on the phone | high | No way found to take over the phone's device itself, so it signs in as a new one. Message keys can come along: `import_room_keys` reads a key file, `import_secrets_bundle` takes the signing keys, or the key backup. Not tried yet |
 | Quantum-safe layer (`vibe_pq.dart`) | high | Fields come through (tested). Still to do: open sealed messages before the timeline shows them, also in notifications |
 | Encrypted status and group tags (`vibe_quiet_mail.dart`) | low | Tested, works |
 | Calls (`matrix_live_kit_calls`) | medium | Call member state and key exchange |
