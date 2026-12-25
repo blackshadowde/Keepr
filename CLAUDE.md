@@ -157,6 +157,9 @@ Last updated: 2026-12-25.
   - Moving to matrix-rust-sdk with UniFFI for Dart is decided:
     `docs/rust-sdk.md`. The trial (passed on a computer) is on the branch
     `rust-core`, `packages/keepr_matrix`; next is step 1b, on a phone.
+  - Branch `keepr-rust` (2026-12-25): the next Keepr, on Rust and free of
+    FluffyChat's code, screen by screen. Roadmap and rules:
+    `docs/keepr-rust.md`. Waiting for the owner's go for step 1.
   - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
     not redrawn) under the thread's; `mainScroll` / `threadScroll` in
     `chat.dart`, `scrollController` is the one in front.

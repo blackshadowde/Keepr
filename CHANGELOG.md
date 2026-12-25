@@ -4,6 +4,7 @@ Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-25
+- Branch `keepr-rust`: `docs/keepr-rust.md`, one roadmap for moving to the Rust Matrix library and replacing FluffyChat's code at the same time ([9dd560dce](https://github.com/blackshadowde/keepr/commit/9dd560dce8fddce6e5153a79f76decab606a9a36))
 - `docs/rust-sdk.md`: the move to the Rust Matrix library goes through UniFFI for Dart; the first trial passed on a computer (branch `rust-core`), with its results and the next steps ([d7e87ab73](https://github.com/blackshadowde/keepr/commit/d7e87ab732e63446f2f7224d5f32d8c8bd98ca4c))
 - Threads: the chat stays as it is under an open thread, so opening and closing no longer build the whole list again; the thread is laid out before it moves, and the chat comes back at the place you left it. Writing in a thread redraws only the thread. The replies pane no longer redraws its messages on every step of the keyboard or on every sync ([846d9717f](https://github.com/blackshadowde/keepr/commit/846d9717f123eed0d8203df0ec241389d5b46ce4))
 - Attaching: picked photos, videos and files pop out of the + button one after another and grow along a curve into the text box, where each has its own x. Tap one to see it big, crop it, or send it in full quality, once or hidden. One file with words goes as its caption. On that screen too, each picture has an x to leave it out ([846d9717f](https://github.com/blackshadowde/keepr/commit/846d9717f123eed0d8203df0ec241389d5b46ce4))
