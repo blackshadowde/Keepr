@@ -1,4 +1,4 @@
-name: Rust core trial
+name: Rust core
 
 # Builds the Rust Matrix library, makes its Dart bindings and tries them.
 # Builds no app and publishes nothing.
@@ -9,6 +9,9 @@ on:
     branches: [keepr-rust]
     paths:
       - packages/keepr_matrix/**
+      - lib/core/**
+      - test/core_test.dart
+      - .github/actions/matrix-library/**
       - .github/workflows/rust-core.yml
 
 permissions:
@@ -24,7 +27,6 @@ env:
 
 jobs:
   bindings:
-    if: ${{ !contains(github.event.head_commit.message, '[size]') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -57,8 +59,11 @@ jobs:
             --config "$PKG/tool/uniffi.toml" --out-dir "$PKG/lib" \
             target/debug/libmatrix_sdk_ffi.so
           wc "$PKG"/lib/*.dart
+      - name: Same as the ones in the repo
+        id: same
+        run: git diff --stat --exit-code -- packages/keepr_matrix/lib
       - name: Show the bindings
-        if: always()
+        if: failure()
         run: |
           cd "$PKG" && tar cJ lib | base64 -w 1000 | sed 's/^/B64:/'
       - name: Check them
@@ -96,30 +101,16 @@ jobs:
           grep -v "^TRIAL" /tmp/t.txt | cut -c1-300 | tail -40
           grep "^TRIAL" /tmp/t.txt
           grep -q "ALL OK" /tmp/t.txt
+      - name: The app's own layer (lib/core)
+        env:
+          KEEPR_TEST_SERVER: http://localhost:8008
+        run: |
+          flutter pub get
+          flutter test test/core_test.dart
 
+  # the phone's library, kept for the app builds
   android:
-    if: contains(github.event.head_commit.message, '[size]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: bash "$PKG/tool/fetch.sh" "$WORK"
-      - run: rustup update stable --no-self-update && rustup default stable && rustup target add aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: work/sdk
-          cache-on-failure: true
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-      - name: Build for phones (arm64) and measure
-        working-directory: work/sdk
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          . "$PKG/tool/versions.env"
-          export CARGO_PROFILE_SMALL_RELEASE_STRIPPED_OPT_LEVEL=z CARGO_PROFILE_SMALL_RELEASE_STRIPPED_CODEGEN_UNITS=1
-          cargo ndk --target aarch64-linux-android --platform 29 -o out rustc \
-            --lib -p matrix-sdk-ffi --profile small-release-stripped --no-default-features --features "$SDK_FEATURES" --crate-type cdylib
-          f=out/arm64-v8a/libmatrix_sdk_ffi.so
-          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all "$f"
-          readelf -lW "$f" | grep LOAD
-          echo "SIZE $(stat -c %s "$f") zipped $(gzip -9c "$f" | wc -c)"
+      - uses: ./.github/actions/matrix-library

@@ -131,6 +131,8 @@ jobs:
             echo "storeFile=../key.jks"
           } > android/key.properties
 
+      - uses: ./.github/actions/matrix-library
+
       - run: flutter pub get
 
       - name: Check code (fails fast with the exact error)

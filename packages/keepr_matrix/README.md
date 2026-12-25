@@ -1,7 +1,7 @@
 # keepr_matrix
 
 The Rust Matrix library (`matrix-sdk-ffi`) for Keepr, with Dart bindings made
-by UniFFI. A trial: the app doesn't use it yet. The plan is in
+by UniFFI. Only `lib/core/` in the app uses it. The plan is in
 `docs/keepr-rust.md`.
 
 - `tool/versions.env`: the versions it's built from, and the parts switched on
@@ -11,6 +11,7 @@ by UniFFI. A trial: the app doesn't use it yet. The plan is in
   2. names with "Error" in the middle match everywhere
   3. enums and durations in callbacks are read correctly
 - `tool/trial.dart`: two accounts talk through a local server
-- `lib/` and `native/` are made by the "Rust core trial" workflow, which runs
-  on every push to `keepr-rust` that touches this folder. Put `[size]` in the commit message to measure
-  the phone library instead.
+- `lib/` is made by the generator (the "Rust core" workflow checks that it
+  still matches; when it doesn't, that run prints the new files)
+- `native/` isn't kept here: `.github/actions/matrix-library` builds the
+  phone's library or takes it from the cache

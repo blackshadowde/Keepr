@@ -5,6 +5,7 @@
 
 import 'package:vibe/utils/system_proxy.dart';
 import 'package:vibe/vibe/vibe_font.dart';
+import 'package:vibe/vibe/vibe_core_trial.dart';
 import 'package:vibe/vibe/vibe_web_session.dart';
 import 'package:vibe/vibe/vibe_licenses.dart';
 import 'dart:isolate';
@@ -134,7 +135,9 @@ void main(List<String> args) async {
     return;
   }
 
+  final clock = Stopwatch()..start();
   final clients = await ClientManager.getClients(store: store);
+  VibeStartTime.today = clock.elapsedMilliseconds;
   await VibeWebSession.check(clients);
 
   // Started in foreground mode.

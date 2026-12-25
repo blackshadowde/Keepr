@@ -103,6 +103,13 @@ object VibeSystemNative {
                             null
                         }
                     )
+                    // the Rust Matrix library (Dart: lib/core)
+                    "coreStart" -> try {
+                        org.matrix.rustsdk.Android.start(app)
+                        result.success(true)
+                    } catch (e: Throwable) {
+                        result.error("core", e.toString(), null)
+                    }
                     // how warm the phone is, 0 to 6 (Dart: CallCooler)
                     "thermal" -> result.success(
                         try {

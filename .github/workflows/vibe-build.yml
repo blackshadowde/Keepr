@@ -97,6 +97,8 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - uses: ./.github/actions/matrix-library
+
       - run: flutter pub get
 
       - name: Check code (fails fast with the exact error)

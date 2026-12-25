@@ -5,7 +5,9 @@ import 'dart:convert';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/vibe/vibe_app_info.dart';
+import 'package:vibe/vibe/vibe_core_trial.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_welcome.dart';
 import 'package:vibe/vibe/vibe_whats_new.dart';
@@ -323,6 +325,12 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
                     if (mounted) setState(() {});
                   },
                 ),
+                if (CorePhone.able)
+                  VibeSettingsRow(
+                    icon: Icons.bolt_rounded,
+                    title: 'Try the new engine',
+                    onTap: () => VibeCoreTrialPage.open(context),
+                  ),
               ],
             ),
           ],

@@ -1,0 +1,40 @@
+name: Matrix library for phones
+description: Puts the Rust Matrix library (arm64) in packages/keepr_matrix, from the cache or freshly built.
+
+runs:
+  using: composite
+  steps:
+    - id: kept
+      uses: actions/cache@v4
+      with:
+        path: packages/keepr_matrix/native/android-arm64
+        key: matrix-android-arm64-${{ hashFiles('packages/keepr_matrix/tool/versions.env', 'packages/keepr_matrix/tool/fetch.sh', '.github/actions/matrix-library/action.yml') }}
+    - if: steps.kept.outputs.cache-hit != 'true'
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-ndk
+    - if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        CARGO_PROFILE_SMALL_RELEASE_STRIPPED_OPT_LEVEL: z
+        CARGO_PROFILE_SMALL_RELEASE_STRIPPED_CODEGEN_UNITS: 1
+      run: |
+        set -euo pipefail
+        PKG="$GITHUB_WORKSPACE/packages/keepr_matrix"
+        . "$PKG/tool/versions.env"
+        rustup toolchain install stable --profile minimal --no-self-update -t aarch64-linux-android
+        bash "$PKG/tool/fetch.sh" "$RUNNER_TEMP/matrix"
+        cd "$RUNNER_TEMP/matrix/sdk"
+        export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+        cargo +stable ndk --target aarch64-linux-android --platform 29 -o "$RUNNER_TEMP/out" rustc \
+          --lib -p matrix-sdk-ffi --profile small-release-stripped \
+          --no-default-features --features "$SDK_FEATURES" --crate-type cdylib
+        mkdir -p "$PKG/native/android-arm64"
+        "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all \
+          -o "$PKG/native/android-arm64/libmatrix_sdk_ffi.so" "$RUNNER_TEMP/out/arm64-v8a/libmatrix_sdk_ffi.so"
+        rm -rf "$RUNNER_TEMP/matrix" "$RUNNER_TEMP/out"
+    - shell: bash
+      run: |
+        f=packages/keepr_matrix/native/android-arm64/libmatrix_sdk_ffi.so
+        echo "Matrix library: $(stat -c %s "$f") bytes, zipped $(gzip -9c "$f" | wc -c)"
+        readelf -lW "$f" | awk '/LOAD/ && $NF!="0x4000" {bad=1} END {exit bad}'
