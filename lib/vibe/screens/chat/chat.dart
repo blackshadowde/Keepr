@@ -184,8 +184,9 @@ class ChatController extends State<ChatPageWithRoom>
       _sendDropped(details.files);
 
   /// Files dropped on the chat (desktop, or from another app on Android)
-  /// wait above the text box; send sends them with the text.
-  final List<XFile> pendingFiles = [];
+  /// wait above the text box; send sends them with the text. Closing the
+  /// chat keeps them.
+  late final List<XFile> pendingFiles = VibePendingFiles.waitingIn(room);
 
   Future<void> _sendDropped(List<XFile> files) async {
     if (!mounted) return;

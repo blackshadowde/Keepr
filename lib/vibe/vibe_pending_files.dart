@@ -25,6 +25,14 @@ abstract class VibePendingFiles {
   /// show at once, also for videos.
   static final previews = <String, Uint8List>{};
 
+  static final _waiting = <String, List<XFile>>{};
+
+  /// The files waiting in a chat's text box. They stay when the chat is
+  /// closed and are there again when it's opened, until they're sent or
+  /// taken out (or Keepr is closed for good).
+  static List<XFile> waitingIn(Room room) =>
+      _waiting.putIfAbsent('${room.client.userID}|${room.id}', () => []);
+
   static bool _isImage(XFile f) =>
       (f.mimeType ?? lookupMimeType(f.path) ?? '').startsWith('image');
 
@@ -170,9 +178,13 @@ class _VibePendingFilesStripState extends State<VibePendingFilesStrip> {
   // when each file joined, as its turn in the group that came together
   final _turn = <XFile, int>{};
 
+  // there already when the chat opened: these don't fly in again
+  late final Set<XFile> _old = widget.files.toSet();
+
   @override
   void initState() {
     super.initState();
+    _old;
     _join();
   }
 
@@ -232,6 +244,7 @@ class _VibePendingFilesStripState extends State<VibePendingFilesStrip> {
                       key: ObjectKey(f),
                       file: f,
                       turn: _turn[f] ?? 0,
+                      still: _old.contains(f),
                       from: widget.from,
                       onRemove: () => widget.onRemove(f),
                       onOpen: widget.onOpen == null
@@ -249,10 +262,14 @@ class _VibePendingFilesStripState extends State<VibePendingFilesStrip> {
 class _Pending extends StatefulWidget {
   final XFile file;
   final int turn;
+
+  /// In its place from the start.
+  final bool still;
   final GlobalKey? from;
   final VoidCallback onRemove;
   final VoidCallback? onOpen;
   const _Pending({
+    required this.still,
     required this.file,
     required this.turn,
     required this.from,
@@ -290,7 +307,7 @@ class _PendingState extends State<_Pending>
 
   Future<void> _start() async {
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.still || MediaQuery.disableAnimationsOf(context)) {
       _in.value = 1;
       return;
     }
