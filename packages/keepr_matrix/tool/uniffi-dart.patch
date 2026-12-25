@@ -1,0 +1,51 @@
+diff --git a/src/gen/callback_interface.rs b/src/gen/callback_interface.rs
+index f45a864..209eb45 100644
+--- a/src/gen/callback_interface.rs
++++ b/src/gen/callback_interface.rs
+@@ -449,6 +449,29 @@ pub fn generate_callback_functions(
+                     Pointer.fromFunction<$ffi_method_type>($callback_method_name);
+             }
+         } else {
++            // Nothing to hand back: deliver it as a message, so Rust may call
++            // from any thread. Rust has moved on by the time this runs, so
++            // `outReturn` and `callStatus` point at freed stack and must not
++            // be touched. Rust sets the status to success before the call.
++            if m.return_type().is_none() && m.throws_type().is_none() {
++                return quote! {
++                    void $callback_method_name(int uniffiHandle, $(for param in &param_types => $param,) Pointer<Void> outReturn, Pointer<RustCallStatus> callStatus) {
++                        try {
++                            final obj = FfiConverterCallbackInterface$cls_name._handleMap.get(uniffiHandle);
++                            $(arg_lifts)
++                            obj.$method_name($(for arg in &arg_names => $arg,));
++                        } catch (e, s) {
++                            Zone.current.handleUncaughtError(e, s);
++                        } finally {
++                            $free_buffers
++                        }
++                    }
++
++                    final Pointer<NativeFunction<$ffi_method_type>> $(callback_method_name)Pointer =
++                        (NativeCallable<$ffi_method_type>.listener($callback_method_name)..keepIsolateAlive = false).nativeFunction;
++                };
++            }
++
+             // Handle return value using the oracle
+             let call_dart_method = if let Some(ret) = m.return_type() {
+                 DartCodeOracle::callback_return_handling(ret, method_name, arg_names)
+@@ -459,6 +482,7 @@ pub fn generate_callback_functions(
+ 
+             // Get the appropriate out return type
+             let out_return_type = DartCodeOracle::callback_out_return_type(m.return_type());
++
+             let sync_error_handling =
+                 callback_error_handling(m.throws_type(), type_helper, quote!(status));
+ 
+@@ -504,7 +528,7 @@ pub fn generate_callback_functions(
+         }
+ 
+         final Pointer<NativeFunction<$free_callback_type>> $free_callback_pointer =
+-            Pointer.fromFunction<$free_callback_type>($free_callback_fn);
++            (NativeCallable<$free_callback_type>.listener($free_callback_fn)..keepIsolateAlive = false).nativeFunction;
+ 
+         int $clone_callback_fn(int handle) {
+             try {

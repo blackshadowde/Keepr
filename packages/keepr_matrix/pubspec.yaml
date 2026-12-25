@@ -1,0 +1,12 @@
+name: keepr_matrix
+description: The Rust Matrix library for Keepr, with Dart bindings made by UniFFI.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.11.1 <4.0.0"
+
+dependencies:
+  code_assets: any
+  ffi: ^2.1.0
+  hooks: ^2.1.0
