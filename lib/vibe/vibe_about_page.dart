@@ -8,6 +8,7 @@ import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/vibe_app_info.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_welcome.dart';
+import 'package:vibe/vibe/vibe_whats_new.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -101,154 +102,201 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return Scaffold(
-      backgroundColor: cs.surface,
-      appBar: AppBar(
-        backgroundColor: cs.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    final cs = Theme.of(context).colorScheme;
+    Future<void> web(String url) async {
+      await launchUrlString(url, mode: LaunchMode.externalApplication);
+    }
+
+    return VibeSettingsTheme(
+      child: VibeTitledPage(
+        title: 'About',
         children: [
-          Center(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(32),
-              child: Image.asset(
-                'assets/logo/mini/logo_mini.png',
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: 120,
-                  height: 120,
-                  color: _blurple,
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.chat_bubble_rounded,
-                    size: 54,
-                    color: Colors.white,
+          // the app, its version and the check for a newer one
+          VibeCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.asset(
+                            'assets/logo/mini/logo_mini.png',
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 64,
+                              height: 64,
+                              color: cs.primary,
+                              child: Icon(
+                                Icons.chat_bubble_rounded,
+                                size: 32,
+                                color: cs.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                VibeAppInfo.name,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'A private messenger built on Matrix',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.35,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (++_taps >= 5 && !_tools) {
+                                setState(() => _tools = true);
+                              }
+                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Version $_version',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                                AnimatedSize(
+                                  duration: const Duration(milliseconds: 200),
+                                  curve: Curves.easeOutCubic,
+                                  alignment: Alignment.topLeft,
+                                  child: _status.isEmpty
+                                      ? const SizedBox(width: double.infinity)
+                                      : Text(
+                                          _status,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            height: 1.35,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Google Play does the updating by itself
+                        if (PlatformInfos.isAndroid && !VibeUpdater.fromPlay) ...[
+                          const SizedBox(width: 12),
+                          FilledButton(
+                            onPressed: _checking ? null : _check,
+                            child: const Text('Check'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (PlatformInfos.isIOS)
+            VibeSettingsGroup(
+              title: 'Updates',
+              rows: [
+                VibeSettingsRow(
+                  icon: Icons.system_update_rounded,
+                  title: 'Get updates in SideStore',
+                  onTap: () => _openStore('sidestore'),
+                ),
+                VibeSettingsRow(
+                  icon: Icons.system_update_rounded,
+                  title: 'Get updates in AltStore',
+                  onTap: () => _openStore('altstore'),
+                ),
+              ],
+            ),
+          VibeSettingsGroup(
+            title: 'Keepr',
+            rows: [
+              VibeSettingsRow(
+                icon: Icons.auto_awesome_rounded,
+                title: "What's new",
+                onTap: () => VibeTour.open(context),
+              ),
+              VibeSettingsRow(
+                icon: Icons.verified_user_rounded,
+                title: 'How Keepr keeps you safe',
+                onTap: () => showVibeDialog<void>(
+                  context: context,
+                  useSafeArea: false,
+                  builder: (ctx) => Dialog.fullscreen(
+                    child: VibeWelcome(onDone: () => Navigator.of(ctx).pop()),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            VibeAppInfo.name,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: cs.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'A private messenger built on Matrix',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: GestureDetector(
-              onTap: () {
-                if (++_taps >= 5 && !_tools) setState(() => _tools = true);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'Version $_version  ·  Matrix',
-                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          VibeSettingsGroup(
+            title: 'Project',
+            rows: [
+              VibeSettingsRow(
+                icon: Icons.language_rounded,
+                title: 'Website',
+                onTap: () => web('https://get-keepr.github.io'),
+              ),
+              VibeSettingsRow(
+                icon: Icons.code_rounded,
+                title: 'Source code',
+                onTap: () => web(VibeAppInfo.githubUrl),
+              ),
+              VibeSettingsRow(
+                icon: Icons.favorite_rounded,
+                title: 'Credits',
+                onTap: () => VibeCreditsSheet.show(context),
+              ),
+              VibeSettingsRow(
+                icon: Icons.description_rounded,
+                title: 'Open-source licences',
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Keepr',
+                  applicationLegalese:
+                      'Keepr is free software under the GNU AGPL v3 or later, '
+                      'a modified version of FluffyChat by Christian Kußowski '
+                      'and contributors.',
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 20,
-            child: Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
-            ),
-          ),
-          // Google Play build: no update button (Play does the updating)
-          if (PlatformInfos.isAndroid && !VibeUpdater.fromPlay) ...[
-            const SizedBox(height: 10),
-            _AboutButton(
-              text: 'Check for updates',
-              filled: true,
-              onTap: _check,
-            ),
-          ],
-          if (PlatformInfos.isIOS) ...[
-            const SizedBox(height: 10),
-            _AboutButton(
-              text: 'Get updates in SideStore',
-              filled: true,
-              onTap: () => _openStore('sidestore'),
-            ),
-            const SizedBox(height: 10),
-            _AboutButton(
-              text: 'Get updates in AltStore',
-              onTap: () => _openStore('altstore'),
-            ),
-          ],
-          const SizedBox(height: 10),
-          _AboutButton(
-            text: 'Website',
-            onTap: () => launchUrlString(
-              'https://get-keepr.github.io',
-              mode: LaunchMode.externalApplication,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _AboutButton(
-            text: 'Source code on GitHub',
-            onTap: () => launchUrlString(
-              VibeAppInfo.githubUrl,
-              mode: LaunchMode.externalApplication,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _AboutButton(
-            text: 'Credits',
-            onTap: () => VibeCreditsSheet.show(context),
-          ),
-          const SizedBox(height: 10),
-          _AboutButton(
-            text: 'Open-source licences',
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'Keepr',
-              applicationLegalese:
-                  'Keepr is free software under the GNU AGPL v3 or later, '
-                  'a modified version of FluffyChat by Christian Kußowski '
-                  'and contributors.',
-            ),
-          ),
-          const SizedBox(height: 10),
-          _AboutButton(
-            text: 'How Keepr keeps you safe',
-            onTap: () => showVibeDialog<void>(
-              context: context,
-              useSafeArea: false,
-              builder: (ctx) => Dialog.fullscreen(
-                child: VibeWelcome(onDone: () => Navigator.of(ctx).pop()),
-              ),
-            ),
+            ],
           ),
           if (_tools) ...[
             const SizedBox(height: 16),
             VibeCard(
-              margin: EdgeInsets.zero,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 VibeSwitchRow(
                   icon: Icons.speed_rounded,
@@ -279,7 +327,9 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
             ),
           ],
           const SizedBox(height: 16),
-          Text(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
             'Free software based on FluffyChat (GNU AGPL v3).\n'
             'Your messages are end-to-end encrypted and the keys stay on your devices.',
             textAlign: TextAlign.center,
@@ -289,52 +339,8 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
               color: cs.onSurfaceVariant,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Vibgram-style button: blurple pill, or outlined pill.
-class _AboutButton extends StatelessWidget {
-  final String text;
-  final bool filled;
-  final VoidCallback onTap;
-
-  const _AboutButton({
-    required this.text,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return SizedBox(
-      height: 48,
-      child: Material(
-        color: filled ? _blurple : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: filled
-              ? BorderSide.none
-              : BorderSide(color: theme.dividerColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: filled ? Colors.white : cs.onSurface,
-              ),
-            ),
           ),
-        ),
+        ],
       ),
     );
   }
