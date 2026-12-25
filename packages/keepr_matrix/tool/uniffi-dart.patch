@@ -49,3 +49,61 @@ index f45a864..209eb45 100644
  
          int $clone_callback_fn(int handle) {
              try {
+diff --git a/src/gen/enums.rs b/src/gen/enums.rs
+index cc96acd..960956e 100644
+--- a/src/gen/enums.rs
++++ b/src/gen/enums.rs
+@@ -135,16 +135,17 @@ pub fn generate_enum(obj: &Enum, type_helper: &dyn TypeHelperRenderer) -> dart::
+             }
+         }
+         fn field_type(field: &Field, type_helper: &dyn TypeHelperRenderer) -> String {
+-            field
+-                .as_type()
+-                .as_renderable()
+-                .render_type(&field.as_type(), type_helper)
+-                .to_string()
+-                .expect("Could not stringify type")
+-                .replace("Error", "Exception")
++            DartCodeOracle::exception_safe_name(
++                &field
++                    .as_type()
++                    .as_renderable()
++                    .render_type(&field.as_type(), type_helper)
++                    .to_string()
++                    .expect("Could not stringify type"),
++            )
+         }
+         fn field_ffi_converter_name(field: &Field) -> String {
+-            field.as_type().as_codetype().ffi_converter_name().replace("Error", "Exception")
++            DartCodeOracle::exception_safe_name(&field.as_type().as_codetype().ffi_converter_name())
+         }
+         // A data-carrying variant's Dart class is named `{Variant}{Enum}`, which
+         // can collide with a real top-level type of the same name (e.g. enum
+diff --git a/src/gen/oracle.rs b/src/gen/oracle.rs
+index 8e95c7e..38b65d0 100644
+--- a/src/gen/oracle.rs
++++ b/src/gen/oracle.rs
+@@ -46,9 +46,21 @@ impl DartCodeOracle {
+         }
+     }
+ 
+-    /// Replace any occurrence of `Error` with `Exception` to avoid Dart naming conflicts.
++    /// Replace `Error` with `Exception` where it ends a name, the same rule
++    /// as `class_name`. `ErrorKind` or `SendErrorListener` keep their names;
++    /// `ClientError?` and `List<ClientError>` change.
+     pub fn exception_safe_name(name: &str) -> String {
+-        name.replace("Error", "Exception")
++        let mut out = String::with_capacity(name.len() + 8);
++        let mut rest = name;
++        while let Some(at) = rest.find("Error") {
++            let after = &rest[at + 5..];
++            out.push_str(&rest[..at]);
++            let ends = !after.starts_with(|c: char| c.is_alphanumeric() || c == '_');
++            out.push_str(if ends { "Exception" } else { "Error" });
++            rest = after;
++        }
++        out.push_str(rest);
++        out
+     }
+ 
+     /// Get the idiomatic Dart rendering of a function name.

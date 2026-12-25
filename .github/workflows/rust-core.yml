@@ -67,6 +67,31 @@ jobs:
           grep -E "^ *error" /tmp/a.txt | head -150
           tail -1 /tmp/a.txt
           ! grep -qE "^ *error" /tmp/a.txt
+      - name: Start a Matrix server
+        run: |
+          mkdir -p /tmp/syn && chmod 777 /tmp/syn
+          docker run --rm -v /tmp/syn:/data -e SYNAPSE_SERVER_NAME=localhost \
+            -e SYNAPSE_REPORT_STATS=no matrixdotorg/synapse:latest generate
+          sudo tee -a /tmp/syn/homeserver.yaml >/dev/null <<'Y'
+          enable_registration: true
+          enable_registration_without_verification: true
+          rc_message: {per_second: 1000, burst_count: 1000}
+          rc_login:
+            address: {per_second: 1000, burst_count: 1000}
+            account: {per_second: 1000, burst_count: 1000}
+            failed_attempts: {per_second: 1000, burst_count: 1000}
+          Y
+          docker run -d --name syn -v /tmp/syn:/data -p 8008:8008 matrixdotorg/synapse:latest
+          for i in $(seq 60); do curl -sf localhost:8008/health && break; sleep 1; done
+          for u in anna ben; do
+            docker exec syn register_new_matrix_user -c /data/homeserver.yaml -u $u -p pass --no-admin http://localhost:8008
+          done
+      - name: Two accounts talk
+        working-directory: packages/keepr_matrix
+        run: |
+          set -o pipefail
+          timeout 400 dart run tool/trial.dart http://localhost:8008 /tmp/trial 2>&1 | tee /tmp/t.txt | cut -c1-600 | tail -150
+          grep -q "ALL OK" /tmp/t.txt
 
   android:
     runs-on: ubuntu-24.04
