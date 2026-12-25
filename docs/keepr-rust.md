@@ -131,6 +131,7 @@ every contributor and package checked first.
   nothing behind.
 - Test APK: 3.1.185 (release run 185, not published, 133 MB; 3.1.184 from
   `vibe-next` is 104 MB). It has everything 3.1.184 has.
+- Test APK: 3.1.186 (release run 186, 2026-12-26, not published) replaces it.
 - `unredacted.org` has the newer sync (checked 2026-12-26).
 - 3.1.185 couldn't connect to any server: certificates that name only a
   revoked list (at a plain http address, which Keepr doesn't allow) counted as
