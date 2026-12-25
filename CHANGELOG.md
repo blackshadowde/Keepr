@@ -3,6 +3,12 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-25
+- Fixes brought over from the app Keepr is built on: camera and speaker switching in calls, headsets, hanging up while still connecting; pinned messages that never finished loading; unpinning a message this phone doesn't have; a wrong error when verification is cancelled; pasted pictures get a name and type; forwarding a reply or an edit no longer arrives as one; spaces open from their links; people already invited say Invited; search shows each result once; a failed fingerprint falls back to the PIN; no notification error for messages that can't be loaded; exported stickers keep their file type; bold text and sizes in GB show right ([e14890ebe](https://github.com/blackshadowde/keepr/commit/e14890ebef8cb1d0631cd6428f3d5d2dc9153111))
+- Connections: Libre.fm added (not tried against a real account yet); several services can be connected at once and each shows its account and what's wrong with it in plain words (private listening, no account, busy, no connection) instead of always "No account with that name"; players that only report a song once it's half over now show too; sharing the song no longer holds up the next check, which could stop music from showing until a restart ([92275f4bb](https://github.com/blackshadowde/keepr/commit/92275f4bb5bceecacbc2858fe84e62390d702b59))
+- Online on your profile shows the real connection (Online, Connecting, Offline) instead of always Online; other people no longer show as online while this phone has no connection ([8ec5e7167](https://github.com/blackshadowde/keepr/commit/8ec5e7167080c9bc63fa1210b7f7b115b838fdc6))
+- Themes: all 31 are calmer. Strong oranges, reds and greens are toned down, the yellow pages of Gruvbox and Kanagawa are soft paper tones, greys and text take a hint of the theme, and contrast stays readable in light and dark. Your own themes keep the colours you picked ([2f62691de](https://github.com/blackshadowde/keepr/commit/2f62691de8a434d4888d3f54a3c830a8cb034a9a))
+
 ## 2026-12-01
 - Nearby: while it's on and Location is off, the Nearby page says some phones only find others over Bluetooth with Location on ([78896ffd0](https://github.com/blackshadowde/keepr/commit/78896ffd0e4e27715aafa382351c06e2ca390088))
 - Nearby: Delete this chat only asks while the chat is still open ([aeb66f08a](https://github.com/blackshadowde/keepr/commit/aeb66f08ae03cff5725212cb5780e15e7da47a47))

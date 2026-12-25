@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/vibe/vibe_now_playing.dart';
+import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_call.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
@@ -295,6 +296,8 @@ class MatrixState extends State<Matrix> {
     VibeCall.watch(c);
     VibeNowPlaying.start(c);
     VibeConnections.start(c);
+    // follow the connection from the start, so Online is right everywhere
+    VibeConnWatch.of(c);
     onRoomKeyRequestSub[name] ??= c.onRoomKeyRequest.stream.listen((
       RoomKeyRequest request,
     ) async {
