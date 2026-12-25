@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- `keepr-rust`: the new engine's page shows how long finding the server, signing in and the first set-up each take, and today's engine always has its number ([22b34ebd7](https://github.com/blackshadowde/keepr/commit/22b34ebd7d7fb8bed0b2391ea80b2b1e3780552a))
 - `keepr-rust`: signing in on the new engine no longer says it can't find the server: good certificates were taken for revoked. Expired, self-signed and wrong ones are still refused ([bd7ef2f37](https://github.com/blackshadowde/keepr/commit/bd7ef2f3730e1aabcacdc3318557d76e1b0e0164))
 - Picked files stay inside the text box when you slide through them ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
 - Tapping a picked photo, video or file opens it full screen, growing out of its small picture: swipe through all of them, pinch or tap twice to zoom, play videos, crop or draw, take one out, pull down to close. Quality, view once and hidden are behind one button there. Works in reply threads too ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
