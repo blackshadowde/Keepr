@@ -12,10 +12,10 @@ import 'package:vibe/utils/stream_extension.dart';
 import 'package:vibe/vibe/vibe_archive.dart';
 import 'package:vibe/vibe/vibe_chat_actions.dart';
 import 'package:vibe/vibe/vibe_communities.dart';
-import 'package:vibe/vibe/vibe_cascade.dart';
 import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_home_empty.dart';
+import 'package:vibe/vibe/vibe_home_filters.dart';
 import 'package:vibe/vibe/vibe_dm_detail.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -51,7 +51,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   bool _search = false;
 
   /// The filter picked under the big title.
-  VibeHomeFilter _filter = VibeHomeFilter.all;
+  VibeHomeFilter _filter = VibeHomeFilters.first;
 
   void _setFilter(VibeHomeFilter f) {
     if (f == _filter) return;
@@ -61,9 +61,6 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   }
   String? selectedId;
 
-  // the start pane just closed: the list comes back the way a page does
-  String? _shownBefore;
-  DateTime? _startClosed;
   String? _lastOpenedId;
 
   bool _dragging = false;
@@ -73,6 +70,16 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   NavigatorState? _nav;
   GoRouter? _router;
   List<Room> _rooms = const [];
+
+  void _onFilters() {
+    if (!mounted) return;
+    // the filter you're on was taken out: back to the one Keepr opens with
+    setState(() {
+      if (!VibeHomeFilters.shown.contains(_filter)) {
+        _filter = VibeHomeFilters.first;
+      }
+    });
+  }
 
   void _onLockChange() {
     if (mounted) setState(() {});
@@ -90,12 +97,14 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   void initState() {
     super.initState();
     VibeLock.changes.addListener(_onLockChange);
+    VibeHomeFilters.changes.addListener(_onFilters);
     VibeCommunities.select.addListener(_onSelectCommunity);
   }
 
   @override
   void dispose() {
     VibeLock.changes.removeListener(_onLockChange);
+    VibeHomeFilters.changes.removeListener(_onFilters);
     VibeCommunities.select.removeListener(_onSelectCommunity);
     VibeSwipe.reset();
     super.dispose();
@@ -205,15 +214,6 @@ class _VibeHomeViewState extends State<VibeHomeView> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final client = Matrix.of(context).client;
-    if (_shownBefore == _startId && selectedId != _startId) {
-      _startClosed = DateTime.now();
-    }
-    _shownBefore = selectedId;
-    final startMove =
-        selectedId == _startId ||
-        (_startClosed != null &&
-            DateTime.now().difference(_startClosed!) <
-                const Duration(milliseconds: 700));
     return PopScope(
       canPop: selectedId == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -285,13 +285,13 @@ class _VibeHomeViewState extends State<VibeHomeView> {
             color: theme.colorScheme.surfaceContainerLowest,
             child: Stack(
               children: [
-                // chats and communities in a row across the top, the pane
-                // under it
-                Column(
-                  children: [
-                    // home: the title, search and new chat, then the
-                    // communities as tiles (hidden while one is open)
-                    if (selectedId == null)
+                // the home itself: title, filters and chats. It stays as it
+                // is under a person's or space's page, and drifts a little
+                // left and dims while that page slides over it.
+                _HomeUnder(
+                  covered: selectedId == _startId || selected != null,
+                  child: Column(
+                    children: [
                       _HomeTop(
                         empty: empty,
                         quick: quick,
@@ -316,139 +316,140 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                           controller.onChatTap,
                         ),
                       ),
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                      // the list's scroll moves the big title up into the bar
-                      NotificationListener<ScrollNotification>(
-                        onNotification: (n) {
-                          if (n.metrics.axis == Axis.vertical && selectedId == null) {
-                            _homeLift.value = (n.metrics.pixels / 96).clamp(0.0, 1.0);
-                          }
-                          return false;
-                        },
-                      // the row above already keeps clear of the status bar
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        removeTop: selectedId == null,
-                      // glossy glass: a floating, frosted pane with edges
-                      child: VibeGlassPane(
-                        // full screen: no window frame or rounded edge
-                        frame: false,
-                        child: ClipRect(
-                        child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 560),
-                        // the list's rows leave as blocks, then the person
-                        // or community pane's sections come in (and back)
-                        layoutBuilder: (current, previous) => Stack(
+                      Expanded(
+                        child: Stack(
                           fit: StackFit.expand,
-                          children: [...previous, ?current],
-                        ),
-                        // the start pane moves like the app's pages: it
-                        // slides over the list, which drifts left and dims
-                        // under it (no rows leaving as blocks)
-                        transitionBuilder: (child, animation) {
-                          if (child.key == const ValueKey(_startId)) {
-                            return _pageOver(child, animation);
-                          }
-                          final under =
-                              startMove && child.key == const ValueKey('list');
-                          return _drift(
-                            animation,
-                            under,
-                            vibeCascadeSwitch(
-                              child,
-                              under ? kAlwaysCompleteAnimation : animation,
-                            ),
-                          );
-                        },
-                        child: selectedId == _startId
-                            ? VibeStartPane(
-                                key: const ValueKey(_startId),
-                                onBack: () => setState(() => selectedId = null),
-                              )
-                            : selected == null && empty
-                            ? VibeHomeEmpty(
-                                key: const ValueKey('empty'),
-                                onStart: () =>
-                                    setState(() => selectedId = _startId),
-                              )
-                            : selected == null
-                            ? VibeDmPane(
-                                key: const ValueKey('list'),
-                                showSearch: _search,
-                                filter: _filter,
-                                spaces: spaces,
-                                onSpace: (room) =>
-                                    setState(() => selectedId = room.id),
-                                rooms: listRooms,
-                                activeRoomId: controller.activeChat,
-                                onTap: (room) =>
-                                    setState(() => selectedId = room.id),
-                                onOpen: (room) {
-                                  _lastOpenedId = room.id;
-                                  controller.onChatTap(room);
-                                },
-                              )
-                            : selected.isSpace
-                            ? VibeCommunityPane(
-                                key: ValueKey(selected.id),
-                                space: selected,
-                                activeRoomId: controller.activeChat,
-                                onBack: () => setState(() => selectedId = null),
-                                onOpenRoom: (room) {
-                                  _lastOpenedId = room.id;
-                                  controller.onChatTap(room);
-                                },
-                              )
-                            : VibeDmDetail(
-                                key: ValueKey(selected.id),
-                                room: selected,
-                                onBack: () => setState(() => selectedId = null),
-                                onOpenChat: () {
-                                  _lastOpenedId = selected!.id;
-                                  controller.onChatTap(selected);
-                                },
+                          children: [
+                            // the list's scroll moves the big title up into
+                            // the bar
+                            NotificationListener<ScrollNotification>(
+                              onNotification: (n) {
+                                if (n.metrics.axis == Axis.vertical &&
+                                    selectedId == null) {
+                                  _homeLift.value = (n.metrics.pixels / 96)
+                                      .clamp(0.0, 1.0);
+                                }
+                                return false;
+                              },
+                              // the title already keeps clear of the status
+                              // bar
+                              child: MediaQuery.removePadding(
+                                context: context,
+                                removeTop: true,
+                                // glossy glass: a frosted pane
+                                child: VibeGlassPane(
+                                  frame: false,
+                                  child: empty
+                                      ? VibeHomeEmpty(
+                                          key: const ValueKey('empty'),
+                                          onStart: () => setState(
+                                            () => selectedId = _startId,
+                                          ),
+                                        )
+                                      : VibeDmPane(
+                                          key: const ValueKey('list'),
+                                          showSearch: _search,
+                                          filter: _filter,
+                                          spaces: spaces,
+                                          onSpace: (room) => setState(
+                                            () => selectedId = room.id,
+                                          ),
+                                          rooms: listRooms,
+                                          activeRoomId: controller.activeChat,
+                                          onTap: (room) => setState(
+                                            () => selectedId = room.id,
+                                          ),
+                                          onOpen: (room) {
+                                            _lastOpenedId = room.id;
+                                            controller.onChatTap(room);
+                                          },
+                                        ),
+                                ),
                               ),
-                        ),
-                        ),
-                      ),
-                      ),
-                      ),
-                      // no edge under the filters: chats fade into the page
-                      // as they scroll up
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: 18,
-                        child: IgnorePointer(
-                          child: ValueListenableBuilder<double>(
-                            valueListenable: _homeLift,
-                            builder: (context, v, _) => Opacity(
-                              opacity: selectedId == null ? v : 0,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      theme.colorScheme.surfaceContainerLowest,
-                                      theme.colorScheme.surfaceContainerLowest
-                                          .withValues(alpha: 0),
-                                    ],
+                            ),
+                            // no edge under the filters: chats fade into the
+                            // page as they scroll up
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: 18,
+                              child: IgnorePointer(
+                                child: ValueListenableBuilder<double>(
+                                  valueListenable: _homeLift,
+                                  builder: (context, v, _) => Opacity(
+                                    opacity: v,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            theme
+                                                .colorScheme
+                                                .surfaceContainerLowest,
+                                            theme
+                                                .colorScheme
+                                                .surfaceContainerLowest
+                                                .withValues(alpha: 0),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                        ],
-                      ),
+                    ],
+                  ),
+                ),
+                // a person's or space's page, or the + page: over the home,
+                // moving like every other page
+                Positioned.fill(
+                  child: AnimatedSwitcher(
+                    duration: _paneTime,
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previous, ?current],
                     ),
-                  ],
+                    transitionBuilder: (child, a) =>
+                        child.key == const ValueKey('none')
+                        ? child
+                        : _pageOver(child, a),
+                    child: selectedId == _startId
+                        ? VibeStartPane(
+                            key: const ValueKey(_startId),
+                            onBack: () => setState(() => selectedId = null),
+                          )
+                        : selected == null
+                        ? const IgnorePointer(
+                            key: ValueKey('none'),
+                            child: SizedBox.expand(),
+                          )
+                        : selected.isSpace
+                        ? VibeCommunityPane(
+                            key: ValueKey(selected.id),
+                            space: selected,
+                            activeRoomId: controller.activeChat,
+                            onBack: () => setState(() => selectedId = null),
+                            onOpenRoom: (room) {
+                              _lastOpenedId = room.id;
+                              controller.onChatTap(room);
+                            },
+                          )
+                        : VibeDmDetail(
+                            key: ValueKey(selected.id),
+                            room: selected,
+                            onBack: () => setState(() => selectedId = null),
+                            onOpenChat: () {
+                              _lastOpenedId = selected!.id;
+                              controller.onChatTap(selected);
+                            },
+                          ),
+                  ),
                 ),
               ],
             ),
@@ -836,14 +837,6 @@ class _Filters extends StatelessWidget {
     required this.onFilter,
   });
 
-  static String _label(VibeHomeFilter f) => switch (f) {
-    VibeHomeFilter.all => 'All',
-    VibeHomeFilter.unread => 'Unread',
-    VibeHomeFilter.groups => 'Groups',
-    VibeHomeFilter.direct => 'Direct',
-    VibeHomeFilter.spaces => 'Spaces',
-  };
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -853,7 +846,7 @@ class _Filters extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
-          for (final f in VibeHomeFilter.values)
+          for (final f in VibeHomeFilters.shown)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Builder(
@@ -867,6 +860,11 @@ class _Filters extends StatelessWidget {
                       shape: const StadiumBorder(),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
+                        // hold: move, remove, add back, pick the default
+                        onLongPress: () {
+                          VibeHaptics.medium();
+                          VibeHomeFilters.edit(context);
+                        },
                         onTap: () {
                           VibeHaptics.selection();
                           onFilter(f);
@@ -884,7 +882,7 @@ class _Filters extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                _label(f),
+                                VibeHomeFilters.label(f),
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: on
@@ -933,6 +931,26 @@ class _Filters extends StatelessWidget {
                 },
               ),
             ),
+          // the same choices, for who doesn't think of holding one
+          Tooltip(
+            message: 'Edit filters',
+            child: Material(
+              color: cs.surfaceContainerHigh,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => VibeHomeFilters.edit(context),
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 19,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -954,28 +972,72 @@ Widget _pageOver(Widget child, Animation<double> a) => AnimatedBuilder(
   ),
 );
 
-/// Under a page sliding over: drifts a little left and dims. When [on] is
-/// false it stays put (the same widgets, so the list keeps its place).
-Widget _drift(Animation<double> a, bool on, Widget child) => AnimatedBuilder(
-  animation: a,
-  child: child,
-  builder: (context, child) {
-    final t = on ? _pageT(a) : 1.0;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        FractionalTranslation(
-          translation: Offset(-0.25 * (1 - t), 0),
-          child: child,
-        ),
-        Positioned.fill(
+const _paneTime = Duration(milliseconds: 460);
+
+/// The home under a page sliding over it: it drifts a little left and dims,
+/// and comes back the same way. Fully covered, it isn't drawn at all.
+class _HomeUnder extends StatefulWidget {
+  final bool covered;
+  final Widget child;
+  const _HomeUnder({required this.covered, required this.child});
+
+  @override
+  State<_HomeUnder> createState() => _HomeUnderState();
+}
+
+class _HomeUnderState extends State<_HomeUnder>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _paneTime,
+    value: widget.covered ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(_HomeUnder old) {
+    super.didUpdateWidget(old);
+    if (old.covered == widget.covered) return;
+    widget.covered ? _c.forward() : _c.reverse();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: RepaintBoundary(child: widget.child),
+    builder: (context, child) {
+      final t = _pageT(_c).clamp(0.0, 1.0);
+      final gone = _c.isCompleted;
+      return Offstage(
+        offstage: gone,
+        child: TickerMode(
+          enabled: !gone,
           child: IgnorePointer(
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: 0.16 * (1 - t)),
+            ignoring: widget.covered,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FractionalTranslation(
+                  translation: Offset(-0.25 * t, 0),
+                  child: child,
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.16 * t),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ],
-    );
-  },
-);
+      );
+    },
+  );
+}

@@ -244,15 +244,3 @@ double vibeCascadeEdge(double t) => (1.17 * t).clamp(0.0, 1.0);
 List<Widget> vibeCascadeAll(List<Widget> children) => [
   for (final w in children) VibeCascadeOut(child: w),
 ];
-
-/// For an [AnimatedSwitcher]: the old child's rows leave as blocks, then the
-/// new child's rows come in (the same motion backwards).
-Widget vibeCascadeSwitch(Widget child, Animation<double> animation) {
-  final shown = CurvedAnimation(
-    parent: animation,
-    curve: const Interval(0.35, 1),
-  );
-  // no fade over the whole list (that blended two lists and flashed): the
-  // rows themselves leave and arrive block by block
-  return VibeCascadeScope(leaving: ReverseAnimation(shown), child: child);
-}

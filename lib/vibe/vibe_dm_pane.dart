@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/utils/date_time_extension.dart';
+import 'package:vibe/vibe/vibe_home_filters.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -73,7 +74,11 @@ class _VibeDmPaneState extends State<VibeDmPane> {
   void didUpdateWidget(VibeDmPane old) {
     super.didUpdateWidget(old);
     if (old.filter != widget.filter) {
-      _dir = widget.filter.index > old.filter.index ? 1 : -1;
+      _dir = 
+          VibeHomeFilters.shown.indexOf(widget.filter) >
+              VibeHomeFilters.shown.indexOf(old.filter)
+          ? 1
+          : -1;
     }
   }
 
