@@ -42,7 +42,9 @@ jobs:
           cache: true
       - name: Build the library
         working-directory: work/sdk
-        run: cargo build -p matrix-sdk-ffi --lib
+        run: |
+          . "$PKG/tool/versions.env"
+          cargo build -p matrix-sdk-ffi --lib --no-default-features --features "$SDK_FEATURES"
       - name: Build the generator
         working-directory: work/uniffi-dart
         run: cargo build --features binary --bin uniffi_bindgen_dart
@@ -113,11 +115,10 @@ jobs:
         working-directory: work/sdk
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          # leave out the on-phone search index and other parts Keepr doesn't use
-          sed -i '/^matrix-sdk = {/,/^\]/{/"experimental-search"/d;s/"federation-api",/"federation-api"/}' bindings/matrix-sdk-ffi/Cargo.toml
+          . "$PKG/tool/versions.env"
           export CARGO_PROFILE_SMALL_RELEASE_STRIPPED_OPT_LEVEL=z CARGO_PROFILE_SMALL_RELEASE_STRIPPED_CODEGEN_UNITS=1
           cargo ndk --target aarch64-linux-android --platform 29 -o out rustc \
-            --lib -p matrix-sdk-ffi --profile small-release-stripped --no-default-features --features bundled-sqlite,unstable-msc4274,unstable-msc4354,rustls-aws-lc-rs --crate-type cdylib
+            --lib -p matrix-sdk-ffi --profile small-release-stripped --no-default-features --features "$SDK_FEATURES" --crate-type cdylib
           f=out/arm64-v8a/libmatrix_sdk_ffi.so
           "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all "$f"
           readelf -lW "$f" | grep LOAD

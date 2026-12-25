@@ -11,3 +11,7 @@ cd "$work/uniffi-dart"
 git fetch -q --depth 200 https://github.com/Uniffi-Dart/uniffi-dart "$UNIFFI_DART_REF"
 git checkout -q "$UNIFFI_DART"
 git apply "$here/uniffi-dart.patch"
+
+# The search index is switched on there for everyone; leave it out.
+sed -i '/^matrix-sdk = {/,/^\]/{/"experimental-search"/d;s/"federation-api",/"federation-api"/}' \
+  "$work/sdk/bindings/matrix-sdk-ffi/Cargo.toml"
