@@ -10,6 +10,8 @@ import 'package:vibe/vibe/vibe_dm_detail.dart';
 import 'package:vibe/vibe/vibe_groups.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/vibe_cascade.dart';
+import 'package:vibe/vibe/vibe_channel_icon.dart';
+import 'package:vibe/vibe/vibe_dm_pane.dart';
 import 'package:vibe/vibe/vibe_tree.dart';
 import 'package:vibe/vibe/vibe_user_sheet.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -174,7 +176,7 @@ abstract class VibeCommunities {
                 children: [
                   Expanded(
                     child: ChoiceChip(
-                      avatar: const Icon(Icons.tag_rounded, size: 18),
+                      avatar: const Icon(Icons.chat_bubble_rounded, size: 18),
                       label: const Text('Text'),
                       selected: !voice,
                       showCheckmark: false,
@@ -225,7 +227,7 @@ abstract class VibeCommunities {
       await createChannel(space.client, space, name, voice: voice);
       VibeHaptics.light();
       messenger.showSnackBar(
-        SnackBar(content: Text(voice ? 'Created voice channel $name' : 'Created #$name')),
+        SnackBar(content: Text(voice ? 'Created voice channel $name' : 'Created $name')),
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
@@ -348,7 +350,9 @@ class VibeCommunityPane extends StatefulWidget {
 class _VibeCommunityPaneState extends State<VibeCommunityPane> {
   /// 0: rooms, 1: threads, 2: people, 3: the community's settings (⋯).
   int _tab = 0;
-  List<_Channel>? _remote;
+  // the channels as last seen, so the page is there at once next time
+  static final _seen = <String, List<_Channel>>{};
+  late List<_Channel>? _remote = _seen[space.id];
   String? _joining;
   StreamSubscription? _sub;
 
@@ -406,6 +410,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
               voice: r.roomType == _voiceRoomType,
             ),
       ];
+      _seen[space.id] = list;
       if (mounted) setState(() => _remote = list);
     } catch (e) {
       Logs().w('Keepr: space hierarchy failed', e);
@@ -485,7 +490,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                '#${c.name}',
+                c.name,
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -527,7 +532,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(muted ? 'Notifications on' : 'Muted #${c.name}'),
+              content: Text(muted ? 'Notifications on' : 'Muted ${c.name}'),
             ),
           );
           setState(() {});
@@ -545,7 +550,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     final ok = await showVibeDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove #${c.name} from this community?'),
+        title: Text('Remove ${c.name} from this community?'),
         content: const Text(
           'The chat itself stays; it just won\'t be listed here any more.',
         ),
@@ -646,9 +651,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     final topic = space.topic;
 
     return Material(
-      // full screen, no box: a tint over the wallpaper so the text
-      // reads on light and dark wallpapers alike
-      color: cs.surfaceContainerLow.withValues(alpha: 0.88),
+      color: VibeSettingsStyle.page(context),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -662,7 +665,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
               onMore: invited ? null : () => setState(() => _tab = 3),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
               child: Row(
                 children: [
                   GestureDetector(
@@ -672,29 +675,30 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                     child: Avatar(
                       mxContent: space.avatar,
                       name: name,
-                      size: 56,
+                      size: 68,
                       client: space.client,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           name,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 26,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: -0.24,
                           ),
                         ),
                         Text(
-                          '${VibeGroups.memberCount(space)} members · '
-                          '${isPublic ? 'Public' : 'Private'}',
+                          '${VibeGroups.memberCount(space)} members, '
+                          '${isPublic ? 'public' : 'private'}',
                           style: TextStyle(fontSize: 14, color: sub),
                         ),
                       ],
@@ -705,7 +709,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             ),
             if (topic.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 4),
                 child: Text(
                   topic,
                   maxLines: 3,
@@ -714,56 +718,38 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                 ),
               ),
             if (!invited)
-              // Rooms  Threads  People ............ Invite
+              // Rooms  Threads  People ............ invite
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 6, 22, 2),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   children: [
-                    for (final (i, label)
-                        in const ['Rooms', 'Threads', 'People'].indexed)
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() => _tab = i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.only(right: 22),
-                          padding: const EdgeInsets.only(bottom: 6),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: _tab == i
-                                    ? cs.primary
-                                    : Colors.transparent,
-                                width: 2,
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (i, label)
+                                in const ['Rooms', 'Threads', 'People'].indexed)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: _TabPill(
+                                  label: label,
+                                  on: _tab == i,
+                                  onTap: () {
+                                    VibeHaptics.selection();
+                                    setState(() => _tab = i);
+                                  },
+                                ),
                               ),
-                            ),
-                          ),
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: _tab == i ? cs.onSurface : sub,
-                            ),
-                          ),
+                          ],
                         ),
                       ),
-                    const Spacer(),
+                    ),
                     if (space.canInvite)
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
+                      VibeRoundButton(
+                        icon: Icons.person_add_alt_1_rounded,
+                        tooltip: 'Invite',
                         onTap: () => VibeGroups.showInvite(context, space),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Text(
-                            'Invite',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: cs.primary,
-                            ),
-                          ),
-                        ),
                       ),
                   ],
                 ),
@@ -787,7 +773,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                     )
                   else if (channels.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                       child: Text(
                         canAdd
                             ? 'No channels yet. Tap + to add one.'
@@ -879,6 +865,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     );
     final threads = local == null ? const <String>[] : VibeThreads.ids(local.id);
     String? meta;
+    String? hint;
     Widget? trailing;
     if (_joining == c.id) {
       trailing = const SizedBox(
@@ -887,17 +874,20 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
         child: CircularProgressIndicator(strokeWidth: 2),
       );
     } else if (local == null) {
-      meta = 'Join';
-    } else if (c.voice) {
-      meta = 'Voice';
-    } else if (threads.isNotEmpty) {
-      meta = threads.length == 1 ? '1 thread' : '${threads.length} threads';
+      hint = c.members == 1 ? '1 member' : '${c.members} members';
+      trailing = _JoinPill(onTap: () => _open(c));
+    } else {
+      hint = vibeRoomPreview(context, local);
+      if (threads.isNotEmpty) {
+        meta = threads.length == 1 ? '1 thread' : '${threads.length} threads';
+      }
     }
     return [
       VibeTreeRow(
         key: ValueKey(c.id),
-        icon: c.voice ? Icons.music_note_rounded : Icons.tag_rounded,
+        icon: vibeChannelIcon(label, c.voice),
         label: label.isEmpty ? 'channel' : label,
+        hint: hint,
         meta: meta,
         unread: local?.notificationCount ?? 0,
         bold: local?.isUnread ?? false,
@@ -956,7 +946,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     if (out.isEmpty) {
       out.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+          padding: const EdgeInsets.fromLTRB(32, 20, 32, 8),
           child: Text(
             'No open threads yet.',
             style: TextStyle(
@@ -981,7 +971,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             leading: Avatar(
               mxContent: u.avatarUrl,
               name: u.calcDisplayname(),
-              size: 22,
+              size: 38,
               client: space.client,
             ),
             label: u.calcDisplayname(),
@@ -1003,6 +993,81 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
   }
 }
 
+/// One of the space page's filters (Rooms, Threads, People).
+class _TabPill extends StatelessWidget {
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  const _TabPill({required this.label, required this.on, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: VibePressable(
+        scale: 0.95,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 17),
+            decoration: BoxDecoration(
+              color: on ? cs.primary : VibeSettingsStyle.card(context),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: on ? cs.onPrimary : VibeSettingsStyle.text(context),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Join, at the end of a channel you're not in yet.
+class _JoinPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _JoinPill({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.primaryContainer,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(
+            'Join',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: cs.onPrimaryContainer,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _InviteBanner extends StatelessWidget {
   final String name;
   final Future<void> Function(bool join) onAnswer;
@@ -1014,8 +1079,8 @@ class _InviteBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Material(
-        color: cs.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
+        color: VibeSettingsStyle.card(context),
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

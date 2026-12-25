@@ -660,6 +660,10 @@ class _PreviewText extends StatelessWidget {
   }
 }
 
+/// A chat's newest message in one line, for other lists (a space's channels).
+String vibeRoomPreview(BuildContext context, Room room) =>
+    _previewOf(context, room).replaceFirst(_replyMark, '');
+
 /// The last message as one clean line: your own starts with "You:", and a
 /// reply to part of a message shows the answer, not the quoted words.
 String _previewOf(BuildContext context, Room room) {

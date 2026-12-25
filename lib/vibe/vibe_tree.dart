@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// Back and "more" along the top of a middle pane (person or community).
 class VibeTreeTop extends StatelessWidget {
@@ -10,22 +11,21 @@ class VibeTreeTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = Theme.of(context).colorScheme.onSurface;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: Row(
         children: [
-          IconButton(
+          VibeRoundButton(
+            icon: Icons.arrow_back_rounded,
             tooltip: 'Back',
-            icon: Icon(Icons.chevron_left_rounded, size: 30, color: fg),
-            onPressed: onBack,
+            onTap: onBack,
           ),
           const Spacer(),
           if (onMore != null)
-            IconButton(
-              tooltip: 'More',
-              icon: Icon(Icons.more_horiz_rounded, color: fg),
-              onPressed: onMore,
+            VibeRoundButton(
+              icon: Icons.more_vert_rounded,
+              tooltip: 'Settings',
+              onTap: onMore,
             ),
         ],
       ),
@@ -33,8 +33,8 @@ class VibeTreeTop extends StatelessWidget {
   }
 }
 
-/// A folding section: a small arrow and title, then its rows hanging off
-/// one faint guide line. No boxes or borders around anything.
+/// A folding section in the Settings look: a small capital label (tap it to
+/// fold), then its rows in one rounded card.
 class VibeTreeSection extends StatefulWidget {
   final String title;
 
@@ -61,38 +61,66 @@ class _VibeTreeSectionState extends State<VibeTreeSection> {
 
   @override
   Widget build(BuildContext context) {
-    final sub = Theme.of(context).colorScheme.onSurfaceVariant;
-    final small = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: sub);
+    final sub = VibeSettingsStyle.text2(context);
+    final small = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.96,
+      color: sub,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-            child: Row(
-              children: [
-                AnimatedRotation(
-                  turns: _open ? 0 : -0.25,
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(Icons.expand_more_rounded, size: 16, color: sub),
-                ),
-                const SizedBox(width: 6),
-                Text(widget.title, style: small),
-                const Spacer(),
-                if (widget.note != null)
-                  Text(widget.note!, style: small.copyWith(fontSize: 12)),
-                if (widget.onAdd != null)
-                  GestureDetector(
-                    onTap: widget.onAdd,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Icon(Icons.add_rounded, size: 18, color: sub),
+        SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _open = !_open),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 20, 16, 0),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.title.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small,
+                          ),
+                        ),
+                        // only a folded section says it can open
+                        AnimatedOpacity(
+                          opacity: _open ? 0 : 1,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(Icons.expand_more_rounded, size: 18, color: sub),
+                        ),
+                      ],
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
+              if (widget.note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 20, 32, 0),
+                  child: Text(widget.note!, style: small),
+                ),
+              if (widget.onAdd != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+                  child: IconButton(
+                    tooltip: 'Add',
+                    onPressed: widget.onAdd,
+                    icon: Icon(
+                      Icons.add_rounded,
+                      size: 22,
+                      color: VibeSettingsStyle.text(context),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         AnimatedSize(
@@ -100,18 +128,9 @@ class _VibeTreeSectionState extends State<VibeTreeSection> {
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: _open
-              ? Container(
-                  margin: const EdgeInsets.only(left: 26),
-                  padding: const EdgeInsets.only(left: 4),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      left: BorderSide(color: sub.withAlpha(0x38)),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: widget.children,
-                  ),
+              ? VibeCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  children: widget.children,
                 )
               : const SizedBox(width: double.infinity),
         ),
@@ -127,6 +146,9 @@ class VibeTreeRow extends StatelessWidget {
   final IconData? icon;
   final Widget? leading;
   final String label;
+
+  /// A quieter line under the name (the newest message).
+  final String? hint;
   final String? meta;
   final int unread;
   final bool bold;
@@ -141,6 +163,7 @@ class VibeTreeRow extends StatelessWidget {
     required this.label,
     this.icon,
     this.leading,
+    this.hint,
     this.meta,
     this.unread = 0,
     this.bold = false,
@@ -158,40 +181,55 @@ class VibeTreeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final on = bold || unread > 0;
-    final sub = cs.onSurfaceVariant;
-    final fg = color ?? (on ? cs.onSurface : sub);
-    final ic = iconColor ?? (on ? sub : sub.withAlpha(0x99));
-    return Padding(
-      padding: EdgeInsets.fromLTRB(nested ? 22 : 0, 1, 12, 1),
-      child: Material(
-        color: selected ? cs.primary.withAlpha(0x29) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 42),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 18,
-                    child: leading ??
-                        Icon(icon ?? Icons.tag_rounded, size: 17, color: ic),
-                  ),
-                  const SizedBox(width: 12),
+    final sub = VibeSettingsStyle.text2(context);
+    final fg = color ?? VibeSettingsStyle.text(context);
+    return Material(
+      color: selected ? cs.primary.withAlpha(0x29) : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: nested ? 44 : 56),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(nested ? 38 : 14, 8, 14, 8),
+            child: Row(
+              children: [
+                  if (nested)
+                    Icon(icon, size: 18, color: iconColor ?? sub)
+                  else
+                    leading ??
+                        VibeIconTile(
+                          icon ?? Icons.chat_bubble_rounded,
+                          color: iconColor,
+                        ),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                        color: fg,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: nested ? 14.5 : 15.5,
+                            height: 1.25,
+                            fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                        if (hint != null && hint!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              hint!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, height: 1.3, color: sub),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   if (meta != null && meta!.isNotEmpty)
@@ -227,7 +265,6 @@ class VibeTreeRow extends StatelessWidget {
                     ),
                   ],
                 ],
-              ),
             ),
           ),
         ),
