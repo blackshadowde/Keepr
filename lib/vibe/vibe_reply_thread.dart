@@ -12,6 +12,7 @@ import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/vibe/screens/chat/events/message.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
+import 'package:vibe/vibe/vibe_pending_preview.dart';
 
 /// Reply threads: when a message already has two or more replies, replying
 /// opens the whole thread in a pane over the blurred chat. It looks like the
@@ -216,6 +217,22 @@ class _ThreadPaneState extends State<_ThreadPane>
   final _text = TextEditingController();
   final _scroll = ScrollController();
   final List<XFile> _files = [];
+
+  void _openFile(XFile file, Rect? from) => VibePendingPreview.open(
+    context,
+    files: _files,
+    first: file,
+    from: from,
+    onRemove: (f) {
+      if (mounted) setState(() => _files.remove(f));
+    },
+    onReplace: (old, edited) {
+      final i = _files.indexOf(old);
+      if (i < 0 || !mounted) return;
+      VibePendingFiles.settled[edited] = true;
+      setState(() => _files[i] = edited);
+    },
+  );
   final _focus = FocusNode();
   late Event _target = widget.replyTo;
   late List<Event> _chain = widget.chain;
@@ -562,6 +579,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                               files: _files,
                               onRemove: (f) =>
                                   setState(() => _files.remove(f)),
+                              onOpen: _openFile,
                             ),
                             Row(
                               children: [

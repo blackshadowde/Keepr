@@ -25,6 +25,9 @@ abstract class VibePendingFiles {
   /// show at once, also for videos.
   static final previews = <String, Uint8List>{};
 
+  /// Changed in place (cropped): these don't fly in from the + button.
+  static final settled = Expando<bool>();
+
   static final _waiting = <String, List<XFile>>{};
 
   /// The files waiting in a chat's text box. They stay when the chat is
@@ -155,8 +158,8 @@ class VibePendingFilesStrip extends StatefulWidget {
   final List<XFile> files;
   final void Function(XFile file) onRemove;
 
-  /// Tap one: look at it, crop it, send it hidden and so on.
-  final void Function(XFile file)? onOpen;
+  /// Tap one: look at it full screen. Where its small picture is comes too.
+  final void Function(XFile file, Rect? from)? onOpen;
 
   /// The + button they come from.
   final GlobalKey? from;
@@ -232,7 +235,11 @@ class _VibePendingFilesStripState extends State<VibePendingFilesStrip> {
         : SizedBox(
             height: 80,
             width: double.infinity,
-            child: SingleChildScrollView(
+            // cut off at the text box's edges and round corners, open only
+            // downwards, where they fly in from
+            child: ClipRRect(
+              clipper: const _BoxEdge(),
+              child: SingleChildScrollView(
               controller: _scroll,
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -244,18 +251,36 @@ class _VibePendingFilesStripState extends State<VibePendingFilesStrip> {
                       key: ObjectKey(f),
                       file: f,
                       turn: _turn[f] ?? 0,
-                      still: _old.contains(f),
+                      still:
+                          _old.contains(f) ||
+                          VibePendingFiles.settled[f] == true,
                       from: widget.from,
                       onRemove: () => widget.onRemove(f),
                       onOpen: widget.onOpen == null
                           ? null
-                          : () => widget.onOpen!(f),
+                          : (from) => widget.onOpen!(f, from),
                     ),
                 ],
               ),
             ),
+            ),
           ),
   );
+}
+
+/// The text box's outline around the waiting files.
+class _BoxEdge extends CustomClipper<RRect> {
+  const _BoxEdge();
+
+  @override
+  RRect getClip(Size size) => RRect.fromRectAndCorners(
+    Rect.fromLTRB(0, 0, size.width, size.height + 120),
+    topLeft: const Radius.circular(26),
+    topRight: const Radius.circular(26),
+  );
+
+  @override
+  bool shouldReclip(_BoxEdge old) => false;
 }
 
 /// One waiting file.
@@ -267,7 +292,7 @@ class _Pending extends StatefulWidget {
   final bool still;
   final GlobalKey? from;
   final VoidCallback onRemove;
-  final VoidCallback? onOpen;
+  final ValueChanged<Rect?>? onOpen;
   const _Pending({
     required this.still,
     required this.file,
@@ -328,6 +353,16 @@ class _PendingState extends State<_Pending>
   void dispose() {
     _in.dispose();
     super.dispose();
+  }
+
+  void _open() {
+    final box = _spot.currentContext?.findRenderObject();
+    widget.onOpen!(
+      box is RenderBox && box.hasSize
+          ? box.localToGlobal(const Offset(0, _box - _size)) &
+                const Size.square(_size)
+          : null,
+    );
   }
 
   void _remove() {
@@ -460,7 +495,7 @@ class _PendingState extends State<_Pending>
                             width: _size,
                             height: _size,
                             child: GestureDetector(
-                            onTap: widget.onOpen,
+                            onTap: widget.onOpen == null ? null : _open,
                             child: ClipRRect(
                               // a small circle that opens into a square
                               borderRadius: BorderRadius.circular(

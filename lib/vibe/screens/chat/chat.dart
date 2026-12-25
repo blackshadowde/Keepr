@@ -7,6 +7,7 @@ import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_drop.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
+import 'package:vibe/vibe/vibe_pending_preview.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/vibe_chat_dock.dart';
@@ -207,9 +208,29 @@ class ChatController extends State<ChatPageWithRoom>
     inputFocus.requestFocus();
   }
 
-  /// Tap a waiting file: see it big, crop it, full quality, view once or
-  /// hidden. Sent from there, nothing waits any more.
-  Future<void> openPendingFile(XFile file) async {
+  /// Tap a waiting file: it opens full screen out of its small picture.
+  void openPendingFile(XFile file, Rect? from) {
+    inputFocus.unfocus();
+    VibePendingPreview.open(
+      context,
+      files: pendingFiles,
+      first: file,
+      from: from,
+      onRemove: removePendingFile,
+      onReplace: (old, edited) {
+        final i = pendingFiles.indexOf(old);
+        if (i < 0 || !mounted) return;
+        VibePendingFiles.settled[edited] = true;
+        setState(() => pendingFiles[i] = edited);
+      },
+      onOptions: pendingFileOptions,
+    );
+  }
+
+  /// Full quality, view once or hidden. Sent from there, nothing waits any
+  /// more.
+  Future<void> pendingFileOptions(XFile file) async {
+    if (!mounted) return;
     final sent = await showVibeDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
@@ -224,8 +245,10 @@ class ChatController extends State<ChatPageWithRoom>
     if (sent == true && mounted) setState(pendingFiles.clear);
   }
 
-  void removePendingFile(XFile file) =>
-      setState(() => pendingFiles.remove(file));
+  void removePendingFile(XFile file) {
+    pendingFiles.remove(file);
+    if (mounted) setState(() {});
+  }
 
   bool get canSaveSelectedEvent =>
       selectedEvents.length == 1 &&
