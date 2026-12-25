@@ -54,6 +54,25 @@ class SendFileDialog extends StatefulWidget {
     super.key,
   });
 
+  /// Crop, turn or draw on a photo. Null when nothing was changed.
+  static Future<XFile?> edit(BuildContext context, XFile file) async {
+    final bytes = await file.readAsBytes();
+    if (!context.mounted) return null;
+    final result = await showScaffoldDialog<Uint8List?>(
+      context: context,
+      builder: (_) => _ImageEditPage(bytes: bytes),
+    );
+    if (result == null) return null;
+    final dot = file.name.lastIndexOf('.');
+    final baseName = dot > 0 ? file.name.substring(0, dot) : file.name;
+    return XFile.fromData(
+      result,
+      mimeType: 'image/png',
+      name: '$baseName.png',
+      length: result.length,
+    );
+  }
+
   @override
   SendFileDialogState createState() => SendFileDialogState();
 }
@@ -99,24 +118,9 @@ class SendFileDialogState extends State<SendFileDialog> {
   }
 
   Future<void> _editImage(int index) async {
-    final bytes = await _files[index].readAsBytes();
-    if (!mounted) return;
-    final result = await showScaffoldDialog<Uint8List?>(
-      context: context,
-      builder: (_) => _ImageEditPage(bytes: bytes),
-    );
-    if (!mounted || result == null) return;
-    final original = _files[index];
-    final dot = original.name.lastIndexOf('.');
-    final baseName = dot > 0 ? original.name.substring(0, dot) : original.name;
-    setState(() {
-      _files[index] = XFile.fromData(
-        result,
-        mimeType: 'image/png',
-        name: '$baseName.png',
-        length: result.length,
-      );
-    });
+    final edited = await SendFileDialog.edit(context, _files[index]);
+    if (!mounted || edited == null) return;
+    setState(() => _files[index] = edited);
   }
 
   Future<void> _send(String? uniqueFileType) async {

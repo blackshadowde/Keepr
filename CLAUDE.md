@@ -139,6 +139,10 @@ Last updated: 2026-12-26.
     swipe right anywhere or pull the top 72 px down. `test/page_motion_test.dart`.
   - Lists that scroll sideways claim the finger in `CustomScrollBehavior`, so
     they never close the page.
+  - Picked files: tapping one opens `VibePendingPreview`
+    (`vibe_pending_preview.dart`), full screen; its options button opens
+    `SendFileDialog`. The strip is cut at the text box (`_BoxEdge`), open only
+    downwards for the flight from +. `test/picked_files_test.dart`.
   - `VibePendingFiles.waitingIn(room)`: picked files live per chat for as long
     as Keepr runs.
   - Last.fm: since 2026-12-01 reading needs a key whose owner has Last.fm Pro
