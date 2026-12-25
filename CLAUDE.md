@@ -130,8 +130,31 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-25.
 
+- On `vibe-next` (2026-12-25), after 3.1.183 (built from `vibe-next` at
+  0eceb4912, 2026-12-20). Not built, not tried on a phone:
+  - Caught up with FluffyChat 2.12.0 fixes (list in CHANGELOG), Matrix SDK 21
+    (typed ids: `RoomId(x)`, `UserId(x)`, `EventId(x)`…, `x as EventId?` for
+    nullable ones), Flutter 3.50.4. Left from FluffyChat: call state with
+    delay, http3 and system proxy, back gesture closing dialogs and the image
+    viewer, inviting people while making a room, the sliver timeline,
+    material_ui, flutter_local_notifications 23, go_router 18, callkit
+    `setAudioRoute` (needs their fork), stickers as reactions.
+  - `VibeConnWatch.of(client)` (`vibe_connection.dart`): one connection state
+    per account, used by the profile's Online, the live line and avatars.
+  - Connections: several services at once (`keepr.conn.users`, JSON),
+    `VibeService.librefm` (answers not tried for real), `VibeLookUp.problem`,
+    `VibeTrack.recent` / `over` for players that never say what's playing
+    now, `_share` runs apart from `poke`. The page is `VibeScrobblersPage`.
+  - Themes: `VibeThemeSet._calm` / `_soften` (Oklab) tone down named themes.
+  - The owner wants headings only (no small text under rows) in Settings and
+    on the profile, and icons, never "#" (`vibeChannelIcon`).
+  - Settings rises from the bottom (`VibePage.rise`, `_VibeRiseRoute`).
+  - Space page A and About A from the canvas are built (`vibe_tree.dart`,
+    `vibe_communities.dart`, `vibe_about_page.dart`).
+  - Hidden photos and videos: `vibe_hidden_media.dart` (MSC4193).
+  - Plan for matrix-rust-sdk: `docs/rust-sdk.md`.
 - Built, not published (2026-12-01): Keepr 3.1.182 (release run 182 from
   `Vibe` at 2e7bd1bbe, Android only, publish off; artifact `keepr-3.1.182`,
   kept until 2027-03-01). Holds Nearby (steps 1 to 3, see `docs/nearby.md`;
