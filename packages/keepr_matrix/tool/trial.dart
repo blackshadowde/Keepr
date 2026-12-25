@@ -110,7 +110,7 @@ Future<Client> open(String server, String folder) => ClientBuilder()
       ),
     )
     .slidingSyncVersionBuilder(
-      versionBuilder: SlidingSyncVersionBuilder.discoverStable,
+      versionBuilder: SlidingSyncVersionBuilder.discover,
     )
     .autoEnableCrossSigning(autoEnableCrossSigning: true)
     .build();
