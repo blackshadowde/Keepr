@@ -74,7 +74,12 @@ class MainActivity : FlutterFragmentActivity() {
                     it.physicalWidth == current.physicalWidth &&
                         it.physicalHeight == current.physicalHeight
                 }
-                .maxByOrNull { it.refreshRate } ?: return
+                .let { modes ->
+                    // in a call the slowest smooth rate (60 Hz) will do
+                    val calm = modes.filter { it.refreshRate >= 59f }
+                    if (calmScreen && calm.isNotEmpty()) calm.minByOrNull { it.refreshRate }
+                    else modes.maxByOrNull { it.refreshRate }
+                } ?: return
             val params = window.attributes
             params.preferredDisplayModeId = best.modeId
             // some phones go by the rate rather than the mode
@@ -135,6 +140,8 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val PICK_BACKUP = 4711
         var current: MainActivity? = null
+        /** A call is on: no need for 90 or 120 Hz. */
+        @Volatile var calmScreen = false
         var engine: FlutterEngine? = null
         fun provideEngine(context: Context): FlutterEngine {
             engine?.let { return it }

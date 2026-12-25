@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:vibe/vibe/screens/call/call_cooler.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/call_kit_params.dart';
 import 'package:vibe/utils/error_reporter.dart';
@@ -54,6 +55,9 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
   Uint8List? _lastKey;
 
   lk.BaseKeyProvider? _keyProvider;
+
+  /// Smaller and slower video while the phone is warm.
+  late final CallCooler _cooler = CallCooler(() => value.room);
 
   /// Start with the camera on.
   final bool video;
@@ -185,6 +189,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
     );
 
     await WakelockPlus.enable();
+    _cooler.start();
     await lk.LiveKitClient.initialize();
 
     // kHKDF matches the key derivation used by element-web's LiveKit JS SDK
@@ -207,6 +212,10 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
       roomOptions: lk.RoomOptions(
         adaptiveStream: true,
         dynacast: true,
+        defaultCameraCaptureOptions: CallCooler.camera,
+        defaultVideoPublishOptions: CallCooler.publish(
+          group: !room.isDirectChat,
+        ),
         defaultAudioCaptureOptions: lk.AudioCaptureOptions(
           echoCancellation: true,
           noiseSuppression: true,
@@ -290,7 +299,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
   /// works with sound only.
   Future<lk.LocalVideoTrack?> _cameraTrack() async {
     try {
-      return await lk.LocalVideoTrack.createCameraTrack();
+      return await lk.LocalVideoTrack.createCameraTrack(CallCooler.camera);
     } on lk.TrackCreateException catch (e) {
       Logs().w('Unable to create camera track', e);
       return null;
@@ -493,6 +502,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
 
   @override
   void dispose() {
+    _cooler.stop();
     _onCallEncryptionKeysSub?.cancel();
     _onCallMembersChanged?.cancel();
     _resendCallMemberState?.cancel();

@@ -91,6 +91,32 @@ object VibeSystemNative {
                         callActive = call.argument<Boolean>("on") ?: false
                         result.success(null)
                     }
+                    // the proxy of the network in use (Dart: SystemProxy)
+                    "systemProxy" -> result.success(
+                        try {
+                            val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE)
+                                as android.net.ConnectivityManager
+                            val p = cm.defaultProxy
+                            val host = p?.host
+                            if (p != null && !host.isNullOrEmpty() && p.port > 0) "$host:${p.port}" else null
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    )
+                    // how warm the phone is, 0 to 6 (Dart: CallCooler)
+                    "thermal" -> result.success(
+                        try {
+                            (app.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager)
+                                .currentThermalStatus
+                        } catch (_: Throwable) {
+                            0
+                        }
+                    )
+                    "callScreen" -> {
+                        MainActivity.calmScreen = call.argument<Boolean>("on") ?: false
+                        MainActivity.current?.requestHighRefreshRate()
+                        result.success(null)
+                    }
                     "pip" -> result.success(MainActivity.current?.enterCallPip() ?: false)
                     "blockScreenshots" -> {
                         MainActivity.current?.blockScreenshots(call.argument<Boolean>("on") ?: false)

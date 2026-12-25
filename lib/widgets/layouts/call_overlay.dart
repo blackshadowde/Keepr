@@ -27,7 +27,9 @@ class CallOverlay extends StatelessWidget {
             final callFullScreen = callPosition == .fullScreen;
             return Stack(
               children: [
-                child,
+                // hidden behind the full call: Bujji, wallpapers and the
+                // like stand still, so the phone stays cooler
+                TickerMode(enabled: !callFullScreen, child: child),
                 AnimatedPositioned(
                   duration: VibeThemes.animationDuration,
                   curve: VibeThemes.animationCurve,
