@@ -42,6 +42,18 @@ jobs:
         run: flutter test test/page_motion_test.dart
       - name: Picked files tests
         run: flutter test test/picked_files_test.dart
+      - name: New home tests
+        run: |
+          mkdir -p /tmp/shots
+          export KEEPR_SHOTS=/tmp/shots
+          export KEEPR_ICONS=$(find "$(dirname "$(which flutter)")/cache/artifacts/material_fonts" -iname 'materialicons-regular.otf' | head -1)
+          flutter test test/core_home_test.dart
+      # small pictures of the new screens, readable from the log
+      - name: Pictures of the new home
+        if: always()
+        run: |
+          cd /tmp/shots 2>/dev/null || exit 0
+          for f in *.png; do [ -f "$f" ] && base64 -w 2000 "$f" | sed "s/^/SHOT $f /"; done
       - name: Invite tests
         run: flutter test test/core_address_test.dart
 

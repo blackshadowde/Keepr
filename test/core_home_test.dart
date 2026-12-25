@@ -1,0 +1,356 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The home on the new engine, with made-up chats. With KEEPR_SHOTS set to a
+// folder it also saves pictures of the screens there.
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:vibe/config/setting_keys.dart';
+import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_directory.dart';
+import 'package:vibe/core/core_inside.dart';
+import 'package:vibe/core/core_words.dart';
+import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_space.dart';
+import 'package:vibe/vibe/home/core_start.dart';
+
+class _Chats extends Fake implements CoreChats {
+  final heard = StreamController<void>.broadcast();
+  @override
+  List<CoreChat> all;
+  _Chats(this.all);
+  @override
+  Stream<void> get changes => heard.stream;
+}
+
+class _Inside extends Fake implements CoreInside {
+  final Map<String, Set<String>> map;
+  _Inside(this.map);
+  @override
+  Stream<void> get changes => const Stream.empty();
+  @override
+  Set<String> get all => {for (final s in map.values) ...s};
+  @override
+  Set<String> of(String spaceId) => map[spaceId] ?? const {};
+}
+
+class _Directory extends Fake implements CoreDirectory {
+  @override
+  List<CorePlaceRoom> get all => const [
+    CorePlaceRoom(id: '!p1', name: 'Garden talk', members: 214),
+    CorePlaceRoom(
+      id: '!p2',
+      name: 'Night photographers',
+      members: 58,
+      topic: 'Long exposures and city lights',
+      door: CoreDoor.ask,
+    ),
+  ];
+  @override
+  Future<bool> more() async => false;
+  @override
+  void close() {}
+}
+
+class _Account extends Fake implements CoreAccount {
+  final done = <String>[];
+  @override
+  final _Chats chats;
+  @override
+  final _Chats spaces;
+  @override
+  final _Inside inside;
+  _Account(this.chats, this.spaces, this.inside);
+  @override
+  String get id => '@me:unredacted.org';
+  @override
+  CoreSync get sync => CoreSync.online;
+  @override
+  Stream<CoreSync> get syncs => const Stream.empty();
+  @override
+  Future<Uint8List> picture(String url, int size) async => throw 'none';
+  @override
+  Future<void> say(String chatId, String text) async =>
+      done.add('say $chatId $text');
+  @override
+  Future<void> pin(String chatId, bool on) async => done.add('pin $chatId $on');
+  @override
+  Future<void> leave(String chatId) async => done.add('leave $chatId');
+  @override
+  Future<CoreDirectory> directory({String? server, String words = ''}) async =>
+      _Directory();
+  @override
+  Future<List<CorePlaceRoom>> lookInside(String spaceId) async => const [
+    CorePlaceRoom(id: '!news', name: 'announcements', members: 12, joined: true),
+    CorePlaceRoom(id: '!help', name: 'help', members: 9),
+    CorePlaceRoom(id: '!vip', name: 'team', members: 4, door: CoreDoor.ask),
+  ];
+  @override
+  Future<List<CorePerson>> members(String chatId) async => const [
+    CorePerson(id: '@me:unredacted.org', name: 'Me'),
+    CorePerson(id: '@sam:unredacted.org', name: 'Sam'),
+  ];
+}
+
+CoreWords _text(String t) => (kind: CoreKind.text, text: t);
+
+List<CoreChat> _some() {
+  final now = DateTime.now();
+  return [
+    CoreChat(id: '!inv', name: 'Leela', invited: true, direct: true),
+    CoreChat(
+      id: '!a',
+      name: 'Meera',
+      direct: true,
+      unread: 2,
+      last: _text('Are you free this evening?'),
+      time: now.subtract(const Duration(minutes: 4)),
+      person: '@meera:unredacted.org',
+    ),
+    CoreChat(
+      id: '!b',
+      name: 'Weekend plans',
+      unread: 14,
+      members: 6,
+      last: (kind: CoreKind.photo, text: ''),
+      time: now.subtract(const Duration(hours: 1)),
+    ),
+    CoreChat(id: '!pin', name: 'Dad', direct: true, pinned: true, time: now),
+    CoreChat(
+      id: '!news',
+      name: 'announcements',
+      members: 12,
+      last: _text('In a space'),
+      time: now,
+    ),
+    CoreChat(id: '!old', name: 'Old one', direct: true, archived: true),
+    for (var i = 0; i < 14; i++)
+      CoreChat(
+        id: '!r$i',
+        name: ['Arjun', 'Book club', 'Nina', 'Football'][i % 4] + ' $i',
+        direct: i.isEven,
+        members: 5,
+        muted: i == 1,
+        last: i == 2
+            ? (kind: CoreKind.locked, text: '')
+            : _text('A message from earlier today'),
+        lastIsMine: i == 0,
+        time: now.subtract(Duration(days: i)),
+      ),
+  ];
+}
+
+void main() {
+  final shots = Platform.environment['KEEPR_SHOTS'];
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.init();
+    // real letters and icons in the pictures
+    for (final (family, files) in [
+      (
+        'GoogleSansFlex',
+        [
+          for (final f in Directory('assets/fonts').listSync())
+            if (f.path.contains('GoogleSansFlex')) f.path,
+        ],
+      ),
+    ]) {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(
+          File(f).readAsBytes().then((b) => ByteData.sublistView(b)),
+        );
+      }
+      await loader.load();
+    }
+    final icons = Platform.environment['KEEPR_ICONS'];
+    if (icons != null) {
+      final loader = FontLoader('MaterialIcons')
+        ..addFont(File(icons).readAsBytes().then((b) => ByteData.sublistView(b)));
+      await loader.load();
+    }
+  });
+
+  Future<_Account> home(WidgetTester tester, {List<CoreChat>? chats}) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final account = _Account(
+      _Chats(chats ?? _some()),
+      _Chats([
+        if (chats == null)
+          const CoreChat(id: '!club', name: 'Photo club', members: 12),
+      ]),
+      _Inside({
+        '!club': {'!news', '!help'},
+      }),
+    );
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('all'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          theme: ThemeData(
+            fontFamily: 'GoogleSansFlex',
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF7A5CC0),
+              brightness: Brightness.dark,
+            ),
+          ),
+          home: VibeCoreHome(
+            account: account,
+            numbers: const SizedBox(height: 10),
+            onSignOut: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
+    return account;
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shots == null) return;
+    await tester.runAsync(() async {
+      final box = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const Key('all')),
+      );
+      final image = await box.toImage(pixelRatio: 1.2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  testWidgets('shows the right chats, filters and searches', (tester) async {
+    await home(tester);
+    await shot(tester, '1-home');
+    expect(find.text('Wants to chat with you'), findsOneWidget);
+    expect(find.byType(CoreFreshCard), findsNWidgets(2));
+    // archived ones, and chats of a space, aren't in the list
+    expect(find.text('Old one'), findsNothing);
+    expect(find.text('announcements'), findsNothing);
+
+    await tester.drag(find.byType(CoreChatRow).first, const Offset(0, -500));
+    await settle(tester);
+    await shot(tester, '2-scrolled');
+    await tester.tap(find.text('Unread'));
+    await settle(tester);
+    expect(find.byType(CoreFreshCard), findsNWidgets(2));
+    expect(find.byType(CoreChatRow), findsNothing);
+    await tester.tap(find.text('Groups'));
+    await settle(tester);
+    expect(find.text('Meera'), findsNothing);
+    expect(find.text('Weekend plans'), findsOneWidget);
+    await tester.tap(find.text('All'));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('Search'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'football');
+    await settle(tester);
+    expect(find.byType(CoreChatRow), findsNWidgets(3));
+    expect(find.byType(CoreFreshCard), findsNothing);
+  });
+
+  testWidgets('a quick reply survives a reordered list', (tester) async {
+    final account = await home(tester);
+    final box = find.descendant(
+      of: find.widgetWithText(CoreFreshCard, 'Weekend plans'),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(box, 'On my way');
+    final all = account.chats.all;
+    account.chats.all = [all[0], all[2], all[1], ...all.skip(3)];
+    account.chats.heard.add(null);
+    await settle(tester);
+    expect(find.text('On my way'), findsOneWidget);
+    await tester.tap(find.text('Send'));
+    await settle(tester);
+    expect(account.done, ['say !b On my way']);
+    expect(find.text('On my way'), findsNothing);
+  });
+
+  testWidgets('holding a chat: pin it', (tester) async {
+    final account = await home(tester);
+    await tester.longPress(find.text('Arjun 0'));
+    await settle(tester);
+    await shot(tester, '3-hold');
+    expect(find.text('Archive'), findsOneWidget);
+    await tester.tap(find.text('Pin'));
+    await settle(tester);
+    expect(account.done, ['pin !r0 true']);
+    expect(find.text('Archive'), findsNothing);
+  });
+
+  testWidgets('spaces and what is in them', (tester) async {
+    await home(tester);
+    await tester.tap(find.text('Spaces'));
+    await settle(tester);
+    await tester.tap(find.text('Photo club'));
+    await settle(tester);
+    expect(find.byType(CoreSpacePage), findsOneWidget);
+    expect(find.text('announcements'), findsOneWidget);
+    expect(find.text('Join'), findsOneWidget);
+    expect(find.text('Ask'), findsOneWidget);
+    await shot(tester, '4-space');
+    await tester.tap(find.text('People'));
+    await settle(tester);
+    expect(find.text('Sam'), findsOneWidget);
+  });
+
+  testWidgets('starting something', (tester) async {
+    await home(tester);
+    await tester.tap(find.byTooltip('New chat'));
+    await settle(tester);
+    expect(find.byType(CoreStartPage), findsOneWidget);
+    expect(find.text('Garden talk'), findsOneWidget);
+    await shot(tester, '5-start');
+    await tester.tap(find.text('Start a chat'));
+    await settle(tester);
+    expect(find.text('Find someone'), findsOneWidget);
+    await shot(tester, '6-find');
+  });
+
+  testWidgets('a new group, public with an address', (tester) async {
+    await home(tester);
+    CoreCreatePage.open(
+      tester.element(find.byType(VibeCoreHome)),
+      tester.widget<VibeCoreHome>(find.byType(VibeCoreHome)).account,
+    );
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Book Club!');
+    await tester.tap(find.text('Public'));
+    await settle(tester);
+    expect(find.text('book-club'), findsOneWidget);
+    expect(find.text('Meera'), findsOneWidget);
+    await shot(tester, '7-create');
+  });
+
+  testWidgets('nobody yet', (tester) async {
+    await home(tester, chats: []);
+    expect(find.text('No chats yet'), findsOneWidget);
+    expect(find.text('Unread'), findsNothing);
+    await shot(tester, '8-empty');
+  });
+}
