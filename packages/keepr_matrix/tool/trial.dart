@@ -13,6 +13,14 @@ final _clock = Stopwatch()..start();
 void say(String s) =>
     print('TRIAL ${_clock.elapsedMilliseconds.toString().padLeft(6)} ms  $s');
 
+/// Memory really in use, without the library file itself (Linux only).
+String get memory {
+  final line = File('/proc/self/status').readAsLinesSync().firstWhere(
+    (l) => l.startsWith('RssAnon'),
+  );
+  return '${int.parse(line.split(RegExp(r'\s+'))[1]) ~/ 1024} MB';
+}
+
 class _State implements SyncServiceStateObserver {
   final String who;
   _State(this.who);
@@ -142,7 +150,7 @@ Future<void> main(List<String> args) async {
     ),
     useLightweightTokioRuntime: false,
   );
-  say('library ready');
+  say('library ready, memory $memory');
 
   final anna = await open(server, '$folder/anna');
   final ben = await open(server, '$folder/ben');
@@ -261,26 +269,30 @@ Future<void> main(List<String> args) async {
   }
   say('OK encrypted status arrived');
 
-  // Many messages: every one arrives, in order, and nothing crashes
+  // Many messages: every one arrives, in order, and memory levels off
   const many = 300;
-  final from = _clock.elapsedMilliseconds;
-  for (var i = 0; i < many; i++) {
-    await send(timeA, 'm$i');
+  const rounds = 5;
+  say('memory before the many messages: $memory');
+  for (var round = 0; round < rounds; round++) {
+    final from = _clock.elapsedMilliseconds;
+    for (var i = 0; i < many; i++) {
+      await send(timeA, 'm$round-$i');
+    }
+    await chatB.message('m$round-${many - 1}');
+    await chatA.message('m$round-${many - 1}');
+    final order = [
+      for (final e in chatB.events)
+        if (Chat.text(e)?.startsWith('m$round-') ?? false) Chat.text(e),
+    ];
+    final wanted = [for (var i = 0; i < many; i++) 'm$round-$i'];
+    final kept = wanted.sublist(wanted.length - order.length);
+    if (order.join(',') != kept.join(',')) throw StateError('order: $order');
+    say(
+      'OK round ${round + 1}: $many messages in '
+      '${_clock.elapsedMilliseconds - from} ms, ${chatB.items.length} items, '
+      '${chatB.updates} updates, memory $memory',
+    );
   }
-  await chatB.message('m${many - 1}');
-  await chatA.message('m${many - 1}');
-  final order = [
-    for (final e in chatB.events)
-      if (Chat.text(e)?.startsWith(RegExp(r'm\d')) ?? false) Chat.text(e),
-  ];
-  final wanted = [for (var i = 0; i < many; i++) 'm$i'];
-  final kept = wanted.sublist(wanted.length - order.length);
-  if (order.join(',') != kept.join(',')) throw StateError('order: $order');
-  say(
-    'OK $many messages in ${_clock.elapsedMilliseconds - from} ms, '
-    '${order.length} on screen, ${chatB.updates} updates, '
-    'memory ${ProcessInfo.currentRss ~/ 1048576} MB',
-  );
 
   // Starting again from what's kept on disk
   final session = ben.session();
@@ -293,8 +305,8 @@ Future<void> main(List<String> args) async {
   final chat2 = Chat();
   final time2 = await room2.timeline();
   keep.add(await time2.addListener(listener: chat2));
-  await chat2.message('m${many - 1}');
-  say('OK restart without network calls: ${again.elapsedMilliseconds} ms');
+  await chat2.message('m${rounds - 1}-${many - 1}');
+  say('OK chat open again from disk: ${again.elapsedMilliseconds} ms');
 
   await syncA.stop();
   say('ALL OK (${keep.length} listeners held)');

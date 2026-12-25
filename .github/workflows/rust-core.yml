@@ -89,8 +89,9 @@ jobs:
       - name: Two accounts talk
         working-directory: packages/keepr_matrix
         run: |
-          set -o pipefail
-          timeout 400 dart run tool/trial.dart http://localhost:8008 /tmp/trial 2>&1 | tee /tmp/t.txt | cut -c1-600 | tail -150
+          timeout 400 dart run tool/trial.dart http://localhost:8008 /tmp/trial 2>&1 > /tmp/t.txt || true
+          grep -v "^TRIAL" /tmp/t.txt | cut -c1-300 | tail -40
+          grep "^TRIAL" /tmp/t.txt
           grep -q "ALL OK" /tmp/t.txt
 
   android:
