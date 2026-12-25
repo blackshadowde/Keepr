@@ -176,6 +176,26 @@ class CoreAccount
     }
   }
 
+  /// Can this phone use [server]? Throws a [CoreProblem] when not. Nobody
+  /// signs in.
+  static Future<void> reach(CorePlace place, String server) async {
+    const slot = 'reach';
+    rust.Client? client;
+    try {
+      client = await _open(
+        place,
+        slot,
+        _newKey(),
+        (b) => b.serverNameOrHomeserverUrl(serverNameOrUrl: server),
+      );
+    } catch (e, s) {
+      Error.throwWithStackTrace(CoreProblem.from(e), s);
+    } finally {
+      client?.dispose();
+      await _clear(place, slot);
+    }
+  }
+
   static Uint8List _newKey() {
     final r = Random.secure();
     return Uint8List.fromList(List.generate(32, (_) => r.nextInt(256)));

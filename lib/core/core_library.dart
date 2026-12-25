@@ -9,6 +9,10 @@ import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 abstract class CoreLibrary {
   static Future<void>? _started;
 
+  /// Only for the emulator test: the library's own log, to see why a
+  /// connection fails.
+  static bool logs = false;
+
   /// [prepare] does what the phone needs first (see `core_phone.dart`).
   static Future<void> start({Future<void> Function()? prepare}) =>
       _started ??= _start(prepare).onError<Object>((e, s) {
@@ -25,12 +29,12 @@ abstract class CoreLibrary {
     rust.ensureInitialized();
     rust.initPlatform(
       config: rust.TracingConfiguration(
-        logLevel: rust.LogLevel.error,
+        logLevel: logs ? rust.LogLevel.debug : rust.LogLevel.error,
         traceLogPacks: [],
         extraTargets: [],
         // no logs at all: even at "error" the library also writes who
         // talks to whom, and that never belongs in the phone's log
-        writeToStdoutOrSystem: false,
+        writeToStdoutOrSystem: logs,
       ),
       useLightweightTokioRuntime: false,
     );
