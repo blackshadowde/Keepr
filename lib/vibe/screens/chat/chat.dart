@@ -97,7 +97,7 @@ class ChatPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final room =
-        timeline?.room ?? Matrix.of(context).client.getRoomById(roomId);
+        timeline?.room ?? Matrix.of(context).client.getRoomById(RoomId(roomId));
     if (room == null) {
       return Scaffold(
         appBar: AppBar(title: Text(L10n.of(context).oopsSomethingWentWrong)),
@@ -140,7 +140,7 @@ class ChatPageWithRoom extends StatefulWidget {
 
 class ChatController extends State<ChatPageWithRoom>
     with WidgetsBindingObserver {
-  Room get room => sendingClient.getRoomById(roomId) ?? widget.room;
+  Room get room => sendingClient.getRoomById(RoomId(roomId)) ?? widget.room;
 
   late Client sendingClient;
 
@@ -800,7 +800,7 @@ class ChatController extends State<ChatPageWithRoom>
           await room.getTimeline(
             onUpdate: updateView,
             onInsert: _insert,
-            eventContextId: eventContextId,
+            eventContextId: eventContextId as EventId?,
           );
     } catch (e, s) {
       Logs().w('Unable to load timeline on event ID $eventContextId', e, s);
@@ -905,7 +905,7 @@ class ChatController extends State<ChatPageWithRoom>
     // ignore: unawaited_futures
     timeline
         .setReadMarker(
-          eventId: eventId,
+          eventId: EventId(eventId),
           public: AppSettings.sendPublicReadReceipts.value,
         )
         .then((_) => _readMarkerRetries = 0)
@@ -1311,7 +1311,7 @@ class ChatController extends State<ChatPageWithRoom>
       await room.sendFileEvent(
         file,
         inReplyTo: replyEvent,
-        threadRootEventId: activeThreadId,
+        threadRootEventId: activeThreadId as EventId?,
         extraContent: {
           'info': {...file.info, 'duration': duration},
           'org.matrix.msc3245.voice': {},
@@ -1478,7 +1478,7 @@ class ChatController extends State<ChatPageWithRoom>
               if (client == null) {
                 return;
               }
-              final room = client.getRoomById(roomId)!;
+              final room = client.getRoomById(RoomId(roomId))!;
               await Event.fromJson(
                 event.toJson(),
                 room,
@@ -1501,7 +1501,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   List<Client?> get currentRoomBundle {
     final clients = Matrix.of(context).currentBundle!;
-    clients.removeWhere((c) => c!.getRoomById(roomId) == null);
+    clients.removeWhere((c) => c!.getRoomById(RoomId(roomId)) == null);
     return clients;
   }
 

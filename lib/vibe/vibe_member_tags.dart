@@ -107,7 +107,7 @@ abstract class VibeMemberTags {
   static Map<String, Object?>? _content(Client client) {
     final id = AppSettings.vibeGroupTag.value;
     if (id.isEmpty) return null;
-    final room = client.getRoomById(id);
+    final room = client.getRoomById(RoomId(id));
     if (room == null || room.membership != Membership.join) return null;
     final tag = tagFor(room.getLocalizedDisplayname());
     if (tag.isEmpty) return null;

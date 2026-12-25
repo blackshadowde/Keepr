@@ -143,13 +143,13 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                                                 ? 'Your devices'
                                                 : room
                                                       .unsafeGetUserFromMemoryOrFallback(
-                                                        m.user,
+                                                        UserId(m.user),
                                                       )
                                                       .calcDisplayname())
                                           : m.user == me
                                           ? 'Yours: open this chat in Keepr '
                                                 'on it, or sign it out'
-                                          : '${room.unsafeGetUserFromMemoryOrFallback(m.user).calcDisplayname()}: '
+                                          : '${room.unsafeGetUserFromMemoryOrFallback(UserId(m.user)).calcDisplayname()}: '
                                                 'needs Keepr, and to open '
                                                 'this chat once',
                                     ),

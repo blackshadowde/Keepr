@@ -95,8 +95,8 @@ abstract class VibePendingFiles {
           inReplyTo: inReplyTo,
           thumbnail: thumbnail,
           shrinkImageMaxDimension: VibeLowData.sendMaxDimension,
-          threadRootEventId: threadRootEventId,
-          threadLastEventId: threadLastEventId,
+          threadRootEventId: threadRootEventId as EventId?,
+          threadLastEventId: threadLastEventId as EventId?,
         );
         try {
           await upload();

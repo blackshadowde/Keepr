@@ -273,7 +273,7 @@ class MatrixState extends State<Matrix> {
     final roomId = params.extra?.tryGet<String>('roomId');
     final clientName = params.extra?.tryGet<String>('clientName');
     final client = clientName == null ? null : getClientByName(clientName);
-    final room = roomId == null ? null : client?.getRoomById(roomId);
+    final room = roomId == null ? null : client?.getRoomById(RoomId(roomId));
     final context = VibeApp.router.routerDelegate.navigatorKey.currentContext;
     if (room == null || context == null) return;
     setActiveClient(room.client);

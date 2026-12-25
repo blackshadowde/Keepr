@@ -194,7 +194,7 @@ class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
     final room = item.room;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final user = room.unsafeGetUserFromMemoryOrFallback(item.userId);
+    final user = room.unsafeGetUserFromMemoryOrFallback(UserId(item.userId));
     final name = room.isDirectChat
         ? room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)))
         : user.calcDisplayname();

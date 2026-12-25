@@ -114,7 +114,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
     final success = await showFutureLoadingDialog(
       context: context,
       future: () =>
-          matrix.client.updateDevice(device.deviceId, displayName: displayName),
+          matrix.client.updateDevice(DeviceId(device.deviceId), displayName: displayName),
     );
     if (success.error == null) {
       reload();

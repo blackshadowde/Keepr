@@ -89,8 +89,8 @@ class ChatEmojiPicker extends StatelessWidget {
                                 'url': sticker.url.toString(),
                               },
                               type: EventTypes.Sticker,
-                              threadRootEventId: controller.activeThreadId,
-                              threadLastEventId: controller.threadLastEventId,
+                              threadRootEventId: controller.activeThreadId as EventId?,
+                              threadLastEventId: controller.threadLastEventId as EventId?,
                             );
                             controller.hideEmojiPicker();
                           },

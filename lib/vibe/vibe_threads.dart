@@ -194,7 +194,7 @@ abstract class VibeThreads {
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
         Widget row(String id, {required bool mine}) => FutureBuilder<Event?>(
-          future: room.getEventById(id),
+          future: room.getEventById(EventId(id)),
           builder: (context, snap) {
             final root = snap.data;
             final count = root?.unsigned

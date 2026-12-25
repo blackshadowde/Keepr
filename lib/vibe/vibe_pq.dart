@@ -401,9 +401,9 @@ abstract class VibePq {
     Future<String?> plain() => r.sendTextEvent(
       text,
       inReplyTo: inReplyTo,
-      editEventId: editEventId,
+      editEventId: editEventId as EventId?,
       parseCommands: parseCommands,
-      threadRootEventId: threadRootEventId,
+      threadRootEventId: threadRootEventId as EventId?,
     );
     final me = r.client.userID;
     if (me == null || (parseCommands && text.startsWith('/'))) return plain();
@@ -445,8 +445,8 @@ abstract class VibePq {
         },
       },
       inReplyTo: inReplyTo,
-      editEventId: editEventId,
-      threadRootEventId: threadRootEventId,
+      editEventId: editEventId as EventId?,
+      threadRootEventId: threadRootEventId as EventId?,
     );
   }
 
@@ -562,7 +562,7 @@ abstract class VibePq {
       }
       final c = r.client;
       if (shareId == null || c.userID == null || c.deviceID == null) return;
-      final share = await r.getEventById(shareId);
+      final share = await r.getEventById(EventId(shareId));
       if (share == null ||
           share.type != shareType ||
           share.content.tryGet<String>('session') != session ||

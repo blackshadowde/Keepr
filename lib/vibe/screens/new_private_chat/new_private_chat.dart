@@ -87,14 +87,14 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
         profiles.insert(
           0,
           Profile(
-            userId: id,
+            userId: UserId(id),
             displayName: info.displayname,
             avatarUrl: info.avatarUrl,
           ),
         );
       } catch (_) {
         // a full ID may hide its profile; a plain name must exist
-        if (searchTerm.contains(':')) profiles.add(Profile(userId: id));
+        if (searchTerm.contains(':')) profiles.add(Profile(userId: UserId(id)));
       }
     }
 

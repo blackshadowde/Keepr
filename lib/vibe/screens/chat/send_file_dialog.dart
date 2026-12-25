@@ -203,8 +203,8 @@ class SendFileDialogState extends State<SendFileDialog> {
               if (label.isNotEmpty) 'body': label,
               if (viewOnce) VibeViewOnce.key: true,
             },
-            threadRootEventId: widget.threadRootEventId,
-            threadLastEventId: widget.threadLastEventId,
+            threadRootEventId: widget.threadRootEventId as EventId?,
+            threadLastEventId: widget.threadLastEventId as EventId?,
           );
         } on MatrixException catch (e) {
           final retryAfterMs = e.retryAfterMs;
@@ -228,8 +228,8 @@ class SendFileDialogState extends State<SendFileDialog> {
               if (label.isNotEmpty) 'body': label,
               if (viewOnce) VibeViewOnce.key: true,
             },
-            threadRootEventId: widget.threadRootEventId,
-            threadLastEventId: widget.threadLastEventId,
+            threadRootEventId: widget.threadRootEventId as EventId?,
+            threadLastEventId: widget.threadLastEventId as EventId?,
           );
         }
       }

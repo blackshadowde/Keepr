@@ -285,7 +285,7 @@ class _StarredList extends StatelessWidget {
           itemBuilder: (context, i) {
             final (r, id) = items[i];
             return FutureBuilder<Event?>(
-              future: r.getEventById(id),
+              future: r.getEventById(EventId(id)),
               builder: (context, snapshot) {
                 final event = snapshot.data;
                 if (event == null) {

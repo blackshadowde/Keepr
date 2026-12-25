@@ -457,7 +457,7 @@ class VibeDmDetail extends StatelessWidget {
                         children: [
                           for (final id in ids)
                             FutureBuilder<Event?>(
-                              future: room.getEventById(id),
+                              future: room.getEventById(EventId(id)),
                               builder: (context, snap) => GestureDetector(
                                 onLongPress: () => VibeThreads.rename(
                                   context,
@@ -1203,7 +1203,7 @@ class _DmSheetState extends State<_DmSheet> {
     setState(() {});
     for (final id in _ids) {
       if (_byId.containsKey(id)) continue;
-      final e = await widget.room.getEventById(id).catchError((_) => null);
+      final e = await widget.room.getEventById(EventId(id)).catchError((_) => null);
       if (!mounted) return;
       setState(() => _byId[id] = e);
     }
@@ -1576,8 +1576,8 @@ class _ChatSettingsState extends State<_ChatSettings> {
     await showFutureLoadingDialog(
       context: context,
       future: () => blocked
-          ? room.client.unignoreUser(userId)
-          : room.client.ignoreUser(userId),
+          ? room.client.unignoreUser(UserId(userId))
+          : room.client.ignoreUser(UserId(userId)),
     );
     if (mounted) setState(() {});
   }

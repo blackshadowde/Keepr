@@ -35,7 +35,7 @@ class CallPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final room = Matrix.of(context).client.getRoomById(roomId)!;
+    final room = Matrix.of(context).client.getRoomById(RoomId(roomId))!;
     final mini = Matrix.of(context).callPosition.value != .fullScreen;
     final tileSize = VibeThemes.isColumnMode(context) ? 256.0 : 128.0;
     return ViewModelBuilder(
