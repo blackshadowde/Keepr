@@ -132,20 +132,29 @@ class VibeThemeSet {
   ColorScheme scheme(Brightness brightness) =>
       brightness == Brightness.dark ? _dark() : _light();
 
+  // The named themes keep their hue but are toned down, so none of them
+  // shouts: a calm page, one clear accent, quiet second and third colours.
+  // Your own theme stays as you made it.
+  Color _calm(Color c, double most, [double lo = 0, double hi = 1]) =>
+      seed != null ? c : _soften(c, most, lo, hi);
+
   ColorScheme _light() {
-    final bg = backgroundLight, p = primaryLight;
-    final pc = _over(p, .22, bg);
-    final sc = _over(secondaryLight, .22, bg);
-    final tc = _over(tertiaryLight, .22, bg);
+    final bg = _calm(backgroundLight, .013, .965, .99);
+    final p = _calm(primaryLight, .12, 0, .56);
+    final second = _calm(secondaryLight, .05, 0, .55);
+    final third = _calm(tertiaryLight, .085, 0, .56);
+    final pc = _over(p, .2, bg);
+    final sc = _over(second, .2, bg);
+    final tc = _over(third, .2, bg);
     final variant = _over(p, .10, _darken(bg, .035));
     final dim = _darken(bg, .075), bright = _lighten(bg, .012);
     final lowest = _lighten(bg, .018), low = _over(p, .03, bg);
-    final mid = _over(p, .05, bg), high = _over(p, .075, bg);
-    final highest = _over(p, .105, bg);
+    final mid = _over(p, .045, bg), high = _over(p, .065, bg);
+    final highest = _over(p, .09, bg);
     final under = [bg, variant, dim, bright, lowest, low, mid, high, highest];
     final primary = _readable(p, under);
-    final secondary = _readable(secondaryLight, under);
-    final tertiary = _readable(tertiaryLight, under);
+    final secondary = _readable(second, under);
+    final tertiary = _readable(third, under);
     return ColorScheme(
       brightness: Brightness.light,
       primary: primary,
@@ -165,7 +174,7 @@ class VibeThemeSet {
       errorContainer: const Color(0xFFFFDAD6),
       onErrorContainer: const Color(0xFF93000A),
       surface: bg,
-      onSurface: _readable(const Color(0xFF1C1B1F), [bg]),
+      onSurface: _readable(_over(p, .08, const Color(0xFF1A1A1C)), [bg]),
       surfaceDim: dim,
       surfaceBright: bright,
       surfaceContainerLowest: lowest,
@@ -173,9 +182,9 @@ class VibeThemeSet {
       surfaceContainer: mid,
       surfaceContainerHigh: high,
       surfaceContainerHighest: highest,
-      onSurfaceVariant: _readable(const Color(0xFF49454F), [variant]),
-      outline: _over(secondaryLight, .6, const Color(0xFF79747E)),
-      outlineVariant: _over(p, .2, const Color(0xFFCAC4D0)),
+      onSurfaceVariant: _readable(_over(p, .14, const Color(0xFF48484C)), [variant]),
+      outline: _over(second, .4, const Color(0xFF77777B)),
+      outlineVariant: _over(p, .12, const Color(0xFFCACACE)),
       inverseSurface: backgroundDark,
       onInverseSurface: const Color(0xFFF4EFF4),
       inversePrimary: _readable(primaryDark, [backgroundDark]),
@@ -186,18 +195,23 @@ class VibeThemeSet {
   }
 
   ColorScheme _dark() {
-    final bg = backgroundDark, p = primaryDark;
-    final pc = _darken(primaryLight, .2);
-    final sc = _darken(secondaryLight, .2);
-    final tc = _darken(tertiaryLight, .2);
-    final variant = _over(p, .18, const Color(0xFF2A2A2A));
-    final lowest = _darken(bg, .2), low = _over(p, .06, bg);
-    final mid = _over(p, .08, bg), high = _over(p, .12, bg);
-    final highest = _over(p, .16, bg);
+    final bg = _calm(backgroundDark, .026, .17, .32);
+    final p = _calm(primaryDark, .1, .74, .88);
+    final second = _calm(secondaryDark, .045, .74, .88);
+    final third = _calm(tertiaryDark, .08, .76, .88);
+    final pc = seed != null
+        ? _darken(primaryLight, .2)
+        : _over(_soften(primaryLight, .095, .5, .6), .62, bg);
+    final sc = _over(second, .2, bg);
+    final tc = _over(third, .22, bg);
+    final variant = _over(p, .12, const Color(0xFF2A2A2A));
+    final lowest = _darken(bg, .2), low = _over(p, .04, bg);
+    final mid = _over(p, .06, bg), high = _over(p, .09, bg);
+    final highest = _over(p, .12, bg);
     final under = [bg, variant, lowest, low, mid, high, highest];
     final primary = _readable(p, under);
-    final secondary = _readable(secondaryDark, under);
-    final tertiary = _readable(tertiaryDark, under);
+    final secondary = _readable(second, under);
+    final tertiary = _readable(third, under);
     return ColorScheme(
       brightness: Brightness.dark,
       primary: primary,
@@ -217,7 +231,7 @@ class VibeThemeSet {
       errorContainer: const Color(0xFF93000A),
       onErrorContainer: const Color(0xFFFFDAD6),
       surface: bg,
-      onSurface: _readable(const Color(0xFFE6E1E5), [bg]),
+      onSurface: _readable(_over(p, .07, const Color(0xFFE6E6E8)), [bg]),
       surfaceDim: bg,
       surfaceBright: _over(p, .2, bg),
       surfaceContainerLowest: lowest,
@@ -225,9 +239,9 @@ class VibeThemeSet {
       surfaceContainer: mid,
       surfaceContainerHigh: high,
       surfaceContainerHighest: highest,
-      onSurfaceVariant: _readable(const Color(0xFFCAC4D0), [variant]),
-      outline: _over(secondaryDark, .5, const Color(0xFF938F99)),
-      outlineVariant: _over(p, .22, const Color(0xFF49454F)),
+      onSurfaceVariant: _readable(_over(p, .12, const Color(0xFFC6C6CA)), [variant]),
+      outline: _over(second, .35, const Color(0xFF919195)),
+      outlineVariant: _over(p, .14, const Color(0xFF45454A)),
       inverseSurface: backgroundLight,
       onInverseSurface: const Color(0xFF313033),
       inversePrimary: _readable(primaryLight, [backgroundLight]),
@@ -250,6 +264,47 @@ class VibeThemeSet {
       surfaceContainerHigh: _over(p, .07, const Color(0xFF1B1B1B)),
       surfaceContainerHighest: _over(p, .09, const Color(0xFF222222)),
       surfaceBright: _over(p, .06, const Color(0xFF2A2A2A)),
+    );
+  }
+
+  /// [c] with its hue kept, no more colourful than [most] and no darker or
+  /// lighter than [lo] and [hi] (worked out in Oklab, so equal numbers look
+  /// equally strong in every hue).
+  static Color _soften(Color c, double most, double lo, double hi) {
+    double lin(double v) => v <= .04045
+        ? v / 12.92
+        : math.pow((v + .055) / 1.055, 2.4).toDouble();
+    double un(double v) {
+      final x = v.clamp(0.0, 1.0);
+      return (x <= .0031308 ? 12.92 * x : 1.055 * math.pow(x, 1 / 2.4) - .055)
+          .clamp(0.0, 1.0)
+          .toDouble();
+    }
+
+    double root(double v) => math.pow(v, 1 / 3).toDouble();
+    final r = lin(c.r), g = lin(c.g), b = lin(c.b);
+    final l = root(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+    final m = root(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+    final s = root(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    final light = (.2104542553 * l + .793617785 * m - .0040720468 * s)
+        .clamp(lo, hi)
+        .toDouble();
+    var x = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s;
+    var y = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    final strong = math.sqrt(x * x + y * y);
+    if (strong > most) {
+      x *= most / strong;
+      y *= most / strong;
+    }
+    double cube(double v) => v * v * v;
+    final l2 = cube(light + .3963377774 * x + .2158037573 * y);
+    final m2 = cube(light - .1055613458 * x - .0638541728 * y);
+    final s2 = cube(light - .0894841775 * x - 1.291485548 * y);
+    return Color.from(
+      alpha: c.a,
+      red: un(4.0767416621 * l2 - 3.3077115913 * m2 + .2309699292 * s2),
+      green: un(-1.2684380046 * l2 + 2.6097574011 * m2 - .3413193965 * s2),
+      blue: un(-.0041960863 * l2 - .7034186147 * m2 + 1.707614701 * s2),
     );
   }
 
