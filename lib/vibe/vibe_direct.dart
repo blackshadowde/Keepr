@@ -72,7 +72,7 @@ abstract class VibeDirect {
       if (active.isEmpty) return;
       var removed = false;
       for (final roomId in joined.keys) {
-        final room = client.getRoomById(roomId);
+        final room = client.getRoomById(RoomId(roomId));
         if (room == null || room.isUnreadOrInvited) continue;
         final id = '${client.clientName}_$roomId'.hashCode;
         if (active.any((n) => n.id == id)) {

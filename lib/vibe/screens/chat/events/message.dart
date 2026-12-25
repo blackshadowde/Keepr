@@ -524,9 +524,9 @@ class Message extends StatelessWidget {
                                                       ? snapshot.data!
                                                       : Event(
                                                           eventId:
-                                                              event
+                                                              EventId(event
                                                                   .inReplyToEventId() ??
-                                                              '\$fake_event_id',
+                                                              '\$fake_event_id'),
                                                           content: {
                                                             'msgtype': 'm.text',
                                                             'body': '...',

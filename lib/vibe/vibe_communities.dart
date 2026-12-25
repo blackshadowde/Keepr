@@ -33,7 +33,7 @@ abstract class VibeCommunities {
     for (final c in space.spaceChildren) {
       final id = c.roomId;
       if (id == null) continue;
-      final r = space.client.getRoomById(id);
+      final r = space.client.getRoomById(RoomId(id));
       if (r == null || r.isSpace || r.membership != Membership.join) continue;
       if (r.pushRuleState != state) await r.setPushRuleState(state);
     }
@@ -71,7 +71,7 @@ abstract class VibeCommunities {
   static int unread(Room space) {
     var n = 0;
     for (final id in childIds(space)) {
-      final r = space.client.getRoomById(id);
+      final r = space.client.getRoomById(RoomId(id));
       if (r != null && r.membership == Membership.join) {
         n += r.notificationCount;
       }
@@ -80,10 +80,10 @@ abstract class VibeCommunities {
   }
 
   static Future<void> _waitFor(Client client, String id) async {
-    if (client.getRoomById(id) != null) return;
+    if (client.getRoomById(RoomId(id)) != null) return;
     try {
       await client
-          .waitForRoomInSync(id, join: true)
+          .waitForRoomInSync(RoomId(id), join: true)
           .timeout(const Duration(seconds: 20));
     } on TimeoutException catch (_) {}
   }
@@ -104,7 +104,7 @@ abstract class VibeCommunities {
           : CreateRoomPreset.privateChat,
       visibility: isPublic ? sdk.Visibility.public : sdk.Visibility.private,
       roomAliasName: alias,
-      invite: invite,
+      invite: invite.cast<UserId>(),
       initialState: initialState,
       // only admins post into the space room itself
       powerLevelContentOverride: {'events_default': 100},
@@ -138,7 +138,7 @@ abstract class VibeCommunities {
       preset: isPublic
           ? CreateRoomPreset.publicChat
           : CreateRoomPreset.privateChat,
-      invite: invite.isEmpty ? null : invite,
+      invite: (invite.isEmpty ? null : invite)?.cast<UserId>(),
       initialState: [
         if (!isPublic)
           StateEvent(
@@ -425,7 +425,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     for (final c in space.spaceChildren) {
       final id = c.roomId;
       if (id == null || known.contains(id)) continue;
-      final r = space.client.getRoomById(id);
+      final r = space.client.getRoomById(RoomId(id));
       if (r == null || r.isSpace) continue;
       out.add(
         _Channel(
@@ -442,7 +442,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
 
   Future<void> _open(_Channel c) async {
     final client = space.client;
-    final local = client.getRoomById(c.id);
+    final local = client.getRoomById(RoomId(c.id));
     if (local != null && local.membership == Membership.join) {
       widget.onOpenRoom(local);
       return;
@@ -452,7 +452,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
       await client.joinRoom(c.id, via: c.via.isEmpty ? null : c.via);
       await VibeCommunities._waitFor(client, c.id);
       VibeHaptics.light();
-      final r = client.getRoomById(c.id);
+      final r = client.getRoomById(RoomId(c.id));
       if (r != null && mounted) {
         widget.onOpenRoom(r);
       }
@@ -469,7 +469,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
 
   /// Long-press a channel: mute / unmute it, and (admins) remove it.
   Future<void> _channelMenu(_Channel c) async {
-    final local = space.client.getRoomById(c.id);
+    final local = space.client.getRoomById(RoomId(c.id));
     final joined = local != null && local.membership == Membership.join;
     final canRemove = space.canChangeStateEvent(EventTypes.SpaceChild);
     if (!joined && !canRemove) return;
@@ -568,7 +568,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     );
     if (ok != true) return;
     try {
-      await space.removeSpaceChild(c.id);
+      await space.removeSpaceChild(RoomId(c.id));
       await _load();
     } catch (e) {
       if (mounted) {
@@ -856,7 +856,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
 
   /// A channel's row, and its open threads hanging under it.
   List<Widget> _rows(BuildContext context, _Channel c) {
-    final found = space.client.getRoomById(c.id);
+    final found = space.client.getRoomById(RoomId(c.id));
     final local = found != null && found.membership == Membership.join
         ? found
         : null;
@@ -900,7 +900,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
         for (final id in threads)
           FutureBuilder<Event?>(
             key: ValueKey('${c.id}/$id'),
-            future: local.getEventById(id),
+            future: local.getEventById(EventId(id)),
             builder: (context, snap) => VibeTreeRow(
               nested: true,
               icon: Icons.subdirectory_arrow_right_rounded,
@@ -918,7 +918,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
   List<Widget> _threads(BuildContext context, List<_Channel> channels) {
     final out = <Widget>[];
     for (final c in channels) {
-      final r = space.client.getRoomById(c.id);
+      final r = space.client.getRoomById(RoomId(c.id));
       if (r == null || r.membership != Membership.join) continue;
       final ids = VibeThreads.ids(r.id);
       if (ids.isEmpty) continue;
@@ -929,7 +929,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
           children: [
             for (final id in ids)
               FutureBuilder<Event?>(
-                future: r.getEventById(id),
+                future: r.getEventById(EventId(id)),
                 builder: (context, snap) => VibeTreeRow(
                   icon: VibeThreads.icon,
                   label: VibeThreads.nameOf(r.id, id, snap.data),

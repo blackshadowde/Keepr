@@ -242,7 +242,7 @@ abstract class VibeEffects {
     return room.sendEvent(
       content,
       inReplyTo: VibePq.safeReply(inReplyTo),
-      threadRootEventId: threadRootEventId,
+      threadRootEventId: threadRootEventId as EventId?,
     );
   }
 

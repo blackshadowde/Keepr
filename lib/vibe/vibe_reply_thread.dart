@@ -315,8 +315,8 @@ class _ThreadPaneState extends State<_ThreadPane>
       await widget.room.sendTextEvent(
         text,
         inReplyTo: _target,
-        threadRootEventId: widget.threadRootEventId,
-        threadLastEventId: widget.threadLastEventId,
+        threadRootEventId: widget.threadRootEventId as EventId?,
+        threadLastEventId: widget.threadLastEventId as EventId?,
       );
     } catch (e) {
       if (!mounted) return;

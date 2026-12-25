@@ -227,7 +227,7 @@ class VibeDockStrip extends StatelessWidget {
     ]),
     builder: (context, _) {
       final id = VibeChatDock.docked.value;
-      final room = id == null ? null : client.getRoomById(id);
+      final room = id == null ? null : client.getRoomById(RoomId(id));
       final show = room != null &&
           VibeChatDock.showing &&
           MediaQuery.viewInsetsOf(context).bottom == 0;
@@ -482,7 +482,7 @@ class _VibeDockTransitionState extends State<VibeDockTransition>
     if (m == null) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     final mq = MediaQuery.of(context);
-    final room = widget.client.getRoomById(m.roomId);
+    final room = widget.client.getRoomById(RoomId(m.roomId));
     final name = room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context))) ?? '';
     final Widget face = m.shot != null
         ? RawImage(image: m.shot, fit: BoxFit.cover, alignment: Alignment.topCenter)

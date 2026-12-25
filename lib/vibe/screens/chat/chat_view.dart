@@ -199,7 +199,7 @@ class ChatView extends StatelessWidget {
                       icon: const Icon(Icons.edit_rounded),
                       onPressed: () async {
                         final id = controller.activeThreadId!;
-                        final root = await controller.room.getEventById(id);
+                        final root = await controller.room.getEventById(EventId(id));
                         if (!context.mounted) return;
                         await VibeThreads.rename(
                           context,
@@ -873,7 +873,7 @@ class _ThreadTitle extends StatelessWidget {
     final id = controller.activeThreadId!;
     final roomId = controller.room.id;
     return FutureBuilder<Event?>(
-      future: controller.room.getEventById(id),
+      future: controller.room.getEventById(EventId(id)),
       builder: (context, snap) => ValueListenableBuilder<int>(
         valueListenable: VibeThreads.revision,
         builder: (context, _, _) => InkWell(

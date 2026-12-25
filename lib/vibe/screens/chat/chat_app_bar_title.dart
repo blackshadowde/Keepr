@@ -125,7 +125,7 @@ class ChatAppBarTitle extends StatelessWidget {
                       final cs = Theme.of(context).colorScheme;
                       Room? parent;
                       for (final p in room.spaceParents) {
-                        final r = room.client.getRoomById(p.roomId ?? '');
+                        final r = room.client.getRoomById(RoomId(p.roomId ?? ''));
                         if (r != null) {
                           parent = r;
                           break;

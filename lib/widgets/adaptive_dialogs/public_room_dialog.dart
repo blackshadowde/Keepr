@@ -56,7 +56,7 @@ class PublicRoomDialog extends StatelessWidget {
     final roomId = result.result;
     if (roomId == null) return;
     if (!context.mounted) return;
-    if (knock && client.getRoomById(roomId) == null) {
+    if (knock && client.getRoomById(RoomId(roomId)) == null) {
       Navigator.of(context).pop<bool>(true);
       await showOkAlertDialog(
         context: context,
@@ -70,7 +70,7 @@ class PublicRoomDialog extends StatelessWidget {
     Navigator.of(context).pop<bool>(true);
     // don't open the room if the joined room is a space
     if (chunk?.roomType != 'm.space' &&
-        !client.getRoomById(result.result!)!.isSpace) {
+        !client.getRoomById(RoomId(result.result!))!.isSpace) {
       context.go('/rooms/$roomId');
     } else {
       context.go('/rooms?spaceId=$roomId');
@@ -262,7 +262,7 @@ class PublicRoomDialog extends StatelessWidget {
                           await showFutureLoadingDialog(
                             context: context,
                             future: () => Matrix.of(context).client.reportRoom(
-                              chunk?.roomId ?? roomAlias!,
+                              RoomId(chunk?.roomId ?? roomAlias!),
                               reason,
                             ),
                           );

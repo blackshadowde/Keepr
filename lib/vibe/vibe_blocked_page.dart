@@ -41,7 +41,7 @@ class _VibeBlockedPageState extends State<VibeBlockedPage> {
     final client = Matrix.of(context).client;
     await showFutureLoadingDialog(
       context: context,
-      future: () => client.ignoreUser(userId),
+      future: () => client.ignoreUser(UserId(userId)),
     );
     _id.clear();
     if (mounted) setState(() {});
@@ -146,7 +146,7 @@ class _BlockedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Profile>(
-      future: client.getProfileFromUserId(userId),
+      future: client.getProfileFromUserId(UserId(userId)),
       builder: (context, snap) {
         final p = snap.data;
         final name = p?.displayName ?? userId.localpart ?? userId;

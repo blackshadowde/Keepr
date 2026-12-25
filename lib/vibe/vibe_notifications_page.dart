@@ -200,7 +200,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
   String _nameOf(PushRule rule) {
     final id = rule.ruleId;
     if (id.startsWith('!')) {
-      final room = Matrix.of(context).client.getRoomById(id);
+      final room = Matrix.of(context).client.getRoomById(RoomId(id));
       return room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context))) ??
           'A chat you are no longer in';
     }
@@ -434,7 +434,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                     VibeSettingsRow(
                       leading: Avatar(
                         mxContent: x.rule.ruleId.startsWith('!')
-                            ? client.getRoomById(x.rule.ruleId)?.avatar
+                            ? client.getRoomById(RoomId(x.rule.ruleId))?.avatar
                             : null,
                         name: _nameOf(x.rule),
                         size: 38,

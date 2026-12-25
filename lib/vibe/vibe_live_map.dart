@@ -544,7 +544,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
         body: const Center(child: Text('This check-in is over')),
       );
     }
-    final room = Matrix.of(context).client.getRoomById(s.roomId);
+    final room = Matrix.of(context).client.getRoomById(RoomId(s.roomId));
     final chat = room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
     final dm = room?.isDirectChat ?? false;
     final them = dm ? (chat ?? 'They') : 'Everyone in ${chat ?? 'the chat'}';
@@ -1089,7 +1089,7 @@ class VibeLiveBar extends StatelessWidget {
           final s = live.firstOrNull ?? mine.firstOrNull;
           if (s == null) return const SizedBox.shrink();
           final cs = Theme.of(context).colorScheme;
-          final room = Matrix.of(context).client.getRoomById(s.roomId);
+          final room = Matrix.of(context).client.getRoomById(RoomId(s.roomId));
           final name =
               room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context))) ??
               'a chat';

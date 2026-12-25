@@ -130,7 +130,7 @@ class _VibeActivityHostState extends State<VibeActivityHost> {
     final current = _currentRoomId();
     final l10n = L10n.of(context);
     for (final id in u.rooms?.join?.keys ?? const <String>[]) {
-      final room = c.getRoomById(id);
+      final room = c.getRoomById(RoomId(id));
       if (room == null ||
           room.id == current ||
           VibeLock.isLocked(id) ||

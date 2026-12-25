@@ -748,7 +748,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (_inView(target)) return;
     final msg =
         c.timeline?.events.firstWhereOrNull((e) => e.eventId == target) ??
-        await room.getEventById(target);
+        await room.getEventById(EventId(target));
     if (!mounted || msg?.senderId != room.client.userID) return;
     if (_inView(target)) return;
     BujjiGifts.add(BujjiGift(target, key, raw.eventId));

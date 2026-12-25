@@ -83,14 +83,14 @@ class _AddContactSheetState extends State<_AddContactSheet> {
           found.insert(
             0,
             Profile(
-              userId: id,
+              userId: UserId(id),
               displayName: info.displayname,
               avatarUrl: info.avatarUrl,
             ),
           );
         } catch (_) {
           // a full ID may hide its profile; a plain name must exist
-          if (!_bare) found.insert(0, Profile(userId: id));
+          if (!_bare) found.insert(0, Profile(userId: UserId(id)));
         }
       }
       if (!mounted || _query != _value) return;

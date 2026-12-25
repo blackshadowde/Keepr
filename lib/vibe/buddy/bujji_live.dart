@@ -202,7 +202,7 @@ abstract class BujjiLive {
 
   // ---- your own ----
 
-  static Room? _room(String id) => _client?.getRoomById(id);
+  static Room? _room(String id) => _client?.getRoomById(RoomId(id));
 
   static void liveEnding(String roomId, String eventId, int until) {
     final room = _room(roomId);

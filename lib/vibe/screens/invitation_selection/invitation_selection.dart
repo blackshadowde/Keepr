@@ -34,7 +34,7 @@ class _InvitationSelectionState extends State<InvitationSelection> {
 
   Future<List<User>> getContacts(BuildContext context) async {
     final client = Matrix.of(context).client;
-    final room = client.getRoomById(roomId!)!;
+    final room = client.getRoomById(RoomId(roomId!))!;
 
     final participants = (room.summary.mJoinedMemberCount ?? 0) > 100
         ? room.getParticipants()
@@ -61,11 +61,11 @@ class _InvitationSelectionState extends State<InvitationSelection> {
   ) async {
     final l10n = L10n.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final room = Matrix.of(context).client.getRoomById(roomId!)!;
+    final room = Matrix.of(context).client.getRoomById(RoomId(roomId!))!;
 
     final success = await showFutureLoadingDialog(
       context: context,
-      future: () => room.invite(id),
+      future: () => room.invite(UserId(id)),
     );
     if (success.error == null) {
       if (!context.mounted) return;
@@ -128,7 +128,7 @@ class _InvitationSelectionState extends State<InvitationSelection> {
   Widget build(BuildContext context) {
     final room = Matrix.of(
       context,
-    ).client.getRoomById(widget.roomId);
+    ).client.getRoomById(RoomId(widget.roomId));
     if (room == null) {
       return Scaffold(
         appBar: AppBar(title: Text(L10n.of(context).oopsSomethingWentWrong)),

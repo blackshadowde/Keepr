@@ -753,8 +753,8 @@ class _PrivacyState extends State<_Privacy> {
         if (slug.isEmpty) throw 'Pick a link name';
         final alias = '#$slug:${client.userID!.domain}';
         if (room.canonicalAlias != alias) {
-          await client.setRoomAlias(alias, room.id);
-          await room.setCanonicalAlias(alias);
+          await client.setRoomAlias(RoomAlias(alias), room.id);
+          await room.setCanonicalAlias(RoomAlias(alias));
         }
         await room.setJoinRules(JoinRules.public);
         if (room.canChangeHistoryVisibility) {
@@ -1165,10 +1165,10 @@ class _VibeCreateGroupPageState extends State<VibeCreateGroupPage> {
           preset: CreateRoomPreset.publicChat,
           visibility: sdk.Visibility.public,
           roomAliasName: slug,
-          invite: _picked.toList(),
+          invite: _picked.toList().cast<UserId>(),
           initialState: avatarState,
         );
-        await client.waitForRoomInSync(id, join: true);
+        await client.waitForRoomInSync(RoomId(id), join: true);
       } else {
         id = await client.createGroupChat(
           groupName: name,
@@ -1645,7 +1645,7 @@ class _InviteState extends State<_Invite> {
     }
     setState(() => _error = null);
     try {
-      await widget.room.invite(id);
+      await widget.room.invite(UserId(id));
       VibeHaptics.light();
       if (mounted) {
         setState(() {

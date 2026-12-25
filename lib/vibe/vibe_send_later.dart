@@ -97,7 +97,7 @@ abstract class VibeSendLater {
   }
 
   static Future<void> sendNow(Client client, VibeScheduled s) async {
-    final room = client.getRoomById(s.roomId);
+    final room = client.getRoomById(RoomId(s.roomId));
     if (room == null) return;
     await remove(s.id);
     await room.sendTextEvent(s.text);
@@ -109,7 +109,7 @@ abstract class VibeSendLater {
     try {
       final now = DateTime.now().millisecondsSinceEpoch;
       for (final s in all().where((s) => s.at <= now)) {
-        final room = client.getRoomById(s.roomId);
+        final room = client.getRoomById(RoomId(s.roomId));
         if (room == null) {
           // Chat left / other account: drop it.
           await remove(s.id);

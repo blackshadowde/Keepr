@@ -31,7 +31,7 @@ abstract class VibeUserSheet {
   }) {
     final router = GoRouter.of(context);
     final room = currentRoomId != null
-        ? client.getRoomById(currentRoomId)
+        ? client.getRoomById(RoomId(currentRoomId))
         : VibeDmFinder.find(client, userId);
     final living =
         avatarUrl != null && room != null && VibePortrait.of(room, userId).on;
@@ -91,7 +91,7 @@ class _SheetState extends State<_Sheet> {
   /// The chat this profile was opened from, or your DM with them.
   Room? get _room {
     final id = widget.currentRoomId;
-    if (id != null) return client.getRoomById(id);
+    if (id != null) return client.getRoomById(RoomId(id));
     return VibeDmFinder.find(client, userId);
   }
 
@@ -177,7 +177,7 @@ class _SheetState extends State<_Sheet> {
     await showFutureLoadingDialog(
       context: context,
       future: () =>
-          blocked ? client.unignoreUser(userId) : client.ignoreUser(userId),
+          blocked ? client.unignoreUser(UserId(userId)) : client.ignoreUser(UserId(userId)),
     );
     if (mounted) setState(() {});
   }

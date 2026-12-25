@@ -201,8 +201,8 @@ class UrlLauncher {
       final roomIdOrAlias = identityParts.primaryIdentifier;
       final event = identityParts.secondaryIdentifier;
       var room =
-          matrix.client.getRoomByAlias(roomIdOrAlias) ??
-          matrix.client.getRoomById(roomIdOrAlias);
+          matrix.client.getRoomByAlias(RoomAlias(roomIdOrAlias)) ??
+          matrix.client.getRoomById(RoomId(roomIdOrAlias));
       var roomId = room?.id;
       // we make the servers a set and later on convert to a list, so that we can easily
       // deduplicate servers added via alias lookup and query parameter
@@ -211,7 +211,7 @@ class UrlLauncher {
         // we were unable to find the room locally...so resolve it
         final response = await showFutureLoadingDialog(
           context: context,
-          future: () => matrix.client.getRoomIdByAlias(roomIdOrAlias),
+          future: () => matrix.client.getRoomIdByAlias(RoomAlias(roomIdOrAlias)),
         );
         final result = response.result;
         if (result != null) {
@@ -254,7 +254,7 @@ class UrlLauncher {
               title: 'Join room $roomIdOrAlias',
             ) ==
             OkCancelResult.ok) {
-          roomId = roomIdOrAlias;
+          roomId = RoomId(roomIdOrAlias);
           if (!context.mounted) return;
           final response = await showFutureLoadingDialog(
             context: context,
@@ -289,9 +289,9 @@ class UrlLauncher {
       final profileResult = await showFutureLoadingDialog(
         context: context,
         future: () =>
-            matrix.client.getProfileFromUserId(userId).catchError((_) {
+            matrix.client.getProfileFromUserId(UserId(userId)).catchError((_) {
               noProfileWarning = true;
-              return Profile(userId: userId);
+              return Profile(userId: UserId(userId));
             }),
       );
       if (!context.mounted) return;

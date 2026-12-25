@@ -331,7 +331,7 @@ abstract class VibeLive {
     }
   }
 
-  static Room? _room(String id) => _client?.getRoomById(id);
+  static Room? _room(String id) => _client?.getRoomById(RoomId(id));
 
   // ---- the sharing notification: Stop / +30 min / Open ----
 

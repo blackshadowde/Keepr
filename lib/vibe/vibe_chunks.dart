@@ -138,8 +138,8 @@ abstract class VibeChunks {
             part,
             txid: txid,
             extraContent: extra,
-            threadRootEventId: threadRootEventId,
-            threadLastEventId: threadLastEventId,
+            threadRootEventId: threadRootEventId as EventId?,
+            threadLastEventId: threadLastEventId as EventId?,
           );
         } on FileTooBigMatrixException {
           rethrow;
@@ -237,7 +237,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
         setState(() => _progress = 'Downloading part ${i + 1} of $total…');
         final ev = ids[i] == widget.event.eventId
             ? widget.event
-            : await widget.event.room.getEventById(ids[i]);
+            : await widget.event.room.getEventById(EventId(ids[i]));
         if (ev == null) {
           throw Exception('Part ${i + 1} of $total is missing.');
         }

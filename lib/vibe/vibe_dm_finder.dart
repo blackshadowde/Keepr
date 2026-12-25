@@ -33,10 +33,10 @@ abstract class VibeDmFinder {
     }
 
     if (currentRoomId != null) {
-      final cur = client.getRoomById(currentRoomId);
+      final cur = client.getRoomById(RoomId(currentRoomId));
       if (cur != null && withThem(cur)) return cur;
     }
-    final id = client.getDirectChatFromUserId(userId);
+    final id = client.getDirectChatFromUserId(UserId(userId));
     final known = id == null ? null : client.getRoomById(id);
     if (known != null) return known;
     final rooms = client.rooms.where(withThem).toList()
@@ -58,7 +58,7 @@ abstract class VibeDmFinder {
     if (room != null) {
       if (room.directChatMatrixID != userId) {
         try {
-          await room.addToDirectChat(userId);
+          await room.addToDirectChat(UserId(userId));
         } catch (e) {
           Logs().v('Keepr: could not mark chat as direct $e');
         }
@@ -66,7 +66,7 @@ abstract class VibeDmFinder {
       return room.id;
     }
     return client.startDirectChat(
-      userId,
+      UserId(userId),
       enableEncryption: true,
       initialState: VibeStrict.initialState(direct: true),
     );
