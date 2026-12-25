@@ -343,11 +343,11 @@ SpringSimulation vibeSpringFrom(double from, double to, double velocity) =>
 /// with the drag velocity), and a pane can be grabbed mid-slide.
 final AnimationStyle vibeSheetStyle = AnimationStyle(
   duration: vibeSheetSpring.duration,
-  // closing starts moving at once and speeds away (an ease-in that waits
-  // at the start feels stuck)
-  reverseDuration: const Duration(milliseconds: 220),
+  // closing starts moving at once, like the pages (an ease-in that waits at
+  // the start feels stuck)
+  reverseDuration: const Duration(milliseconds: 340),
   curve: vibeSheetSpring,
-  reverseCurve: Easing.emphasizedAccelerate,
+  reverseCurve: vibePageSpring.flipped,
 );
 
 /// Every pane that slides up from the bottom goes through here, so they

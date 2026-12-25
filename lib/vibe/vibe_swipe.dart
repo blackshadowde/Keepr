@@ -21,10 +21,84 @@ abstract class VibeSwipe {
   }
 }
 
-/// Discord style page transition: the new page slides OVER the old one (the
-/// page below stays put) and can be dragged back from anywhere on screen.
+/// How long a page takes to go back down.
+const vibeSinkTime = Duration(milliseconds: 380);
+
+/// How far up a page is: 0 below the screen, 1 in place. One motion for
+/// every page and pane: opening settles like a spring, closing is the same
+/// spring the other way round, so it moves at once. Under a [finger] it
+/// follows exactly.
+double vibeRiseT(Animation<double> a, {bool finger = false}) {
+  final v = a.value.clamp(0.0, 1.0);
+  if (finger) return v;
+  return a.status == AnimationStatus.reverse
+      ? 1 - vibePageSpring.transform(1 - v)
+      : vibePageSpring.transform(v);
+}
+
+/// A page on its way up from the bottom, or back down. Its top corners are
+/// round while it moves and square once it fills the screen.
+class VibeRising extends StatelessWidget {
+  final double t;
+  final Widget child;
+  const VibeRising({required this.t, required this.child, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = 28 * ((1 - t) * 12).clamp(0.0, 1.0);
+    // the same widgets at every value, so the page keeps its state
+    return FractionalTranslation(
+      translation: Offset(0, 1 - t),
+      child: ClipRRect(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(r)),
+        clipBehavior: r > 0 ? Clip.antiAlias : Clip.none,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The page under one that rises: it steps back a little and dims.
+class VibeSteppedBack extends StatelessWidget {
+  final double t;
+  final Widget child;
+  const VibeSteppedBack({required this.t, required this.child, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Transform.scale(
+          scale: still ? 1 : 1 - .05 * t,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(still ? 0 : 28 * t),
+            clipBehavior: t > 0 && !still ? Clip.antiAlias : Clip.none,
+            child: child,
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(color: Color.fromRGBO(0, 0, 0, 0.32 * t)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The app's page move: a new page rises from the bottom over the old one
+/// and goes back down. It can be closed with a swipe to the right from
+/// anywhere, or by pulling it down at its top.
 class VibePageTransitionsBuilder extends PageTransitionsBuilder {
   const VibePageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => vibePageSpring.duration;
+
+  @override
+  Duration get reverseTransitionDuration => vibeSinkTime;
 
   @override
   Widget buildTransitions<T>(
@@ -34,8 +108,8 @@ class VibePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // The page underneath drifts left and dims a little while a new page
-    // slides over it (like Telegram). Paint-only, so it costs almost nothing.
+    // The page underneath steps back and dims a little while a new page
+    // rises over it. Paint-only, so it costs almost nothing.
     // Its own layer: moving / dimming the covered page each frame must not
     // repaint everything on it (that was the stutter when closing a chat).
     final under = _Underneath(
@@ -76,54 +150,17 @@ class _SlideOver extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
     child: child,
-    builder: (context, child) {
-      final gesture = route.navigator?.userGestureInProgress == true;
-      final v = animation.value.clamp(0.0, 1.0);
-      // Finger: follow it 1:1. Opening: the spring. Closing: the same
-      // spring mirrored, so the page moves at once (played backwards, the
-      // spring's slow settle made the page sit still before sliding out).
-      final t = gesture
-          ? v
-          : animation.status == AnimationStatus.reverse
-          ? 1 - vibePageSpring.transform(1 - v)
-          : vibePageSpring.transform(v);
-      // A soft gradient edge instead of a blurred shadow: a full-screen
-      // blur had to be redrawn on every frame of the slide.
-      return FractionalTranslation(
-        translation: Offset(1 - t, 0),
-        child: Stack(
-          clipBehavior: Clip.none,
-          // Same children every frame, so the page's state is never lost.
-          children: [
-            child!,
-            Positioned(
-              left: -18,
-              top: 0,
-              bottom: 0,
-              width: 18,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: t < 0.995 ? t : 0,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [Color(0x55000000), Color(0x00000000)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
+    builder: (context, child) => VibeRising(
+      t: vibeRiseT(
+        animation,
+        finger: route.navigator?.userGestureInProgress == true,
+      ),
+      child: child!,
+    ),
   );
 }
 
-/// Moves the covered page a little to the left and dims it.
+/// The covered page steps back and dims.
 class _Underneath extends StatelessWidget {
   final Animation<double> animation;
   final Widget child;
@@ -133,29 +170,18 @@ class _Underneath extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
     child: child,
-    builder: (context, child) {
-      final v = animation.value.clamp(0.0, 1.0);
-      // Always the same widgets (only values change), so the page keeps
-      // its state when something opens on top of it.
-      return FractionalTranslation(
-        translation: Offset(-0.22 * v, 0),
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            child!,
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(color: Color.fromRGBO(0, 0, 0, 0.28 * v)),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
+    builder: (context, child) => VibeSteppedBack(
+      t: vibeRiseT(
+        animation,
+        finger: Navigator.maybeOf(context)?.userGestureInProgress == true,
+      ),
+      child: child!,
+    ),
   );
 }
 
-/// Drag the page back (left to right) from ANYWHERE on the screen.
+/// Swipe right from ANYWHERE on the screen, or pull down at the page's top:
+/// the page sinks with the finger, and goes when let go far enough.
 /// Uses raw pointer events so it never fights with taps, lists or
 /// swipe-to-reply.
 class _VibeBackSwipe<T> extends StatefulWidget {
@@ -176,6 +202,8 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
   NavigatorState? _nav;
   AnimationController? _ctl;
   double _width = 400;
+  double _height = 800;
+  bool _pull = false; // closing by pulling down, not by swiping right
 
   bool get _enabled {
     final r = widget.route;
@@ -211,7 +239,13 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
       final d = e.position - _start;
       if (d.distance < 14) return;
       _decided = true;
+      // the bar at the top of a page: below the status bar, 72 high
+      final bar = MediaQuery.paddingOf(context).top + 72;
       if (d.dx > 0 && d.dx.abs() > d.dy.abs() * 1.6) {
+        _pull = false;
+        _begin();
+      } else if (d.dy > 0 && d.dy > d.dx.abs() * 1.6 && _start.dy < bar) {
+        _pull = true;
         _begin();
       } else {
         _pointer = null;
@@ -219,13 +253,16 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
       }
     }
     if (_dragging) {
-      _ctl!.value = (_ctl!.value - e.delta.dx / _width).clamp(0.0, 1.0);
+      final by = _pull ? e.delta.dy / _height : e.delta.dx / _width;
+      _ctl!.value = (_ctl!.value - by).clamp(0.0, 1.0);
     }
   }
 
   void _begin() {
     final box = context.findRenderObject();
-    _width = box is RenderBox && box.hasSize ? box.size.width : 400;
+    final size = box is RenderBox && box.hasSize ? box.size : null;
+    _width = size?.width ?? 400;
+    _height = size?.height ?? 800;
     _nav = widget.route.navigator;
     _ctl = widget.route.controller;
     if (_nav == null || _ctl == null) {
@@ -241,8 +278,8 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
     _pointer = null;
     if (!_dragging) return;
     _dragging = false;
-    final vx = _tracker?.getVelocity().pixelsPerSecond.dx ?? 0;
-    _finish(vx / _width);
+    final v = _tracker?.getVelocity().pixelsPerSecond ?? Offset.zero;
+    _finish(_pull ? v.dy / _height : v.dx / _width);
   }
 
   /// Release: the page keeps the finger's speed (velocity handoff) and
@@ -251,7 +288,7 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
     final c = _ctl!;
     final nav = _nav!;
     final forward = v.abs() >= 1 ? v <= 0 : c.value > 0.5;
-    // Controller value goes down as the finger moves right.
+    // Controller value goes down as the finger moves right or down.
     final velocity = -v;
     if (forward) {
       c.animateWith(vibeSpringFrom(c.value, 1.0, velocity));
@@ -296,9 +333,8 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
 }
 
 
-/// The app's pages. Normal pages slide over from the right (a little slower
-/// than Android's default, so it feels smooth); [sheet] pages (settings)
-/// slide up from the bottom and close with a swipe down.
+/// The app's pages. They all rise from the bottom and go back down; [sheet]
+/// pages (inside settings) open half way first and close with a swipe down.
 class VibePage<T> extends Page<T> {
   final Widget child;
   final bool sheet;
@@ -343,10 +379,10 @@ class _VibeRiseRoute<T> extends PageRoute<T> {
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
   @override
-  Duration get transitionDuration => vibeSheetSpring.duration;
+  Duration get transitionDuration => vibePageSpring.duration;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+  Duration get reverseTransitionDuration => vibeSinkTime;
 
   @override
   Widget buildPage(
@@ -369,14 +405,8 @@ class _VibeRiseRoute<T> extends PageRoute<T> {
   ) => AnimatedBuilder(
     animation: animation,
     child: RepaintBoundary(child: child),
-    builder: (context, child) {
-      final v = animation.value.clamp(0.0, 1.0);
-      final y = 1 -
-          (animation.status == AnimationStatus.reverse
-              ? Curves.easeInCubic.transform(v)
-              : vibeSheetSpring.transform(v));
-      return FractionalTranslation(translation: Offset(0, y), child: child);
-    },
+    builder: (context, child) =>
+        VibeRising(t: vibeRiseT(animation), child: child!),
   );
 }
 
@@ -399,7 +429,7 @@ class _VibePageRoute<T> extends PageRoute<T>
   Duration get transitionDuration => vibePageSpring.duration;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+  Duration get reverseTransitionDuration => vibeSinkTime;
 }
 
 /// A settings page as a pane: it rises to half the screen, then on up to
@@ -433,10 +463,10 @@ class _VibeSheetPageRoute<T> extends PageRoute<T> {
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
   @override
-  Duration get transitionDuration => vibeSheetSpring.duration;
+  Duration get transitionDuration => vibePageSpring.duration;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
+  Duration get reverseTransitionDuration => vibeSinkTime;
 
   @override
   Widget buildPage(
@@ -455,14 +485,11 @@ class _VibeSheetPageRoute<T> extends PageRoute<T> {
     animation: animation,
     child: child,
     builder: (context, child) {
-      final v = animation.value.clamp(0.0, 1.0);
-      // following a finger: 1:1; otherwise eased
-      final y = navigator?.userGestureInProgress == true
-          ? 1 - v
-          : 1 - (animation.status == AnimationStatus.reverse
-                ? Curves.easeInCubic.transform(v)
-                : vibeSheetSpring.transform(v));
-      return FractionalTranslation(translation: Offset(0, y), child: child);
+      final t = vibeRiseT(
+        animation,
+        finger: navigator?.userGestureInProgress == true,
+      );
+      return FractionalTranslation(translation: Offset(0, 1 - t), child: child);
     },
   );
 }
