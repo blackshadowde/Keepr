@@ -60,8 +60,13 @@ jobs:
             target/debug/libmatrix_sdk_ffi.so
           wc "$PKG"/lib/*.dart
       - name: Same as the ones in the repo
-        id: same
-        run: git diff --stat --exit-code -- packages/keepr_matrix/lib
+        run: |
+          # this file borrows its memory helpers from any one of the
+          # library's parts, a different one each time; they're all the same
+          f=packages/keepr_matrix/lib/uniffi_runtime.dart
+          plain() { sed -E 's/ffi_[a-z_]+_rustbuffer_/ffi_rustbuffer_/' | tr -d ' \n'; }
+          [ "$(plain < $f)" = "$(git show HEAD:$f | plain)" ] && git checkout -q -- $f
+          git diff --stat --exit-code -- packages/keepr_matrix/lib
       - name: Show the bindings
         if: failure()
         run: |
