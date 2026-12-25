@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_quiet_mail.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/widgets/presence_builder.dart';
@@ -125,9 +126,10 @@ class _VibeLiveLineState extends State<VibeLiveLine> {
           key: ValueKey('presence $clock'),
           userId: dm,
           client: room.client,
-          builder: (context, p) {
-            final online =
-                p?.currentlyActive == true || p?.presence == PresenceType.online;
+          builder: (context, p) => VibeConnectionBuilder(client: room.client, builder: (context, conn) {
+            // without a connection we can't know: show when they were last on
+            final online = conn == VibeConn.online &&
+                (p?.currentlyActive == true || p?.presence == PresenceType.online);
             final seen = p?.lastActiveTimestamp;
             final bits = [
               online ? 'Online' : (seen != null ? _ago(seen) : null),
@@ -135,7 +137,7 @@ class _VibeLiveLineState extends State<VibeLiveLine> {
             ].whereType<String>().toList();
             if (bits.isEmpty) return const SizedBox.shrink();
             return text(bits.join(' · '), plain);
-          },
+          }),
         );
       }
     } else {

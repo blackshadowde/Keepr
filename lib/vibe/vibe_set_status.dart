@@ -8,6 +8,7 @@ import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_member_tags.dart';
+import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_own_profile.dart';
 import 'package:vibe/config/app_config.dart';
@@ -781,9 +782,17 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Online',
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF22A55B)),
+                        // your real connection, not always "Online"
+                        VibeConnectionBuilder(
+                          client: widget.client,
+                          builder: (context, conn) => Text(
+                            conn.label,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: conn == VibeConn.offline ? sub : conn.color,
+                            ),
+                          ),
                         ),
                       ],
                     ),

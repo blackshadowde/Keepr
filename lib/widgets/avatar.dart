@@ -168,7 +168,19 @@ class Avatar extends StatelessWidget {
                 if (hideOffline && dotColor == vibeDotGrey) {
                   return const SizedBox.shrink();
                 }
-                return _dot(theme, dotColor);
+                final c = client;
+                if (c == null || dotColor == vibeDotGrey) {
+                  return _dot(theme, dotColor);
+                }
+                // offline ourselves: their old green dot says nothing
+                return VibeConnectionBuilder(
+                  client: c,
+                  builder: (context, conn) => conn == VibeConn.offline
+                      ? (hideOffline
+                            ? const SizedBox.shrink()
+                            : _dot(theme, vibeDotGrey))
+                      : _dot(theme, dotColor),
+                );
               },
             ),
       ],

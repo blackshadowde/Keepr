@@ -26,8 +26,51 @@ extension VibeConnX on VibeConn {
   };
 }
 
+/// Follows one account's connection for the whole run, so every place that
+/// shows it agrees. Only a sync that came through counts as online: while
+/// it keeps trying after a failure it stays offline, and one that went
+/// quiet for a while is connecting again.
+class VibeConnWatch extends ValueNotifier<VibeConn> {
+  static final _all = Expando<VibeConnWatch>();
+  static VibeConnWatch of(Client client) =>
+      _all[client] ??= VibeConnWatch._(client);
+
+  DateTime? _good;
+  bool _failed = false;
+
+  VibeConnWatch._(Client client) : super(VibeConn.connecting) {
+    final now = client.onSyncStatus.value?.status;
+    if (now == SyncStatus.error) {
+      _failed = true;
+    } else if (now != null && client.onSync.value != null) {
+      _good = DateTime.now();
+    }
+    value = _calc();
+    client.onSyncStatus.stream.listen((s) {
+      if (s.status == SyncStatus.error) {
+        _failed = true;
+      } else if (s.status == SyncStatus.finished) {
+        _failed = false;
+        _good = DateTime.now();
+      }
+      value = _calc();
+    });
+    Timer.periodic(const Duration(seconds: 30), (_) => value = _calc());
+  }
+
+  VibeConn _calc() {
+    if (_failed) return VibeConn.offline;
+    final good = _good;
+    if (good == null) return VibeConn.connecting;
+    // a sync answers at least every 30 s while the connection is there
+    return DateTime.now().difference(good) > const Duration(seconds: 100)
+        ? VibeConn.connecting
+        : VibeConn.online;
+  }
+}
+
 /// Rebuilds whenever the sync connection to the server changes.
-class VibeConnectionBuilder extends StatefulWidget {
+class VibeConnectionBuilder extends StatelessWidget {
   final Client client;
   final Widget Function(BuildContext context, VibeConn conn) builder;
 
@@ -38,49 +81,10 @@ class VibeConnectionBuilder extends StatefulWidget {
   });
 
   @override
-  State<VibeConnectionBuilder> createState() => _VibeConnectionBuilderState();
-}
-
-class _VibeConnectionBuilderState extends State<VibeConnectionBuilder> {
-  late VibeConn _conn;
-  StreamSubscription<SyncStatusUpdate>? _sub;
-
-  @override
-  void initState() {
-    super.initState();
-    _conn = _calc();
-    _sub = widget.client.onSyncStatus.stream.listen((_) => _update());
-    _syncSub = widget.client.onSync.stream.listen((_) => _update());
-  }
-
-  StreamSubscription? _syncSub;
-
-  /// The same rule as the chat's top bar, so both always agree: connected
-  /// once a sync has come in and the last one didn't fail.
-  VibeConn _calc() {
-    final c = widget.client;
-    final status = c.onSyncStatus.value?.status;
-    if (status == SyncStatus.error) return VibeConn.offline;
-    if (c.onSync.value == null || c.prevBatch == null) {
-      return VibeConn.connecting;
-    }
-    return VibeConn.online;
-  }
-
-  void _update() {
-    final next = _calc();
-    if (next != _conn && mounted) setState(() => _conn = next);
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    _syncSub?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _conn);
+  Widget build(BuildContext context) => ValueListenableBuilder<VibeConn>(
+    valueListenable: VibeConnWatch.of(client),
+    builder: (context, conn, _) => builder(context, conn),
+  );
 }
 
 /// The chat's top bar while connecting: •-•-• with a light running along
