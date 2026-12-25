@@ -3,6 +3,13 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-26
+
+- Every page and pane rises from the bottom and goes back down in one motion: chats, a person's page, spaces, settings, threads and the tour. The page underneath steps back a little. Swipe right anywhere, or pull a page's top bar down, and it sinks with your finger ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+- Tapping a picture on the home screen no longer ends in a black screen ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+- Swiping through picked photos and files (or any other row that scrolls sideways) no longer closes the chat. Picked files also stay in the text box when you close the chat, until you send or remove them ([227c7c5b1](https://github.com/blackshadowde/keepr/commit/227c7c5b13f9150b61c423eddd24377c800d2177))
+- Last.fm: since December it only answers apps that pay for it. Keepr says so in plain words and offers ListenBrainz, which is free ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+
 ## 2026-12-25
 - `keepr-rust`, step 1: the Rust Matrix library is inside Keepr, with Keepr's own layer over it (`lib/core/`): sign in, chats, messages, sending that waits for a connection. A page to try it with a test account: About, tap the version five times, Try the new engine ([c58f382d7](https://github.com/blackshadowde/keepr/commit/c58f382d79dde869aeb253a3f62b195210eebc87))
 - Branch `keepr-rust`: `docs/keepr-rust.md`, one roadmap for moving to the Rust Matrix library and replacing FluffyChat's code at the same time ([9dd560dce](https://github.com/blackshadowde/keepr/commit/9dd560dce8fddce6e5153a79f76decab606a9a36))
