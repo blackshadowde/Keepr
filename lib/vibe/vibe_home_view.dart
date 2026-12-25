@@ -283,11 +283,14 @@ class _VibeHomeViewState extends State<VibeHomeView> {
             onHorizontalDragCancel: () => _dragEnd(DragEndDetails()),
             child: ColoredBox(
             color: theme.colorScheme.surfaceContainerLowest,
+            // always the whole screen: the home underneath takes no room
+            // once it's covered, and the page over it went with it (black)
             child: Stack(
+              fit: StackFit.expand,
               children: [
                 // the home itself: title, filters and chats. It stays as it
-                // is under a person's or space's page, and drifts a little
-                // left and dims while that page slides over it.
+                // is under a person's or space's page, and steps back and
+                // dims while that page rises over it.
                 _HomeUnder(
                   covered: selectedId == _startId || selected != null,
                   child: Column(
@@ -957,24 +960,16 @@ class _Filters extends StatelessWidget {
   }
 }
 
-// the app's page move, played by the home's switcher
-double _pageT(Animation<double> a) => a.status == AnimationStatus.reverse
-    ? 1 - vibePageSpring.transform(1 - a.value)
-    : vibePageSpring.transform(a.value);
-
-/// Slides over from the right, as a page does.
+/// Rises over the home from the bottom, as every page does.
 Widget _pageOver(Widget child, Animation<double> a) => AnimatedBuilder(
   animation: a,
-  child: child,
-  builder: (context, child) => FractionalTranslation(
-    translation: Offset(1 - _pageT(a), 0),
-    child: child,
-  ),
+  child: RepaintBoundary(child: child),
+  builder: (context, child) => VibeRising(t: vibeRiseT(a), child: child!),
 );
 
 const _paneTime = Duration(milliseconds: 460);
 
-/// The home under a page sliding over it: it drifts a little left and dims,
+/// The home under a page rising over it: it steps back a little and dims,
 /// and comes back the same way. Fully covered, it isn't drawn at all.
 class _HomeUnder extends StatefulWidget {
   final bool covered;
@@ -1011,7 +1006,6 @@ class _HomeUnderState extends State<_HomeUnder>
     animation: _c,
     child: RepaintBoundary(child: widget.child),
     builder: (context, child) {
-      final t = _pageT(_c).clamp(0.0, 1.0);
       final gone = _c.isCompleted;
       return Offstage(
         offstage: gone,
@@ -1019,22 +1013,7 @@ class _HomeUnderState extends State<_HomeUnder>
           enabled: !gone,
           child: IgnorePointer(
             ignoring: widget.covered,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                FractionalTranslation(
-                  translation: Offset(-0.25 * t, 0),
-                  child: child,
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ColoredBox(
-                      color: Colors.black.withValues(alpha: 0.16 * t),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child: VibeSteppedBack(t: vibeRiseT(_c), child: child!),
           ),
         ),
       );

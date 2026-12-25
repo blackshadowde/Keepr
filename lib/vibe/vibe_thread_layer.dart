@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_swipe.dart';
 
 /// A thread over its chat. The chat's messages stay as they are underneath,
 /// so nothing has to be built again when the thread closes, and the thread
-/// is laid out before it starts to move. The two pass each other a little:
-/// the chat steps left and fades, the thread comes in from the right.
+/// is laid out before it starts to move. The thread rises from the bottom
+/// and goes back down, while the chat steps back and fades.
 class VibeThreadLayer extends StatefulWidget {
   final String? threadId;
   final bool closing;
@@ -23,7 +25,7 @@ class VibeThreadLayer extends StatefulWidget {
     super.key,
   });
 
-  static const closeTime = Duration(milliseconds: 240);
+  static const closeTime = vibeSinkTime;
 
   @override
   State<VibeThreadLayer> createState() => _VibeThreadLayerState();
@@ -33,7 +35,7 @@ class _VibeThreadLayerState extends State<VibeThreadLayer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 340),
+    duration: vibePageSpring.duration,
     reverseDuration: VibeThreadLayer.closeTime,
     value: widget.threadId == null ? 0 : 1,
   );
@@ -85,11 +87,11 @@ class _VibeThreadLayerState extends State<VibeThreadLayer>
             ),
           ),
           builder: (context, child) {
-            final t = Curves.easeInOutCubic.transform(_c.value);
+            final t = vibeRiseT(_c);
             return IgnorePointer(
               ignoring: open,
-              child: Transform.translate(
-                offset: Offset(-56 * t, 0),
+              child: Transform.scale(
+                scale: 1 - .05 * t,
                 child: Opacity(
                   opacity: (1 - 2 * t).clamp(0.0, 1.0),
                   child: child,
@@ -104,15 +106,11 @@ class _VibeThreadLayerState extends State<VibeThreadLayer>
             animation: _c,
             child: RepaintBoundary(child: widget.thread(id)),
             builder: (context, child) {
-              final t = Curves.easeOutCubic.transform(_c.value);
               return IgnorePointer(
                 ignoring: widget.closing,
-                child: Transform.translate(
-                  offset: Offset(72 * (1 - t), 0),
-                  child: Opacity(
-                    opacity: ((_c.value - .15) / .6).clamp(0.0, 1.0),
-                    child: child,
-                  ),
+                child: FractionalTranslation(
+                  translation: Offset(0, 1 - vibeRiseT(_c)),
+                  child: child,
                 ),
               );
             },

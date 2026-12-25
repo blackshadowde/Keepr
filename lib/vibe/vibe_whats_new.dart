@@ -5,6 +5,7 @@ import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/widgets/vibe_app.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_swipe.dart' show VibeRising, vibeRiseT, vibeSinkTime;
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:flutter/material.dart';
@@ -579,15 +580,13 @@ class VibeTour extends StatefulWidget {
     int? start,
   }) => Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 380),
+          transitionDuration: vibePageSpring.duration,
+          reverseTransitionDuration: vibeSinkTime,
           pageBuilder: (_, _, _) => VibeTour(only: only, start: start),
-          transitionsBuilder: (_, a, _, child) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(
-              position: Tween(begin: const Offset(0, 0.06), end: Offset.zero)
-                  .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-              child: child,
-            ),
+          transitionsBuilder: (_, a, _, child) => AnimatedBuilder(
+            animation: a,
+            child: RepaintBoundary(child: child),
+            builder: (_, child) => VibeRising(t: vibeRiseT(a), child: child!),
           ),
         ),
       );

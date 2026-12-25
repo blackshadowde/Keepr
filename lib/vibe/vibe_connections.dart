@@ -76,8 +76,8 @@ typedef VibeLookUp = ({bool found, VibeTrack? track, String? problem});
 
 /// The services you can connect. Only your username is needed.
 enum VibeService {
-  lastfm('Last.fm', Icons.graphic_eq_rounded, Color(0xFFFFDAD6), Color(0xFFB3261E), Color(0xFF5C1A15), Color(0xFFFFB4AB)),
   listenbrainz('ListenBrainz', Icons.multitrack_audio_rounded, Color(0xFFFFE0C2), Color(0xFF8A4B00), Color(0xFF4A2A07), Color(0xFFFFB870)),
+  lastfm('Last.fm', Icons.graphic_eq_rounded, Color(0xFFFFDAD6), Color(0xFFB3261E), Color(0xFF5C1A15), Color(0xFFFFB4AB)),
   librefm('Libre.fm', Icons.album_rounded, Color(0xFFD3E8D3), Color(0xFF2B6A35), Color(0xFF173A1D), Color(0xFF9BD5A0));
 
   final String label;
@@ -93,6 +93,15 @@ enum VibeService {
 abstract class VibeConnections {
   /// Set when the app is built (a repository secret), never in the code.
   static const _lastfmKey = String.fromEnvironment('LASTFM_API_KEY');
+
+  /// Since 1 December 2026 Last.fm answers questions only when the app's
+  /// owner pays for Last.fm Pro. Once it says so it isn't asked again until
+  /// Keepr is started anew.
+  static bool lastfmClosed = false;
+  static const _closedWords =
+      'Last.fm now charges apps for reading what you play, so Keepr '
+      "can't show it. ListenBrainz does the same for free.";
+
   static bool available(VibeService s) =>
       s != VibeService.lastfm || _lastfmKey.isNotEmpty;
 
@@ -212,6 +221,9 @@ abstract class VibeConnections {
     if (name.isEmpty || !available(s)) {
       return (found: false, track: null, problem: null);
     }
+    if (s == VibeService.lastfm && lastfmClosed) {
+      return (found: false, track: null, problem: _closedWords);
+    }
     try {
       return await switch (s) {
         VibeService.lastfm => _scrobbles(s, 'ws.audioscrobbler.com', _lastfmKey, name),
@@ -266,6 +278,10 @@ abstract class VibeConnections {
           : int.tryParse('$error');
       final said = error is Map ? '${error['#text'] ?? ''}' : '${j['message'] ?? ''}';
       Logs().w('Connections: ${s.label} said $code $said');
+      if (s == VibeService.lastfm && code == 33) {
+        lastfmClosed = true;
+        return (found: false, track: null, problem: _closedWords);
+      }
       return switch (code) {
         6 || 7 => (found: false, track: null, problem: null),
         17 => (
@@ -428,7 +444,7 @@ abstract class VibeConnections {
     if (cover != null && cover.startsWith('https://coverartarchive.org/')) {
       cover = await _ifThere(cover);
     }
-    if (_lastfmKey.isNotEmpty) {
+    if (_lastfmKey.isNotEmpty && !lastfmClosed) {
       try {
         final r = await http.get(Uri.https('ws.audioscrobbler.com', '/2.0/', {
           'method': 'track.getinfo',
@@ -1215,9 +1231,24 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                       ? Padding(
                           key: const ValueKey('none'),
                           padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-                          child: Text(
-                            r.problem ?? 'No ${s.label} account with that name',
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: cs.error),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r.problem ?? 'No ${s.label} account with that name',
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: cs.error),
+                              ),
+                              if (s == VibeService.lastfm && VibeConnections.lastfmClosed) ...[
+                                const SizedBox(height: 10),
+                                FilledButton.tonal(
+                                  onPressed: () {
+                                    final nav = Navigator.of(context)..pop();
+                                    VibeConnectSheet.show(nav.context, VibeService.listenbrainz);
+                                  },
+                                  child: const Text('Use ListenBrainz'),
+                                ),
+                              ],
+                            ],
                           ),
                         )
                       : r.track == null
