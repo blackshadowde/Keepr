@@ -5,6 +5,7 @@
 
 import 'dart:math';
 
+import 'package:matrix/matrix.dart' show RoomId;
 import 'package:collection/collection.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/themes.dart';
