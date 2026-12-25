@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:keepr_matrix/matrix_sdk_base.dart' as base;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_words.dart';
@@ -164,8 +165,6 @@ class CoreChats implements rust.RoomListEntriesListener {
         words = coreWords(last.content);
         time = last.timestamp;
         mine = true;
-      case rust.RemoteInviteLatestEventValue():
-        time = last.timestamp;
     }
     return CoreChat(
       id: info.id,
@@ -178,7 +177,7 @@ class CoreChats implements rust.RoomListEntriesListener {
       mentions: info.numUnreadMentions,
       invited: info.membership == rust.Membership.invited,
       direct: info.isDm,
-      encrypted: info.encryptionState == rust.EncryptionState.encrypted,
+      encrypted: info.encryptionState == base.EncryptionState.encrypted,
     );
   }
 
