@@ -35,7 +35,8 @@ screens.
 Each ends with Keepr check, the two-account test, a test APK (when the owner
 asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
 
-- [ ] **1. Foundation.** The Rust library built once, kept, and put in the
+- [ ] **1. Foundation.** *Built 2026-12-25, being tried on the owner's phone
+  (see "Step 1, as built").* The Rust library built once, kept, and put in the
   APK; safe connections and the system proxy on Android; `lib/core/`
   (account, chat, message, timeline, send); sign in with a password; keys in
   the phone's secure storage.
@@ -106,6 +107,30 @@ every contributor and package checked first.
 - The library version is pinned (`packages/keepr_matrix/tool/versions.env`);
   raised once per step and for every security fix.
 - The two-account test grows with every step (threads, files, verification…).
+
+## Step 1, as built
+
+- `lib/core/`: `core_library` (starts it), `core_account` (sign in, reopen,
+  sign out), `core_chats` (the list), `core_messages` (one chat),
+  `core_words` (what a message is), `core_problem` (errors), `core_phone`
+  (Android's part; the others know nothing of Flutter).
+- Android: `org/matrix/rustsdk/Android.kt` starts the library,
+  `org/rustls/platformverifier/` checks certificates (from
+  rustls-platform-verifier, same version as the library's; raise together).
+- The database is encrypted; its key and the sign-in are in the phone's
+  secure storage (`keepr.core.account`). Files: `core/` in the app's folder.
+- The library's logs are off: they'd hold who talks to whom.
+- One callback of the library wants an answer back
+  (`ClientSessionDelegate`): never set it, it would crash. Sign-ins that
+  renew themselves (OAuth) need a small Rust piece of ours first: step 5.
+- `lib/vibe/vibe_core_trial.dart`: the page to try it (About, five taps on
+  the version). Goes when the home moves over in step 2.
+- Checked by "Rust core": two accounts on a real server through `lib/core/`
+  (`test/core_test.dart`): wrong password, no server, invites, messages,
+  unread, pausing, opening offline, writing offline, sign-out leaving
+  nothing behind.
+- Still open: `unredacted.org`'s sync (the page says so if it's too old),
+  the numbers on a phone, a night's battery.
 
 ## Moved and dropped (update this)
 

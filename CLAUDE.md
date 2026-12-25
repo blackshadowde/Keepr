@@ -164,7 +164,8 @@ Last updated: 2026-12-25.
     `rust-core`, `packages/keepr_matrix`; next is step 1b, on a phone.
   - Branch `keepr-rust` (2026-12-25): the next Keepr, on Rust and free of
     FluffyChat's code, screen by screen. Roadmap and rules:
-    `docs/keepr-rust.md`. Waiting for the owner's go for step 1.
+    `docs/keepr-rust.md`. Step 1 is built (`lib/core/`); the owner tries it
+    on his phone before step 2.
   - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
     not redrawn) under the thread's; `mainScroll` / `threadScroll` in
     `chat.dart`, `scrollController` is the one in front.
