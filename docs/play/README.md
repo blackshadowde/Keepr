@@ -90,9 +90,29 @@ PNG or JPEG).
 
 ## App access
 
-Reviewers need to sign in. Create a test Matrix account (for example on
-matrix.org), and give its username and password under **App content → App
-access**.
+Reviewers need to sign in. Create a test Matrix account and give its username
+and password under **App content → App access** (it may be called Sign-in
+details).
+
+- Make it on `unredacted.org`, the server the sign-in page starts with, so the
+  reviewer has nothing to pick.
+- It must work from anywhere and keep working: no email code, no second step.
+  Sign in with it on a fresh install before each submission.
+- Put two or three chats in it, so the app isn't empty.
+- Instructions, in English: "Tap Sign in, enter the username and password, tap
+  Log in. On Unlock your older messages tap Not now. The app needs internet
+  access to matrix.unredacted.org."
+
+## Rejections so far
+
+- **Broken Functionality, unresponsive UI elements (2026-12-07).** Google's
+  pictures show "Can't reach the server" for unredacted.org and matrix.org
+  alike: no connection at all on their side. The likely cause: Keepr ignored
+  the network's proxy setting. It uses it now (`lib/utils/system_proxy.dart`)
+  and tries three times before giving up.
+- **16 KB memory pages.** The production release is an old bundle. Every 64-bit
+  library in 3.1.179 supports them, and "Keepr for Google Play" now stops if
+  one doesn't. Send a new bundle to every track that still has an old one.
 
 ## Data safety (draft)
 

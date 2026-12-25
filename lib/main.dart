@@ -3,6 +3,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/utils/system_proxy.dart';
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_web_session.dart';
 import 'package:vibe/vibe/vibe_licenses.dart';
 import 'dart:isolate';
@@ -67,6 +69,10 @@ void main(List<String> args) async {
 
   final store = await AppSettings.init();
   VibeSmooth.start();
+  // the network's own proxy, before the first request
+  await SystemProxy.start();
+  // your own font, before anything is drawn
+  await VibeFont.start();
   // Telegram-style caches: pictures in memory, media on the phone.
   VibeStorage.start();
   // Nearby (Bluetooth chat): follow it, and open it from its notifications

@@ -78,6 +78,16 @@ android {
         }
     }
 
+    // Release builds are made for 64-bit ARM only. Without this, libraries
+    // bring folders for other processors that have no Flutter engine in
+    // them: Google Play would hand those to such devices and Keepr couldn't
+    // start there.
+    if (project.findProperty("target-platform") == "android-arm64") {
+        packaging {
+            jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")

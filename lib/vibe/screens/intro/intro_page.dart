@@ -3,6 +3,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
+
+import 'package:vibe/utils/system_proxy.dart';
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/screens/intro/flows/restore_backup_flow.dart';
 import 'package:vibe/vibe/screens/sign_in/view_model/model/public_homeserver_data.dart';
@@ -122,7 +126,7 @@ class _IntroPageState extends State<IntroPage>
       }
       final client = await Matrix.of(context).getLoginClient();
       run.say(1, 'Finding your server', Uri.parse(_homeserver).host);
-      await client.checkHomeserver(Uri.parse(_homeserver));
+      await _findServer(client);
       run.say(2, 'Checking your password', 'Signing in as $username');
       final AuthenticationIdentifier identifier =
           RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(username)
@@ -146,9 +150,7 @@ class _IntroPageState extends State<IntroPage>
       if (mounted) setState(() => _error = _friendly(e));
     } catch (e) {
       failed = true;
-      final offline =
-          e.toString().contains('SocketException') ||
-          e.toString().contains('ClientException');
+      final offline = _isOffline(e);
       await run.fail(
         offline ? 'Can\'t reach the server' : 'Couldn\'t sign in',
         offline ? 'Check your internet and try again.' : '',
@@ -163,6 +165,34 @@ class _IntroPageState extends State<IntroPage>
     } finally {
       if (failed && mounted) Navigator.of(context).pop();
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  static bool _isOffline(Object e) {
+    final s = e.toString();
+    return e is TimeoutException ||
+        s.contains('SocketException') ||
+        s.contains('HandshakeException') ||
+        s.contains('ClientException') ||
+        s.contains('HttpException');
+  }
+
+  /// Looks for the server, and tries twice more on a shaky connection
+  /// before saying it can't be reached.
+  Future<void> _findServer(Client client) async {
+    for (var i = 0; ; i++) {
+      try {
+        await client
+            .checkHomeserver(Uri.parse(_homeserver))
+            .timeout(const Duration(seconds: 25));
+        return;
+      } catch (e) {
+        if (i >= 2 || !_isOffline(e)) rethrow;
+        Logs().w('Keepr: server not reached, trying again', e);
+        // a network that was just joined may have its own proxy
+        await SystemProxy.refresh();
+        await Future<void>.delayed(Duration(milliseconds: 900 * (i + 1)));
+      }
     }
   }
 
@@ -451,7 +481,7 @@ class _IntroPageState extends State<IntroPage>
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+              textStyle: TextStyle(fontFamily: VibeFont.family, 
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
