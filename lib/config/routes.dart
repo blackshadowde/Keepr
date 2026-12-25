@@ -210,6 +210,8 @@ abstract class AppRoutes {
                         hasNavigationRail: false,
                       )
                     : child,
+                // Settings comes up from the bottom
+                rise: true,
               ),
               routes: [
                 GoRoute(
@@ -486,8 +488,9 @@ abstract class AppRoutes {
   static Page defaultPageBuilder(
     BuildContext context,
     GoRouterState state,
-    Widget child,
-  ) {
+    Widget child, {
+    bool rise = false,
+  }) {
     final clientName = state.uri.queryParameters['client'];
     if (clientName != null) {
       final matrix = Matrix.of(context);
@@ -499,6 +502,7 @@ abstract class AppRoutes {
         : VibePage(
             key: state.pageKey,
             restorationId: state.pageKey.value,
+            rise: rise,
             // Settings pages slide up from the bottom and close with a swipe down
             sheet: state.matchedLocation.startsWith('/rooms/settings/'),
             // glossy glass: home and chats frost themselves

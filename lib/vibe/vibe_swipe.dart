@@ -306,18 +306,78 @@ class VibePage<T> extends Page<T> {
   /// Glossy glass: frost the page over the sharp wallpaper (off for the
   /// home screen, whose pane frosts itself, and chats, which do their own).
   final bool frost;
+
+  /// A full page that comes up from the bottom and goes back down (Settings).
+  final bool rise;
   const VibePage({
     required this.child,
     this.sheet = false,
+    this.rise = false,
     this.frost = true,
     super.key,
     super.restorationId,
   });
 
   @override
-  Route<T> createRoute(BuildContext context) => sheet
+  Route<T> createRoute(BuildContext context) => rise
+      ? _VibeRiseRoute<T>(this)
+      : sheet
       ? _VibeSheetPageRoute<T>(settings: this, builder: (_) => child)
       : _VibePageRoute<T>(this);
+}
+
+class _VibeRiseRoute<T> extends PageRoute<T> {
+  _VibeRiseRoute(VibePage<T> page) : super(settings: page);
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  // the chats underneath stay still
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
+
+  @override
+  Duration get transitionDuration => vibeSheetSpring.duration;
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    final page = settings as VibePage<T>;
+    return VibeStepBack(
+      child: VibeGlassBackdrop(frost: page.frost, child: page.child),
+    );
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => AnimatedBuilder(
+    animation: animation,
+    child: RepaintBoundary(child: child),
+    builder: (context, child) {
+      final v = animation.value.clamp(0.0, 1.0);
+      final y = 1 -
+          (animation.status == AnimationStatus.reverse
+              ? Curves.easeInCubic.transform(v)
+              : vibeSheetSpring.transform(v));
+      return FractionalTranslation(translation: Offset(0, y), child: child);
+    },
+  );
 }
 
 class _VibePageRoute<T> extends PageRoute<T>
