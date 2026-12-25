@@ -33,7 +33,13 @@ import 'package:vibe/vibe/vibe_wallpaper.dart';
 class ChatEventList extends StatelessWidget {
   final ChatController controller;
 
-  const ChatEventList({super.key, required this.controller});
+  /// The thread to show; null for the chat itself.
+  final String? threadId;
+
+  const ChatEventList({super.key, required this.controller, this.threadId});
+
+  AutoScrollController get _scroll =>
+      threadId == null ? controller.mainScroll : controller.threadScroll;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +108,7 @@ class ChatEventList extends StatelessWidget {
 
     final hiddenIds = VibeHidden.ids(controller.room.id);
     final events = timeline.events
-        .filterByVisibleInGui(threadId: controller.activeThreadId)
+        .filterByVisibleInGui(threadId: threadId)
         .where((e) => !hiddenIds.contains(e.eventId))
         .toList();
 
@@ -151,12 +157,10 @@ class ChatEventList extends StatelessWidget {
 
     return Stack(
       children: [
-        MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          // Like Telegram: message text uses the Text size setting, names
-          // and times keep their size (no scaling of the whole chat).
-          textScaler: TextScaler.noScaling,
-        ),
+        // message text uses the Text size setting; names and times keep
+        // their size. (This also keeps the messages from being redrawn on
+        // every step of the keyboard opening.)
+        MediaQuery.withNoTextScaling(
         child: ListenableBuilder(
           listenable: Listenable.merge([
             controller.inputBarHeightNotifier,
@@ -190,8 +194,14 @@ class ChatEventList extends StatelessWidget {
           // Build (and start loading pictures for) about a screen and a half
           // beyond the edge, so messages are ready before they scroll in.
           // (not while the chat is still sliding in: only what's on screen)
-          cacheExtent: controller.routeSettled ? 1200 : 0,
-          controller: controller.scrollController,
+          cacheExtent: !controller.routeSettled
+              ? 0
+              : threadId == null
+              ? 1200
+              : controller.threadSettled
+              ? 700
+              : 0,
+          controller: _scroll,
           keyboardDismissBehavior: PlatformInfos.isIOS
               ? ScrollViewKeyboardDismissBehavior.onDrag
               : ScrollViewKeyboardDismissBehavior.manual,
@@ -244,7 +254,7 @@ class ChatEventList extends StatelessWidget {
 
               // Request history button or progress indicator:
               if (i == events.length + 1) {
-                if (controller.activeThreadId != null) {
+                if (threadId != null) {
                   return const SizedBox.shrink();
                 }
                 if (!timeline.canRequestHistory) {
@@ -305,7 +315,7 @@ class ChatEventList extends StatelessWidget {
                 return AutoScrollTag(
                   key: ValueKey(stableId),
                   index: i,
-                  controller: controller.scrollController,
+                  controller: _scroll,
                   child: const SizedBox.shrink(),
                 );
               }
@@ -322,7 +332,7 @@ class ChatEventList extends StatelessWidget {
               return AutoScrollTag(
                 key: ValueKey(stableId),
                 index: i,
-                controller: controller.scrollController,
+                controller: _scroll,
                 child: RepaintBoundary(
                   child: VibeEntrance(
                   animate: animateIn,
@@ -374,10 +384,10 @@ class ChatEventList extends StatelessWidget {
                       nextEvent: nextEvent,
                       previousEvent: previousEvent,
                       wallpaperMode: hasWallpaper,
-                      scrollController: controller.scrollController,
+                      scrollController: _scroll,
                       colors: colors,
                       isCollapsed: isCollapsed,
-                      enterThread: controller.activeThreadId == null
+                      enterThread: threadId == null
                           ? controller.enterThread
                           : null,
                       onExpand: canExpand
@@ -409,7 +419,7 @@ class ChatEventList extends StatelessWidget {
           right: 0,
           child: Center(
             child: VibeDatePill(
-              scroll: controller.scrollController,
+              scroll: _scroll,
               events: () => events,
             ),
           ),

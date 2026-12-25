@@ -3,15 +3,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:typed_data';
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_contact_share.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
-import 'package:vibe/vibe/screens/chat/send_file_dialog.dart';
+import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -142,7 +142,10 @@ class _AttachSheetState extends State<_AttachSheet> {
     final files = <XFile>[];
     for (final id in _selected) {
       final f = await byId[id]?.originFile;
-      if (f != null) files.add(XFile(f.path));
+      if (f == null) continue;
+      files.add(XFile(f.path));
+      final small = _ready[id];
+      if (small != null) VibePendingFiles.previews[f.path] = small;
     }
     await _openSend(files);
   }
@@ -159,17 +162,8 @@ class _AttachSheetState extends State<_AttachSheet> {
     if (files.isEmpty) return;
     if (!mounted) return;
     Navigator.of(context).pop();
-    if (!c.context.mounted) return;
-    await showVibeDialog(
-      context: c.context,
-      builder: (_) => SendFileDialog(
-        files: files,
-        room: c.room,
-        outerContext: c.context,
-        threadRootEventId: c.activeThreadId,
-        threadLastEventId: c.threadLastEventId,
-      ),
-    );
+    // they fly out of the + button into the text box
+    c.addPendingFiles(files);
   }
 
   void _contacts() {
@@ -315,13 +309,13 @@ class _AttachSheetState extends State<_AttachSheet> {
                   height: 60,
                   child: FilledButton.icon(
                     onPressed: _sendSelected,
-                    icon: const Icon(Icons.send_rounded),
-                    label: Text('Send ${_selected.length}'),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text('Add ${_selected.length}'),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
-                      textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                      textStyle: TextStyle(fontFamily: VibeFont.family, 
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),

@@ -225,11 +225,11 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
   @override
   void initState() {
     super.initState();
-    widget.controller.scrollController.addListener(_onScroll);
+    widget.controller.mainScroll.addListener(_onScroll);
   }
 
   void _onScroll() {
-    final c = widget.controller.scrollController;
+    final c = widget.controller.mainScroll;
     if (!c.hasClients) return;
     final small = c.position.pixels > 320;
     if (small == _small) return;
@@ -241,7 +241,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
 
   @override
   void dispose() {
-    widget.controller.scrollController.removeListener(_onScroll);
+    widget.controller.mainScroll.removeListener(_onScroll);
     _fold?.cancel();
     super.dispose();
   }

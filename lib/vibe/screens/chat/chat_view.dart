@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
 import 'package:vibe/vibe/buddy/bujji_gift_float.dart';
@@ -433,36 +434,20 @@ class ChatView extends StatelessWidget {
                             );
                           },
                         ),
-                        // a thread slides in from the right and back out
-                        AnimatedSlide(
-                          offset: controller.threadClosing
-                              ? const Offset(1, 0)
-                              : Offset.zero,
-                          duration: controller.threadClosing
-                              ? const Duration(milliseconds: 220)
-                              : Duration.zero,
-                          curve: Curves.easeInCubic,
-                          child: TweenAnimationBuilder<Offset>(
-                            key: ValueKey(controller.activeThreadId),
-                            tween: Tween(
-                              begin: controller.activeThreadId == null
-                                  ? Offset.zero
-                                  : const Offset(1, 0),
-                              end: Offset.zero,
-                            ),
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, o, child) =>
-                                FractionalTranslation(
-                                  translation: o,
-                                  child: child,
-                                ),
-                            child: GestureDetector(
-                              onTap: controller.clearSingleSelectedEvent,
-                              // dull while the buddy sleeps, bright when
-                              // it's awake
-                              child: VibeBuddyDim(
-                                child: ChatEventList(controller: controller),
+                        // the messages, and an open thread over them
+                        GestureDetector(
+                          onTap: controller.clearSingleSelectedEvent,
+                          // dull while the buddy sleeps, bright when it's
+                          // awake
+                          child: VibeBuddyDim(
+                            child: VibeThreadLayer(
+                              threadId: controller.activeThreadId,
+                              closing: controller.threadClosing,
+                              onSettled: controller.onThreadSettled,
+                              chat: ChatEventList(controller: controller),
+                              thread: (id) => ChatEventList(
+                                controller: controller,
+                                threadId: id,
                               ),
                             ),
                           ),

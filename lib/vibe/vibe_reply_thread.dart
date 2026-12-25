@@ -162,6 +162,24 @@ abstract class VibeReplyThread {
   }
 }
 
+/// Keeps the pane above the keyboard. On its own, so only the pane's size
+/// follows the keyboard; its messages aren't redrawn on every step.
+class _AboveKeyboard extends StatelessWidget {
+  final Widget child;
+  const _AboveKeyboard({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      8,
+      24,
+      8,
+      8 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: child,
+  );
+}
+
 class _ThreadPane extends StatefulWidget {
   final Room room;
   final Timeline timeline;
@@ -214,6 +232,13 @@ class _ThreadPaneState extends State<_ThreadPane>
 
   /// Picks up new and updated messages from the chat (own replies being
   /// sent, replies from others, status changes, read markers).
+  Timer? _soon;
+  void _refreshSoon() {
+    // several updates come at once: one redraw for them
+    if (_soon?.isActive == true) return;
+    _soon = Timer(const Duration(milliseconds: 50), _refresh);
+  }
+
   void _refresh() {
     if (!mounted) return;
     final fresh = VibeReplyThread._loaded(widget.replyTo, widget.timeline);
@@ -233,8 +258,11 @@ class _ThreadPaneState extends State<_ThreadPane>
     final client = widget.room.client;
     _eventSub = client.onTimelineEvent.stream
         .where((e) => e.roomId == widget.room.id)
-        .listen((_) => _refresh());
-    _syncSub = client.onSync.stream.listen((_) => _refresh());
+        .listen((_) => _refreshSoon());
+    // only when something came for this chat
+    _syncSub = client.onSync.stream
+        .where((u) => u.rooms?.join?.containsKey(widget.room.id) ?? false)
+        .listen((_) => _refreshSoon());
     _text.addListener(() {
       final can = _text.text.trim().isNotEmpty;
       if (can != _canSend) setState(() => _canSend = can);
@@ -252,6 +280,10 @@ class _ThreadPaneState extends State<_ThreadPane>
 
   Animation<double>? _route;
 
+  /// The pane is in place; its messages are built from here on, so the
+  /// slide isn't held up by them.
+  bool _landed = false;
+
   /// The messages slide in only once the pane has landed, so the two
   /// motions never run at the same time.
   @override
@@ -260,19 +292,23 @@ class _ThreadPaneState extends State<_ThreadPane>
     if (_route != null) return;
     final route = _route = ModalRoute.of(context)?.animation;
     if (route == null || route.isCompleted) {
+      _landed = true;
       _intro.forward();
       return;
     }
     void landed(AnimationStatus s) {
       if (s != AnimationStatus.completed) return;
       route.removeStatusListener(landed);
-      if (mounted) _intro.forward();
+      if (!mounted) return;
+      setState(() => _landed = true);
+      _intro.forward();
     }
     route.addStatusListener(landed);
   }
 
   @override
   void dispose() {
+    _soon?.cancel();
     _eventSub?.cancel();
     _syncSub?.cancel();
     _text.dispose();
@@ -337,13 +373,7 @@ class _ThreadPaneState extends State<_ThreadPane>
     final canSend = _canSend || _files.isNotEmpty;
     final targetName = _target.senderFromMemoryOrFallback.calcDisplayname();
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          8,
-          24,
-          8,
-          8 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
+      child: _AboveKeyboard(
         child: Material(
           color: cs.surface,
           clipBehavior: Clip.antiAlias,
@@ -400,7 +430,7 @@ class _ThreadPaneState extends State<_ThreadPane>
               ),
               Divider(height: 1, color: theme.dividerColor),
               Expanded(
-                child: ListView.builder(
+                child: !_landed ? const SizedBox.expand() : ListView.builder(
                   controller: _scroll,
                   reverse: true,
                   padding: const EdgeInsets.symmetric(vertical: 8),

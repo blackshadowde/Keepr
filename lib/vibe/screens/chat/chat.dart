@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_drop.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
@@ -154,7 +155,14 @@ class ChatController extends State<ChatPageWithRoom>
 
   String get roomId => widget.room.id;
 
-  final AutoScrollController scrollController = AutoScrollController();
+  /// The chat's own list and the open thread's each keep their place.
+  final AutoScrollController mainScroll = AutoScrollController();
+  final AutoScrollController threadScroll = AutoScrollController();
+  AutoScrollController get scrollController =>
+      activeThreadId == null ? mainScroll : threadScroll;
+
+  /// The open thread has stopped sliding in.
+  bool threadSettled = false;
 
   late final FocusNode inputFocus;
 
@@ -186,6 +194,33 @@ class ChatController extends State<ChatPageWithRoom>
       pendingFiles.addAll(files);
     });
     if (files.isNotEmpty) inputFocus.requestFocus();
+  }
+
+  /// The + button: picked files fly out of it into the text box.
+  final GlobalKey attachKey = GlobalKey();
+
+  /// Files picked with +: they wait in the text box, each with its ×.
+  void addPendingFiles(List<XFile> files) {
+    if (!mounted || files.isEmpty) return;
+    setState(() => pendingFiles.addAll(files));
+    inputFocus.requestFocus();
+  }
+
+  /// Tap a waiting file: see it big, crop it, full quality, view once or
+  /// hidden. Sent from there, nothing waits any more.
+  Future<void> openPendingFile(XFile file) async {
+    final sent = await showVibeDialog<bool>(
+      context: context,
+      builder: (c) => SendFileDialog(
+        files: List.of(pendingFiles),
+        initial: pendingFiles.indexOf(file),
+        room: room,
+        outerContext: context,
+        threadRootEventId: activeThreadId,
+        threadLastEventId: threadLastEventId,
+      ),
+    );
+    if (sent == true && mounted) setState(pendingFiles.clear);
   }
 
   void removePendingFile(XFile file) =>
@@ -324,8 +359,14 @@ class ChatController extends State<ChatPageWithRoom>
     VibeThreads.reopen(room.id, eventId);
     setState(() {
       activeThreadId = eventId;
+      threadSettled = false;
+      _scrolledUp = false;
       selectedEvents.clear();
     });
+  }
+
+  void onThreadSettled() {
+    if (activeThreadId != null) setState(() => threadSettled = true);
   }
 
   /// True while an open thread slides out before the chat comes back.
@@ -334,10 +375,13 @@ class ChatController extends State<ChatPageWithRoom>
   void closeThread() {
     if (activeThreadId == null || threadClosing) return;
     setState(() => threadClosing = true);
-    Future.delayed(const Duration(milliseconds: 220), () {
+    Future.delayed(VibeThreadLayer.closeTime, () {
       if (!mounted) return;
       setState(() {
         activeThreadId = null;
+        // back where the chat was, which may be further up
+        _scrolledUp =
+            mainScroll.hasClients && mainScroll.position.pixels > _bottomSlack;
         threadClosing = false;
         selectedEvents.clear();
       });
@@ -590,6 +634,7 @@ class ChatController extends State<ChatPageWithRoom>
   void initState() {
     // opened from a pinned thread in the middle pane
     activeThreadId = VibeThreads.takeOpen(widget.room.id);
+    threadSettled = activeThreadId != null;
     VibeChatDock.opened(widget.room.id);
     // my own typing indicator, for direct chats that don't have it yet
     VibeTypingStyle.shareIn(widget.room);
@@ -629,7 +674,8 @@ class ChatController extends State<ChatPageWithRoom>
       if (mounted) setState(() => routeSettled = true);
     });
 
-    scrollController.addListener(_updateScrollController);
+    mainScroll.addListener(_updateScrollController);
+    threadScroll.addListener(_updateScrollController);
     inputFocus.addListener(_inputFocusListener);
 
     _loadDraft();
@@ -937,7 +983,8 @@ class ChatController extends State<ChatPageWithRoom>
     typingCoolDown?.cancel();
     typingTimeout?.cancel();
     sendController.dispose();
-    scrollController.dispose();
+    mainScroll.dispose();
+    threadScroll.dispose();
     inputFocus.removeListener(_inputFocusListener);
     inputFocus.dispose();
     VibeChatDock.docked.removeListener(_onDockChanged);
@@ -994,6 +1041,25 @@ class ChatController extends State<ChatPageWithRoom>
     if (!mounted || !proceed) return;
     if (pendingFiles.isNotEmpty) {
       final files = List<XFile>.of(pendingFiles);
+      // one file with words: they go together, as its caption
+      final words = sendController.text.trim();
+      final caption =
+          files.length == 1 &&
+              words.isNotEmpty &&
+              words.length <= 1000 &&
+              !words.startsWith('/') &&
+              editEvent == null &&
+              replyEvent == null &&
+              !(VibeBuddy.on && Bujji.forBujji(words) != null)
+          ? words
+          : null;
+      if (caption != null) {
+        if (!await VibeBuddy.allowSend(context, caption)) return;
+        if (!mounted) return;
+        _storeInputTimeoutTimer?.cancel();
+        Matrix.of(context).store.remove('draft_$roomId');
+        sendController.clear();
+      }
       setState(pendingFiles.clear);
       VibeHaptics.light();
       VibePendingFiles.send(
@@ -1002,6 +1068,7 @@ class ChatController extends State<ChatPageWithRoom>
         files,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        caption: caption,
       );
     }
     if (sendController.text.trim().isEmpty) return;
@@ -1110,16 +1177,7 @@ class ChatController extends State<ChatPageWithRoom>
     final files = await selectFiles(context, allowMultiple: true, type: type);
     if (files.isEmpty) return;
     if (!mounted) return;
-    await showVibeDialog(
-      context: context,
-      builder: (c) => SendFileDialog(
-        files: files,
-        room: room,
-        outerContext: context,
-        threadRootEventId: activeThreadId,
-        threadLastEventId: threadLastEventId,
-      ),
-    );
+    addPendingFiles(files);
   }
 
   Future<void> sendImageFromClipBoard(Uint8List? image) async {
@@ -1152,17 +1210,7 @@ class ChatController extends State<ChatPageWithRoom>
     final file = await ImagePicker().pickImage(source: ImageSource.camera);
     if (file == null) return;
     if (!mounted) return;
-
-    await showVibeDialog(
-      context: context,
-      builder: (c) => SendFileDialog(
-        files: [file],
-        room: room,
-        outerContext: context,
-        threadRootEventId: activeThreadId,
-        threadLastEventId: threadLastEventId,
-      ),
-    );
+    addPendingFiles([file]);
   }
 
   Future<void> _handleClipboardFilePasteWeb(web.Event event) async {
@@ -1257,17 +1305,7 @@ class ChatController extends State<ChatPageWithRoom>
     );
     if (file == null) return;
     if (!mounted) return;
-
-    await showVibeDialog(
-      context: context,
-      builder: (c) => SendFileDialog(
-        files: [file],
-        room: room,
-        outerContext: context,
-        threadRootEventId: activeThreadId,
-        threadLastEventId: threadLastEventId,
-      ),
-    );
+    addPendingFiles([file]);
   }
 
   Future<void> onVoiceMessageSend(

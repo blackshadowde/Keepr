@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:async/async.dart' show Result;
 import 'package:crop_image/crop_image.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -40,12 +41,16 @@ class SendFileDialog extends StatefulWidget {
   final BuildContext outerContext;
   final String? threadLastEventId, threadRootEventId;
 
+  /// The one to show first.
+  final int initial;
+
   const SendFileDialog({
     required this.room,
     required this.files,
     required this.outerContext,
     required this.threadLastEventId,
     required this.threadRootEventId,
+    this.initial = 0,
     super.key,
   });
 
@@ -68,8 +73,8 @@ class SendFileDialogState extends State<SendFileDialog> {
   final TextEditingController _labelTextController = TextEditingController();
 
   // photos: which one is big, and each file read once
-  int _page = 0;
-  final _pager = PageController();
+  late int _page = widget.initial.clamp(0, widget.files.length - 1);
+  late final _pager = PageController(initialPage: _page);
   final _bytes = <XFile, Future<Uint8List>>{};
   Future<Uint8List> _read(XFile f) => _bytes[f] ??= f.readAsBytes();
 
@@ -78,6 +83,20 @@ class SendFileDialogState extends State<SendFileDialog> {
   /// all reflect the edit result (always PNG). Keeping bytes + mimetype in one
   /// object avoids drift between the preview, the upload and the extension.
   late final List<XFile> _files = List<XFile>.of(widget.files);
+
+  /// The × on one: it isn't sent. Taking out the last one closes this.
+  void _takeOut(int i) {
+    if (_files.length == 1) {
+      Navigator.of(context, rootNavigator: false).pop();
+      return;
+    }
+    VibeHaptics.light();
+    setState(() {
+      _files.removeAt(i);
+      if (_page > i || _page >= _files.length) _page--;
+    });
+    if (_pager.hasClients) _pager.jumpToPage(_page);
+  }
 
   Future<void> _editImage(int index) async {
     final bytes = await _files[index].readAsBytes();
@@ -127,7 +146,7 @@ class SendFileDialogState extends State<SendFileDialog> {
         throw OtherPartyCanNotReceiveMessages();
       }
       if (!mounted) return;
-      Navigator.of(context, rootNavigator: false).pop();
+      Navigator.of(context, rootNavigator: false).pop(true);
       final clientConfig = await Result.capture(widget.room.client.getConfig());
       final serverLimit = clientConfig.asValue?.value.mUploadSize;
 
@@ -664,19 +683,23 @@ class SendFileDialogState extends State<SendFileDialog> {
                 height: 78,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   itemCount: _files.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  separatorBuilder: (_, _) => const SizedBox(width: 4),
                   itemBuilder: (context, i) => GestureDetector(
                     onTap: () => _pager.animateToPage(
                       i,
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOutCubic,
                     ),
-                    child: Stack(
-                      clipBehavior: Clip.none,
+                    child: SizedBox.square(
+                      dimension: 66,
+                      child: Stack(
                       children: [
-                        AnimatedContainer(
+                        Positioned(
+                          left: 0,
+                          bottom: 0,
+                          child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           width: 56,
                           height: 56,
@@ -693,28 +716,39 @@ class SendFileDialogState extends State<SendFileDialog> {
                             child: picture(i, BoxFit.cover),
                           ),
                         ),
+                        ),
+                        // leave this one out
                         Positioned(
-                          right: -5,
-                          top: -5,
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: onAccent,
+                          right: 0,
+                          top: 0,
+                          child: Semantics(
+                            button: true,
+                            label: 'Remove photo ${i + 1}',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _takeOut(i),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(10, 0, 0, 10),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(3),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 14,
+                                      color: onAccent,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),

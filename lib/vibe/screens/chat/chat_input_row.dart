@@ -154,6 +154,8 @@ class ChatInputRow extends StatelessWidget {
                       VibePendingFilesStrip(
                         files: controller.pendingFiles,
                         onRemove: controller.removePendingFile,
+                        onOpen: controller.openPendingFile,
+                        from: controller.attachKey,
                       ),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -226,6 +228,7 @@ class ChatInputRow extends StatelessWidget {
                           // +: tap for attachments, hold for emoji (and the
                           // keyboard comes back with a tap while they show)
                           Tooltip(
+                            key: controller.attachKey,
                             message: controller.showEmojiPicker
                                 ? 'Keyboard'
                                 : 'Attach · hold for emoji',

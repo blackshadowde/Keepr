@@ -186,6 +186,9 @@ abstract class VibeThreads {
       }
     }
 
+    // asked for once, not on every redraw of the list
+    final roots = <String, Future<Event?>>{};
+    final rest = others();
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -194,7 +197,7 @@ abstract class VibeThreads {
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
         Widget row(String id, {required bool mine}) => FutureBuilder<Event?>(
-          future: room.getEventById(EventId(id)),
+          future: roots[id] ??= room.getEventById(EventId(id)),
           builder: (context, snap) {
             final root = snap.data;
             final count = root?.unsigned
@@ -231,10 +234,14 @@ abstract class VibeThreads {
         return ValueListenableBuilder<int>(
           valueListenable: revision,
           builder: (context, _, _) => FutureBuilder<List<String>>(
-            future: others(),
+            future: rest,
             builder: (context, snap) {
               final mine = ids(room.id);
-              final rest = snap.data ?? const <String>[];
+              final gone = closed(room.id);
+              final rest = [
+                for (final id in snap.data ?? const <String>[])
+                  if (!mine.contains(id) && !gone.contains(id)) id,
+              ];
               return ListView(
                 shrinkWrap: true,
                 padding: const EdgeInsets.only(bottom: 24),

@@ -157,7 +157,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     c.sendController.addListener(_onText);
     VibeBuddy.sent.addListener(_onSent);
     VibeBuddy.changed.addListener(_refresh);
-    c.scrollController.addListener(_onScroll);
+    c.mainScroll.addListener(_onScroll);
     VibeBuddy.says.addListener(_onSays);
     VibeBuddy.here = room.id;
     _tools = BujjiLife.tools.listen(_onTool);
@@ -230,7 +230,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     VibeBuddy.sent.removeListener(_onSent);
     VibeBuddy.changed.removeListener(_refresh);
     BujjiLife.job.removeListener(_onJob);
-    c.scrollController.removeListener(_onScroll);
+    c.mainScroll.removeListener(_onScroll);
     VibeBuddy.says.removeListener(_onSays);
     if (VibeBuddy.here == room.id) VibeBuddy.here = null;
     VibeBuddy.dozing.value = false;
