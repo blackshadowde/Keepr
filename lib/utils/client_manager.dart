@@ -24,10 +24,14 @@ import 'matrix_sdk_extensions/flutter_matrix_dart_sdk_database/builder.dart';
 abstract class ClientManager {
   static const String clientNamespace = 'im.fluffychat.store.clients';
 
+  /// How long the accounts took to open, however Keepr was started.
+  static int? startTime;
+
   static Future<List<Client>> getClients({
     bool initialize = true,
     required SharedPreferences store,
   }) async {
+    final clock = Stopwatch()..start();
     final clientNames = <String>{};
     try {
       final clientNamesList = store.getStringList(clientNamespace) ?? [];
@@ -63,6 +67,7 @@ abstract class ClientManager {
               ),
         ),
       );
+      startTime ??= clock.elapsedMilliseconds;
     }
     if (clients.length > 1 && clients.any((c) => !c.isLogged())) {
       final loggedOutClients = clients.where((c) => !c.isLogged()).toList();

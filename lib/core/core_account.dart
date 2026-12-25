@@ -40,6 +40,9 @@ class CorePlace {
 
 enum CoreSync { starting, online, offline, stopped }
 
+/// How far a sign-in is.
+enum CoreStep { serverFound, signedIn }
+
 /// A signed-in account.
 class CoreAccount
     implements rust.SyncServiceStateObserver, rust.SendQueueRoomErrorListener {
@@ -75,6 +78,7 @@ class CoreAccount
     required String name,
     required String password,
     required String device,
+    void Function(CoreStep step)? onStep,
   }) async {
     if (await any(place)) throw StateError('Someone is signed in already');
     final slot = List.generate(
@@ -90,12 +94,14 @@ class CoreAccount
         key,
         (b) => b.serverNameOrHomeserverUrl(serverNameOrUrl: server),
       );
+      onStep?.call(CoreStep.serverFound);
       await client.login(
         username: name,
         password: password,
         initialDeviceName: device,
         deviceId: null,
       );
+      onStep?.call(CoreStep.signedIn);
       final s = client.session();
       await place.vault.write(
         _key,

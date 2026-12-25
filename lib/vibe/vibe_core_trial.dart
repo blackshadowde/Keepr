@@ -13,12 +13,8 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/utils/client_manager.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
-
-/// How long today's Keepr took to have its chats ready, for comparing.
-abstract class VibeStartTime {
-  static int? today;
-}
 
 /// The new engine to try: sign in, the chats, a chat. Plain on purpose; the
 /// real screens move over one by one (docs/keepr-rust.md).
@@ -60,10 +56,12 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
 
   CoreAccount? _account;
   StreamSubscription<CoreSync>? _syncs;
+  var _clock = Stopwatch();
   bool _busy = true;
   Object? _problem;
 
   // the numbers to compare
+  final _steps = <CoreStep, int>{};
   int? _opened;
   int? _shown;
   int? _onlineAfter;
@@ -96,7 +94,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _problem = null;
     });
     final before = _memory();
-    final clock = Stopwatch()..start();
+    final clock = _clock = Stopwatch()..start();
+    _steps.clear();
     try {
       final account = await work(await CorePhone.place());
       if (account == null) return;
@@ -134,6 +133,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
           name: _name.text.trim(),
           password: _password.text,
           device: 'Keepr (new engine)',
+          onStep: (s) => _steps[s] = _clock.elapsedMilliseconds,
         ),
       ),
     );
@@ -163,7 +163,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       return _Chats(
         account: account,
         numbers: _Numbers(
-          today: VibeStartTime.today,
+          today: ClientManager.startTime,
+          steps: _steps,
           opened: _opened,
           shown: _shown,
           online: _onlineAfter,
@@ -248,12 +249,16 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
 
 class _Numbers extends StatelessWidget {
   final int? today;
+
+  /// Only while signing in for the first time.
+  final Map<CoreStep, int> steps;
   final int? opened;
   final int? shown;
   final int? online;
   final int? added;
   const _Numbers({
     required this.today,
+    required this.steps,
     required this.opened,
     required this.shown,
     required this.online,
@@ -268,7 +273,17 @@ class _Numbers extends StatelessWidget {
       children: [
         for (final (icon, name, value) in [
           (Icons.history_rounded, "Today's engine, ready", ms(today)),
-          (Icons.bolt_rounded, 'New engine, ready', ms(opened)),
+          if (steps.isEmpty)
+            (Icons.bolt_rounded, 'New engine, ready', ms(opened))
+          else ...[
+            (
+              Icons.travel_explore_rounded,
+              'Server found',
+              ms(steps[CoreStep.serverFound]),
+            ),
+            (Icons.key_rounded, 'Signed in', ms(steps[CoreStep.signedIn])),
+            (Icons.bolt_rounded, 'Set up for the first time', ms(opened)),
+          ],
           (Icons.forum_rounded, 'Chats shown', ms(shown)),
           (Icons.wifi_rounded, 'Connected', ms(online)),
           (
