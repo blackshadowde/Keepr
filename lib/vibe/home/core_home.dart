@@ -466,7 +466,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       ),
       itemCount: rows.length,
       // a row that moves keeps what's typed in it
-      findItemIndexCallback: (key) {
+      findChildIndexCallback: (key) {
         final i = key is ValueKey<String>
             ? rows.indexWhere((r) => r.$1 == key.value)
             : -1;
