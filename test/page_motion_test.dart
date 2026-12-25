@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:vibe/utils/custom_scroll_behaviour.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 
 void main() {
@@ -18,13 +19,35 @@ void main() {
             builders: {TargetPlatform.android: VibePageTransitionsBuilder()},
           ),
         ),
+        scrollBehavior: CustomScrollBehavior(),
         home: const Scaffold(key: home, body: Text('Home')),
       ),
     );
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
     nav.push(
       MaterialPageRoute<void>(
-        builder: (_) => const Scaffold(key: page, body: Text('Page')),
+        builder: (_) => Scaffold(
+          key: page,
+          body: Column(
+            children: [
+              const Text('Page'),
+              const Spacer(),
+              // like the picked files in the text box: few or many
+              for (final n in [3, 30])
+                SizedBox(
+                  key: ValueKey('row$n'),
+                  height: 80,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (var i = 0; i < n; i++)
+                        SizedBox(width: 72, child: Text('$n-$i')),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
     // the first frame only lays the page out
@@ -88,6 +111,23 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     expect(find.byKey(page), findsNothing);
+  });
+
+  testWidgets('swiping through a row on it does not close it', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    for (final n in [3, 30]) {
+      for (final dx in [-300.0, 500.0]) {
+        await tester.timedDragFrom(
+          tester.getCenter(find.byKey(ValueKey('row$n'))) - Offset(dx / 2, 0),
+          Offset(dx, 0),
+          const Duration(milliseconds: 200),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(page), findsOneWidget);
+        expect(top(tester), 0);
+      }
+    }
   });
 
   testWidgets('swiping right closes it, scrolling does not', (tester) async {
