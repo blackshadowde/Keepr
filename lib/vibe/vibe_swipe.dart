@@ -30,6 +30,9 @@ const vibeSinkTime = Duration(milliseconds: 380);
 /// follows exactly.
 double vibeRiseT(Animation<double> a, {bool finger = false}) {
   final v = a.value.clamp(0.0, 1.0);
+  // a spring let go by a finger stops a hair before its end
+  if (v > .9995) return 1;
+  if (v < .0005) return 0;
   if (finger) return v;
   return a.status == AnimationStatus.reverse
       ? 1 - vibePageSpring.transform(1 - v)
