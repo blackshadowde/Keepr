@@ -970,9 +970,9 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
   /// What Music needs and what it's showing.
   Widget _musicNote(ColorScheme cs, {required bool photo}) {
     final style = TextStyle(fontSize: 13.5, height: 1.4, color: cs.onSurfaceVariant);
-    final service = VibeConnections.service;
+    final on = VibeConnections.connected;
     final t = VibeConnections.playing.value;
-    if (service == null) {
+    if (on.isEmpty) {
       // not connected yet: connect one right here
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -980,8 +980,8 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Music shows the cover of what you\'re playing. Connect '
-              'Last.fm or ListenBrainz so Keepr knows the song.',
+              'Music shows the cover of what you\'re playing. Connect one '
+              'of these so Keepr knows the song.',
               style: style,
             ),
             const SizedBox(height: 10),
@@ -1009,7 +1009,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
         ? 'Nothing playing right now, so '
               '${photo ? 'your photo' : 'the plain background'} shows until a '
               'song starts. '
-              'Keepr checks ${service.label} every 30 seconds.'
+              'Keepr checks ${on.map((s) => s.label).join(' and ')} every 30 seconds.'
         : 'Now: ${t.title}${t.artist.isEmpty ? '' : ' · ${t.artist}'}. '
               'The cover changes with the song.';
     return Padding(

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
@@ -22,6 +23,10 @@ class VibeTrack {
   final int duration; // ms, 0 when the service doesn't say
   final int start; // when it started (ms), our best guess
   final bool sad;
+
+  /// The service only told us about it once it was half over (many players
+  /// never say what's playing now), so it's a guess that it still plays.
+  final bool recent;
   const VibeTrack({
     required this.title,
     required this.artist,
@@ -32,7 +37,14 @@ class VibeTrack {
     this.duration = 0,
     required this.start,
     this.sad = false,
+    this.recent = false,
   });
+
+  /// A guessed song counts as playing until its length is over.
+  bool get over =>
+      recent &&
+      DateTime.now().millisecondsSinceEpoch >
+          start + (duration > 0 ? duration : 4 * 60 * 1000) + 45000;
 
   String get key => '$title|$artist';
 
@@ -52,13 +64,19 @@ class VibeTrack {
     duration: duration ?? this.duration,
     start: start ?? this.start,
     sad: sad ?? this.sad,
+    recent: recent,
   );
 }
+
+/// What a service said: whether the account is there, the song, and in
+/// plain words what went wrong (null when nothing did).
+typedef VibeLookUp = ({bool found, VibeTrack? track, String? problem});
 
 /// The services you can connect. Only your username is needed.
 enum VibeService {
   lastfm('Last.fm', Icons.graphic_eq_rounded, Color(0xFFFFDAD6), Color(0xFFB3261E), Color(0xFF5C1A15), Color(0xFFFFB4AB)),
-  listenbrainz('ListenBrainz', Icons.multitrack_audio_rounded, Color(0xFFFFE0C2), Color(0xFF8A4B00), Color(0xFF4A2A07), Color(0xFFFFB870));
+  listenbrainz('ListenBrainz', Icons.multitrack_audio_rounded, Color(0xFFFFE0C2), Color(0xFF8A4B00), Color(0xFF4A2A07), Color(0xFFFFB870)),
+  librefm('Libre.fm', Icons.album_rounded, Color(0xFFD3E8D3), Color(0xFF2B6A35), Color(0xFF173A1D), Color(0xFF9BD5A0));
 
   final String label;
   final IconData icon;
@@ -76,6 +94,8 @@ abstract class VibeConnections {
   static bool available(VibeService s) =>
       s != VibeService.lastfm || _lastfmKey.isNotEmpty;
 
+  static const _kUsers = 'keepr.conn.users';
+  // from when only one could be connected
   static const _kService = 'keepr.conn.service';
   static const _kUser = 'keepr.conn.user';
   static const _kOn = 'keepr.conn.on';
@@ -89,15 +109,37 @@ abstract class VibeConnections {
   /// Bumped when a connection or its settings change.
   static final changed = ValueNotifier<int>(0);
 
-  static VibeService? get service {
-    final n = AppSettings.store.getString(_kService);
-    for (final s in VibeService.values) {
-      if (s.name == n) return s;
+  /// Your username on each connected service.
+  static Map<String, String> get _users {
+    final raw = AppSettings.store.getString(_kUsers);
+    if (raw != null) {
+      try {
+        return Map<String, String>.from(jsonDecode(raw) as Map);
+      } catch (_) {}
     }
-    return null;
+    final old = AppSettings.store.getString(_kService);
+    final name = AppSettings.store.getString(_kUser) ?? '';
+    return {if (old != null && name.isNotEmpty) old: name};
   }
 
-  static String get user => AppSettings.store.getString(_kUser) ?? '';
+  static Future<void> _saveUsers(Map<String, String> users) async {
+    await AppSettings.store.setString(_kUsers, jsonEncode(users));
+    await AppSettings.store.remove(_kService);
+    await AppSettings.store.remove(_kUser);
+  }
+
+  static List<VibeService> get connected {
+    final u = _users;
+    return [
+      for (final s in VibeService.values)
+        if ((u[s.name] ?? '').isNotEmpty) s,
+    ];
+  }
+
+  static String userOf(VibeService s) => _users[s.name] ?? '';
+
+  /// What went wrong with a service at the last check, in plain words.
+  static final problems = <VibeService, String>{};
   static bool get sharing => AppSettings.store.getBool(_kOn) ?? true;
   static bool get onProfile => AppSettings.store.getBool(_kProfile) ?? true;
   static bool get inPill => AppSettings.store.getBool(_kPill) ?? true;
@@ -115,7 +157,7 @@ abstract class VibeConnections {
   static void _restart() {
     _timer?.cancel();
     _timer = null;
-    if (_client == null || service == null || !sharing) return;
+    if (_client == null || connected.isEmpty || !sharing) return;
     poke();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => poke());
   }
@@ -126,8 +168,8 @@ abstract class VibeConnections {
     required bool profile,
     required bool pill,
   }) async {
-    await AppSettings.store.setString(_kService, s.name);
-    await AppSettings.store.setString(_kUser, name.trim());
+    await _saveUsers({..._users, s.name: name.trim()});
+    await AppSettings.store.remove('keepr.conn.live.${s.name}');
     await AppSettings.store.setBool(_kOn, true);
     await AppSettings.store.setBool(_kProfile, profile);
     await AppSettings.store.setBool(_kPill, pill);
@@ -136,13 +178,16 @@ abstract class VibeConnections {
     _restart();
   }
 
-  static Future<void> disconnect() async {
-    await AppSettings.store.remove(_kService);
-    await AppSettings.store.remove(_kUser);
-    playing.value = null;
+  static Future<void> disconnect(VibeService s) async {
+    await _saveUsers(_users..remove(s.name));
+    problems.remove(s);
+    if (playing.value?.via == s.label || connected.isEmpty) {
+      _last = null;
+      playing.value = null;
+      _share(null);
+    }
     changed.value++;
     _restart();
-    await _restore();
   }
 
   /// Sharing on or off, keeping the account.
@@ -150,8 +195,9 @@ abstract class VibeConnections {
     await AppSettings.store.setBool(_kOn, on);
     changed.value++;
     if (!on) {
+      _last = null;
       playing.value = null;
-      await _restore();
+      _share(null);
     }
     _restart();
   }
@@ -159,70 +205,149 @@ abstract class VibeConnections {
   // ---- asking the services
 
   /// Whether [name] has an account, and what it's playing now (if anything).
-  static Future<({bool found, VibeTrack? track})> lookUp(
-    VibeService s,
-    String name,
-  ) async {
+  static Future<VibeLookUp> lookUp(VibeService s, String name) async {
     name = name.trim();
-    if (name.isEmpty || !available(s)) return (found: false, track: null);
+    if (name.isEmpty || !available(s)) {
+      return (found: false, track: null, problem: null);
+    }
     try {
-      return switch (s) {
-        VibeService.lastfm => await _lastfm(name),
-        VibeService.listenbrainz => await _listenbrainz(name),
+      return await switch (s) {
+        VibeService.lastfm => _scrobbles(s, 'ws.audioscrobbler.com', _lastfmKey, name),
+        // the same questions as Last.fm; it takes any key
+        VibeService.librefm => _scrobbles(s, 'libre.fm', 'keepr', name),
+        VibeService.listenbrainz => _listenbrainz(name),
       };
     } catch (e) {
-      Logs().v('Connections: could not ask ${s.label}', e);
-      return (found: false, track: null);
+      Logs().w('Connections: could not ask ${s.label}', e);
+      return (
+        found: false,
+        track: null,
+        problem: e is FormatException
+            ? '${s.label} sent an answer Keepr can\'t read. Try again later.'
+            : 'Can\'t reach ${s.label} right now',
+      );
     }
   }
 
-  static Future<({bool found, VibeTrack? track})> _lastfm(String name) async {
-    final r = await http.get(Uri.https('ws.audioscrobbler.com', '/2.0/', {
-      'method': 'user.getrecenttracks',
-      'user': name,
-      'api_key': _lastfmKey,
-      'format': 'json',
-      'limit': '1',
-    })).timeout(const Duration(seconds: 12));
-    final j = jsonDecode(r.body);
-    if (j is! Map || j['error'] != null) return (found: false, track: null);
-    final list = (j['recenttracks'] as Map?)?['track'];
+  // the services ask apps to say who they are (browsers do it themselves)
+  static const _headers = kIsWeb
+      ? <String, String>{}
+      : {'User-Agent': 'Keepr (https://get-keepr.github.io)'};
+
+  static Map? _attr(Map m) {
+    final a = m['@attr'] ?? m['@attributes'];
+    return a is Map ? a : null;
+  }
+
+  static Future<VibeLookUp> _scrobbles(
+    VibeService s,
+    String host,
+    String key,
+    String name,
+  ) async {
+    final r = await http.get(
+      Uri.https(host, '/2.0/', {
+        'method': 'user.getrecenttracks',
+        'user': name,
+        'api_key': key,
+        'format': 'json',
+        'limit': '1',
+      }),
+      headers: _headers,
+    ).timeout(const Duration(seconds: 12));
+    final j = jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
+    if (j is! Map) throw const FormatException();
+    final error = j['error'];
+    if (error != null) {
+      final code = error is Map
+          ? int.tryParse('${error['code'] ?? _attr(error)?['code']}')
+          : int.tryParse('$error');
+      final said = error is Map ? '${error['#text'] ?? ''}' : '${j['message'] ?? ''}';
+      Logs().w('Connections: ${s.label} said $code $said');
+      return switch (code) {
+        6 || 7 => (found: false, track: null, problem: null),
+        17 => (
+          found: true,
+          track: null,
+          problem:
+              'Your listening is private on ${s.label}. In its privacy '
+              'settings, turn off "Hide recent listening information".',
+        ),
+        4 || 10 || 26 => (
+          found: false,
+          track: null,
+          problem: '${s.label} didn\'t accept this version of Keepr. Please report it.',
+        ),
+        29 => (
+          found: false,
+          track: null,
+          problem: '${s.label} is busy. Keepr tries again by itself.',
+        ),
+        _ => (
+          found: false,
+          track: null,
+          problem: said.isEmpty ? '${s.label} has a problem right now' : '${s.label}: $said',
+        ),
+      };
+    }
+    final recent = j['recenttracks'];
+    final list = recent is Map ? recent['track'] : null;
     final t = list is List && list.isNotEmpty ? list.first : list;
-    if (t is! Map) return (found: true, track: null);
-    final now = (t['@attr'] as Map?)?['nowplaying'] == 'true';
-    if (!now) return (found: true, track: null);
-    String text(Object? o) => o is Map ? '${o['#text'] ?? ''}' : '${o ?? ''}';
-    final cover = _image(t['image']);
+    if (t is! Map) return (found: true, track: null, problem: null);
+    String text(Object? o) =>
+        o is Map ? '${o['#text'] ?? o['name'] ?? ''}' : '${o ?? ''}';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final live = '${_attr(t)?['nowplaying']}' == 'true';
+    var start = now;
+    if (!live) {
+      // no "playing now" from this player: a song noted a moment ago is
+      // most likely still on
+      final date = t['date'];
+      final uts = date is Map
+          ? int.tryParse('${date['uts'] ?? _attr(date)?['uts']}')
+          : null;
+      if (uts == null) return (found: true, track: null, problem: null);
+      start = uts * 1000;
+      if (now - start > 12 * 60 * 1000) {
+        return (found: true, track: null, problem: null);
+      }
+    }
     return (
       found: true,
+      problem: null,
       track: VibeTrack(
         title: text(t['name']),
         artist: text(t['artist']),
         album: text(t['album']),
-        via: VibeService.lastfm.label,
-        cover: cover,
+        via: s.label,
+        cover: _image(t['image']),
         url: t['url'] is String ? t['url'] as String : null,
-        start: DateTime.now().millisecondsSinceEpoch,
+        start: start,
+        recent: !live,
       ),
     );
   }
 
-  static Future<({bool found, VibeTrack? track})> _listenbrainz(String name) async {
+  static Future<VibeLookUp> _listenbrainz(String name) async {
     final r = await http
-        .get(Uri.https('api.listenbrainz.org', '/1/user/${Uri.encodeComponent(name)}/playing-now'))
+        .get(
+          Uri.https('api.listenbrainz.org', '/1/user/$name/playing-now'),
+          headers: _headers,
+        )
         .timeout(const Duration(seconds: 12));
-    if (r.statusCode == 404) return (found: false, track: null);
-    final j = jsonDecode(r.body);
+    if (r.statusCode == 404) return (found: false, track: null, problem: null);
+    final j = jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
     final payload = j is Map ? j['payload'] : null;
     final listens = payload is Map ? payload['listens'] : null;
-    if (listens is! List || listens.isEmpty) return (found: true, track: null);
+    if (listens is! List || listens.isEmpty) return (found: true, track: null, problem: null);
     final m = (listens.first as Map?)?['track_metadata'];
-    if (m is! Map) return (found: true, track: null);
+    if (m is! Map) return (found: true, track: null, problem: null);
     final info = m['additional_info'] is Map ? m['additional_info'] as Map : const {};
     final mbid = info['release_mbid'];
     final ms = info['duration_ms'] ?? (info['duration'] is num ? (info['duration'] as num) * 1000 : null);
     return (
       found: true,
+      problem: null,
       track: VibeTrack(
         title: '${m['track_name'] ?? ''}',
         artist: '${m['artist_name'] ?? ''}',
@@ -339,36 +464,100 @@ abstract class VibeConnections {
 
   /// Ask now (also every 30 s).
   static Future<void> poke() async {
-    final client = _client, s = service;
-    if (client == null || s == null || !sharing || _busy) return;
+    if (_client == null || !sharing || _busy) return;
+    final on = connected;
+    if (on.isEmpty) return;
     _busy = true;
     try {
-      final got = (await lookUp(s, user)).track;
+      VibeTrack? got;
+      final wrong = <VibeService, String>{};
+      for (final s in on) {
+        final r = await lookUp(s, userOf(s));
+        final problem = r.problem ??
+            (r.found ? null : 'No ${s.label} account with that name');
+        if (problem != null) wrong[s] = problem;
+        final t = r.track;
+        if (t == null) continue;
+        // a player that says what's on needs no guessing once it stops
+        final says = 'keepr.conn.live.${s.name}';
+        if (!t.recent) {
+          if (AppSettings.store.getBool(says) != true) {
+            await AppSettings.store.setBool(says, true);
+          }
+        } else if (AppSettings.store.getBool(says) == true) {
+          continue;
+        }
+        // a song that's surely on wins over a guess
+        if (got == null || (got.recent && !t.recent)) got = t;
+        if (!t.recent) break;
+      }
+      if (wrong.toString() != problems.toString()) {
+        problems
+          ..clear()
+          ..addAll(wrong);
+        changed.value++;
+      }
+      final last = _last;
+      if (got != null) {
+        if (last != null &&
+            last.key == got.key &&
+            (!got.recent || last.start == got.start)) {
+          got = last; // same song: keep when it started, its length and mood
+        } else {
+          // it started a little before we saw it
+          got = await _more(
+            got.recent
+                ? got
+                : got.copyWith(start: DateTime.now().millisecondsSinceEpoch - 10000),
+          );
+        }
+        if (got.over) got = null;
+      }
       if (got == null) {
         // a failed check or the short gap between two songs: only a second
         // quiet check in a row means the music stopped (no flicker)
         if (++_quiet < 2 && playing.value != null) return;
         _last = null;
         playing.value = null;
-        await _restore();
+        _share(null);
         return;
       }
       _quiet = 0;
-      var t = got;
-      final last = _last;
-      if (last != null && last.key == t.key) {
-        t = last; // same song: keep when it started, its length and mood
-      } else {
-        // it started a little before we saw it
-        t = await _more(t.copyWith(start: DateTime.now().millisecondsSinceEpoch - 10000));
-        _last = t;
-      }
-      playing.value = t;
-      await _publish(client, t);
+      _last = got;
+      playing.value = got;
+      _share(got);
     } catch (e, st) {
-      Logs().w('Connections: sharing what you play failed', e, st);
+      Logs().w('Connections: checking what you play failed', e, st);
     } finally {
       _busy = false;
+    }
+  }
+
+  static bool _sharing = false;
+  static ({VibeTrack? track})? _next;
+
+  /// Tells the people you chat with, on its own: without a connection this
+  /// can wait a long time, and the next songs must still be noticed. Only
+  /// the newest one is sent afterwards.
+  static Future<void> _share(VibeTrack? t) async {
+    _next = (track: t);
+    if (_sharing) return;
+    _sharing = true;
+    try {
+      while (_next != null) {
+        final track = _next!.track;
+        _next = null;
+        final client = _client;
+        if (client == null) return;
+        try {
+          await (track == null ? _restore() : _publish(client, track))
+              .timeout(const Duration(minutes: 2));
+        } catch (e, st) {
+          Logs().w('Connections: sharing what you play failed', e, st);
+        }
+      }
+    } finally {
+      _sharing = false;
     }
   }
 
@@ -687,9 +876,10 @@ class VibeConnectionsCard extends StatelessWidget {
       builder: (context, _, _) => ValueListenableBuilder<VibeTrack?>(
         valueListenable: VibeConnections.playing,
         builder: (context, now, _) {
-          final on = VibeConnections.service;
+          final on = VibeConnections.connected;
           Widget row(VibeService s) {
-            final mine = on == s;
+            final mine = on.contains(s);
+            final problem = VibeConnections.problems[s];
             final ready = VibeConnections.available(s);
             return VibePressable(
               child: InkWell(
@@ -712,24 +902,25 @@ class VibeConnectionsCard extends StatelessWidget {
                             Text(s.label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(
-                              mine
-                                  ? '@${VibeConnections.user} · shows what you play'
+                              mine && problem != null && VibeConnections.sharing
+                                  ? problem
+                                  : mine
+                                  ? 'Connected as ${VibeConnections.userOf(s)}'
                                   : ready
                                   ? 'Not connected'
                                   : 'Not in this version of Keepr',
-                              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: mine && problem != null && VibeConnections.sharing
+                                    ? cs.error
+                                    : cs.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       if (mine)
-                        Switch(
-                          value: VibeConnections.sharing,
-                          onChanged: (v) {
-                            VibeHaptics.selection();
-                            VibeConnections.setSharing(v);
-                          },
-                        )
+                        Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant)
                       else if (ready)
                         OutlinedButton(
                           onPressed: () => VibeConnectSheet.show(context, s),
@@ -760,29 +951,41 @@ class VibeConnectionsCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                row(VibeService.lastfm),
-                // what's playing, right under the account it came from
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  child: on == VibeService.lastfm && now != null && VibeConnections.sharing
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: VibeListeningCard.of(now),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                row(VibeService.listenbrainz),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  child: on == VibeService.listenbrainz && now != null && VibeConnections.sharing
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: VibeListeningCard.of(now),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
+                if (on.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Share what I play',
+                            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Switch(
+                          value: VibeConnections.sharing,
+                          onChanged: (v) {
+                            VibeHaptics.selection();
+                            VibeConnections.setSharing(v);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                for (final s in VibeService.values) ...[
+                  row(s),
+                  // what's playing, right under the account it came from
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    child: now != null && now.via == s.label && VibeConnections.sharing
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: VibeListeningCard.of(now),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ],
                 Container(
                   decoration: BoxDecoration(
                     border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6))),
@@ -795,8 +998,8 @@ class VibeConnectionsCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Use Spotify, YouTube Music or another app? Link it to Last.fm or '
-                          'ListenBrainz once, and what you play shows here.',
+                          'Use Spotify, YouTube Music or another app? Link it to one of '
+                          'these once, and what you play shows here.',
                           style: TextStyle(fontSize: 12.5, height: 1.45, color: cs.onSurfaceVariant),
                         ),
                       ),
@@ -834,15 +1037,15 @@ class VibeConnectSheet extends StatefulWidget {
 
 class _VibeConnectSheetState extends State<VibeConnectSheet> {
   late final _name = TextEditingController(
-    text: VibeConnections.service == widget.service ? VibeConnections.user : '',
+    text: VibeConnections.userOf(widget.service),
   );
   Timer? _wait;
   bool _checking = false, _done = false;
-  ({bool found, VibeTrack? track})? _result;
+  VibeLookUp? _result;
   String _checked = '';
   late bool _profile = VibeConnections.onProfile, _pill = VibeConnections.inPill;
 
-  bool get _mine => VibeConnections.service == widget.service;
+  bool get _mine => VibeConnections.connected.contains(widget.service);
 
   @override
   void initState() {
@@ -1001,7 +1204,7 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                           key: const ValueKey('none'),
                           padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                           child: Text(
-                            'No ${s.label} account with that name',
+                            r.problem ?? 'No ${s.label} account with that name',
                             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: cs.error),
                           ),
                         )
@@ -1010,7 +1213,8 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                           key: const ValueKey('quiet'),
                           padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                           child: Text(
-                            'Found you. Nothing is playing right now; play something and it shows up.',
+                            r.problem ??
+                                'Found you. Nothing is playing right now; play something and it shows up.',
                             style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant),
                           ),
                         )
@@ -1041,7 +1245,7 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                     TextButton(
                       onPressed: () async {
                         VibeHaptics.medium();
-                        await VibeConnections.disconnect();
+                        await VibeConnections.disconnect(s);
                         if (context.mounted) Navigator.of(context).pop();
                       },
                       child: Text('Disconnect', style: TextStyle(color: cs.error)),
