@@ -55,12 +55,20 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
     final matrix = Matrix.of(context);
     final client = Matrix.of(context).client;
 
-    final wellKnown = await Result.capture(client.getWellknown());
-    final accountManageUrl = wellKnown.asValue?.value.additionalProperties
-        .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
-        ?.tryGet<String>('account');
+    // servers with their own account page sign devices out there
+    final auth = await Result.capture(client.getAuthMetadata());
+    var accountManageUrl = auth.asValue?.value.accountManagementUri;
     if (accountManageUrl != null) {
-      launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
+      final one = devices.length == 1;
+      final action = one ? 'org.matrix.device_delete' : 'org.matrix.devices_list';
+      accountManageUrl = accountManageUrl.replace(
+        queryParameters: {
+          ...accountManageUrl.queryParameters,
+          'action': action,
+          if (one) 'device_id': devices.single.deviceId,
+        },
+      );
+      launchUrlString('$accountManageUrl', mode: LaunchMode.inAppBrowserView);
       return;
     }
     if (!mounted) return;

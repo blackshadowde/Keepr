@@ -189,10 +189,10 @@ class _InvitationSelectionState extends State<InvitationSelection> {
                 (update) => update.roomId == room.id,
               ),
               builder: (context, snapshot) {
-                final participants = room
-                    .getParticipants()
-                    .map((user) => user.id)
-                    .toSet();
+                final participants = {
+                  for (final user in room.getParticipants())
+                    user.id: user.membership,
+                };
                 return foundProfiles.isNotEmpty
                     ? ListView.builder(
                         physics: const NeverScrollableScrollPhysics(),
@@ -201,9 +201,8 @@ class _InvitationSelectionState extends State<InvitationSelection> {
                         itemBuilder: (BuildContext context, int i) =>
                             _InviteContactListTile(
                               profile: foundProfiles[i],
-                              isMember: participants.contains(
-                                foundProfiles[i].userId,
-                              ),
+                              membership:
+                                  participants[foundProfiles[i].userId],
                               onTap: () => inviteAction(
                                 context,
                                 foundProfiles[i].userId,
@@ -241,9 +240,7 @@ class _InvitationSelectionState extends State<InvitationSelection> {
                                         L10n.of(context).user,
                                     userId: contacts[i].id,
                                   ),
-                                  isMember: participants.contains(
-                                    contacts[i].id,
-                                  ),
+                                  membership: participants[contacts[i].id],
                                   onTap: () => inviteAction(
                                     context,
                                     contacts[i].id,
@@ -268,13 +265,13 @@ class _InvitationSelectionState extends State<InvitationSelection> {
 class _InviteContactListTile extends StatelessWidget {
   final Profile profile;
   final User? user;
-  final bool isMember;
+  final Membership? membership;
   final void Function() onTap;
 
   const _InviteContactListTile({
     required this.profile,
     this.user,
-    required this.isMember,
+    required this.membership,
     required this.onTap,
   });
 
@@ -302,8 +299,14 @@ class _InviteContactListTile extends StatelessWidget {
         style: TextStyle(color: theme.colorScheme.secondary),
       ),
       trailing: TextButton(
-        onPressed: isMember ? null : onTap,
-        child: Text(isMember ? l10n.participant : l10n.invite),
+        onPressed: membership == null ? onTap : null,
+        child: Text(
+          membership == null
+              ? l10n.invite
+              : membership == Membership.invite
+              ? 'Invited'
+              : l10n.participant,
+        ),
       ),
     );
   }

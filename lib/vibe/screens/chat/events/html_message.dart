@@ -172,7 +172,7 @@ class HtmlMessage extends StatelessWidget {
     if (node is! dom.Element || !allowedHtmlTags.contains(node.localName)) {
       var text = node.text ?? '';
       // Single linebreak nodes between Elements are ignored:
-      if (text == '\n') text = '';
+      if (text.trim().isEmpty && text.contains('\n')) text = '';
 
       // Vibe: emojis inside the text are animated (Noto Animated Emoji)
       if (_emojiRe.hasMatch(text) && !VibeLowData.on) {
@@ -594,7 +594,7 @@ class HtmlMessage extends StatelessWidget {
           style: switch (node.localName) {
             'body' => TextStyle(fontSize: fontSize, color: textColor),
             'a' => linkStyle,
-            'strong' => const TextStyle(fontWeight: FontWeight.bold),
+            'strong' || 'b' => const TextStyle(fontWeight: FontWeight.bold),
             'em' || 'i' => const TextStyle(fontStyle: FontStyle.italic),
             'del' || 's' || 'strikethrough' => const TextStyle(
               decoration: TextDecoration.lineThrough,

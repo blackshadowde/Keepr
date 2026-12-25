@@ -50,7 +50,8 @@ class MessageReactions extends StatelessWidget {
     final reactionList = reactionMap.values.toList();
     reactionList.sort((a, b) => b.count - a.count > 0 ? 1 : -1);
     final ownMessage = event.senderId == event.room.client.userID;
-    return Wrap(
+    // selecting text leaves the reactions out
+    return SelectionContainer.disabled(child: Wrap(
       spacing: 4.0,
       runSpacing: 4.0,
       alignment: ownMessage ? WrapAlignment.end : WrapAlignment.start,
@@ -87,7 +88,7 @@ class MessageReactions extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -200,7 +201,7 @@ class _AdaptableReactorsDialog extends StatelessWidget {
                 client: client,
                 presenceUserId: reactor.stateKey,
               ),
-              label: Text(reactor.displayName!),
+              label: Text(reactor.calcDisplayname()),
             ),
         ],
       ),

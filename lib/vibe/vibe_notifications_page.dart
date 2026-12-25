@@ -488,7 +488,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                                   showNoDistribDialog: false,
                                   onNoDistribDialogDismissed:
                                       () {}, // TODO: Implement me
-                                ).registerAppWithDialog(),
+                                ).onManyDistributorFound(distributors),
                                 icon: const Icon(Icons.edit_rounded),
                                 style: IconButton.styleFrom(
                                   backgroundColor:

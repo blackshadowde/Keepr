@@ -176,7 +176,11 @@ class MessageContent extends StatelessWidget {
             }
             var html = AppSettings.renderHtml.value && event.isRichMessage
                 ? event.formattedText
-                : event.body.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+                // without the old-style quote other apps put in the text
+                : event
+                      .calcUnlocalizedBody(hideReply: true)
+                      .replaceAll('<', '&lt;')
+                      .replaceAll('>', '&gt;');
             if (hideQuote) {
               html = html
                   .replaceFirstMapped(

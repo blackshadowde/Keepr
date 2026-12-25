@@ -40,7 +40,9 @@ class CallViewModelState {
 class CallViewModel extends ValueNotifier<CallViewModelState> {
   final Room room;
   Timeline? timeline;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final AudioPlayer _audioPlayer = AudioPlayer(
+    handleAudioSessionActivation: false,
+  );
   DateTime? startTime;
   StreamSubscription? _onCallEncryptionKeysSub, _onCallMembersChanged;
   Timer? _resendCallMemberState;
@@ -259,7 +261,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
     if (room.isDirectChat && room.hasActiveMatrixRtcCall) {
       await connect();
     } else {
-      value.localVideoTrack = await lk.LocalVideoTrack.createCameraTrack();
+      value.localVideoTrack = await _cameraTrack();
       if (!video ||
           room.getActiveMatrixRtcMembers().firstOrNull?.callIntent == .voice) {
         value.localVideoTrack?.mute();
@@ -278,10 +280,36 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
     }
     track.removeListener(notifyListeners);
     await track.stop();
-    value.localVideoTrack = await lk.LocalVideoTrack.createCameraTrack();
+    value.localVideoTrack = await _cameraTrack();
     value.localVideoTrack?.addListener(notifyListeners);
 
     notifyListeners();
+  }
+
+  /// Null without a camera (or when another app holds it): the call still
+  /// works with sound only.
+  Future<lk.LocalVideoTrack?> _cameraTrack() async {
+    try {
+      return await lk.LocalVideoTrack.createCameraTrack();
+    } on lk.TrackCreateException catch (e) {
+      Logs().w('Unable to create camera track', e);
+      return null;
+    }
+  }
+
+  /// Speaker or earpiece; a connected headset wins over the speaker unless
+  /// you picked it yourself ([force]).
+  Future<void> _setSpeakerOn(bool speakerOn, {bool force = false}) async {
+    if (speakerOn && !force) {
+      final devices = [
+        ...await lk.Hardware.instance.audioInputs(),
+        ...await lk.Hardware.instance.audioOutputs(),
+      ];
+      speakerOn = !devices.any(
+        (d) => d.deviceId == 'bluetooth' || d.deviceId == 'wired-headset',
+      );
+    }
+    await lk.AudioManager.instance.setSpeakerOutputPreferred(speakerOn);
   }
 
   void togglePreviewMic() {
@@ -338,11 +366,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
       final intent =
           room.getActiveMatrixRtcMembers().firstOrNull?.callIntent ??
           (value.localVideoTrack?.muted == false ? .video : .voice);
-      if (PlatformInfos.isMobile) {
-        await lk.AudioManager.instance.setSpeakerOutputPreferred(
-          intent == .video,
-        );
-      }
+      if (PlatformInfos.isMobile) await _setSpeakerOn(intent == .video);
 
       timeline = await room.getTimeline(onInsert: _onNewTimelineEvent);
       final credentials = await room.joinMatrixRtcCall(intent: intent);
@@ -359,13 +383,19 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
           });
       await _createKeyAndShare();
 
-      final startWithVideo =
-          !(value.localVideoTrack?.muted ?? intent == .voice);
-      final startWithAudio = value.startWithAudio;
-      await value.localVideoTrack?.stop();
-      await value.localVideoTrack?.dispose();
+      final liveKitRoom = value.room;
+      // hung up while it was still connecting
+      if (liveKitRoom == null) return;
+      final previewTrack = value.localVideoTrack;
       value.localVideoTrack = null;
-      await value.room!.connect(
+      previewTrack?.removeListener(notifyListeners);
+      final startWithVideo = !(previewTrack?.muted ?? intent == .voice);
+      final startWithAudio = value.startWithAudio;
+      if (!startWithVideo) {
+        await previewTrack?.stop();
+        await previewTrack?.dispose();
+      }
+      await liveKitRoom.connect(
         credentials.url,
         credentials.jwt,
         fastConnectOptions: lk.FastConnectOptions(
@@ -373,8 +403,9 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
             track: startWithAudio ? await lk.LocalAudioTrack.create() : null,
           ),
           camera: lk.TrackOption(
+            // keep the preview's camera, so it doesn't go dark in between
             track: startWithVideo
-                ? await lk.LocalVideoTrack.createCameraTrack()
+                ? previewTrack ?? await _cameraTrack()
                 : null,
           ),
         ),
@@ -427,6 +458,8 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
     } catch (e, s) {
       Logs().e('Error while connecting', e, s);
       value.error = e;
+      // you said no to the camera or microphone: not an error to report
+      if (e is String && e.contains('NotAllowedError')) return;
       ErrorReporter(null, 'Unable to connect').onErrorCallback(e, s);
     } finally {
       value.isLoading = false;
@@ -476,7 +509,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
         liveKitRoom.disconnect();
       }
       liveKitRoom.dispose();
-      room.leaveMatrixRtcCall();
+      if (room.ownMatrixRtcMembership != null) room.leaveMatrixRtcCall();
     }
     _audioPlayer.dispose();
     WakelockPlus.disable();
@@ -617,7 +650,7 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
         ],
       );
       if (toggle == null) return;
-      await lk.AudioManager.instance.setSpeakerOutputPreferred(!preferSpeaker);
+      await _setSpeakerOn(!preferSpeaker, force: true);
       return;
     }
     final source = await _selectMediaDevice(

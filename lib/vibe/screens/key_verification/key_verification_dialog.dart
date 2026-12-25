@@ -35,7 +35,7 @@ class KeyVerificationDialog extends StatefulWidget {
 
 class KeyVerificationPageState extends State<KeyVerificationDialog> {
   void Function()? originalOnUpdate;
-  late final List<dynamic> sasEmoji;
+  List<dynamic>? sasEmoji;
 
   @override
   void initState() {
@@ -49,8 +49,8 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
       setState(() {});
     });
     rootBundle.loadString('assets/sas-emoji.json').then((e) {
-      sasEmoji = json.decode(e);
-      setState(() {});
+      if (!mounted) return;
+      setState(() => sasEmoji = json.decode(e));
     });
     super.initState();
   }
@@ -331,7 +331,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
       case KeyVerificationState.error:
         title = 'Verification failed';
         subtitle =
-            'Error ${widget.request.canceledCode}: ${widget.request.canceledReason}';
+            widget.request.canceledReason ?? 'It was cancelled. Try again.';
         hero = Container(
           width: 92,
           height: 92,

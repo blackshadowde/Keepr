@@ -111,10 +111,14 @@ class ChatSearchController extends State<ChatSearchPage>
   }
 
   void _onTabChanged() {
+    // told twice, while sliding and after: search once
+    if (tabController.indexIsChanging) return;
     switch (tabController.index) {
       case 1:
+        if (images.isEmpty && !imagesEndReached) startSearch();
+        break;
       case 2:
-        startSearch();
+        if (files.isEmpty && !filesEndReached) startSearch();
         break;
       case 0:
       default:

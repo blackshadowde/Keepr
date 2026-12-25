@@ -685,6 +685,7 @@ class ChatController extends State<ChatPageWithRoom>
     loadTimelineFuture = _getTimeline();
     try {
       await loadTimelineFuture;
+      if (!mounted || timeline == null) return;
       // We launched the chat with a given initial event ID:
       if (initialEventId != null) {
         scrollToEventId(initialEventId);
@@ -703,7 +704,13 @@ class ChatController extends State<ChatPageWithRoom>
       // Read marker is existing but not found in first events. Try a single
       // requestHistory call before opening timeline on event context:
       if (readMarkerEventId.isNotEmpty && readMarkerEventIndex == -1) {
-        await timeline?.requestHistory(historyCount: _loadHistoryCount);
+        try {
+          await timeline?.requestHistory(historyCount: _loadHistoryCount);
+        } catch (e, s) {
+          // offline: the chat still opens, with the way up to unread instead
+          Logs().w('Unable to request history to find read marker', e, s);
+        }
+        if (!mounted || timeline == null) return;
         readMarkerEventIndex = timeline!.events
             .filterByVisibleInGui(
               exceptionEventId: readMarkerEventId,
@@ -1117,10 +1124,21 @@ class ChatController extends State<ChatPageWithRoom>
 
   Future<void> sendImageFromClipBoard(Uint8List? image) async {
     if (image == null) return;
+    // a pasted picture gets a name and type, so it arrives as a picture
+    final mimeType = lookupMimeType('', headerBytes: image) ?? 'image/png';
+    final fileName =
+        'image_${DateTime.now().millisecondsSinceEpoch}.${extensionFromMime(mimeType) ?? 'png'}';
     await showVibeDialog(
       context: context,
       builder: (c) => SendFileDialog(
-        files: [XFile.fromData(image)],
+        files: [
+          XFile.fromData(
+            image,
+            mimeType: mimeType,
+            name: fileName,
+            path: fileName,
+          ),
+        ],
         room: room,
         outerContext: context,
         threadRootEventId: activeThreadId,
@@ -1535,7 +1553,12 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (context) => ShareScaffoldDialog(
         items: forwardEvents
-            .map((event) => ContentShareItem(event.content.copy()))
+            // a forwarded message no longer points at the old chat's reply
+            .map(
+              (event) => ContentShareItem(
+                event.content.copy()..remove('m.relates_to'),
+              ),
+            )
             .toList(),
       ),
     );
@@ -1607,6 +1630,7 @@ class ChatController extends State<ChatPageWithRoom>
     bool highlightEvent = true,
     bool timelineReloaded = false,
   }) async {
+    if (!mounted || timeline == null) return;
     final foundEvent = timeline!.events.firstWhereOrNull(
       (event) => event.eventId == eventId,
     );

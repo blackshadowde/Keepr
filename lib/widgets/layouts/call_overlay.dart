@@ -59,6 +59,7 @@ class CallOverlay extends StatelessWidget {
                       pages: [
                         MaterialPage(
                           child: CallPage(
+                            key: ValueKey(roomId),
                             roomId: roomId,
                             video: Matrix.of(context).activeCallVideo,
                           ),

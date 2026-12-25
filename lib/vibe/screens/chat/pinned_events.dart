@@ -86,7 +86,10 @@ class PinnedEvents extends StatelessWidget {
                     hideReply: true,
                   )
                   .replaceAll('\n', ' ') ??
-              L10n.of(context).loadingPleaseWait,
+              // gone or out of reach: say so instead of loading forever
+              (snapshot.connectionState == ConnectionState.done
+                  ? 'Pinned message can\'t be loaded'
+                  : L10n.of(context).loadingPleaseWait),
           leading: IconButton(
             splashRadius: 18,
             iconSize: 18,
@@ -94,7 +97,7 @@ class PinnedEvents extends StatelessWidget {
             icon: const Icon(Icons.push_pin_rounded),
             tooltip: L10n.of(context).unpin,
             onPressed: controller.room.canSendEvent(EventTypes.RoomPinnedEvents)
-                ? () => controller.unpinEvent(event!.eventId)
+                ? () => controller.unpinEvent(pinnedEventIds.last)
                 : null,
           ),
           onTap: () => _displayPinnedEventsDialog(context),
