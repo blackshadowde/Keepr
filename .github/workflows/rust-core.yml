@@ -6,7 +6,7 @@ name: Rust core trial
 on:
   workflow_dispatch:
   push:
-    branches: [rust-core]
+    branches: [keepr-rust]
     paths:
       - packages/keepr_matrix/**
       - .github/workflows/rust-core.yml

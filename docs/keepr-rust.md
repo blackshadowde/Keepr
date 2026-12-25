@@ -1,0 +1,112 @@
+# Keepr on Rust, and free of FluffyChat: one roadmap
+
+Branch: `keepr-rust` (from `vibe-next`, 2026-12-25). One app, no second one:
+this branch *is* the next Keepr. Trial results and risks: `docs/rust-sdk.md`.
+This replaces the "Steps" there and the open boxes in `docs/INDEPENDENCE.md`.
+
+## The idea: write each screen once
+
+Two jobs touch the same files: 227 of 360 files use the old Matrix library,
+and about 14,100 of 40,000 lines still match FluffyChat's (rough count). So a
+screen isn't converted and later rewritten. It's written new, once:
+
+1. Describe what the screen does today, in plain words (every button, state
+   and edge case). That list is the test.
+2. Write it new from the list, on Keepr's own layer (`lib/core/`), which
+   talks to Rust. Keepr's own design stays as it is.
+3. Go through the list on a test build.
+4. Delete the old file in the same step.
+
+`lib/core/` is the only place that knows about the Rust library. No screen
+imports it directly, so the engine could be changed again without touching
+screens.
+
+## The two branches
+
+- `vibe-next` / `Vibe`: today's Keepr. Fixes, security updates and releases
+  go on there until step 9. No big new features, so the two don't drift.
+- `keepr-rust`: this work. `vibe-next` is merged in after every step.
+- Test APKs from `keepr-rust` install over Keepr. They keep their own store
+  beside the old one and never touch it. Until step 8 passes they are for a
+  test account, not the main one.
+
+## Steps
+
+Each ends with Keepr check, the two-account test, a test APK (when the owner
+asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
+
+- [ ] **1. Foundation.** The Rust library built once, kept, and put in the
+  APK; safe connections and the system proxy on Android; `lib/core/`
+  (account, chat, message, timeline, send); sign in with a password; keys in
+  the phone's secure storage.
+  *Done when:* a test APK signs in to `unredacted.org` and shows the chats
+  as a plain list. **Decision point:** start, scrolling, memory and battery
+  against today's Keepr. Not better: we stop here and lose little.
+- [ ] **2. Home.** Chats, filters, unread, search, spaces and communities,
+  invites, add chat. FC about 700.
+- [ ] **3. Reading a chat.** Timeline, all message types, replies, reactions,
+  threads, pinned, seen by, typing, view once, hidden photos, stacks, the
+  photo viewer, search in a chat, and opening quantum-safe messages.
+  FC about 1,900.
+- [ ] **4. Writing.** Text box, sending and waiting for a connection, edits,
+  photos, files, voice, polls, stickers, location, disappearing messages,
+  Bujji. FC about 2,000. *From here test builds are usable every day.*
+- [ ] **5. Account and keys.** Sign in, create account, QR sign-in, older
+  messages, verifying, devices, password, encrypted status and group tags.
+  FC about 950.
+- [ ] **6. Notifications.** Push, replies from the notification, sounds,
+  rules, opening encrypted messages while Keepr is closed. FC about 600.
+- [ ] **7. Calls.** Voice, video, group calls, call keys. FC about 730.
+- [ ] **8. The rest, then moving people over.** Chat details, members,
+  permissions, settings, dialogs, helpers, the start file. FC about 4,000,
+  plus leftovers inside Keepr's own files. Then the move: message keys,
+  settings, drafts and waiting messages from the old store, on copies first.
+- [ ] **9. Release.** Beta for a few people, then everyone. The old store is
+  kept for two releases. After that the old library is removed, and
+  `keepr-rust` becomes `vibe-next`.
+
+## What Rust has, and what we add ourselves
+
+Read from the generated bindings (library 0.21.0), 2026-12-25.
+
+| Needed | In the library |
+|---|---|
+| Chats, timeline, replies, reactions, polls, threads, pins, files, voice, location, live location, typing, seen, drafts | yes |
+| Spaces, public rooms, search people, invites, knocking, permissions, room emoji packs | yes |
+| Verification, recovery key, key backup, moving message keys | yes |
+| Push while closed, push rules, opening the notification's message | yes |
+| Our own message fields, room state, to-device, account data | yes, tested except account data |
+| Presence and status, URL previews | yes |
+| Calls | the server side pieces (LiveKit token, sticky and delayed events); the call itself stays LiveKit's Flutter library plus our own code |
+| Create account, device list (rename, remove), change password, email | **no**: a small `lib/core/server_api.dart` of ours asks the server directly |
+| Two accounts signed in at once | one library client per account: ours to manage |
+| Safe connections on Android | needs a start-up call from Kotlin with the app's context |
+| Web | **no** Dart way yet |
+
+## Decisions (the plan goes with these unless the owner says otherwise)
+
+1. **Web** stays on today's Keepr and gets fixes only. There's no Dart way to
+   run this library in a browser yet.
+2. **iPhone** follows after step 9; Android first.
+3. **Servers without the new sync** can't be used with the new Keepr. Check
+   `unredacted.org` in step 1; if it lacks it, everything stops there.
+4. **32-bit phones** stay on the last old version.
+
+## Licence
+
+Keepr stays AGPL with FluffyChat's credit during all of this. Writing new
+files from a description, not from the old file, is what makes them ours.
+Whether the licence can change at the end is a question for a lawyer, with
+every contributor and package checked first.
+
+## Rules on this branch
+
+- One screen per commit; the old file goes in the same commit.
+- Nothing is dropped quietly: what doesn't move is written here.
+- The library version is pinned (`packages/keepr_matrix/tool/versions.env`);
+  raised once per step and for every security fix.
+- The two-account test grows with every step (threads, files, verification…).
+
+## Moved and dropped (update this)
+
+Nothing yet.
