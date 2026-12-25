@@ -129,6 +129,8 @@ every contributor and package checked first.
   (`test/core_test.dart`): wrong password, no server, invites, messages,
   unread, pausing, opening offline, writing offline, sign-out leaving
   nothing behind.
+- Test APK: 3.1.185 (release run 185, not published, 133 MB; 3.1.184 from
+  `vibe-next` is 104 MB). It has everything 3.1.184 has.
 - Still open: `unredacted.org`'s sync (the page says so if it's too old),
   the numbers on a phone, a night's battery.
 
