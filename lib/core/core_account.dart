@@ -41,7 +41,8 @@ class CorePlace {
 enum CoreSync { starting, online, offline, stopped }
 
 /// A signed-in account.
-class CoreAccount implements rust.SyncServiceStateObserver {
+class CoreAccount
+    implements rust.SyncServiceStateObserver, rust.SendQueueRoomErrorListener {
   static const _key = 'keepr.core.account';
 
   final rust.Client _client;
@@ -50,6 +51,8 @@ class CoreAccount implements rust.SyncServiceStateObserver {
   final _syncs = StreamController<CoreSync>.broadcast();
   rust.SyncService? _service;
   rust.TaskHandle? _state;
+  rust.TaskHandle? _sendErrors;
+  Timer? _again;
   CoreChats? _chats;
   CoreSync _sync = CoreSync.starting;
 
@@ -218,6 +221,7 @@ class CoreAccount implements rust.SyncServiceStateObserver {
         .withOfflineMode()
         .finish();
     _state = service.state(listener: this);
+    _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
     final chats = _chats = CoreChats(service.roomListService());
     await chats.open();
     await service.start();
@@ -232,7 +236,27 @@ class CoreAccount implements rust.SyncServiceStateObserver {
       rust.SyncServiceState.terminated ||
       rust.SyncServiceState.error => CoreSync.stopped,
     };
-    if (!_syncs.isClosed) _syncs.add(_sync);
+    if (_syncs.isClosed) return;
+    _syncs.add(_sync);
+    // sending stops at the first lost connection; now it may go on
+    if (_sync == CoreSync.online) unawaited(_sendWaiting());
+  }
+
+  /// Sending stopped in a chat. When only the connection hiccuped, the sync
+  /// may never notice, so it's tried again shortly.
+  @override
+  void onError(String roomId, rust.ClientException error) {
+    if (_sync != CoreSync.online || _syncs.isClosed) return;
+    if (_again?.isActive ?? false) return;
+    _again = Timer(const Duration(seconds: 5), _sendWaiting);
+  }
+
+  Future<void> _sendWaiting() async {
+    try {
+      await _client.enableAllSendQueues(enable: true);
+    } catch (_) {
+      // closed meanwhile
+    }
   }
 
   /// Keepr went to the background.
@@ -277,6 +301,8 @@ class CoreAccount implements rust.SyncServiceStateObserver {
   Future<void> close() async {
     _chats?.close();
     _state?.cancel();
+    _sendErrors?.cancel();
+    _again?.cancel();
     await _service?.stop();
     await _syncs.close();
     _client.dispose();
@@ -286,6 +312,8 @@ class CoreAccount implements rust.SyncServiceStateObserver {
   Future<void> signOut() async {
     _chats?.close();
     _state?.cancel();
+    _sendErrors?.cancel();
+    _again?.cancel();
     await _service?.stop();
     try {
       await _client.logout();

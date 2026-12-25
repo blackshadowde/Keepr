@@ -25,11 +25,12 @@ abstract class CoreLibrary {
     rust.ensureInitialized();
     rust.initPlatform(
       config: rust.TracingConfiguration(
-        // errors only: what people write never belongs in a log
         logLevel: rust.LogLevel.error,
         traceLogPacks: [],
         extraTargets: [],
-        writeToStdoutOrSystem: true,
+        // no logs at all: even at "error" the library also writes who
+        // talks to whom, and that never belongs in the phone's log
+        writeToStdoutOrSystem: false,
       ),
       useLightweightTokioRuntime: false,
     );

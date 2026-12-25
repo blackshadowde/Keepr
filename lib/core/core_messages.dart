@@ -51,6 +51,9 @@ class CoreMessage {
       mine: e.isOwn,
       send: switch (e.localSendState) {
         rust.NotSentYetEventSendState() => CoreSend.sending,
+        // no connection: it waits and goes by itself later
+        rust.SendingFailedEventSendState(isRecoverable: true) =>
+          CoreSend.sending,
         rust.SendingFailedEventSendState() => CoreSend.failed,
         _ => CoreSend.sent,
       },

@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: rust-core
-  cancel-in-progress: true
+  # the phone's library takes a while: let it finish and be kept
+  cancel-in-progress: false
 
 env:
   PKG: ${{ github.workspace }}/packages/keepr_matrix
@@ -110,8 +111,9 @@ jobs:
         env:
           KEEPR_TEST_SERVER: http://localhost:8008
         run: |
+          set -o pipefail
           flutter pub get
-          flutter test test/core_test.dart
+          flutter test test/core_test.dart 2>&1 | grep -v '^Shell:' | cut -c1-400
 
   # the phone's library, kept for the app builds
   android:
