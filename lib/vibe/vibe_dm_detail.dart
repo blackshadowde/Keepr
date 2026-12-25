@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -766,7 +767,7 @@ class VibeHashRow extends StatelessWidget {
   /// like Discord's unread channels.
   final int unread;
 
-  /// "#" for text, "🔊"-style icon for voice.
+  /// Its icon (one that fits the name when left out).
   final IconData? icon;
   final Color? iconColor;
   const VibeHashRow({
@@ -803,13 +804,11 @@ class VibeHashRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: 28,
-                child: icon != null
-                    ? Icon(icon, size: 19, color: iconColor ?? muted)
-                    : Text(
-                        '#',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 19, color: muted),
-                      ),
+                child: Icon(
+                  icon ?? vibeChannelIcon(label),
+                  size: 19,
+                  color: iconColor ?? muted,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1244,10 +1243,7 @@ class _DmSheetState extends State<_DmSheet> {
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
             child: Row(
               children: [
-                Text(
-                  '#',
-                  style: TextStyle(fontSize: 24, color: muted),
-                ),
+                Icon(vibeChannelIcon(), size: 22, color: muted),
                 const SizedBox(width: 12),
                 Text.rich(
                   TextSpan(

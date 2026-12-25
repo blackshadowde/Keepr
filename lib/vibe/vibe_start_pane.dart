@@ -604,7 +604,7 @@ class _PlaceCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          space ? Icons.workspaces_rounded : Icons.tag_rounded,
+                          space ? Icons.workspaces_rounded : Icons.chat_bubble_rounded,
                           size: 16,
                           color: cs.primary,
                         ),

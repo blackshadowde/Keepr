@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:collection/collection.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/config/themes.dart';
@@ -246,8 +247,10 @@ class HtmlMessage extends StatelessWidget {
             return WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: MatrixPill(
-                prefix: '#',
-                name: room?.getLocalizedDisplayname() ?? matrixId,
+                chat: true,
+                name:
+                    room?.getLocalizedDisplayname() ??
+                    matrixId.replaceFirst(RegExp('^[#!]'), ''),
                 avatar: room?.avatar,
                 uri: href,
                 outerContext: context,
@@ -729,12 +732,12 @@ class MatrixPill extends StatelessWidget {
   final double? fontSize;
   final Color? color;
 
-  /// "@" for people, "#" for chats (shown before the name, Discord style).
-  final String prefix;
+  /// A chat (its icon goes before the name) instead of a person ("@").
+  final bool chat;
 
   const MatrixPill({
     super.key,
-    this.prefix = '@',
+    this.chat = false,
     required this.name,
     required this.outerContext,
     this.avatar,
@@ -755,8 +758,24 @@ class MatrixPill extends StatelessWidget {
         onTap: UrlLauncher(outerContext, uri).launchUrl,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: Text(
-            '$prefix$name',
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (chat)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 3),
+                      child: Icon(
+                        vibeChannelIcon(name),
+                        size: (fontSize ?? 15) * 0.95,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                TextSpan(text: chat ? name : '@$name'),
+              ],
+            ),
             style: TextStyle(
               color: Theme.of(context).brightness == Brightness.dark
                   ? Color.lerp(accent, Colors.white, 0.35)

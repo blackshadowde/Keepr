@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/widgets/vibe_app.dart';
@@ -962,14 +963,12 @@ class _ChannelChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '#',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: active ? Colors.white70 : cs.onSurfaceVariant,
-                ),
+              Icon(
+                vibeChannelIcon(name),
+                size: 15,
+                color: active ? Colors.white70 : cs.onSurfaceVariant,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               Text(
                 name,
                 style: TextStyle(

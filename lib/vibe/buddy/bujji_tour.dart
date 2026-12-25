@@ -1011,7 +1011,7 @@ Widget _channelRow(BuildContext context, BujjiChannel c, {bool tick = false}) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('#$name', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: cs.onSurface)),
+              Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: cs.onSurface)),
               if (!tick && short.isNotEmpty)
                 Text(short, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
             ],

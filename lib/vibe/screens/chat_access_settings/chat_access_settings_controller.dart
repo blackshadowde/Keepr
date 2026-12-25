@@ -261,7 +261,6 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
     final input = await showTextInputDialog(
       context: context,
       title: l10n.editRoomAliases,
-      prefixText: '#',
       suffixText: domain,
       hintText: l10n.alias,
     );

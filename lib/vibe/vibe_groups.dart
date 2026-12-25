@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:file_picker/file_picker.dart';
@@ -909,7 +910,7 @@ class _LinkField extends StatelessWidget {
       style: TextStyle(color: t1),
       decoration: InputDecoration(
         labelText: 'Public link',
-        prefixText: '#',
+        prefixIcon: Icon(Icons.link_rounded, size: 20, color: t2),
         suffixText: ':$server',
         suffixStyle: TextStyle(color: t2),
         helperText: 'People can join with this link',
@@ -991,7 +992,7 @@ class _SheetTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Row(
         children: [
-          Text('#', style: TextStyle(fontSize: 24, color: muted)),
+          Icon(vibeChannelIcon(), size: 22, color: muted),
           const SizedBox(width: 12),
           Text.rich(
             TextSpan(
@@ -1777,7 +1778,7 @@ class _SheetHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
           child: Row(
             children: [
-              Text('#', style: TextStyle(fontSize: 24, color: muted)),
+              Icon(vibeChannelIcon(), size: 22, color: muted),
               const SizedBox(width: 12),
               Text.rich(
                 TextSpan(

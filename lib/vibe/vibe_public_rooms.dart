@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_communities.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -207,7 +208,7 @@ class _BrowserState extends State<_Browser> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                 child: Row(
                   children: [
-                    Text('#', style: TextStyle(fontSize: 24, color: t2)),
+                    Icon(vibeChannelIcon(), size: 22, color: t2),
                     const SizedBox(width: 12),
                     Text.rich(
                       TextSpan(

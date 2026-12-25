@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -147,9 +148,10 @@ class VibeChatIntro extends StatelessWidget {
               shape: BoxShape.circle,
               color: cs.surfaceContainerHighest,
             ),
-            child: Text(
-              dm ? '@' : '#',
-              style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold),
+            child: Icon(
+              dm ? Icons.person_rounded : vibeChannelIcon(name),
+              size: 38,
+              color: cs.onSurface,
             ),
           ),
           const SizedBox(height: 20),

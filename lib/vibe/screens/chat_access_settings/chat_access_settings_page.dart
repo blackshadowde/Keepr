@@ -240,7 +240,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   VibeCard(
                     children: [
                       VibeSettingsRow(
-                        icon: Icons.tag_rounded,
+                        icon: Icons.link_rounded,
                         title: L10n.of(context).globalChatId,
                         subtitle: room.id,
                         trailing: Icon(
