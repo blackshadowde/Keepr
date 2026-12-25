@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:flutter/material.dart';
 
 /// Shared building blocks for the Vibe passphrase / backup / verification UI.
@@ -160,7 +161,7 @@ class VibeButton extends StatelessWidget {
           disabledBackgroundColor: cs.surfaceContainerHighest,
           disabledForegroundColor: cs.onSurfaceVariant.withAlpha(150),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(fontFamily: VibeFont.family, fontSize: 16, fontWeight: FontWeight.w600),
         ),
         child: loading
             ? SizedBox.square(

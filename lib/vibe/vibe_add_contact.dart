@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_dm_finder.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -358,7 +359,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                      textStyle: TextStyle(fontFamily: VibeFont.family, 
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),

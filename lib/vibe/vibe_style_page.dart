@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -317,6 +318,23 @@ class _VibeStylePageState extends State<VibeStylePage> {
             );
           },
         ),
+        if (VibeFont.supported) ...[
+          const SizedBox(height: 12),
+          VibeCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              VibeSettingsRow(
+                icon: Icons.font_download_rounded,
+                title: 'Font',
+                value: VibeFont.picked?.name ?? 'Default',
+                onTap: () async {
+                  await VibeFont.open(context);
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         VibeGroups(
           children: [

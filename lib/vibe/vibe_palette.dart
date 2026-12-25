@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_theme_set.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +72,7 @@ abstract class VibePalette {
   static bool get isGlass => effective == VibeLook.glass;
 
   /// App font (the same in every look).
-  static String get fontFamily => 'GoogleSansFlex';
+  static String get fontFamily => VibeFont.family;
 
   /// The accent of the current look (buttons, links, ticks, toggles).
   /// Kept up to date by the app (from the active theme).

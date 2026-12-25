@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/vibe/screens/sign_in/view_model/model/public_homeserver_data.dart';
 import 'package:vibe/vibe/screens/sign_in/view_model/sign_in_view_model.dart';
@@ -132,7 +133,7 @@ class SignInPage extends StatelessWidget {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                              textStyle: TextStyle(fontFamily: VibeFont.family, 
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat_encryption_settings/chat_encryption_settings.dart';
@@ -336,7 +337,7 @@ class _VerifyCard extends StatelessWidget {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                          textStyle: TextStyle(fontFamily: VibeFont.family, 
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -505,7 +506,7 @@ class _Device extends StatelessWidget {
               foregroundColor: device.blocked
                   ? VibeSettingsStyle.text(context)
                   : _red,
-              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+              textStyle: TextStyle(fontFamily: VibeFont.family, 
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),

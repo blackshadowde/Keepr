@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:vibe/config/app_config.dart';
@@ -131,7 +132,7 @@ class _Reaction extends StatelessWidget {
     return Badge(
       isLabelVisible: count > 1,
       label: Text(count.toString()),
-      textStyle: TextStyle(fontFamily: 'GoogleSansFlex', fontSize: 10),
+      textStyle: TextStyle(fontFamily: VibeFont.family, fontSize: 10),
       textColor: theme.colorScheme.onPrimary,
       backgroundColor: theme.colorScheme.primary.withAlpha(200),
       child: InkWell(

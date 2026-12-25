@@ -5,6 +5,7 @@
 
 import 'dart:math' as math;
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -210,7 +211,7 @@ class _VibeWelcomeState extends State<VibeWelcome> {
                             onPressed: _isLast ? null : _finish,
                             style: TextButton.styleFrom(
                               foregroundColor: _lavender,
-                              textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                              textStyle: TextStyle(fontFamily: VibeFont.family, 
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -273,7 +274,7 @@ class _VibeWelcomeState extends State<VibeWelcome> {
                             horizontal: _isLast ? 28 : 24,
                           ),
                           shape: const StadiumBorder(),
-                          textStyle: const TextStyle(fontFamily: 'GoogleSansFlex', 
+                          textStyle: TextStyle(fontFamily: VibeFont.family, 
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),

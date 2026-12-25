@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_theme_set.dart';
 import 'package:vibe/config/app_config.dart';
@@ -67,6 +68,8 @@ abstract class VibeThemes {
       visualDensity: VisualDensity.standard,
       useMaterial3: true,
       fontFamily: VibePalette.fontFamily,
+      // letters your own font doesn't have
+      fontFamilyFallback: const [VibeFont.own],
       brightness: brightness,
       colorScheme: colorScheme,
       dividerColor: dividerColor,
