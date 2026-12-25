@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/utils/date_time_extension.dart';
@@ -40,6 +41,8 @@ class VibePhotoStack extends StatefulWidget {
       e.type == EventTypes.Message &&
       e.messageType == MessageTypes.Image &&
       !e.redacted &&
+      // a hidden photo keeps its own cover
+      !e.isHiddenMedia &&
       // a photo that couldn't be sent stays on its own, with Send again
       !e.status.isError &&
       e.inReplyToEventId(includingFallback: false) == null;

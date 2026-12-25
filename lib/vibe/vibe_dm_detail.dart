@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
@@ -626,6 +627,7 @@ class _MediaStripState extends State<_MediaStrip> {
           .where(
             (e) =>
                 !e.redacted &&
+                !e.isHiddenMedia &&
                 (e.messageType == MessageTypes.Image ||
                     e.messageType == MessageTypes.Video),
           )
@@ -1076,6 +1078,7 @@ extension on _Kind {
   bool Function(Event)? get filter => switch (this) {
     _Kind.media => (e) =>
         {MessageTypes.Image, MessageTypes.Video}.contains(e.messageType) &&
+        !e.isHiddenMedia &&
         !e.isVibeSticker,
     _Kind.files => (e) =>
         e.messageType == MessageTypes.File ||

@@ -10,6 +10,7 @@ import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/file_description.dart';
 import 'package:vibe/utils/url_launcher.dart';
+import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:vibe/vibe/vibe_stable_id.dart';
@@ -100,7 +101,8 @@ class ImageBubble extends StatelessWidget {
                       height: height,
                       fit: fit,
                     ),
-                    child: AppSettings.showThumbnailsInTimeline.value
+                    child: AppSettings.showThumbnailsInTimeline.value &&
+                            !event.isHiddenMedia
                       ? MxcImage(
                           cacheKey: VibeStableId.of(event),
                           cacheName: event.room.id,
@@ -125,6 +127,7 @@ class ImageBubble extends StatelessWidget {
                         ),
                   ),
                 ),
+                if (event.isHiddenMedia) const VibeHiddenLabel(),
               ],
             ),
           ),

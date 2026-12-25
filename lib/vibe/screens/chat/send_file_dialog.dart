@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:async/async.dart' show Result;
 import 'package:crop_image/crop_image.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat/image_edit_geometry.dart';
@@ -57,6 +58,9 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   /// The other person can open it once, then it's gone.
   bool viewOnce = false;
+
+  /// Blurred in the chat until someone taps it.
+  bool hidden = false;
 
   /// Images smaller than 20kb don't need compression.
   static const int minSizeToCompress = 20 * 1000;
@@ -202,6 +206,7 @@ class SendFileDialogState extends State<SendFileDialog> {
             extraContent: {
               if (label.isNotEmpty) 'body': label,
               if (viewOnce) VibeViewOnce.key: true,
+              if (hidden) VibeHiddenMedia.key: <String, Object?>{},
             },
             threadRootEventId: widget.threadRootEventId as EventId?,
             threadLastEventId: widget.threadLastEventId as EventId?,
@@ -227,6 +232,7 @@ class SendFileDialogState extends State<SendFileDialog> {
             extraContent: {
               if (label.isNotEmpty) 'body': label,
               if (viewOnce) VibeViewOnce.key: true,
+              if (hidden) VibeHiddenMedia.key: <String, Object?>{},
             },
             threadRootEventId: widget.threadRootEventId as EventId?,
             threadLastEventId: widget.threadLastEventId as EventId?,
@@ -615,6 +621,13 @@ class SendFileDialogState extends State<SendFileDialog> {
                     'View once',
                     () => setState(() => viewOnce = !viewOnce),
                     on: viewOnce,
+                  ),
+                  const SizedBox(width: 8),
+                  tool(
+                    Icons.visibility_off_rounded,
+                    'Hide until tapped',
+                    () => setState(() => hidden = !hidden),
+                    on: hidden,
                   ),
                   if (compressionSupported) ...[
                     const SizedBox(width: 8),

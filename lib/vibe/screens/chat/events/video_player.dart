@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:math';
 
@@ -94,6 +95,7 @@ class EventVideoPlayer extends StatelessWidget {
                 child: Stack(
                   children: [
                     if (event.hasThumbnail &&
+                        !event.isHiddenMedia &&
                         AppSettings.showThumbnailsInTimeline.value)
                       MxcImage(
                         event: event,
@@ -117,6 +119,9 @@ class EventVideoPlayer extends StatelessWidget {
                         height: height,
                         fit: BoxFit.cover,
                       ),
+                    if (event.isHiddenMedia)
+                      const Center(child: VibeHiddenLabel())
+                    else
                     Center(
                       child: CircleAvatar(
                         child: supportsVideoPlayer
