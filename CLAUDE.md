@@ -154,7 +154,9 @@ Last updated: 2026-12-25.
   - Space page A and About A from the canvas are built (`vibe_tree.dart`,
     `vibe_communities.dart`, `vibe_about_page.dart`).
   - Hidden photos and videos: `vibe_hidden_media.dart` (MSC4193).
-  - Plan for matrix-rust-sdk: `docs/rust-sdk.md`.
+  - Moving to matrix-rust-sdk with UniFFI for Dart is decided:
+    `docs/rust-sdk.md`. The trial (passed on a computer) is on the branch
+    `rust-core`, `packages/keepr_matrix`; next is step 1b, on a phone.
   - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
     not redrawn) under the thread's; `mainScroll` / `threadScroll` in
     `chat.dart`, `scrollController` is the one in front.
