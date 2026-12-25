@@ -3,6 +3,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
+
+import 'package:vibe/vibe/vibe_status.dart';
+import 'package:vibe/vibe/vibe_quiet_mail.dart';
+import 'package:vibe/vibe/vibe_activity_card.dart';
 import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
@@ -56,6 +61,91 @@ final RegExp _urlRegex = RegExp(r'https?://\S+');
 bool _isVoice(Event e) =>
     e.messageType == MessageTypes.Audio &&
     e.content.containsKey('org.matrix.msc3245.voice');
+
+/// What someone is up to: their status, and what they're listening to as a
+/// card. Follows their changes while the page is open; nothing when there's
+/// nothing to say.
+class _Now extends StatefulWidget {
+  final Room room;
+  final String userId;
+  const _Now({required this.room, required this.userId});
+
+  @override
+  State<_Now> createState() => _NowState();
+}
+
+class _NowState extends State<_Now> {
+  StreamSubscription? _sync;
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    VibeQuietMail.changes.addListener(_redraw);
+    _sync = widget.room.client.onSync.stream
+        .where((u) => u.rooms?.join?.containsKey(widget.room.id) ?? false)
+        .listen((_) => _redraw());
+  }
+
+  @override
+  void dispose() {
+    VibeQuietMail.changes.removeListener(_redraw);
+    _sync?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = VibeStatus.of(widget.room, widget.userId);
+    final on = s != null && s.active;
+    // the song is on its card; written out too only when they keep the card
+    // off their profile
+    final card = on && s.listening && s.activity?['card'] != false;
+    final words = on && !card
+        ? [s.emoji, s.text].where((x) => x.trim().isNotEmpty).join('  ')
+        : '';
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (words.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: VibeSettingsStyle.card(context),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Text(
+                  words,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: VibeSettingsStyle.text(context),
+                  ),
+                ),
+              ),
+            VibeActivityCard(status: s, client: widget.room.client),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Middle pane for one DM, like Vibgram: big picture, name, online state,
 /// then "# | chat" and the INFO channels. Nothing here loads media; each
@@ -148,9 +238,8 @@ class VibeDmDetail extends StatelessWidget {
     );
 
     return Material(
-      // the settings look: soft cards on the page colour, a little see-
-      // through so a wallpaper behind still shows at the edges
-      color: VibeSettingsStyle.page(context).withValues(alpha: 0.96),
+      // the settings look: soft cards on the page colour
+      color: VibeSettingsStyle.page(context),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -420,6 +509,8 @@ class VibeDmDetail extends StatelessWidget {
                   ],
                 ),
               ),
+              // their status, and the song while they listen to music
+              if (!group && other != null) _Now(room: room, userId: other),
               // from the home's pane: the chat itself, with what's new
               if (!settings)
                 StreamBuilder<Object?>(
