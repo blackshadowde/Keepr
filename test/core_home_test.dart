@@ -157,6 +157,8 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await AppSettings.init();
+    // the rows don't wait for the opening
+    await AppSettings.vibeBootIntro.setItem(false);
     // real letters and icons in the pictures
     for (final (family, files) in [
       (
@@ -262,6 +264,8 @@ void main() {
     await settle(tester);
     expect(find.text('Meera'), findsNothing);
     expect(find.text('Weekend plans'), findsOneWidget);
+    await tester.drag(find.text('Direct'), const Offset(300, 0));
+    await settle(tester);
     await tester.tap(find.text('All'));
     await settle(tester);
 
@@ -305,6 +309,8 @@ void main() {
 
   testWidgets('spaces and what is in them', (tester) async {
     await home(tester);
+    await tester.drag(find.text('Groups'), const Offset(-200, 0));
+    await settle(tester);
     await tester.tap(find.text('Spaces'));
     await settle(tester);
     await tester.tap(find.text('Photo club'));

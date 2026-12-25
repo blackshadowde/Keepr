@@ -497,11 +497,23 @@ class CoreAccount
 
   /// Puts a chat you have into a space.
   Future<void> addToSpace(String spaceId, String chatId) => _do(() async {
-    final service = await _client.spaceService();
+    // our server knows the way to both
+    final via = jsonEncode({
+      'via': [_client.userIdServerName()],
+    });
+    await _room(spaceId).sendStateEventRaw(
+      eventType: 'm.space.child',
+      stateKey: chatId,
+      content: via,
+    );
     try {
-      await service.addChildToSpace(childId: chatId, spaceId: spaceId);
-    } finally {
-      service.dispose();
+      await _room(chatId).sendStateEventRaw(
+        eventType: 'm.space.parent',
+        stateKey: spaceId,
+        content: via,
+      );
+    } catch (_) {
+      // not an admin of the chat: the space's side is what counts
     }
   });
 
