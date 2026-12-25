@@ -204,8 +204,8 @@ void main() {
         password: 'pass',
         device: 'Keepr home test',
       );
-      final anna = await signIn('anna');
-      final ben = await signIn('ben');
+      final anna = await signIn('cara');
+      final ben = await signIn('dan');
       CoreChat? row(CoreAccount a, String id) =>
           a.chats.all.where((c) => c.id == id).firstOrNull;
       Future<void> becomes(
@@ -219,12 +219,12 @@ void main() {
       });
 
       // someone by name, and the chat with them is always the same one
-      final found = await anna.people('ben');
+      final found = await anna.people('dan');
       expect(found.map((p) => p.id), contains(ben.id));
       expect((await anna.person(ben.id)).id, ben.id);
       final id = await anna.chatWith(ben.id);
       await becomes('the invite', ben, id, (c) => c.invited);
-      expect(row(ben, id)!.from, 'anna');
+      expect(row(ben, id)!.from, 'cara');
       await ben.accept(id);
       await becomes('in', ben, id, (c) => !c.invited);
       await becomes('direct', anna, id, (c) => c.direct);

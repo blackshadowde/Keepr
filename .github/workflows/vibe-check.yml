@@ -42,6 +42,8 @@ jobs:
         run: flutter test test/page_motion_test.dart
       - name: Picked files tests
         run: flutter test test/picked_files_test.dart
+      - name: Invite tests
+        run: flutter test test/core_address_test.dart
 
       # The full analyzer output (warnings and hints too) as a check on the
       # commit, readable from the GitHub API and the commit's Checks tab.

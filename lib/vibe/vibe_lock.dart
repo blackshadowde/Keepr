@@ -63,9 +63,12 @@ abstract class VibeLock {
   }
 
   /// Lock / unlock from the chat's long-press sheet.
-  static Future<void> toggle(BuildContext context, Room room) async {
+  static Future<void> toggle(BuildContext context, Room room) =>
+      toggleId(context, room.id);
+
+  static Future<void> toggleId(BuildContext context, String roomId) async {
     final messenger = ScaffoldMessenger.of(context);
-    final locking = !isLocked(room.id);
+    final locking = !isLocked(roomId);
     if (locking) {
       bool supported;
       try {
@@ -89,7 +92,7 @@ abstract class VibeLock {
       locking ? 'Confirm to lock this chat' : 'Confirm to unlock this chat',
     );
     if (!ok) return;
-    await setLocked(room.id, locking);
+    await setLocked(roomId, locking);
     VibeHaptics.medium();
     messenger.showSnackBar(
       SnackBar(

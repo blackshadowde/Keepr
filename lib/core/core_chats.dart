@@ -30,6 +30,9 @@ class CoreChat {
   final int members;
   final String topic;
 
+  /// The other person of a direct chat.
+  final String? person;
+
   /// Who invited you, while [invited].
   final String? from;
 
@@ -58,6 +61,7 @@ class CoreChat {
     this.public = false,
     this.members = 0,
     this.topic = '',
+    this.person,
     this.from,
   });
 }
@@ -214,6 +218,7 @@ class CoreChats implements rust.RoomListEntriesListener {
         ? info.cachedUserDefinedNotificationMode
         : await settings.getUserDefinedRoomNotificationMode(roomId: info.id);
     final from = info.inviter;
+    final other = info.heroes.firstOrNull;
     CoreWords? words;
     int? time;
     var mine = false;
@@ -230,7 +235,8 @@ class CoreChats implements rust.RoomListEntriesListener {
     return CoreChat(
       id: info.id,
       name: info.displayName ?? info.canonicalAlias ?? info.id,
-      picture: info.avatarUrl,
+      // a chat with one person has their picture
+      picture: info.avatarUrl ?? (info.isDm ? other?.avatarUrl : null),
       last: words,
       time: time == null ? null : DateTime.fromMillisecondsSinceEpoch(time),
       lastIsMine: mine,
@@ -246,6 +252,7 @@ class CoreChats implements rust.RoomListEntriesListener {
       public: info.isPublic ?? false,
       members: info.joinedMembersCount,
       topic: info.topic ?? '',
+      person: info.isDm ? other?.userId ?? from?.userId : null,
       from: from?.displayName ?? from?.userId,
     );
   }

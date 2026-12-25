@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Small pieces the screens on the new engine share.
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_problem.dart';
+import 'package:vibe/core/core_words.dart';
+
+/// A problem in plain words. [chat] is about a chat, not about signing in.
+String coreSay(Object e, {bool chat = false}) {
+  final p = CoreProblem.from(e);
+  return switch (p.kind) {
+    CoreTrouble.noServer =>
+      "Can't find that server. Check its address and your connection.",
+    CoreTrouble.oldServer =>
+      "This server doesn't have the newer sync that the new engine needs.",
+    CoreTrouble.wrongPassword =>
+      chat ? "You're not allowed to do that." : 'Wrong name or password.',
+    CoreTrouble.tooMany => 'Too many tries. Wait a little.',
+    CoreTrouble.signedOut => 'This sign-in ended. Sign out and in again.',
+    CoreTrouble.offline => 'No connection.',
+    CoreTrouble.other => "That didn't work.",
+  };
+}
+
+/// Does something with a chat; a problem shows at the bottom of the screen.
+/// True when it worked.
+Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await work();
+    return true;
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(coreSay(e, chat: true))));
+    return false;
+  }
+}
+
+/// What a message shows as: an icon for the kind, and its words.
+({IconData? icon, String text}) coreShow(CoreWords? w) => switch (w?.kind) {
+  null || CoreKind.notice || CoreKind.other => (icon: null, text: ''),
+  CoreKind.text => (icon: null, text: w!.text),
+  CoreKind.photo => (icon: Icons.photo_rounded, text: 'Photo'),
+  CoreKind.video => (icon: Icons.videocam_rounded, text: 'Video'),
+  CoreKind.voice => (icon: Icons.mic_rounded, text: 'Voice message'),
+  CoreKind.audio => (icon: Icons.music_note_rounded, text: w!.text),
+  CoreKind.file => (icon: Icons.description_rounded, text: w!.text),
+  CoreKind.location => (icon: Icons.place_rounded, text: 'Location'),
+  CoreKind.sticker => (icon: Icons.emoji_emotions_rounded, text: 'Sticker'),
+  CoreKind.poll => (icon: Icons.poll_rounded, text: w!.text),
+  CoreKind.deleted => (icon: Icons.delete_rounded, text: 'Deleted message'),
+  CoreKind.locked => (
+    icon: Icons.lock_rounded,
+    text: "Can't be read on this device yet",
+  ),
+};
+
+String coreMembers(int n) => n == 1 ? '1 member' : '$n members';
+
+/// A chat's newest message in one line, or what kind of chat it is.
+class CorePreview extends StatelessWidget {
+  final CoreChat chat;
+  final int maxLines;
+  final TextStyle style;
+  const CorePreview(
+    this.chat, {
+    required this.style,
+    this.maxLines = 1,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final last = coreShow(chat.last);
+    final some = last.text.isNotEmpty;
+    final text = some
+        ? '${chat.lastIsMine ? 'You: ' : ''}${last.text}'
+        : chat.direct
+        ? 'Encrypted chat'
+        : coreMembers(chat.members);
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (some && last.icon != null)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  last.icon,
+                  size: (style.fontSize ?? 14) * 1.1,
+                  color: style.color,
+                ),
+              ),
+            ),
+          TextSpan(text: text),
+        ],
+      ),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+}
+
+/// A picture with smooth corners; the first letter until it's there.
+class CorePicture extends StatefulWidget {
+  final CoreAccount account;
+  final String? url;
+  final String name;
+  final double size;
+  final double? corner;
+  const CorePicture({
+    required this.account,
+    required this.url,
+    required this.name,
+    this.size = 52,
+    this.corner,
+    super.key,
+  });
+
+  @override
+  State<CorePicture> createState() => _CorePictureState();
+}
+
+class _CorePictureState extends State<CorePicture> {
+  // the last few hundred, so scrolling back shows them at once
+  static final _kept = <String, Uint8List>{};
+  Uint8List? _bytes;
+
+  // two sizes are enough: rows, and big ones
+  int get _px => widget.size > 56 ? 320 : 160;
+  String get _key => '${widget.url}|$_px';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(CorePicture old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url) unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final url = widget.url;
+    final key = _key;
+    _bytes = url == null ? null : _kept[key];
+    if (url == null || _bytes != null) return;
+    try {
+      final b = await widget.account.picture(url, _px);
+      if (_kept.length > 300) _kept.remove(_kept.keys.first);
+      _kept[key] = b;
+      if (mounted && _key == key) setState(() => _bytes = b);
+    } catch (_) {
+      // the letter stays
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bytes = _bytes;
+    final size = widget.size;
+    final name = widget.name.replaceFirst(RegExp('^[@#!]'), '');
+    final corner = BorderRadius.circular(widget.corner ?? size * .23);
+    final letter = Text(
+      name.characters.isEmpty ? '' : name.characters.first.toUpperCase(),
+      style: TextStyle(fontSize: size * .4, color: cs.onPrimaryContainer),
+    );
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: ShapeDecoration(
+        color: cs.primaryContainer,
+        shape: RoundedSuperellipseBorder(borderRadius: corner),
+      ),
+      // a hairline keeps the shape on white-sided pictures
+      foregroundDecoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: corner,
+          side: BorderSide(
+            color: cs.outlineVariant.withValues(alpha: .35),
+            width: .6,
+          ),
+        ),
+      ),
+      alignment: Alignment.center,
+      child: bytes == null
+          ? letter
+          : Image.memory(
+              bytes,
+              width: size,
+              height: size,
+              cacheWidth: _px,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => letter,
+            ),
+    );
+  }
+}
+
+/// How many new messages; a dot when it was marked unread by hand.
+class CoreCount extends StatelessWidget {
+  final int count;
+  final bool dot;
+  final Color? color;
+  final Color? ink;
+  const CoreCount(this.count, {this.dot = false, this.color, this.ink, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0 && !dot) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
+    final size = count > 0 ? 20.0 : 10.0;
+    return Container(
+      constraints: BoxConstraints(minWidth: size),
+      height: size,
+      padding: EdgeInsets.symmetric(horizontal: count > 0 ? 6 : 0),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color ?? cs.primary,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: count == 0
+          ? null
+          : Text(
+              count > 99 ? '99+' : '$count',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: ink ?? cs.onPrimary,
+              ),
+            ),
+    );
+  }
+}

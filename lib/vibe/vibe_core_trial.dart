@@ -2,7 +2,6 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -12,8 +11,9 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
-import 'package:vibe/core/core_words.dart';
 import 'package:vibe/utils/client_manager.dart';
+import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// The new engine to try: sign in, the chats, a chat. Plain on purpose; the
@@ -27,21 +27,6 @@ class VibeCoreTrialPage extends StatefulWidget {
 
   @override
   State<VibeCoreTrialPage> createState() => _VibeCoreTrialPageState();
-}
-
-String _say(Object e) {
-  final p = CoreProblem.from(e);
-  return switch (p.kind) {
-    CoreTrouble.noServer =>
-      "Can't find that server. Check its address and your connection.",
-    CoreTrouble.oldServer =>
-      "This server doesn't have the newer sync that the new engine needs.",
-    CoreTrouble.wrongPassword => 'Wrong name or password.',
-    CoreTrouble.tooMany => 'Too many tries. Wait a little.',
-    CoreTrouble.signedOut => 'This sign-in ended. Sign out and in again.',
-    CoreTrouble.offline => 'No connection.',
-    CoreTrouble.other => "That didn't work.",
-  };
 }
 
 int _memory() => ProcessInfo.currentRss ~/ (1024 * 1024);
@@ -160,7 +145,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   Widget build(BuildContext context) {
     final account = _account;
     if (account != null) {
-      return _Chats(
+      return VibeCoreHome(
         account: account,
         numbers: _Numbers(
           today: ClientManager.startTime,
@@ -236,7 +221,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: SelectableText(
-              '${_say(_problem!)}\n\n${CoreProblem.from(_problem!).detail}',
+              '${coreSay(_problem!)}\n\n${CoreProblem.from(_problem!).detail}',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -303,187 +288,6 @@ class _Numbers extends StatelessWidget {
   }
 }
 
-({IconData? icon, String text}) _words(CoreWords? w) => switch (w?.kind) {
-  null || CoreKind.notice || CoreKind.other => (icon: null, text: ''),
-  CoreKind.text => (icon: null, text: w!.text),
-  CoreKind.photo => (icon: Icons.photo_rounded, text: 'Photo'),
-  CoreKind.video => (icon: Icons.videocam_rounded, text: 'Video'),
-  CoreKind.voice => (icon: Icons.mic_rounded, text: 'Voice message'),
-  CoreKind.audio => (icon: Icons.music_note_rounded, text: w!.text),
-  CoreKind.file => (icon: Icons.description_rounded, text: w!.text),
-  CoreKind.location => (icon: Icons.place_rounded, text: 'Location'),
-  CoreKind.sticker => (icon: Icons.emoji_emotions_rounded, text: 'Sticker'),
-  CoreKind.poll => (icon: Icons.poll_rounded, text: w!.text),
-  CoreKind.deleted => (icon: Icons.delete_rounded, text: 'Deleted message'),
-  CoreKind.locked => (
-    icon: Icons.lock_rounded,
-    text: "Can't be read on this device yet",
-  ),
-};
-
-class _Picture extends StatefulWidget {
-  final CoreAccount account;
-  final String? url;
-  final String name;
-  const _Picture({required this.account, required this.url, required this.name});
-
-  @override
-  State<_Picture> createState() => _PictureState();
-}
-
-class _PictureState extends State<_Picture> {
-  static final _kept = <String, Uint8List>{};
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
-  void didUpdateWidget(_Picture old) {
-    super.didUpdateWidget(old);
-    if (old.url != widget.url) unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final url = widget.url;
-    _bytes = url == null ? null : _kept[url];
-    if (url == null || _bytes != null) return;
-    try {
-      final b = await widget.account.picture(url, 156);
-      _kept[url] = b;
-      if (mounted && widget.url == url) setState(() => _bytes = b);
-    } catch (_) {
-      // the letter stays
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final bytes = _bytes;
-    return ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 52,
-        height: 52,
-        color: c.primaryContainer,
-        alignment: Alignment.center,
-        child: bytes != null
-            ? Image.memory(
-                bytes,
-                width: 52,
-                height: 52,
-                cacheWidth: 156,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              )
-            : Text(
-                widget.name.characters.isEmpty
-                    ? ''
-                    : widget.name.characters.first.toUpperCase(),
-                style: TextStyle(fontSize: 20, color: c.onPrimaryContainer),
-              ),
-      ),
-    );
-  }
-}
-
-class _Chats extends StatelessWidget {
-  final CoreAccount account;
-  final Widget numbers;
-  final VoidCallback onSignOut;
-  const _Chats({
-    required this.account,
-    required this.numbers,
-    required this.onSignOut,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(switch (account.sync) {
-          CoreSync.online => 'Chats',
-          CoreSync.starting => 'Connecting…',
-          CoreSync.offline => 'Waiting for connection',
-          CoreSync.stopped => 'Stopped',
-        }),
-        actions: [
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: onSignOut,
-          ),
-        ],
-      ),
-      body: StreamBuilder<void>(
-        stream: account.chats.changes,
-        builder: (context, _) {
-          final all = account.chats.all;
-          return ListView.builder(
-            itemCount: all.length + 1,
-            itemBuilder: (context, i) {
-              if (i == 0) return numbers;
-              final chat = all[i - 1];
-              final last = _words(chat.last);
-              final time = chat.time;
-              return ListTile(
-                key: ValueKey(chat.id),
-                minTileHeight: 72,
-                leading: _Picture(
-                  account: account,
-                  url: chat.picture,
-                  name: chat.name,
-                ),
-                title: Text(
-                  chat.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Row(
-                  children: [
-                    if (last.icon != null) ...[
-                      Icon(last.icon, size: 14, color: c.onSurfaceVariant),
-                      const SizedBox(width: 4),
-                    ],
-                    Expanded(
-                      child: Text(
-                        chat.invited
-                            ? 'Invited you'
-                            : '${chat.lastIsMine ? 'You: ' : ''}${last.text}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (time != null) Text(_when(context, time)),
-                    if (chat.unread > 0) Badge.count(count: chat.unread),
-                  ],
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => _ChatPage(account: account, chat: chat),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
 String _when(BuildContext context, DateTime t) {
   final l = MaterialLocalizations.of(context);
   return DateUtils.isSameDay(t, DateTime.now())
@@ -494,16 +298,21 @@ String _when(BuildContext context, DateTime t) {
       : l.formatShortMonthDay(t);
 }
 
-class _ChatPage extends StatefulWidget {
+/// A chat on the new engine, plain until step 3.
+class VibeCoreChatPage extends StatefulWidget {
   final CoreAccount account;
   final CoreChat chat;
-  const _ChatPage({required this.account, required this.chat});
+  const VibeCoreChatPage({
+    required this.account,
+    required this.chat,
+    super.key,
+  });
 
   @override
-  State<_ChatPage> createState() => _ChatPageState();
+  State<VibeCoreChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends State<_ChatPage> {
+class _ChatPageState extends State<VibeCoreChatPage> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   CoreMessages? _messages;
@@ -552,7 +361,7 @@ class _ChatPageState extends State<_ChatPage> {
 
   void _tell(Object e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_say(e))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(coreSay(e))));
   }
 
   Future<void> _send() async {
@@ -592,7 +401,7 @@ class _ChatPageState extends State<_ChatPage> {
                 itemCount: all.length,
                 itemBuilder: (context, i) {
                   final m = all[all.length - 1 - i];
-                  final w = _words(m.words);
+                  final w = coreShow(m.words);
                   if (w.text.isEmpty) return const SizedBox.shrink();
                   return Align(
                     key: ValueKey(m.key),
