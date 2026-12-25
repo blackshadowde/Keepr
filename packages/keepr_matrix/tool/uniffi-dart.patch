@@ -1,0 +1,155 @@
+diff --git a/src/gen/callback_interface.rs b/src/gen/callback_interface.rs
+index f45a864..209eb45 100644
+--- a/src/gen/callback_interface.rs
++++ b/src/gen/callback_interface.rs
+@@ -449,6 +449,29 @@ pub fn generate_callback_functions(
+                     Pointer.fromFunction<$ffi_method_type>($callback_method_name);
+             }
+         } else {
++            // Nothing to hand back: deliver it as a message, so Rust may call
++            // from any thread. Rust has moved on by the time this runs, so
++            // `outReturn` and `callStatus` point at freed stack and must not
++            // be touched. Rust sets the status to success before the call.
++            if m.return_type().is_none() && m.throws_type().is_none() {
++                return quote! {
++                    void $callback_method_name(int uniffiHandle, $(for param in &param_types => $param,) Pointer<Void> outReturn, Pointer<RustCallStatus> callStatus) {
++                        try {
++                            final obj = FfiConverterCallbackInterface$cls_name._handleMap.get(uniffiHandle);
++                            $(arg_lifts)
++                            obj.$method_name($(for arg in &arg_names => $arg,));
++                        } catch (e, s) {
++                            Zone.current.handleUncaughtError(e, s);
++                        } finally {
++                            $free_buffers
++                        }
++                    }
++
++                    final Pointer<NativeFunction<$ffi_method_type>> $(callback_method_name)Pointer =
++                        (NativeCallable<$ffi_method_type>.listener($callback_method_name)..keepIsolateAlive = false).nativeFunction;
++                };
++            }
++
+             // Handle return value using the oracle
+             let call_dart_method = if let Some(ret) = m.return_type() {
+                 DartCodeOracle::callback_return_handling(ret, method_name, arg_names)
+@@ -459,6 +482,7 @@ pub fn generate_callback_functions(
+ 
+             // Get the appropriate out return type
+             let out_return_type = DartCodeOracle::callback_out_return_type(m.return_type());
++
+             let sync_error_handling =
+                 callback_error_handling(m.throws_type(), type_helper, quote!(status));
+ 
+@@ -504,7 +528,7 @@ pub fn generate_callback_functions(
+         }
+ 
+         final Pointer<NativeFunction<$free_callback_type>> $free_callback_pointer =
+-            Pointer.fromFunction<$free_callback_type>($free_callback_fn);
++            (NativeCallable<$free_callback_type>.listener($free_callback_fn)..keepIsolateAlive = false).nativeFunction;
+ 
+         int $clone_callback_fn(int handle) {
+             try {
+diff --git a/src/gen/enums.rs b/src/gen/enums.rs
+index cc96acd..960956e 100644
+--- a/src/gen/enums.rs
++++ b/src/gen/enums.rs
+@@ -135,16 +135,17 @@ pub fn generate_enum(obj: &Enum, type_helper: &dyn TypeHelperRenderer) -> dart::
+             }
+         }
+         fn field_type(field: &Field, type_helper: &dyn TypeHelperRenderer) -> String {
+-            field
+-                .as_type()
+-                .as_renderable()
+-                .render_type(&field.as_type(), type_helper)
+-                .to_string()
+-                .expect("Could not stringify type")
+-                .replace("Error", "Exception")
++            DartCodeOracle::exception_safe_name(
++                &field
++                    .as_type()
++                    .as_renderable()
++                    .render_type(&field.as_type(), type_helper)
++                    .to_string()
++                    .expect("Could not stringify type"),
++            )
+         }
+         fn field_ffi_converter_name(field: &Field) -> String {
+-            field.as_type().as_codetype().ffi_converter_name().replace("Error", "Exception")
++            DartCodeOracle::exception_safe_name(&field.as_type().as_codetype().ffi_converter_name())
+         }
+         // A data-carrying variant's Dart class is named `{Variant}{Enum}`, which
+         // can collide with a real top-level type of the same name (e.g. enum
+diff --git a/src/gen/oracle.rs b/src/gen/oracle.rs
+index 8e95c7e..e09c0b1 100644
+--- a/src/gen/oracle.rs
++++ b/src/gen/oracle.rs
+@@ -46,9 +46,21 @@ impl DartCodeOracle {
+         }
+     }
+ 
+-    /// Replace any occurrence of `Error` with `Exception` to avoid Dart naming conflicts.
++    /// Replace `Error` with `Exception` where it ends a name, the same rule
++    /// as `class_name`. `ErrorKind` or `SendErrorListener` keep their names;
++    /// `ClientError?` and `List<ClientError>` change.
+     pub fn exception_safe_name(name: &str) -> String {
+-        name.replace("Error", "Exception")
++        let mut out = String::with_capacity(name.len() + 8);
++        let mut rest = name;
++        while let Some(at) = rest.find("Error") {
++            let after = &rest[at + 5..];
++            out.push_str(&rest[..at]);
++            let ends = !after.starts_with(|c: char| c.is_alphanumeric() || c == '_');
++            out.push_str(if ends { "Exception" } else { "Error" });
++            rest = after;
++        }
++        out.push_str(rest);
++        out
+     }
+ 
+     /// Get the idiomatic Dart rendering of a function name.
+@@ -318,7 +330,7 @@ impl DartCodeOracle {
+                 Type::Bytes => quote!(RustBuffer),
+                 Type::String => quote!(RustBuffer),
+                 Type::Timestamp => quote!(RustBuffer),
+-                Type::Duration => quote!(Int64),
++                Type::Duration => quote!(RustBuffer),
+                 Type::Optional { inner_type } => match **inner_type {
+                     Type::String => quote!(RustBuffer),
+                     _ => quote!(RustBuffer),
+@@ -328,7 +340,7 @@ impl DartCodeOracle {
+                 Type::Map { .. } => quote!(RustBuffer),
+                 Type::Box { inner_type } => Self::native_type_label(Some(inner_type)),
+                 Type::Object { .. } => quote!(Pointer<Void>),
+-                Type::Enum { .. } => quote!(Int32),
++                Type::Enum { .. } => quote!(RustBuffer),
+                 Type::Record { .. } => quote!(RustBuffer),
+                 // A custom type is only a Dart-level alias; across the FFI it is
+                 // represented by its builtin, so recurse rather than emitting the
+@@ -359,7 +371,7 @@ impl DartCodeOracle {
+                 Type::Bytes => quote!(RustBuffer),
+                 Type::String => quote!(RustBuffer),
+                 Type::Timestamp => quote!(RustBuffer),
+-                Type::Duration => quote!(int),
++                Type::Duration => quote!(RustBuffer),
+                 Type::Optional { inner_type } => match **inner_type {
+                     Type::String => quote!(RustBuffer),
+                     _ => quote!(RustBuffer),
+@@ -369,7 +381,7 @@ impl DartCodeOracle {
+                 Type::Map { .. } => quote!(RustBuffer),
+                 Type::Box { inner_type } => Self::native_dart_type_label(Some(inner_type)),
+                 Type::Object { .. } => quote!(Pointer<Void>),
+-                Type::Enum { .. } => quote!(int),
++                Type::Enum { .. } => quote!(RustBuffer),
+                 Type::Record { .. } => quote!(RustBuffer),
+                 // See `native_type_label`: custom types are Dart-level aliases and
+                 // cross the FFI as their builtin.
+@@ -514,9 +526,6 @@ impl DartCodeOracle {
+         // Use index-based variable names to avoid conflicts
+         if let Type::Boolean = arg_type {
+             quote!(final bool_arg$(arg_idx) = $arg_name == 1;)
+-        } else if let Type::Enum { .. } = arg_type {
+-            let converter = arg_type.as_codetype().ffi_converter_name();
+-            quote!(final arg$(arg_idx) = $converter.read(createUint8ListFromInt($arg_name)).value;)
+         } else if let Type::Bytes = arg_type {
+             quote!(final arg$(arg_idx) = FfiConverterUint8List.lift($arg_name);)
+         } else if let Type::String = arg_type {

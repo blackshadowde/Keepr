@@ -1,0 +1,125 @@
+name: Rust core trial
+
+# Builds the Rust Matrix library, makes its Dart bindings and tries them.
+# Builds no app and publishes nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [rust-core]
+    paths:
+      - packages/keepr_matrix/**
+      - .github/workflows/rust-core.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-core
+  cancel-in-progress: true
+
+env:
+  PKG: ${{ github.workspace }}/packages/keepr_matrix
+  WORK: ${{ github.workspace }}/work
+
+jobs:
+  bindings:
+    if: ${{ !contains(github.event.head_commit.message, '[size]') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash "$PKG/tool/fetch.sh" "$WORK"
+      - run: rustup update stable --no-self-update && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            work/sdk
+            work/uniffi-dart
+          cache-on-failure: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .tool_versions.yaml
+          cache: true
+      - name: Build the library
+        working-directory: work/sdk
+        run: |
+          . "$PKG/tool/versions.env"
+          cargo build -p matrix-sdk-ffi --lib --no-default-features --features "$SDK_FEATURES"
+      - name: Build the generator
+        working-directory: work/uniffi-dart
+        run: cargo build --features binary --bin uniffi_bindgen_dart
+      - name: Make the bindings
+        working-directory: work/sdk
+        run: |
+          mkdir -p "$PKG/native/linux-x64" "$PKG/lib"
+          cp target/debug/libmatrix_sdk_ffi.so "$PKG/native/linux-x64/"
+          ../uniffi-dart/target/debug/uniffi_bindgen_dart --library \
+            --config "$PKG/tool/uniffi.toml" --out-dir "$PKG/lib" \
+            target/debug/libmatrix_sdk_ffi.so
+          wc "$PKG"/lib/*.dart
+      - name: Show the bindings
+        if: always()
+        run: |
+          cd "$PKG" && tar cJ lib | base64 -w 1000 | sed 's/^/B64:/'
+      - name: Check them
+        working-directory: packages/keepr_matrix
+        run: |
+          flutter pub get
+          dart analyze --no-fatal-warnings lib hook > /tmp/a.txt || true
+          grep -cE "^ *error" /tmp/a.txt || true
+          grep -E "^ *error" /tmp/a.txt | head -150
+          tail -1 /tmp/a.txt
+          ! grep -qE "^ *error" /tmp/a.txt
+      - name: Start a Matrix server
+        run: |
+          mkdir -p /tmp/syn && chmod 777 /tmp/syn
+          docker run --rm -v /tmp/syn:/data -e SYNAPSE_SERVER_NAME=localhost \
+            -e SYNAPSE_REPORT_STATS=no matrixdotorg/synapse:latest generate
+          sudo tee -a /tmp/syn/homeserver.yaml >/dev/null <<'Y'
+          enable_registration: true
+          enable_registration_without_verification: true
+          rc_message: {per_second: 1000, burst_count: 1000}
+          rc_login:
+            address: {per_second: 1000, burst_count: 1000}
+            account: {per_second: 1000, burst_count: 1000}
+            failed_attempts: {per_second: 1000, burst_count: 1000}
+          Y
+          docker run -d --name syn -v /tmp/syn:/data -p 8008:8008 matrixdotorg/synapse:latest
+          for i in $(seq 60); do curl -sf localhost:8008/health && break; sleep 1; done
+          for u in anna ben; do
+            docker exec syn register_new_matrix_user -c /data/homeserver.yaml -u $u -p pass --no-admin http://localhost:8008
+          done
+      - name: Two accounts talk
+        working-directory: packages/keepr_matrix
+        run: |
+          timeout 400 dart run tool/trial.dart http://localhost:8008 /tmp/trial 2>&1 > /tmp/t.txt || true
+          grep -v "^TRIAL" /tmp/t.txt | cut -c1-300 | tail -40
+          grep "^TRIAL" /tmp/t.txt
+          grep -q "ALL OK" /tmp/t.txt
+
+  android:
+    if: contains(github.event.head_commit.message, '[size]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash "$PKG/tool/fetch.sh" "$WORK"
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: work/sdk
+          cache-on-failure: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - name: Build for phones (arm64) and measure
+        working-directory: work/sdk
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          . "$PKG/tool/versions.env"
+          export CARGO_PROFILE_SMALL_RELEASE_STRIPPED_OPT_LEVEL=z CARGO_PROFILE_SMALL_RELEASE_STRIPPED_CODEGEN_UNITS=1
+          cargo ndk --target aarch64-linux-android --platform 29 -o out rustc \
+            --lib -p matrix-sdk-ffi --profile small-release-stripped --no-default-features --features "$SDK_FEATURES" --crate-type cdylib
+          f=out/arm64-v8a/libmatrix_sdk_ffi.so
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all "$f"
+          readelf -lW "$f" | grep LOAD
+          echo "SIZE $(stat -c %s "$f") zipped $(gzip -9c "$f" | wc -c)"
