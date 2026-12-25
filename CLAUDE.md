@@ -132,8 +132,13 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-12-25.
 
+- Built, not published (2026-12-25): Keepr 3.1.184 (release run 184 from
+  `vibe-next` at 35f74841a, Android arm64 only, publish off; artifact
+  `keepr-3.1.184`, kept until 2027-03-25). The first build with everything in
+  the next point. RELEASE_NOTES.md still covers 3.1.182: rewrite it before
+  publishing. No Play bundle.
 - On `vibe-next` (2026-12-25), after 3.1.183 (built from `vibe-next` at
-  0eceb4912, 2026-12-20). Not built, not tried on a phone:
+  0eceb4912, 2026-12-20). In 3.1.184, not tried on a phone:
   - Caught up with FluffyChat 2.12.0 fixes (list in CHANGELOG), Matrix SDK 21
     (typed ids: `RoomId(x)`, `UserId(x)`, `EventId(x)`…, `x as EventId?` for
     nullable ones), Flutter 3.50.4. Left from FluffyChat: call state with
