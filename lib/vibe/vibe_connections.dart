@@ -13,7 +13,9 @@ import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_status.dart';
+import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 
 /// A song someone is playing, from a connected account.
@@ -939,18 +941,6 @@ class VibeConnectionsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-                  child: Text(
-                    'CONNECTIONS',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.9,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ),
                 if (on.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -1013,6 +1003,28 @@ class VibeConnectionsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Profile > Connections: every music service, each with its account.
+class VibeScrobblersPage extends StatelessWidget {
+  const VibeScrobblersPage({super.key});
+
+  static Future<void> open(BuildContext context) => Navigator.of(context).push(
+    VibeSheetPageRoute<void>(
+      builder: (_) => const VibeSettingsTheme(child: VibeScrobblersPage()),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => VibeTitledPage(
+    title: 'Scrobblers',
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: VibeConnectionsCard(color: VibeSettingsStyle.card(context)),
+      ),
+    ],
+  );
 }
 
 /// Connect a service: type your username, Keepr checks it and shows what

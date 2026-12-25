@@ -567,7 +567,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: sub),
     );
     // a settings row: a soft square with its icon, the words, a switch or ›
-    Widget row(Widget icon, String title, {String? hint, Widget? end, VoidCallback? onTap}) => VibePressable(
+    Widget row(Widget icon, String title, {Widget? end, VoidCallback? onTap}) => VibePressable(
       scale: 0.98,
       child: InkWell(
         onTap: onTap,
@@ -584,16 +584,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
-                    if (hint != null) ...[
-                      const SizedBox(height: 2),
-                      Text(hint, style: TextStyle(fontSize: 13, color: sub)),
-                    ],
-                  ],
-                ),
+                child: Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
               ),
               end ?? Icon(Icons.chevron_right_rounded, color: sub, size: 22),
             ],
@@ -991,7 +982,6 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                             ),
                           ),
                           'Show my name in a pill',
-                          hint: 'Your name and status on your messages',
                           end: Switch(
                             value: _pill,
                             onChanged: (v) {
@@ -1004,13 +994,11 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                         row(
                           Icon(Icons.sell_rounded, size: 20, color: cs.onSurface),
                           'Group tag',
-                          hint: 'A short tag next to your name in groups',
                           onTap: () => VibeMemberTags.pick(context, widget.client),
                         ),
                         row(
                           Icon(Icons.qr_code_2_rounded, size: 20, color: cs.onSurface),
                           'Sign in on another device',
-                          hint: 'Show a code to scan with a new phone',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => VibeQrShowPage(client: widget.client),
@@ -1020,20 +1008,25 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                       ],
                     ),
                   ),
-                  // what you're listening to, from Last.fm or ListenBrainz
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: VibeConnectionsCard(color: card),
-                  ),
                   box(
-                    row(
-                      Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
-                      'Settings',
-                      onTap: () {
-                        final router = GoRouter.of(context);
-                        Navigator.of(context).pop();
-                        router.go('/rooms/settings');
-                      },
+                    Column(
+                      children: [
+                        // the music services you share what you play from
+                        row(
+                          Icon(Icons.graphic_eq_rounded, size: 20, color: cs.onSurface),
+                          'Connections',
+                          onTap: () => VibeScrobblersPage.open(context),
+                        ),
+                        row(
+                          Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
+                          'Settings',
+                          onTap: () {
+                            final router = GoRouter.of(context);
+                            Navigator.of(context).pop();
+                            router.go('/rooms/settings');
+                          },
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
