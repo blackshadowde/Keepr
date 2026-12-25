@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //
-// From rustls-platform-verifier 0.7.1, unchanged (only this note added):
+// From rustls-platform-verifier 0.7.1, with one change (marked "Keepr"):
 // https://github.com/rustls/rustls-platform-verifier
 // Its licence is in LICENSES/rustls-platform-verifier-MIT.txt. It must match
 // the version matrix-sdk-ffi is built with; raise them together.
@@ -364,7 +364,14 @@ internal object CertificateVerifier {
             try {
                 validator.validate(certFactory.generateCertPath(validChain), parameters)
             } catch (e: CertPathValidatorException) {
-                return VerificationResult(StatusCode.Revoked, e.toString())
+                // Keepr: only a certificate that is on a revoked list counts
+                // as revoked. Those lists are at plain http addresses, which
+                // Keepr doesn't allow, so usually it can't be looked up, and
+                // that alone must not refuse every server. The certificate
+                // itself was fully checked above.
+                if (e.reason == CertPathValidatorException.BasicReason.REVOKED) {
+                    return VerificationResult(StatusCode.Revoked, e.toString())
+                }
             }
         } else {
             // This is allowed to be skipped since revocation checking is best-effort.

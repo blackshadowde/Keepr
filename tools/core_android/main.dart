@@ -12,6 +12,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SizedBox.shrink());
   CoreLibrary.logs = true;
+  // these have a bad certificate each and must be refused; run.sh reads the
+  // reason in the log
+  const bad = String.fromEnvironment('BAD');
+  for (final s in bad.split(',')) {
+    try {
+      await CoreAccount.reach(await CorePhone.place(), s);
+    } catch (_) {}
+  }
   const servers = String.fromEnvironment('SERVERS');
   for (final s in servers.split(',')) {
     try {
