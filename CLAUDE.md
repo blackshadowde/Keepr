@@ -155,6 +155,21 @@ Last updated: 2026-12-25.
     `vibe_communities.dart`, `vibe_about_page.dart`).
   - Hidden photos and videos: `vibe_hidden_media.dart` (MSC4193).
   - Plan for matrix-rust-sdk: `docs/rust-sdk.md`.
+  - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
+    not redrawn) under the thread's; `mainScroll` / `threadScroll` in
+    `chat.dart`, `scrollController` is the one in front.
+  - Attaching: everything picked with + goes to `pendingFiles`
+    (`addPendingFiles`), `VibePendingFilesStrip` flies it out of `attachKey`;
+    `openPendingFile` opens `SendFileDialog(initial:)`.
+  - Home: `_HomeUnder` holds title, filters and list and never unmounts;
+    person / space / + pages slide over it (`_pageOver`). `VibeHomeFilters`
+    (`chat.keepr.home_filters`, `chat.keepr.home_filter_first`).
+  - `VibeFont` (`chat.keepr.fonts`, `chat.keepr.font`, files in the app's
+    `fonts` folder). Name the font with `VibeFont.family`, never by hand.
+  - `CallCooler`: camera options, and Android's thermal status every 12 s.
+  - `SystemProxy` (`HttpOverrides`): the network's proxy for all requests.
+  - Play rejections and what to send: `docs/play/README.md`. A new bundle
+    has to go to Production.
 - Built, not published (2026-12-01): Keepr 3.1.182 (release run 182 from
   `Vibe` at 2e7bd1bbe, Android only, publish off; artifact `keepr-3.1.182`,
   kept until 2027-03-01). Holds Nearby (steps 1 to 3, see `docs/nearby.md`;
