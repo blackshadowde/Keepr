@@ -130,8 +130,20 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-26.
 
+- On `vibe-next` (2026-12-26), after 3.1.184:
+  - One page motion (`vibe_swipe.dart`): `vibeRiseT`, `VibeRising` (the page),
+    `VibeSteppedBack` (the one under it), `vibeSinkTime`. Used by every route,
+    the home's person / space / + pages and `VibeThreadLayer`. Closing:
+    swipe right anywhere or pull the top 72 px down. `test/page_motion_test.dart`.
+  - Lists that scroll sideways claim the finger in `CustomScrollBehavior`, so
+    they never close the page.
+  - `VibePendingFiles.waitingIn(room)`: picked files live per chat for as long
+    as Keepr runs.
+  - Last.fm: since 2026-12-01 reading needs a key whose owner has Last.fm Pro
+    (error 33). `VibeConnections.lastfmClosed`. Works again by itself if the
+    owner's account gets Pro.
 - Built, not published (2026-12-25): Keepr 3.1.184 (release run 184 from
   `vibe-next` at 35f74841a, Android arm64 only, publish off; artifact
   `keepr-3.1.184`, kept until 2027-03-25). The first build with everything in

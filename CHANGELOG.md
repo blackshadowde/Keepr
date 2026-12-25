@@ -3,6 +3,13 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-26
+
+- Every page and pane rises from the bottom and goes back down in one motion: chats, a person's page, spaces, settings, threads and the tour. The page underneath steps back a little. Swipe right anywhere, or pull a page's top bar down, and it sinks with your finger ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+- Tapping a picture on the home screen no longer ends in a black screen ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+- Swiping through picked photos and files (or any other row that scrolls sideways) no longer closes the chat. Picked files also stay in the text box when you close the chat, until you send or remove them ([227c7c5b1](https://github.com/blackshadowde/keepr/commit/227c7c5b13f9150b61c423eddd24377c800d2177))
+- Last.fm: since December it only answers apps that pay for it. Keepr says so in plain words and offers ListenBrainz, which is free ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
+
 ## 2026-12-25
 - `docs/rust-sdk.md`: the move to the Rust Matrix library goes through UniFFI for Dart; the first trial passed on a computer (branch `rust-core`), with its results and the next steps ([d7e87ab73](https://github.com/blackshadowde/keepr/commit/d7e87ab732e63446f2f7224d5f32d8c8bd98ca4c))
 - Threads: the chat stays as it is under an open thread, so opening and closing no longer build the whole list again; the thread is laid out before it moves, and the chat comes back at the place you left it. Writing in a thread redraws only the thread. The replies pane no longer redraws its messages on every step of the keyboard or on every sync ([846d9717f](https://github.com/blackshadowde/keepr/commit/846d9717f123eed0d8203df0ec241389d5b46ce4))
