@@ -143,8 +143,9 @@ class VibePortraitTheme extends StatelessWidget {
       on ? Theme(data: black(context), child: child) : child;
 }
 
-/// The portrait itself: letters build in from the top, a few always
-/// flicker, a slow light passes down, a finger scatters them (they spring
+/// The portrait itself: letters rain down and settle into the picture, each
+/// column in its own time; then it breathes in slow waves with a drop
+/// running down now and then. A few letters always flicker, a finger scatters them (they spring
 /// back) and the eyes look towards it. A tap plays it again.
 class VibeLivingPortrait extends StatefulWidget {
   final Uint8List? bytes;
@@ -195,12 +196,36 @@ class _VibeLivingPortraitState extends State<VibeLivingPortrait>
   double _moved = 0, _gx = 0, _gy = 0;
   bool _still = false;
 
+  // the rain, per column: when it starts, how fast it falls (rows a second),
+  // from how high, and the odd drop later on
+  final _late = Float32List(_cols), _fall = Float32List(_cols);
+  final _high = Float32List(_cols);
+  final _dropAt = Float32List(_cols), _dropV = Float32List(_cols);
+  final _dropGap = Float32List(_cols);
+
+  // neighbours fall close together, so the front is a soft wave with
+  // stragglers, never a straight line
+  void _newRain() {
+    final a = _rnd.nextDouble() * 6.28, b = _rnd.nextDouble() * 6.28;
+    for (var k = 0; k < _cols; k++) {
+      final wave =
+          .5 + .28 * math.sin(k * .13 + a) + .22 * math.sin(k * .31 + b);
+      _late[k] = .6 * wave + .35 * _rnd.nextDouble() - .15;
+      _fall[k] = 30 + 26 * _rnd.nextDouble();
+      _high[k] = 5 + 11 * _rnd.nextDouble();
+      _dropV[k] = 9 + 13 * _rnd.nextDouble();
+      _dropGap[k] = _rows * (2.2 + 3.2 * _rnd.nextDouble());
+      _dropAt[k] = _rnd.nextDouble() * _dropGap[k];
+    }
+  }
+
   Float32List? _rst, _rect;
   Int32List? _colors;
 
   @override
   void initState() {
     super.initState();
+    _newRain();
     _load();
     _ticker.start();
   }
@@ -469,32 +494,62 @@ class _VibeLivingPortraitState extends State<VibeLivingPortrait>
     final rect = _rect ??= Float32List(n * 4);
     final colors = _colors ??= Int32List(n);
     final e = (_now - _start).inMicroseconds / 1e6;
-    // letters build in from the top, still deciding for a moment
-    final front = _still ? _rows + 20.0 : e / 1.7 * (_rows + 14);
-    final scan = ((e * .16) % 1.4 - .2) * _rows;
     final scale = 1 / _atlasDpr;
     for (var i = 0; i < n; i++) {
       final k = i % _cols, r = i ~/ _cols;
-      final behind = front - r;
       var lv = _target[i];
-      if (behind < 0) {
-        lv = 0;
-      } else if (behind < 5 && !_still) {
-        lv = (_rnd.nextDouble() * last * (behind < 2 ? .5 : 1)).floor();
-      } else if (_tw[i] > 0) {
-        _tw[i]--;
-        lv = (lv + _rnd.nextInt(5) - 2).clamp(0, last);
-      } else if (!_still && _rnd.nextDouble() < .004) {
-        _tw[i] = 4;
+      var y = 0.0, x = 0.0, shine = 0.0, show = 1.0;
+      if (!_still) {
+        // how long ago this column's rain reached this letter's place
+        final age = e - _late[k] - r / _fall[k];
+        if (age < 0) {
+          lv = 0;
+        } else if (lv == 0) {
+          // nothing to land here: the drop passes by, faintly
+          if (age < .2) {
+            lv = 6 + _rnd.nextInt(last - 6);
+            show = .4 * (1 - age / .2);
+          }
+        } else if (age < .62) {
+          // falling the last stretch, slowing as it lands; it changes on
+          // the way and is brightest while it moves
+          final u = 1 - age / .62;
+          y = -_high[k] * ch * u * u;
+          show = math.min(1.0, age * 9);
+          shine = .55 * u;
+          if (u > .3) lv = 8 + _rnd.nextInt(last - 8);
+        } else {
+          // settled: a tiny give after landing, then slow waves
+          final a = age - .62;
+          if (a < .7) y = ch * .55 * math.exp(-6 * a) * math.sin(13 * a);
+          final calm = math.min(1.0, a / 1.5);
+          y += ch * .2 * calm *
+              math.sin(k * .15 - e * 1.25 + math.sin(r * .1 + e * .5));
+          x = cw * .2 * calm * math.sin(r * .19 + e * .95 + k * .04);
+          // a drop running down its column: bright at its head, fading up
+          final head = (_dropAt[k] + e * _dropV[k]) % _dropGap[k] - 4;
+          final d = head - r;
+          if (d >= 0 && d < 9) {
+            final g = (1 - d / 9) * (1 - d / 9);
+            shine = .5 * g * calm;
+            y += ch * .4 * g * calm;
+            if (d < 1 && _tw[i] == 0) _tw[i] = 3;
+          }
+          if (_tw[i] > 0) {
+            _tw[i]--;
+            lv = (lv + _rnd.nextInt(5) - 2).clamp(0, last);
+          } else if (_rnd.nextDouble() < .003) {
+            _tw[i] = 4;
+          }
+        }
       }
-      final glow = math.max(0.0, 1 - (r - scan).abs() / 3) * .35;
       final a = lv <= 0
           ? 0.0
-          : math.min(1.0, .22 + .78 * lv / last + glow + _glow[i] * .5);
+          : math.min(1.0, .22 + .78 * lv / last + shine + _glow[i] * .5) * show;
       rst[i * 4] = scale;
       rst[i * 4 + 1] = 0;
-      rst[i * 4 + 2] = k * cw + _dx[i];
-      rst[i * 4 + 3] = top + r * ch + _dy[i];
+      rst[i * 4 + 2] = k * cw + _dx[i] + x;
+      rst[i * 4 + 3] = top + r * ch + _dy[i] + y;
       rect[i * 4] = lv * aw;
       rect[i * 4 + 1] = 0;
       rect[i * 4 + 2] = lv * aw + aw;
@@ -538,7 +593,10 @@ class _VibeLivingPortraitState extends State<VibeLivingPortrait>
           },
           onPointerUp: (_) {
             // a tap (no drag) plays it again from the top
-            if (_down != null && _moved < 8) _start = _now;
+            if (_down != null && _moved < 8) {
+              _newRain();
+              _start = _now;
+            }
             _down = null;
             _ptr = null;
           },
