@@ -131,8 +131,16 @@ every contributor and package checked first.
   nothing behind.
 - Test APK: 3.1.185 (release run 185, not published, 133 MB; 3.1.184 from
   `vibe-next` is 104 MB). It has everything 3.1.184 has.
-- Still open: `unredacted.org`'s sync (the page says so if it's too old),
-  the numbers on a phone, a night's battery.
+- `unredacted.org` has the newer sync (checked 2026-12-26).
+- 3.1.185 couldn't connect to any server: certificates that name only a
+  revoked list (at a plain http address, which Keepr doesn't allow) counted as
+  revoked. `CertificateVerifier.kt` now refuses only really revoked ones; the
+  change is marked "Keepr". So a revoked list is never downloaded, the same as
+  in today's Keepr. Keep the change when raising the library.
+- "Rust core on Android" (`tools/core_android/`) runs a release build on an
+  emulator: real servers must be reached, bad certificates refused. Run it
+  for every change to the library or to Android's part.
+- Still open: the numbers on a phone, a night's battery.
 
 ## Moved and dropped (update this)
 
