@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:keepr_matrix/matrix_sdk.dart' as base;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_chats.dart';
@@ -444,14 +445,18 @@ class CoreAccount
             : rust.RoomPreset.publicChat,
         invite: people,
         canonicalAlias: address,
-        // only admins write into the space itself
-        powerLevelContentOverride: rust.PowerLevels(
-          eventsDefault: 100,
-          users: const {},
-          events: const {},
-        ),
       ),
     );
+    try {
+      // only admins write into the space itself. Not when creating it: that
+      // would replace the server's own list of who's an admin
+      final room = await _client.awaitRoomRemoteEcho(roomId: id);
+      await room.applyPowerLevelChanges(
+        changes: base.RoomPowerLevelChanges(eventsDefault: 100),
+      );
+    } catch (_) {
+      // it still works, only looser
+    }
     try {
       await newChannel(id, 'general', people: people);
     } catch (_) {

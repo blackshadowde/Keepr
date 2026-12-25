@@ -392,32 +392,31 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         ? mine.where((c) => !c.fresh && !c.pinned).toList()
         : mine.toList();
     final folded = cards.length > 5;
-    final rows = <Widget Function()>[
-      if (invites.isNotEmpty) () => const VibeSectionLabel('Invites'),
+    final rows = <(String, Widget Function())>[
+      if (invites.isNotEmpty)
+        ('invites', () => const VibeSectionLabel('Invites')),
       for (final c in invites)
-        () => CoreInviteRow(
-          key: ValueKey('i${c.id}'),
+        ('i${c.id}', () => CoreInviteRow(
           account: _account,
           chat: c,
           onIn: () => _open(c),
-        ),
+        )),
       if (onSpaces && spaces.isEmpty)
-        () => _note(
+        ('none', () => _note(
           q.isEmpty
               ? 'No spaces yet. Start one with the + button.'
               : 'No space by that name.',
-        ),
+        )),
       if (!onSpaces && some.isEmpty)
-        () => _note(
+        ('none', () => _note(
           q.isNotEmpty
               ? 'No chat by that name.'
               : _filter == VibeHomeFilter.unread
               ? 'All read.'
               : 'Nothing here yet.',
-        ),
+        )),
       for (final s in spaces)
-        () => VibePressable(
-          key: ValueKey('s${s.id}'),
+        ('s${s.id}', () => VibePressable(
           scale: .97,
           child: CoreChatRow(
             account: _account,
@@ -436,10 +435,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                     onOpen: () => _openSpace(s),
                   ),
           ),
-        ),
+        )),
       for (final c in cards)
-        () => CoreFreshCard(
-          key: ValueKey('f${c.id}'),
+        ('f${c.id}', () => CoreFreshCard(
           account: _account,
           chat: c,
           foldable: folded,
@@ -449,10 +447,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
           }),
           onTap: () => _open(c),
           onHold: () => _hold(c),
-        ),
+        )),
       for (final c in rest)
-        () => VibePressable(
-          key: ValueKey(c.id),
+        ('c${c.id}', () => VibePressable(
           scale: .97,
           child: CoreChatRow(
             account: _account,
@@ -460,18 +457,25 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
             onTap: () => _open(c),
             onHold: () => _hold(c),
           ),
-        ),
-      if (!onSpaces) _archiveRow,
+        )),
+      if (!onSpaces) ('archive', _archiveRow),
     ];
     return ListView.builder(
       padding: EdgeInsets.only(
         bottom: 20 + MediaQuery.paddingOf(context).bottom,
       ),
       itemCount: rows.length,
+      // a row that moves keeps what's typed in it
+      findItemIndexCallback: (key) {
+        final i = key is ValueKey<String>
+            ? rows.indexWhere((r) => r.$1 == key.value)
+            : -1;
+        return i < 0 ? null : i;
+      },
       itemBuilder: (context, i) => VibeStagger(
-        key: ValueKey('${_filter.name}$i'),
+        key: ValueKey(rows[i].$1),
         index: i,
-        child: rows[i](),
+        child: rows[i].$2(),
       ),
     );
   }

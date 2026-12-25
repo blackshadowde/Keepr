@@ -265,6 +265,7 @@ void main() {
         () => anna.spaces.all.where((s) => s.id == space).firstOrNull,
       );
       expect(row(anna, space), isNull);
+      expect(await anna.lookInside(space), hasLength(1));
       await until(
         'its channel',
         () => anna.inside.of(space).isNotEmpty ? true : null,
