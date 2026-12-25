@@ -43,7 +43,8 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   *Done when:* a test APK signs in to `unredacted.org` and shows the chats
   as a plain list. **Decision point:** start, scrolling, memory and battery
   against today's Keepr. Not better: we stop here and lose little.
-- [ ] **2. Home.** Chats, filters, unread, search, spaces and communities,
+- [ ] **2. Home.** *Built 2026-12-26 beside today's home (see "Step 2, as
+  built"); not tried on a phone.* Chats, filters, unread, search, spaces and communities,
   invites, add chat. FC about 700.
 - [ ] **3. Reading a chat.** Timeline, all message types, replies, reactions,
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
@@ -141,8 +142,48 @@ every contributor and package checked first.
 - "Rust core on Android" (`tools/core_android/`) runs a release build on an
   emulator: real servers must be reached, bad certificates refused. Run it
   for every change to the library or to Android's part.
-- Still open: the numbers on a phone, a night's battery.
+- On the owner's phone (vivo X300, 2026-12-26, 3.1.186): ready in 87 ms,
+  chats shown in 109 ms, 24 MB more memory. The first sign-in took 20 s; the
+  page now shows how long each part of it takes.
+- Still open: today's engine's number beside it, a night's battery.
+
+## Step 2, as built
+
+- **Beside, not instead.** The new home opens from the same place as the
+  trial (About, five taps on the version). Today's home stays until steps 3
+  and 4 are done: swapping it now would leave people with chats they can't
+  read or write properly. The old files go then, not in this step.
+- `lib/core/`: `core_chats` (now also pinned, muted, archived, marked unread,
+  who invited you, the other person; and with `spaces: true` the spaces),
+  `core_inside` (which chats live in which space, and what's in a space),
+  `core_directory` (public groups and spaces of a server), and in
+  `core_account` everything a tap does (accept, leave, pin, mute, archive,
+  mark read, quick reply, find people, new chat / group / space / channel,
+  join, ask to join, members).
+- `lib/vibe/home/`: `core_home` (title, filters, pins, list),
+  `core_home_rows`, `core_chat_sheet` (hold a chat, archive, locked chats),
+  `core_space`, `core_start` (+ page, find someone, new group or space,
+  public places), `core_parts`. Written new from today's behaviour.
+- The archive is Matrix's own "low priority" mark now, so other apps know it
+  too. Today's Keepr uses its own mark (`chat.keepr.archived`); step 8 moves
+  it over. Until then the two don't see each other's archive.
+- A space's "only admins write here" is set after making it: given at
+  creation it replaces the list of admins, and the creator is locked out.
+- The library's own helper for putting a chat in a space fails right after
+  the chat is made; `addToSpace` sends the same thing directly.
+- Checked by "Rust core" (two accounts, all of the above on a real server,
+  more than 50 chats) and `test/core_home_test.dart` (the screens with
+  made-up chats; its pictures are in the check's log as `SHOT` lines).
 
 ## Moved and dropped (update this)
 
-Nothing yet.
+Nothing dropped. From the home, moved to a later step:
+
+- Step 3: typing on a chat's picture and card, a space's Threads tab, swiping
+  left to open the last chat, sent-hidden and view once in the preview.
+- Step 4: the live location bar, what Bujji has for today, Nearby on the
+  empty home, strict encryption for new chats.
+- Step 5: your profile behind the three dots, online dots.
+- Step 8: a person's page when tapping their picture, a picture for a new
+  group or space, a space's name, picture, privacy and delete, voice channels,
+  the archive's old mark.

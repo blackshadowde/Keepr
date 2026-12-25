@@ -82,7 +82,7 @@ class CoreChats implements rust.RoomListEntriesListener {
 
   final rust.RoomListService _service;
   final bool spaces;
-  int _wanted = _page;
+  Timer? _later;
 
   /// Knows which chats are muted, once it's loaded.
   rust.NotificationSettings? _settings;
@@ -130,9 +130,14 @@ class CoreChats implements rust.RoomListEntriesListener {
   /// The first fifty show at once; the rest follow right after, so filters
   /// and search know every chat.
   void _more() {
-    if (_closed || _rows.length < _wanted) return;
-    _wanted += _page;
+    // a full last page: there may be more
+    if (_closed || _rows.isEmpty || _rows.length % _page != 0) return;
     _controller?.addOnePage();
+    // the library may hear how many there are only after the rows
+    _later ??= Timer(const Duration(seconds: 1), () {
+      _later = null;
+      if (!_closed) _controller?.addOnePage();
+    });
   }
 
   /// Mutes are known from now on: every row is read again.
@@ -259,6 +264,7 @@ class CoreChats implements rust.RoomListEntriesListener {
 
   void close() {
     _closed = true;
+    _later?.cancel();
     for (final h in _held.whereType<rust.TaskHandle>()) {
       h.cancel();
     }

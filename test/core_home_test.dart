@@ -246,6 +246,7 @@ void main() {
 
   testWidgets('shows the right chats, filters and searches', (tester) async {
     await home(tester);
+    await settle(tester);
     await shot(tester, '1-home');
     expect(find.text('Wants to chat with you'), findsOneWidget);
     expect(find.byType(CoreFreshCard), findsNWidgets(2));
