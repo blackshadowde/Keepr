@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_chats.dart';
+import 'core_directory.dart';
+import 'core_inside.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
 import 'core_problem.dart';
@@ -43,9 +45,23 @@ enum CoreSync { starting, online, offline, stopped }
 /// How far a sign-in is.
 enum CoreStep { serverFound, signedIn }
 
+/// Someone, as others see them.
+class CorePerson {
+  final String id;
+  final String? name;
+  final String? picture;
+  const CorePerson({required this.id, this.name, this.picture});
+
+  CorePerson._(rust.UserProfile p)
+    : this(id: p.userId, name: p.displayName, picture: p.avatarUrl);
+}
+
 /// A signed-in account.
 class CoreAccount
-    implements rust.SyncServiceStateObserver, rust.SendQueueRoomErrorListener {
+    implements
+        rust.SyncServiceStateObserver,
+        rust.SendQueueRoomErrorListener,
+        rust.NotificationSettingsDelegate {
   static const _key = 'keepr.core.account';
 
   final rust.Client _client;
@@ -55,8 +71,11 @@ class CoreAccount
   rust.SyncService? _service;
   rust.TaskHandle? _state;
   rust.TaskHandle? _sendErrors;
-  Timer? _again;
+  Timer? _retry;
   CoreChats? _chats;
+  CoreChats? _spaces;
+  CoreInside? _inside;
+  rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
 
   CoreAccount._(this._client, this._place, this._slot);
@@ -65,6 +84,12 @@ class CoreAccount
   CoreSync get sync => _sync;
   Stream<CoreSync> get syncs => _syncs.stream;
   CoreChats get chats => _chats!;
+
+  /// The spaces you're in or invited to.
+  CoreChats get spaces => _spaces!;
+
+  /// Which chats live in which space.
+  CoreInside get inside => _inside!;
 
   /// Is someone signed in here already?
   static Future<bool> any(CorePlace place) async =>
@@ -249,9 +274,276 @@ class CoreAccount
     _state = service.state(listener: this);
     _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
     final chats = _chats = CoreChats(service.roomListService());
+    final spaces = _spaces = CoreChats(service.roomListService(), spaces: true);
+    _inside = CoreInside();
     await chats.open();
+    await spaces.open();
     await service.start();
+    unawaited(_rest());
   }
+
+  /// What the first list doesn't need: mutes, and what's in the spaces.
+  Future<void> _rest() async {
+    try {
+      final settings = await _client.getNotificationSettings();
+      if (_syncs.isClosed) return settings.dispose();
+      _settings = settings..setDelegate(delegate: this);
+      _chats?.know(settings);
+      _spaces?.know(settings);
+    } catch (_) {
+      // nothing is shown as muted then
+    }
+    try {
+      await _inside?.open(_client);
+    } catch (_) {
+      // the chats in spaces show in the list instead
+    }
+  }
+
+  /// A mute changed, here or on another device.
+  @override
+  void settingsDidChange() {
+    if (_syncs.isClosed) return;
+    _chats?.again();
+    _spaces?.again();
+  }
+
+  rust.Room _room(String id) =>
+      _client.getRoom(roomId: id) ?? (throw StateError('No chat $id'));
+
+  Future<T> _do<T>(Future<T> Function() work) async {
+    try {
+      return await work();
+    } catch (e) {
+      throw CoreProblem.from(e);
+    }
+  }
+
+  /// Accepts an invite.
+  Future<void> accept(String chatId) => _do(() => _room(chatId).join());
+
+  /// Leaves a chat, or turns an invite down.
+  Future<void> leave(String chatId) => _do(() async {
+    final room = _room(chatId);
+    await room.leave();
+    try {
+      await room.forget();
+    } catch (_) {
+      // left is what counts
+    }
+  });
+
+  Future<void> pin(String chatId, bool on) => _do(() async {
+    await _room(chatId).setIsFavourite(isFavourite: on, tagOrder: null);
+    _again(chatId);
+  });
+
+  Future<void> archive(String chatId, bool on) => _do(() async {
+    await _room(chatId).setIsLowPriority(isLowPriority: on, tagOrder: null);
+    _again(chatId);
+  });
+
+  Future<void> mute(String chatId, bool on) => _do(() async {
+    final settings = _settings ??= await _client.getNotificationSettings();
+    on
+        ? await settings.setRoomNotificationMode(
+            roomId: chatId,
+            mode: rust.RoomNotificationMode.mute,
+          )
+        : await settings.restoreDefaultRoomNotificationMode(roomId: chatId);
+    _again(chatId);
+  });
+
+  /// A space and every chat of yours in it.
+  Future<void> muteSpace(String spaceId, bool on) async {
+    for (final c in chats.all) {
+      if (inside.of(spaceId).contains(c.id) && c.muted != on) {
+        await mute(c.id, on);
+      }
+    }
+    await mute(spaceId, on);
+  }
+
+  void _again(String id) {
+    _chats?.again(id);
+    _spaces?.again(id);
+  }
+
+  Future<void> markRead(String chatId) => _do(() async {
+    final room = _room(chatId);
+    await room.setUnreadFlag(newValue: false);
+    await room.markAsRead(receiptType: rust.ReceiptType.read);
+    _again(chatId);
+  });
+
+  /// A quick answer from the list, without opening the chat.
+  Future<void> say(String chatId, String text) async {
+    final m = await messages(chatId);
+    try {
+      await m.send(text);
+      await m.read();
+    } finally {
+      m.close();
+    }
+  }
+
+  /// People on the server whose name or id has these words in it.
+  Future<List<CorePerson>> people(String words) => _do(() async {
+    final found = await _client.searchUsers(searchTerm: words, limit: 20);
+    return [for (final p in found.results) CorePerson._(p)];
+  });
+
+  /// Someone by their full id. Fails when there's no such person.
+  Future<CorePerson> person(String id) =>
+      _do(() async => CorePerson._(await _client.getProfile(userId: id)));
+
+  /// The chat you have with someone, or a new one.
+  Future<String> chatWith(String id) => _do(
+    () async => _client.getDmRoom(userId: id)?.id() ?? await newChat(people: [id]),
+  );
+
+  /// A group. Public ones can be found and joined by anyone and aren't
+  /// encrypted; [address] is the part before the server's name.
+  Future<String> newGroup({
+    required String name,
+    List<String> people = const [],
+    String? address,
+  }) => _do(
+    () => _client.createRoom(
+      request: rust.CreateRoomParameters(
+        name: name,
+        isEncrypted: address == null,
+        visibility: address == null
+            ? rust.PrivateRoomVisibility()
+            : rust.PublicRoomVisibility(),
+        preset: address == null
+            ? rust.RoomPreset.privateChat
+            : rust.RoomPreset.publicChat,
+        invite: people,
+        canonicalAlias: address,
+      ),
+    ),
+  );
+
+  /// A space with its first channel, "general".
+  Future<String> newSpace({
+    required String name,
+    List<String> people = const [],
+    String? address,
+  }) => _do(() async {
+    final id = await _client.createRoom(
+      request: rust.CreateRoomParameters(
+        name: name,
+        isEncrypted: false,
+        isSpace: true,
+        visibility: address == null
+            ? rust.PrivateRoomVisibility()
+            : rust.PublicRoomVisibility(),
+        preset: address == null
+            ? rust.RoomPreset.privateChat
+            : rust.RoomPreset.publicChat,
+        invite: people,
+        canonicalAlias: address,
+        // only admins write into the space itself
+        powerLevelContentOverride: rust.PowerLevels(
+          eventsDefault: 100,
+          users: const {},
+          events: const {},
+        ),
+      ),
+    );
+    try {
+      await newChannel(id, 'general', people: people);
+    } catch (_) {
+      // the space is there; a channel can be added by hand
+    }
+    return id;
+  });
+
+  /// A channel in a space. In a private space it's encrypted and everyone in
+  /// the space can join; in a public one anyone can.
+  Future<String> newChannel(
+    String spaceId,
+    String name, {
+    List<String> people = const [],
+  }) => _do(() async {
+    final space = await _client.awaitRoomRemoteEcho(roomId: spaceId);
+    final open = space.isPublic() ?? false;
+    final id = await _client.createRoom(
+      request: rust.CreateRoomParameters(
+        name: name,
+        isEncrypted: !open,
+        visibility: rust.PrivateRoomVisibility(),
+        preset: open
+            ? rust.RoomPreset.publicChat
+            : rust.RoomPreset.privateChat,
+        invite: people,
+        joinRuleOverride: open
+            ? null
+            : rust.RestrictedJoinRule([
+                rust.RoomMembershipAllowRule(spaceId),
+              ]),
+      ),
+    );
+    await _client.awaitRoomRemoteEcho(roomId: id);
+    await addToSpace(spaceId, id);
+    return id;
+  });
+
+  /// Puts a chat you have into a space.
+  Future<void> addToSpace(String spaceId, String chatId) => _do(() async {
+    final service = await _client.spaceService();
+    try {
+      await service.addChildToSpace(childId: chatId, spaceId: spaceId);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  /// Joins by address (#name:server) or id. [servers] help to find it.
+  Future<({String id, bool space})> join(
+    String address, [
+    List<String> servers = const [],
+  ]) => _do(() async {
+    final room = await _client.joinRoomByIdOrAlias(
+      roomIdOrAlias: address,
+      serverNames: servers,
+    );
+    return (id: room.id(), space: room.isSpace());
+  });
+
+  /// Asks to be let in.
+  Future<void> knock(String address, [List<String> servers = const []]) =>
+      _do(() => _client.knock(
+        roomIdOrAlias: address,
+        reason: null,
+        serverNames: servers,
+      ));
+
+  /// What's in a space, also the chats you're not in.
+  Future<List<CorePlaceRoom>> lookInside(String spaceId) =>
+      _do(() => CoreInside.look(_client, spaceId));
+
+  /// Public groups and spaces on a server (yours when null).
+  Future<CoreDirectory> directory({String? server, String words = ''}) =>
+      _do(() => CoreDirectory.open(_client, server: server, words: words));
+
+  /// Who's in a chat or space.
+  Future<List<CorePerson>> members(String chatId) => _do(() async {
+    final all = await _room(chatId).members();
+    final out = <CorePerson>[];
+    for (;;) {
+      final some = all.nextChunk(chunkSize: 200);
+      if (some == null || some.isEmpty) break;
+      out.addAll([
+        for (final m in some)
+          if (m.membership is rust.JoinMembershipState)
+            CorePerson(id: m.userId, name: m.displayName, picture: m.avatarUrl),
+      ]);
+    }
+    all.dispose();
+    return out;
+  });
 
   @override
   void onUpdate(rust.SyncServiceState state) {
@@ -273,8 +565,8 @@ class CoreAccount
   @override
   void onError(String roomId, rust.ClientException error) {
     if (_sync != CoreSync.online || _syncs.isClosed) return;
-    if (_again?.isActive ?? false) return;
-    _again = Timer(const Duration(seconds: 5), _sendWaiting);
+    if (_retry?.isActive ?? false) return;
+    _retry = Timer(const Duration(seconds: 5), _sendWaiting);
   }
 
   Future<void> _sendWaiting() async {
@@ -323,12 +615,19 @@ class CoreAccount
         ),
       );
 
-  /// Closes everything; the account stays signed in.
-  Future<void> close() async {
+  void _stop() {
     _chats?.close();
+    _spaces?.close();
+    _inside?.close();
+    _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
-    _again?.cancel();
+    _retry?.cancel();
+  }
+
+  /// Closes everything; the account stays signed in.
+  Future<void> close() async {
+    _stop();
     await _service?.stop();
     await _syncs.close();
     _client.dispose();
@@ -336,10 +635,7 @@ class CoreAccount
 
   /// Signs out and removes everything this account kept on the phone.
   Future<void> signOut() async {
-    _chats?.close();
-    _state?.cancel();
-    _sendErrors?.cancel();
-    _again?.cancel();
+    _stop();
     await _service?.stop();
     try {
       await _client.logout();

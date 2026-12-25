@@ -90,6 +90,16 @@ jobs:
           enable_registration: true
           enable_registration_without_verification: true
           rc_message: {per_second: 1000, burst_count: 1000}
+          rc_joins:
+            local: {per_second: 1000, burst_count: 1000}
+            remote: {per_second: 1000, burst_count: 1000}
+          rc_room_creation: {per_second: 1000, burst_count: 1000}
+          rc_invites:
+            per_room: {per_second: 1000, burst_count: 1000}
+            per_user: {per_second: 1000, burst_count: 1000}
+            per_issuer: {per_second: 1000, burst_count: 1000}
+          user_directory: {enabled: true, search_all_users: true}
+          room_list_publication_rules: [{action: allow}]
           rc_login:
             address: {per_second: 1000, burst_count: 1000}
             account: {per_second: 1000, burst_count: 1000}

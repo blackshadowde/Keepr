@@ -429,7 +429,6 @@ class _Chats extends StatelessWidget {
             itemCount: all.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) return numbers;
-              if (i == all.length) account.chats.more();
               final chat = all[i - 1];
               final last = _words(chat.last);
               final time = chat.time;

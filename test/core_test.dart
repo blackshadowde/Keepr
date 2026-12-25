@@ -192,4 +192,144 @@ void main() {
     skip: server == null ? 'needs a server' : false,
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  test(
+    'home: pins, mutes, archive, spaces, search',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_home');
+      Future<CoreAccount> signIn(String who) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$who', vault: _Vault()),
+        server: server!,
+        name: who,
+        password: 'pass',
+        device: 'Keepr home test',
+      );
+      final anna = await signIn('anna');
+      final ben = await signIn('ben');
+      CoreChat? row(CoreAccount a, String id) =>
+          a.chats.all.where((c) => c.id == id).firstOrNull;
+      Future<void> becomes(
+        String what,
+        CoreAccount a,
+        String id,
+        bool Function(CoreChat c) test,
+      ) => until(what, () {
+        final c = row(a, id);
+        return c != null && test(c) ? true : null;
+      });
+
+      // someone by name, and the chat with them is always the same one
+      final found = await anna.people('ben');
+      expect(found.map((p) => p.id), contains(ben.id));
+      expect((await anna.person(ben.id)).id, ben.id);
+      final id = await anna.chatWith(ben.id);
+      await becomes('the invite', ben, id, (c) => c.invited);
+      expect(row(ben, id)!.from, 'anna');
+      await ben.accept(id);
+      await becomes('in', ben, id, (c) => !c.invited);
+      await becomes('direct', anna, id, (c) => c.direct);
+      expect(await anna.chatWith(ben.id), id);
+
+      // a quick answer from the list
+      await anna.say(id, 'Hi');
+      await becomes('unread', ben, id, (c) => c.unread == 1 && c.fresh);
+      await ben.markRead(id);
+      await becomes('read', ben, id, (c) => !c.fresh);
+
+      await ben.pin(id, true);
+      await becomes('pinned', ben, id, (c) => c.pinned);
+      await ben.pin(id, false);
+      await becomes('unpinned', ben, id, (c) => !c.pinned);
+      await ben.mute(id, true);
+      await becomes('muted', ben, id, (c) => c.muted);
+      await ben.archive(id, true);
+      await becomes('archived', ben, id, (c) => c.archived && c.hidden);
+
+      // muted and archived: a new message leaves it there
+      await anna.say(id, 'Quiet');
+      await becomes('quiet', ben, id, (c) => c.last?.text == 'Quiet');
+      expect(row(ben, id)!.hidden, isTrue);
+
+      // not muted: it comes back
+      await ben.mute(id, false);
+      await becomes('loud', ben, id, (c) => !c.muted);
+      await anna.say(id, 'Loud');
+      await becomes('back', ben, id, (c) => c.archived && !c.hidden);
+      await ben.archive(id, false);
+      await becomes('out', ben, id, (c) => !c.archived);
+
+      // a space: its channel lives inside it, and Ben can see and join it
+      final space = await anna.newSpace(name: 'Club', people: [ben.id]);
+      await until(
+        'the space',
+        () => anna.spaces.all.where((s) => s.id == space).firstOrNull,
+      );
+      expect(row(anna, space), isNull);
+      await until(
+        'its channel',
+        () => anna.inside.of(space).isNotEmpty ? true : null,
+      );
+      final general = anna.inside.of(space).single;
+      await until(
+        'the space invite',
+        () => ben.spaces.all
+            .where((s) => s.id == space && s.invited)
+            .firstOrNull,
+      );
+      await ben.accept(space);
+      final rooms = await ben.lookInside(space);
+      expect(rooms.single.id, general);
+      expect(rooms.single.name, 'general');
+      final second = await anna.newChannel(space, 'second');
+      await until(
+        'both channels',
+        () => anna.inside.of(space).contains(second) ? true : null,
+      );
+      expect(
+        (await ben.lookInside(space)).map((r) => r.id),
+        containsAll([general, second]),
+      );
+      await ben.join(second, const ['localhost']);
+      await becomes('in the channel', ben, second, (c) => !c.invited);
+      expect(
+        (await anna.members(second)).map((p) => p.id),
+        containsAll([anna.id, ben.id]),
+      );
+      await anna.muteSpace(space, true);
+      await becomes('muted with its space', anna, second, (c) => c.muted);
+
+      // a public group: found by its name, joined by its address
+      final group = await anna.newGroup(name: 'Open house', address: 'open');
+      await becomes('public', anna, group, (c) => c.public && !c.encrypted);
+      final places = await ben.directory(words: 'Open house');
+      final place = await until(
+        'the directory',
+        () => places.all.where((r) => r.id == group).firstOrNull,
+      );
+      expect(place.name, 'Open house');
+      places.close();
+      final joined = await ben.join('#open:localhost');
+      expect(joined, (id: group, space: false));
+      await becomes('in the group', ben, group, (c) => true);
+      await ben.leave(group);
+      await until('left', () => row(ben, group) == null ? true : null);
+
+      // more chats than one page
+      for (var i = 0; i < 55; i++) {
+        await anna.newGroup(name: 'g$i');
+      }
+      await until(
+        'every chat',
+        () => anna.chats.all.where((c) => c.name.startsWith('g')).length >= 56
+            ? true
+            : null,
+      );
+
+      await ben.signOut();
+      await anna.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 }

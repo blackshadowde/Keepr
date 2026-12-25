@@ -22,6 +22,22 @@ class CoreChat {
   final bool invited;
   final bool direct;
   final bool encrypted;
+  final bool pinned;
+  final bool archived;
+  final bool muted;
+  final bool markedUnread;
+  final bool public;
+  final int members;
+  final String topic;
+
+  /// Who invited you, while [invited].
+  final String? from;
+
+  /// New messages, or marked unread by hand.
+  bool get fresh => unread > 0 || markedUnread;
+
+  /// In the archive. It comes back while it has new messages, unless muted.
+  bool get hidden => archived && (unread == 0 || muted);
 
   const CoreChat({
     required this.id,
@@ -35,6 +51,14 @@ class CoreChat {
     this.invited = false,
     this.direct = false,
     this.encrypted = false,
+    this.pinned = false,
+    this.archived = false,
+    this.muted = false,
+    this.markedUnread = false,
+    this.public = false,
+    this.members = 0,
+    this.topic = '',
+    this.from,
   });
 }
 
@@ -47,9 +71,17 @@ class _Row {
   _Row(this.room);
 }
 
-/// The chat list, newest first, kept up to date.
+/// The chat list, newest first, kept up to date. With [spaces] it lists the
+/// spaces instead.
 class CoreChats implements rust.RoomListEntriesListener {
+  static const _page = 50;
+
   final rust.RoomListService _service;
+  final bool spaces;
+  int _wanted = _page;
+
+  /// Knows which chats are muted, once it's loaded.
+  rust.NotificationSettings? _settings;
   final _rows = <_Row>[];
   final _changes = StreamController<void>.broadcast();
   final _ready = Completer<void>();
@@ -58,7 +90,7 @@ class CoreChats implements rust.RoomListEntriesListener {
   final _held = <Object>[];
   bool _closed = false;
 
-  CoreChats(this._service);
+  CoreChats(this._service, {this.spaces = false});
 
   Stream<void> get changes => _changes.stream;
 
@@ -74,7 +106,7 @@ class CoreChats implements rust.RoomListEntriesListener {
     final list = await _service.allRooms();
     if (_closed) return;
     final entries = list.entriesWithDynamicAdapters(
-      pageSize: 50,
+      pageSize: _page,
       listener: this,
     );
     final controller = _controller = entries.controller();
@@ -83,14 +115,35 @@ class CoreChats implements rust.RoomListEntriesListener {
     controller.setFilter(
       kind: rust.AllRoomListEntriesDynamicFilterKind([
         rust.NonLeftRoomListEntriesDynamicFilterKind(),
-        rust.NonSpaceRoomListEntriesDynamicFilterKind(),
+        spaces
+            ? rust.SpaceRoomListEntriesDynamicFilterKind()
+            : rust.NonSpaceRoomListEntriesDynamicFilterKind(),
         rust.DeduplicateVersionsRoomListEntriesDynamicFilterKind(),
       ]),
     );
   }
 
-  /// The next fifty, near the end of the list.
-  void more() => _controller?.addOnePage();
+  /// The first fifty show at once; the rest follow right after, so filters
+  /// and search know every chat.
+  void _more() {
+    if (_closed || _rows.length < _wanted) return;
+    _wanted += _page;
+    _controller?.addOnePage();
+  }
+
+  /// Mutes are known from now on: every row is read again.
+  void know(rust.NotificationSettings settings) {
+    _settings = settings;
+    unawaited(_read([..._rows]));
+  }
+
+  /// One chat, or all of them, may have changed without the list saying so.
+  void again([String? id]) => unawaited(
+    _read([
+      for (final r in _rows)
+        if (id == null || r.chat?.id == id) r,
+    ]),
+  );
 
   @override
   void onUpdate(List<rust.RoomListEntriesUpdate> updates) {
@@ -139,7 +192,7 @@ class CoreChats implements rust.RoomListEntriesListener {
       rows.map((r) async {
         final turn = ++r.asked;
         try {
-          final chat = await _chat(r.room);
+          final chat = await _chat(r.room, _settings);
           if (turn == r.asked) r.chat = chat;
         } catch (_) {
           // left or forgotten meanwhile: the list says so next
@@ -149,10 +202,18 @@ class CoreChats implements rust.RoomListEntriesListener {
     if (_closed) return;
     if (!_ready.isCompleted) _ready.complete();
     _changes.add(null);
+    _more();
   }
 
-  static Future<CoreChat> _chat(rust.Room room) async {
+  static Future<CoreChat> _chat(
+    rust.Room room,
+    rust.NotificationSettings? settings,
+  ) async {
     final (info, last) = await (room.roomInfo(), room.latestEvent()).wait;
+    final mode = settings == null
+        ? info.cachedUserDefinedNotificationMode
+        : await settings.getUserDefinedRoomNotificationMode(roomId: info.id);
+    final from = info.inviter;
     CoreWords? words;
     int? time;
     var mine = false;
@@ -173,11 +234,19 @@ class CoreChats implements rust.RoomListEntriesListener {
       last: words,
       time: time == null ? null : DateTime.fromMillisecondsSinceEpoch(time),
       lastIsMine: mine,
-      unread: info.numUnreadMessages,
+      unread: info.numUnreadNotifications,
       mentions: info.numUnreadMentions,
       invited: info.membership == rust.Membership.invited,
       direct: info.isDm,
       encrypted: info.encryptionState == base.EncryptionState.encrypted,
+      pinned: info.isFavourite,
+      archived: info.isLowPriority,
+      muted: mode == rust.RoomNotificationMode.mute,
+      markedUnread: info.isMarkedUnread,
+      public: info.isPublic ?? false,
+      members: info.joinedMembersCount,
+      topic: info.topic ?? '',
+      from: from?.displayName ?? from?.userId,
     );
   }
 
