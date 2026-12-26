@@ -32,7 +32,7 @@ import 'package:vibe/vibe/vibe_peek.dart';
 import 'package:vibe/vibe/vibe_lock_button.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_status.dart';
-import 'package:vibe/vibe/vibe_dm_detail.dart';
+import 'package:vibe/utils/client_download_content_extension.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
