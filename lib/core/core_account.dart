@@ -7,6 +7,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:keepr_matrix/matrix_sdk.dart' as base;
+import 'package:keepr_matrix/matrix_sdk_crypto.dart' as crypto;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_chats.dart';
@@ -82,7 +83,15 @@ class CoreAccount
   rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
 
-  CoreAccount._(this._client, this._place, this._slot);
+  /// Keys only go to devices their owners have confirmed. Off until this
+  /// device is confirmed itself (nothing could be sent otherwise).
+  final bool strict;
+
+  /// It's confirmed now: opening the account again makes it strict.
+  bool get turnsStrict => !strict && keys.confirmed;
+  StreamSubscription<void>? _watch;
+
+  CoreAccount._(this._client, this._place, this._slot, {this.strict = false});
 
   String get id => _client.userId();
   CoreSync get sync => _sync;
@@ -177,6 +186,7 @@ class CoreAccount
     try {
       final j = jsonDecode(kept) as Map<String, Object?>;
       final slot = j['slot'] as String;
+      final strict = j['strict'] == true;
       final server = j['server'] as String;
       final version = rust.SlidingSyncVersion.values.byName(
         j['sync'] as String,
@@ -185,6 +195,7 @@ class CoreAccount
         place,
         slot,
         base64Decode(j['key'] as String),
+        strict: strict,
         // everything known already: no questions to the server
         (b) => b
             .homeserverUrl(url: server)
@@ -208,7 +219,7 @@ class CoreAccount
           slidingSyncVersion: version,
         ),
       );
-      final account = CoreAccount._(client, place, slot);
+      final account = CoreAccount._(client, place, slot, strict: strict);
       await account._start();
       return account;
     } catch (e, s) {
@@ -247,8 +258,9 @@ class CoreAccount
     CorePlace place,
     String slot,
     Uint8List key,
-    rust.ClientBuilder Function(rust.ClientBuilder) server,
-  ) async {
+    rust.ClientBuilder Function(rust.ClientBuilder) server, {
+    bool strict = false,
+  }) async {
     await CoreLibrary.start(prepare: place.prepare);
     final data = Directory('${place.folder}/$slot/data');
     final cache = Directory('${place.folder}/$slot/cache');
@@ -267,6 +279,13 @@ class CoreAccount
         // an account's keys are only made when asked for, never by the way
         .autoEnableCrossSigning(autoEnableCrossSigning: false)
         .autoEnableBackups(autoEnableBackups: false)
+        // once this device is unlocked it's as strict as people expect: keys
+        // go only to devices their owners have confirmed
+        .roomKeyRecipientStrategy(
+          strategy: strict
+              ? crypto.CollectStrategy.identityBasedStrategy
+              : crypto.CollectStrategy.allDevices,
+        )
         // a message that can't be read asks the backup for its key
         .backupDownloadStrategy(
           backupDownloadStrategy:
@@ -289,7 +308,8 @@ class CoreAccount
         .finish();
     _state = service.state(listener: this);
     _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
-    _keys = CoreKeys(_client);
+    final keys = _keys = CoreKeys(_client);
+    if (!strict) _watch = keys.changes.listen((_) => unawaited(_keepStrict()));
     // opened files a crash may have left behind
     unawaited(
       Directory('${_place.folder}/$_slot/open')
@@ -303,6 +323,17 @@ class CoreAccount
     await spaces.open();
     await service.start();
     unawaited(_rest());
+  }
+
+  Future<void> _keepStrict() async {
+    if (!turnsStrict) return;
+    unawaited(_watch?.cancel());
+    final kept = await _place.vault.read(_key);
+    if (kept == null) return;
+    await _place.vault.write(
+      _key,
+      jsonEncode({...jsonDecode(kept) as Map<String, Object?>, 'strict': true}),
+    );
   }
 
   /// What the first list doesn't need: mutes, and what's in the spaces.
@@ -686,6 +717,27 @@ class CoreAccount
     return j is Map<String, Object?> ? j : null;
   });
 
+  /// The largest file your server takes, or null when it doesn't say.
+  Future<int?> biggest() async {
+    try {
+      return _biggest ??= await _client.getMaxMediaUploadSize();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _biggest;
+
+  /// Sends a message on to another chat. False when it can't be sent on.
+  Future<bool> forward(CoreMessage m, String chatId) async {
+    final to = await messages(chatId);
+    try {
+      return await to.forward(m);
+    } finally {
+      to.close();
+    }
+  }
+
   Future<Uint8List> media(CoreMedia m, {int? px}) => _do(() {
     if (px == null) {
       return _client.getMediaContent(
@@ -746,6 +798,7 @@ class CoreAccount
   /// Closes everything; the account stays signed in.
   Future<void> close() async {
     _stop();
+    await _watch?.cancel();
     await _service?.stop();
     await _syncs.close();
     _client.dispose();
@@ -754,6 +807,7 @@ class CoreAccount
   /// Signs out and removes everything this account kept on the phone.
   Future<void> signOut() async {
     _stop();
+    await _watch?.cancel();
     await _service?.stop();
     try {
       await _client.logout();

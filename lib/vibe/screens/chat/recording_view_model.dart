@@ -54,8 +54,8 @@ class RecordingViewModelState extends State<RecordingViewModel> {
   final reviewAt = ValueNotifier<double>(0);
   final reviewPlaying = ValueNotifier<bool>(false);
 
-  Future<void> startRecording(Room room) async {
-    room.client.getConfig(); // Preload server file configuration.
+  Future<void> startRecording([Room? room]) async {
+    room?.client.getConfig(); // Preload server file configuration.
     if (PlatformInfos.isAndroid) {
       final info = await DeviceInfoPlugin().androidInfo;
       if (!mounted) return;
@@ -261,7 +261,7 @@ class RecordingViewModelState extends State<RecordingViewModel> {
   }
 
   /// Throw it away and record again, without closing the pane.
-  Future<void> recordAgain(Room room) async {
+  Future<void> recordAgain([Room? room]) async {
     setState(() {
       _endReview();
       amplitudeTimeline.clear();

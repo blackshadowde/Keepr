@@ -25,9 +25,22 @@ import 'package:vibe/widgets/future_loading_dialog.dart';
 /// underneath. Send this spot, share live, check in, or send only roughly
 /// where you are.
 class SendLocationDialog extends StatefulWidget {
-  final Room room;
+  final Room? room;
 
-  const SendLocationDialog({required this.room, super.key});
+  /// The new engine sends the spot itself. Sharing live and checking in
+  /// aren't offered then.
+  final Future<void> Function(
+    LatLng at, {
+    double? acc,
+    (String, String)? name,
+  })?
+  onPlace;
+
+  /// Your picture for the pin, on the new engine.
+  final Widget? me;
+
+  const SendLocationDialog({this.room, this.onPlace, this.me, super.key})
+    : assert(room != null || onPlace != null);
 
   @override
   SendLocationDialogState createState() => SendLocationDialogState();
@@ -180,7 +193,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
     VibeHaptics.medium();
     final r = await showFutureLoadingDialog(
       context: context,
-      future: () => VibeLive.startLive(widget.room, DateTime.now().add(d)),
+      future: () => VibeLive.startLive(widget.room!, DateTime.now().add(d)),
     );
     if (!mounted) return;
     if (r.result == true) Navigator.of(context).pop();
@@ -280,7 +293,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
     final r = await showFutureLoadingDialog(
       context: context,
       future: () => VibeLive.startCheckIn(
-        widget.room,
+        widget.room!,
         until,
         place: arrive ? place : null,
         name: arrive && placeName.isNotEmpty
@@ -313,21 +326,25 @@ class SendLocationDialogState extends State<SendLocationDialog> {
           )
         : spot;
     final name = _name;
-    final result = await showFutureLoadingDialog(
+    final acc = _approx
+        ? 1000.0
+        : _picked == null
+        ? position?.accuracy
+        : null;
+    // roughly: only the area, not the street
+    final said = _approx
+        ? (name == null || name.$2.isEmpty ? null : (name.$2, ''))
+        : name;
+    final onPlace = widget.onPlace;
+    final result = await showFutureLoadingDialog<Object?>(
       context: context,
-      future: () => VibeLive.sendPlace(
-        widget.room,
-        at,
-        acc: _approx
-            ? 1000
-            : _picked == null
-            ? position?.accuracy
-            : null,
-        // roughly: only the area, not the street
-        name: _approx
-            ? (name == null || name.$2.isEmpty ? null : (name.$2, ''))
-            : name,
-      ),
+      future: () async {
+        if (onPlace == null) {
+          return VibeLive.sendPlace(widget.room!, at, acc: acc, name: said);
+        }
+        await onPlace(at, acc: acc, name: said);
+        return null;
+      },
     );
     if (!mounted) return;
     if (result.error != null) {
@@ -344,9 +361,9 @@ class SendLocationDialogState extends State<SendLocationDialog> {
     final me = _me;
     final spot = _spot;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final client = widget.room.client;
-    final myself = widget.room.unsafeGetUserFromMemoryOrFallback(
-      client.userID!,
+    final room = widget.room;
+    final myself = room?.unsafeGetUserFromMemoryOrFallback(
+      room.client.userID!,
     );
     final String? notice = pos != null
         ? null
@@ -474,11 +491,13 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                                 builder: (context, lift, _) => VibePicturePin(
                                   size: pinSize,
                                   lift: lift.clamp(-0.3, 1.2),
-                                  picture: Avatar(
-                                    mxContent: myself.avatarUrl,
-                                    name: myself.calcDisplayname(),
-                                    size: pinSize,
-                                  ),
+                                  picture:
+                                      widget.me ??
+                                      Avatar(
+                                        mxContent: myself?.avatarUrl,
+                                        name: myself?.calcDisplayname(),
+                                        size: pinSize,
+                                      ),
                                 ),
                               ),
                             ),
@@ -602,7 +621,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Container(
+                      if (room != null) Container(
                         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         decoration: BoxDecoration(
                           color: cs.surfaceContainer,
@@ -657,10 +676,10 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      if (room != null) const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(
+                          if (room != null) Expanded(
                             child: FilledButton.tonalIcon(
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 52),
@@ -673,7 +692,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                               label: const Text('Check in'),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          if (room != null) const SizedBox(width: 10),
                           Expanded(
                             child: Material(
                               color: cs.surfaceContainer,

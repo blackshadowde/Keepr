@@ -34,7 +34,10 @@ abstract class VibePendingFiles {
   /// closed and are there again when it's opened, until they're sent or
   /// taken out (or Keepr is closed for good).
   static List<XFile> waitingIn(Room room) =>
-      _waiting.putIfAbsent('${room.client.userID}|${room.id}', () => []);
+      waitingFor('${room.client.userID}|${room.id}');
+
+  static List<XFile> waitingFor(String chat) =>
+      _waiting.putIfAbsent(chat, () => []);
 
   static bool _isImage(XFile f) =>
       (f.mimeType ?? lookupMimeType(f.path) ?? '').startsWith('image');

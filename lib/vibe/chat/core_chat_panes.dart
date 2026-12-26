@@ -50,6 +50,28 @@ Future<void> showCoreMessagePane(
             children: [
               VibeCard(
                 children: [
+                  if (m.send == CoreSend.failed)
+                    VibeSettingsRow(
+                      icon: Icons.refresh_rounded,
+                      title: 'Try again',
+                      chevron: false,
+                      onTap: () => done('again'),
+                    ),
+                  if (m.send != CoreSend.sent)
+                    VibeSettingsRow(
+                      icon: Icons.delete_rounded,
+                      title: "Don't send",
+                      color: const Color(0xFFDA373C),
+                      chevron: false,
+                      onTap: () => done('drop'),
+                    ),
+                  if (m.mine && m.poll != null && !m.poll!.ended && whole)
+                    VibeSettingsRow(
+                      icon: Icons.flag_rounded,
+                      title: 'End poll',
+                      chevron: false,
+                      onTap: () => done('end'),
+                    ),
                   if (whole && words.isNotEmpty && kind != CoreKind.locked)
                     VibeSettingsRow(
                       icon: Icons.content_copy_rounded,
@@ -142,6 +164,12 @@ Future<void> showCoreMessagePane(
         title: 'Seen by',
         people: [for (final id in seen!) host.person(id)],
       );
+    case 'again':
+      await coreTry(context, () async => host.messages()?.again(m));
+    case 'drop':
+      await coreTry(context, () async => host.messages()?.drop(m));
+    case 'end':
+      await coreTry(context, () async => host.messages()?.endPoll(m));
     case 'star':
       await VibeStarred.toggle(chatId, m.id!);
       VibeHaptics.light();

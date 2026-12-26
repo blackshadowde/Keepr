@@ -9,11 +9,23 @@ import 'package:keepr_matrix/matrix_sdk_ui.dart' as ui;
 import 'core_message.dart';
 import 'core_problem.dart';
 import 'core_words.dart';
+import 'core_writing.dart';
 
 export 'core_message.dart';
+export 'core_writing.dart';
 
 /// Which messages to show.
 enum CoreView { chat, thread, around, pinned }
+
+/// A sticker (or a group's own emoji) that can be sent.
+class CoreSticker {
+  final String name;
+  final String url;
+  final String? mime;
+  final int? width;
+  final int? height;
+  const CoreSticker(this.name, this.url, {this.mime, this.width, this.height});
+}
 
 /// Opens the quantum-safe layer of a message, or null when its key isn't
 /// here (yet).
@@ -87,11 +99,11 @@ class CoreMessages implements rust.TimelineListener {
   CoreOpener? _opener;
   set opener(CoreOpener? o) {
     _opener = o;
-    again();
+    refresh();
   }
 
   /// A key came: what couldn't be opened may open now.
-  void again() {
+  void refresh() {
     if (_closed) return;
     _all = null;
     _changes.add(null);
@@ -196,17 +208,6 @@ class CoreMessages implements rust.TimelineListener {
     () => _timeline.paginateBackwards(numEvents: count),
   );
 
-  /// Answers a message. [quote] has formatting in it (the quoted words).
-  Future<void> reply(CoreMessage to, String text, {bool quote = false}) =>
-      _guard(
-        () => _timeline.sendReply(
-          msg: quote
-              ? rust.messageEventContentFromMarkdown(md: text)
-              : _plain(text),
-          eventId: to.id!,
-        ),
-      );
-
   Future<void> pin(CoreMessage m, bool on) => _guard(
     () => on
         ? _timeline.pinEvent(eventId: m.id!)
@@ -229,17 +230,218 @@ class CoreMessages implements rust.TimelineListener {
     ),
   );
 
-  static rust.RoomMessageEventContentWithoutRelation _plain(String text) =>
-      rust.messageEventContentNew(
-        msgtype: rust.TextMessageType(rust.TextMessageContent(body: text)),
+  /// Sends words, or answers [to] with them. Without a connection they wait
+  /// and go by themselves.
+  Future<void> send(
+    String text, {
+    CoreWriting how = const CoreWriting(),
+    CoreMessage? to,
+  }) => _guard(() async {
+    final msg = coreContent(text, how);
+    if (to != null) {
+      await _timeline.sendReply(msg: msg, eventId: to.id!);
+    } else if (how.extra.isNotEmpty) {
+      await _timeline.sendWithExtraContent(
+        msg: msg,
+        extraContentJson: jsonEncode(how.extra),
       );
+    } else {
+      await _timeline.send(msg: msg);
+    }
+  });
 
-  /// Sends plain words. Without a connection they wait and go by themselves.
-  Future<void> send(String text) => _guard(
-    () => _timeline.send(
-      msg: _plain(text),
+  /// Changes a message's words, or what's written under a photo.
+  Future<void> edit(
+    CoreMessage m,
+    String text, {
+    CoreWriting how = const CoreWriting(),
+  }) => _guard(() {
+    final html = how.html;
+    return _timeline.edit(
+      eventOrTransactionId: m.handle,
+      newContent: m.media == null
+          ? rust.RoomMessageEditedContent(coreContent(text, how))
+          : rust.MediaCaptionEditedContent(
+              caption: text,
+              formattedCaption: html == null
+                  ? null
+                  : rust.FormattedBody(
+                      format: rust.HtmlMessageFormat(),
+                      body: html,
+                    ),
+              mentions: null,
+            ),
+    );
+  });
+
+  /// Sends a photo, video, sound or file. Done once it's in the queue: from
+  /// there it goes by itself, also after a lost connection.
+  Future<void> sendFile(
+    CoreOutgoing f, {
+    String? caption,
+    CoreWriting how = const CoreWriting(),
+    CoreMessage? to,
+  }) => _guard(() async {
+    final params = f.params(caption: caption, how: how, to: to?.id);
+    final small = f.small;
+    final source = small == null
+        ? null
+        : rust.DataUploadSource(bytes: small.bytes, filename: 'small');
+    final about = small == null
+        ? null
+        : rust.ThumbnailInfo(
+            width: small.width,
+            height: small.height,
+            mimetype: small.mime,
+            size: small.bytes.length,
+          );
+    final wave = f.wave;
+    final kind = f.mime.split('/').first;
+    final rust.SendAttachmentJoinHandle handle;
+    if (wave != null) {
+      handle = _timeline.sendVoiceMessage(
+        params: params,
+        audioInfo: rust.AudioInfo(
+          duration: f.length,
+          size: f.size,
+          mimetype: f.mime,
+        ),
+        waveform: wave,
+      );
+    } else if (kind == 'image' && f.width != null) {
+      handle = _timeline.sendImage(
+        params: params,
+        thumbnailSource: source,
+        imageInfo: rust.ImageInfo(
+          width: f.width,
+          height: f.height,
+          mimetype: f.mime,
+          size: f.size,
+          thumbnailInfo: about,
+          blurhash: f.blur,
+          isAnimated: f.mime == 'image/gif',
+        ),
+      );
+    } else if (kind == 'video' && f.width != null) {
+      handle = _timeline.sendVideo(
+        params: params,
+        thumbnailSource: source,
+        videoInfo: rust.VideoInfo(
+          duration: f.length,
+          width: f.width,
+          height: f.height,
+          mimetype: f.mime,
+          size: f.size,
+          thumbnailInfo: about,
+          blurhash: f.blur,
+        ),
+      );
+    } else if (kind == 'audio') {
+      handle = _timeline.sendAudio(
+        params: params,
+        audioInfo: rust.AudioInfo(
+          duration: f.length,
+          size: f.size,
+          mimetype: f.mime,
+        ),
+      );
+    } else {
+      handle = _timeline.sendFile(
+        params: params,
+        fileInfo: rust.FileInfo(mimetype: f.mime, size: f.size),
+      );
+    }
+    await handle.join();
+  });
+
+  /// Sends a message on, as it is. False when it can't be (a poll, one that
+  /// opens once).
+  Future<bool> forward(CoreMessage m) => _guard(() async {
+    final type = m.type;
+    if (m.secret != null || m.words.kind == CoreKind.once) return false;
+    if (m.words.kind == CoreKind.sticker && m.media != null) {
+      await _timeline.sendSticker(
+        body: m.media!.name,
+        url: m.media!.source.url(),
+        info: null,
+      );
+      return true;
+    }
+    if (m.words.kind == CoreKind.text) {
+      // as it reads here, also when it came with another layer
+      if (m.sealed == false) return false;
+      await _timeline.send(
+        msg: coreContent(
+          m.words.text,
+          CoreWriting(html: m.html, emote: m.emote),
+        ),
+      );
+      return true;
+    }
+    if (type == null) return false;
+    await _timeline.send(msg: rust.messageEventContentNew(msgtype: type));
+    return true;
+  });
+
+  Future<void> poll(
+    String question,
+    List<String> answers, {
+    required int most,
+    required bool open,
+  }) => _guard(
+    () => _timeline.createPoll(
+      question: question,
+      answers: answers,
+      maxSelections: most,
+      pollKind: open ? rust.PollKind.disclosed : rust.PollKind.undisclosed,
     ),
   );
+
+  Future<void> endPoll(CoreMessage m) => _guard(
+    () => _timeline.endPoll(
+      pollStartEventId: m.id!,
+      text: 'The poll has ended.',
+    ),
+  );
+
+  /// A place: geo:…, words for apps that can't show it, and Keepr's marks.
+  Future<void> place(
+    String geo,
+    String words, [
+    Map<String, Object?> extra = const {},
+  ]) => _guard(
+    () => _timeline.sendWithExtraContent(
+      msg: rust.messageEventContentNew(
+        msgtype: rust.LocationMessageType(
+          rust.LocationContent(
+            body: words,
+            geoUri: geo,
+            asset: rust.AssetType.pin,
+          ),
+        ),
+      ),
+      extraContentJson: extra.isEmpty ? null : jsonEncode(extra),
+    ),
+  );
+
+  Future<void> sticker(CoreSticker s) => _guard(
+    () => _timeline.sendSticker(
+      body: s.name,
+      url: s.url,
+      info: rust.ImageInfo(width: s.width, height: s.height, mimetype: s.mime),
+    ),
+  );
+
+  /// Tries again to send one that failed.
+  Future<void> again(CoreMessage m) => _guard(() async {
+    await m.out?.tryResend();
+  });
+
+  /// Takes back one that's still on its way or failed.
+  Future<void> drop(CoreMessage m) => _guard(() async {
+    final out = m.out;
+    out == null ? await delete(m) : await out.abort();
+  });
 
   /// You've read up to here. The others only hear it when [openly].
   Future<void> read({bool openly = true}) => _guard(() async {

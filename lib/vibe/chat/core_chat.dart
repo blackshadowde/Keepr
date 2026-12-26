@@ -19,9 +19,11 @@ import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/chat/core_chat_panes.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_deck.dart';
+import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
+import 'package:vibe/vibe/chat/core_text_box.dart';
 import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
@@ -57,7 +59,6 @@ class CoreChatPage extends StatefulWidget {
 class _CoreChatPageState extends State<CoreChatPage>
     with WidgetsBindingObserver {
   final _scroll = AutoScrollController();
-  final _text = TextEditingController();
   final _widths = <String, ValueNotifier<double>>{};
   final _heard = <StreamSubscription<Object?>>[];
   final _middle = GlobalKey();
@@ -99,10 +100,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   String? _readTo;
   Object? _problem;
 
-  /// What the next message answers, and which of its words.
-  CoreMessage? _answer;
-  String? _quote;
-  final _focus = FocusNode();
+  final _draft = CoreDraft();
 
   final _seek = TextEditingController();
   Timer? _soon;
@@ -131,8 +129,8 @@ class _CoreChatPageState extends State<CoreChatPage>
   }
 
   void _newKey() {
-    _live?.again();
-    _old?.again();
+    _live?.refresh();
+    _old?.refresh();
   }
 
   Future<void> _open() async {
@@ -398,34 +396,6 @@ class _CoreChatPageState extends State<CoreChatPage>
     );
   }
 
-  Future<void> _send() async {
-    final text = _text.text.trim();
-    final m = _live;
-    if (text.isEmpty || m == null) return;
-    final to = _answer, quote = _quote;
-    _text.clear();
-    setState(() => _answer = _quote = null);
-    if (_far.value) _toNewest();
-    final ok = await coreTry(
-      context,
-      () => to == null
-          ? m.send(text)
-          : m.reply(
-              to,
-              quote == null ? text : VibeQuotePicker.withQuote(quote, text),
-              quote: quote != null,
-            ),
-    );
-    // the words come back rather than being lost
-    if (!ok && mounted && _text.text.isEmpty) {
-      _text.text = text;
-      setState(() {
-        _answer = to;
-        _quote = quote;
-      });
-    }
-  }
-
   bool get _mayWrite => _room?.mayWrite ?? true;
 
   Future<void> _reply(CoreMessage m, {bool quote = false}) async {
@@ -434,11 +404,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       words = await VibeQuotePicker.pickFrom(context, m.words.text.trim());
       if (!mounted || words == null || words.isEmpty) return;
     }
-    setState(() {
-      _answer = m;
-      _quote = words;
-    });
-    _focus.requestFocus();
+    _draft.reply(m, words);
   }
 
   Future<void> _delete(CoreMessage m) async {
@@ -503,6 +469,11 @@ class _CoreChatPageState extends State<CoreChatPage>
         if (_mayWrite && !once)
           CoreDeckCard(VibeGlyph.reply, 'Reply', () => _reply(m)),
         // pick some words to copy or quote
+        if (_mayWrite &&
+            m.mine &&
+            _old == null &&
+            (text && m.sealed == null || m.caption.isNotEmpty))
+          CoreDeckCard(VibeGlyph.edit, 'Edit', () => _draft.change(m)),
         if (text)
           CoreDeckCard(
             VibeGlyph.select,
@@ -514,6 +485,12 @@ class _CoreChatPageState extends State<CoreChatPage>
             Clipboard.setData(ClipboardData(text: words));
             VibeHaptics.light();
           }),
+        if (!once && m.sealed != false && kind != CoreKind.poll)
+          CoreDeckCard(
+            VibeGlyph.forward,
+            'Forward',
+            () => showCoreForward(context, _account, m),
+          ),
         if (!m.mine && !_inThread && !once)
           CoreDeckCard(
             VibeGlyph.thread,
@@ -668,6 +645,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       _refresh();
     },
     onHidden: _refresh,
+    messages: () => _shown,
     onReact: (m, key) async => _shown?.react(m, key),
     onVote: (m, answers) async => _shown?.vote(m, answers),
     fetchReply: (m) => _shown?.fetchReply(m),
@@ -687,8 +665,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     _typers.close();
     CoreVoice.it.stop();
     _scroll.dispose();
-    _text.dispose();
-    _focus.dispose();
+    _draft.dispose();
     _seek.dispose();
     _soon?.cancel();
     VibePq.changed.removeListener(_newKey);
@@ -922,80 +899,28 @@ class _CoreChatPageState extends State<CoreChatPage>
     ),
   );
 
-  /// Plain words for now: the full text box comes with the next step.
   Widget _box(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    if (!_mayWrite) {
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Text(
-            "You can't write in this chat.",
-            style: TextStyle(color: cs.onSurfaceVariant),
-          ),
-        ),
+    if (_mayWrite) {
+      return CoreTextBox(
+        account: _account,
+        chat: widget.chat,
+        thread: widget.thread,
+        draft: _draft,
+        messages: _live,
+        room: _room,
+        onSent: () {
+          if (_far.value) _toNewest();
+        },
       );
     }
-    final to = _answer;
     return SafeArea(
       top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedSize(
-            // opens smoothly, closes at once: the sent message lands then
-            // (not zero: that would change its size while it's laid out)
-            duration: to == null
-                ? const Duration(milliseconds: 1)
-                : const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            child: to == null
-                ? const SizedBox(width: double.infinity)
-                : CoreAnswering(
-                    to: to,
-                    quote: _quote,
-                    onClose: () => setState(() => _answer = _quote = null),
-                  ),
-          ),
-          Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 8,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _text,
-                focusNode: _focus,
-                minLines: 1,
-                maxLines: 6,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  hintText: _inThread ? 'Reply in thread' : 'Message',
-                  filled: true,
-                  fillColor: cs.surfaceContainerHigh,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 13,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            IconButton.filled(
-              tooltip: 'Send',
-              style: IconButton.styleFrom(fixedSize: const Size(48, 48)),
-              icon: const Icon(Icons.send_rounded, size: 21),
-              onPressed: _live == null ? null : _send,
-            ),
-          ],
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Text(
+          "You can't write in this chat.",
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-      ),
-        ],
       ),
     );
   }

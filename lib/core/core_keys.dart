@@ -35,6 +35,10 @@ class CoreKeys
         _ => false,
       };
 
+  /// Its owner has confirmed this device: people's apps give it keys.
+  bool get confirmed =>
+      !_closed && _keys.verificationState() == rust.VerificationState.verified;
+
   // one name for both listeners: the values aren't needed, only the news
   @override
   void onUpdate(Object status) {

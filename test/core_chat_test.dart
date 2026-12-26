@@ -26,6 +26,7 @@ import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
+import 'package:vibe/vibe/chat/core_write.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -51,7 +52,14 @@ class _Messages extends Fake implements CoreMessages {
   @override
   Future<void> read({bool openly = true}) async => done.add('read');
   @override
-  Future<void> send(String text) async => done.add('send $text');
+  Future<void> send(
+    String text, {
+    CoreWriting how = const CoreWriting(),
+    CoreMessage? to,
+  }) async => done.add(
+    '${to == null ? 'send' : 'reply ${to.id}'} $text'
+    '${how.people.isEmpty ? '' : ' to ${how.people.join()}'}',
+  );
   @override
   Future<void> react(CoreMessage m, String key) async =>
       done.add('react ${m.id} $key');
@@ -62,10 +70,13 @@ class _Messages extends Fake implements CoreMessages {
   @override
   set opener(CoreOpener? o) => open = o;
   @override
-  void again() => heard.add(null);
+  void refresh() => heard.add(null);
   @override
-  Future<void> reply(CoreMessage to, String text, {bool quote = false}) async =>
-      done.add('reply ${to.id} $text');
+  Future<void> edit(
+    CoreMessage m,
+    String text, {
+    CoreWriting how = const CoreWriting(),
+  }) async => done.add('edit ${m.id} $text');
   @override
   Future<void> pin(CoreMessage m, bool on) async => done.add('pin ${m.id} $on');
   @override
@@ -101,6 +112,9 @@ class _Room extends Fake implements CoreRoom {
   @override
   CorePerson person(String id) => CorePerson(id: id, name: _names[id]);
   @override
+  Future<void> writing(bool on) async => wrote.add(on);
+  final wrote = <bool>[];
+  @override
   Future<List<CoreThread>> threads() async => const [];
   @override
   void close() {}
@@ -127,6 +141,10 @@ class _Account extends Fake implements CoreAccount {
   Stream<CoreSync> get syncs => const Stream.empty();
   @override
   Future<Uint8List> picture(String url, int size) async => throw 'none';
+  @override
+  Future<List<CorePerson>> members(String chatId) async => [
+    for (final e in _names.entries) CorePerson(id: e.key, name: e.value),
+  ];
   @override
   Future<Map<String, Object?>?> kept(String type) async => null;
   @override
@@ -564,7 +582,7 @@ void main() {
     await settle(tester);
 
     await tester.enterText(find.byType(TextField), ' See you ');
-    await tester.tap(find.byTooltip('Send'));
+    await tester.tap(find.bySemanticsLabel('Send'));
     await settle(tester);
     expect(a.chat.done, contains('send See you'));
 
@@ -574,10 +592,37 @@ void main() {
     await shot(tester, 'a-reply');
     expect(find.text('Replying to yourself'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Great');
-    await tester.tap(find.byTooltip('Send'));
+    await tester.tap(find.bySemanticsLabel('Send'));
     await settle(tester);
     expect(a.chat.done, contains('reply z1 Great'));
     expect(find.text('Replying to yourself'), findsNothing);
+
+    // a mention is offered while typing, and reaches the person
+    await tester.enterText(find.byType(TextField), 'Hi @mi');
+    await settle(tester);
+    await shot(tester, 'd-mention');
+    await tester.tap(find.text('Mia').last);
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await settle(tester);
+    expect(a.chat.done, contains('send Hi @Mia to $_mia'));
+    expect(a.room.wrote, contains(true));
+
+    // changing a message: its words are there, and go back when it's done
+    await tester.enterText(find.byType(TextField), 'half a thought');
+    await tester.longPress(words('The hills then'));
+    await settle(tester);
+    await tester.tap(find.text('Edit'));
+    await settle(tester);
+    await shot(tester, 'e-edit');
+    expect(find.text('Editing message'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'The hills, then');
+    await tester.tap(find.bySemanticsLabel('Save'));
+    await settle(tester);
+    expect(a.chat.done, contains('edit z1 The hills, then'));
+    expect(find.text('half a thought'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await settle(tester);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1600));
     await settle(tester);
@@ -663,6 +708,30 @@ void main() {
     await settle(tester);
     expect(find.text('Sunday walk'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  test('writing: formatting and mentions', () {
+    const people = [
+      CorePerson(id: _leo, name: 'Leo'),
+      CorePerson(id: _mia, name: 'Mia Bee'),
+      CorePerson(id: '@leo:y.org', name: 'Same'),
+      CorePerson(id: '@lea:y.org', name: 'Same'),
+    ];
+    expect(CoreWrite.read('plain & simple <b>', people).html, isNull);
+    expect(CoreWrite.read('two\nlines', people).html, isNull);
+    expect(
+      CoreWrite.read('so **bold**', people).html,
+      contains('<strong>bold</strong>'),
+    );
+    expect(CoreWrite.mention(people[1], people), '@[Mia Bee]');
+    // two with one name can only be told apart by their ids
+    expect(CoreWrite.mention(people[2], people), '@leo:y.org');
+    final both = CoreWrite.read('@Leo and @[Mia Bee] and @nobody', people);
+    expect(both.people, [_leo, _mia]);
+    expect(both.html, contains('matrix.to/#/$_mia'));
+    expect(CoreWrite.read('@leo:y.org hi', people).people, ['@leo:y.org']);
+    expect(CoreWrite.read('@room look', people).room, isTrue);
+    expect(CoreWrite.read('mail@room', people).room, isFalse);
   });
 
   test('links to people and chats, and nothing else', () {

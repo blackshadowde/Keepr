@@ -18,9 +18,50 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 
 /// "+" attachment sheet: gallery grid + Photos / Contacts / Files / Location.
+/// What the + sheet can add to a chat, on either engine.
+class VibeAttachHost {
+  final ValueChanged<List<XFile>> files;
+  final VoidCallback camera;
+  final VoidCallback file;
+  final VoidCallback poll;
+  final VoidCallback location;
+
+  /// The pane of people to share.
+  final WidgetBuilder contacts;
+
+  /// The chat, still there when the sheet has closed.
+  final BuildContext chat;
+  const VibeAttachHost({
+    required this.files,
+    required this.camera,
+    required this.file,
+    required this.poll,
+    required this.location,
+    required this.contacts,
+    required this.chat,
+  });
+}
+
 abstract class VibeAttachSheet {
   static Future<void> show(BuildContext context, ChatController controller) {
     controller.inputFocus.unfocus();
+    void add(AddPopupMenuActions a) =>
+        controller.onAddPopupMenuButtonSelected(a);
+    return showFor(
+      context,
+      VibeAttachHost(
+        files: controller.addPendingFiles,
+        camera: () => add(AddPopupMenuActions.photoCamera),
+        file: () => add(AddPopupMenuActions.file),
+        poll: () => add(AddPopupMenuActions.poll),
+        location: () => add(AddPopupMenuActions.location),
+        contacts: (_) => VibeContactShareSheet(room: controller.room),
+        chat: controller.context,
+      ),
+    );
+  }
+
+  static Future<void> showFor(BuildContext context, VibeAttachHost host) {
     return showVibeSheet<void>(
       sheetAnimationStyle: vibeSheetStyle,
       context: context,
@@ -34,14 +75,14 @@ abstract class VibeAttachSheet {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _AttachSheet(controller: controller),
+      builder: (_) => _AttachSheet(host: host),
     );
   }
 }
 
 class _AttachSheet extends StatefulWidget {
-  final ChatController controller;
-  const _AttachSheet({required this.controller});
+  final VibeAttachHost host;
+  const _AttachSheet({required this.host});
 
   @override
   State<_AttachSheet> createState() => _AttachSheetState();
@@ -158,25 +199,24 @@ class _AttachSheetState extends State<_AttachSheet> {
   }
 
   Future<void> _openSend(List<XFile> files) async {
-    final c = widget.controller;
     if (files.isEmpty) return;
     if (!mounted) return;
     Navigator.of(context).pop();
     // they fly out of the + button into the text box
-    c.addPendingFiles(files);
+    widget.host.files(files);
   }
 
   void _contacts() {
-    final c = widget.controller;
+    final host = widget.host;
     Navigator.of(context).pop();
     showVibeSheet<void>(
       sheetAnimationStyle: vibeSheetStyle,
-      context: c.context,
+      context: host.chat,
       useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: VibeContactShareSheet(room: c.room),
+        child: host.contacts(sheetContext),
       ),
     );
   }
@@ -185,7 +225,7 @@ class _AttachSheetState extends State<_AttachSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final c = widget.controller;
+    final host = widget.host;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Stack(
       children: [
@@ -266,9 +306,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                 return InkWell(
                   onTap: () {
                     Navigator.of(context).pop();
-                    c.onAddPopupMenuButtonSelected(
-                      AddPopupMenuActions.photoCamera,
-                    );
+                    host.camera();
                   },
                   child: Container(
                     decoration: BoxDecoration(
@@ -358,9 +396,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           label: 'Files',
                           onTap: () {
                             Navigator.of(context).pop();
-                            c.onAddPopupMenuButtonSelected(
-                              AddPopupMenuActions.file,
-                            );
+                            host.file();
                           },
                         ),
                         _Action(
@@ -368,9 +404,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           label: 'Poll',
                           onTap: () {
                             Navigator.of(context).pop();
-                            c.onAddPopupMenuButtonSelected(
-                              AddPopupMenuActions.poll,
-                            );
+                            host.poll();
                           },
                         ),
                         _Action(
@@ -378,9 +412,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           label: 'Location',
                           onTap: () {
                             Navigator.of(context).pop();
-                            c.onAddPopupMenuButtonSelected(
-                              AddPopupMenuActions.location,
-                            );
+                            host.location();
                           },
                         ),
                       ],

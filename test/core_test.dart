@@ -4,6 +4,7 @@
 // "Rust core" workflow; skipped anywhere without that server.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -648,7 +649,7 @@ void main() {
       expect(got.reply!.words!.kind, CoreKind.once);
 
       // answering, pinning, deleting
-      await m.reply(by(first)!, 'My answer');
+      await m.send('My answer', to: by(first)!);
       final own = await until(
         'my answer',
         () => m.all
@@ -660,6 +661,106 @@ void main() {
       await m.pin(own, true);
       await until('pinned', () => chat.pinned.contains(own.id) ? true : null);
       await m.pin(own, false);
+      await m.edit(own, 'Mine', how: const CoreWriting(html: '<b>Mine</b>'));
+      final changed = await shown('my edit', own.id!, (x) => x.edited);
+      expect(changed.words.text, 'Mine');
+      expect(changed.html, '<b>Mine</b>');
+      expect(changed.reply?.id, first);
+
+      // a photo, a file and a voice message of mine, with Keepr's marks
+      await m.sendFile(
+        CoreOutgoing(
+          name: 'mine.png',
+          mime: 'image/png',
+          size: png.length,
+          bytes: png,
+          width: 1,
+          height: 1,
+          small: (bytes: png, width: 1, height: 1, mime: 'image/png'),
+          hidden: true,
+        ),
+        caption: 'Under it',
+      );
+      final sent = await until(
+        'my photo',
+        () => m.all
+            .where((x) => x.caption == 'Under it' && x.id != null)
+            .firstOrNull,
+      );
+      expect(sent.words.kind, CoreKind.photo);
+      await shown('it is hidden', sent.id!, (x) => x.hidden);
+      expect(await gita.media(sent.media!), png);
+      await m.sendFile(
+        CoreOutgoing(
+          name: 'voice.ogg',
+          mime: 'audio/ogg',
+          size: png.length,
+          bytes: png,
+          length: const Duration(seconds: 3),
+          wave: const [0, .5, 1],
+        ),
+      );
+      final said = await until(
+        'my voice message',
+        () => m.all
+            .where((x) => x.mine && x.words.kind == CoreKind.voice)
+            .firstOrNull,
+      );
+      expect(said.media!.length, const Duration(seconds: 3));
+      await m.sendFile(
+        CoreOutgoing(
+          name: 'once.txt',
+          mime: 'text/plain',
+          size: 3,
+          bytes: Uint8List.fromList([1, 2, 3]),
+          once: true,
+        ),
+      );
+      await until(
+        'my file to open once',
+        () => m.all.any(
+              (x) =>
+                  x.mine &&
+                  x.id != null &&
+                  x.secret?.words.kind == CoreKind.file,
+            )
+            ? true
+            : null,
+      );
+      await m.place('geo:1.5,2.5', 'Here', {
+        'chat.keepr.place': {'name': 'Park'},
+      });
+      await until(
+        'my place',
+        () => m.all.any(
+              (x) =>
+                  x.place == 'geo:1.5,2.5' &&
+                  x.extra['chat.keepr.place'] != null,
+            )
+            ? true
+            : null,
+      );
+      await m.poll('Which?', ['A', 'B'], most: 1, open: true);
+      final asked = await until(
+        'my poll',
+        () => m.all
+            .where((x) => x.poll?.question == 'Which?' && x.id != null)
+            .firstOrNull,
+      );
+      await m.endPoll(asked);
+      await shown('it ended', asked.id!, (x) => x.poll!.ended);
+
+      // on to another chat, the photo without uploading it again
+      final other = await gita.newGroup(name: 'Other');
+      expect(await gita.forward(sent, other), isTrue);
+      expect(await gita.forward(by(once)!, other), isFalse);
+      final o = await gita.messages(other);
+      final passed = await until(
+        'the forwarded photo',
+        () => o.all.where((x) => x.words.kind == CoreKind.photo).firstOrNull,
+      );
+      expect(passed.media!.source.url(), sent.media!.source.url());
+      o.close();
       await until('unpinned', () => chat.pinned.isEmpty ? true : null);
       await m.delete(own);
       await shown(

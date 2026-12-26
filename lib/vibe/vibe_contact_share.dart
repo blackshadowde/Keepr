@@ -14,11 +14,26 @@ import 'package:matrix/matrix.dart' hide Contact;
 
 /// "Share a contact" with two tabs: Matrix friends and phone contacts.
 class VibeContactShareSheet extends StatefulWidget {
-  final Room room;
-  const VibeContactShareSheet({required this.room, super.key});
+  final Room? room;
+
+  /// The same sheet without the old engine's chat.
+  final VibeContactHost? host;
+  const VibeContactShareSheet({this.room, this.host, super.key})
+    : assert(room != null || host != null);
 
   @override
   State<VibeContactShareSheet> createState() => _VibeContactShareSheetState();
+}
+
+class VibeContactHost {
+  final List<({String id, String name, Widget picture})> people;
+  final Future<void> Function(Uint8List card, String file, String words) onCard;
+  final Future<void> Function(String id) onPerson;
+  const VibeContactHost({
+    required this.people,
+    required this.onCard,
+    required this.onPerson,
+  });
 }
 
 class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
@@ -66,10 +81,16 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
     Navigator.of(context).pop();
     final vcard = c.toVCard();
     final safeName = c.displayName.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
-    await widget.room.sendFileEvent(
+    final bytes = Uint8List.fromList(utf8.encode(vcard));
+    final file = '${safeName.isEmpty ? 'contact' : safeName}.vcf';
+    final host = widget.host;
+    if (host != null) {
+      return host.onCard(bytes, file, '${c.displayName}\n$numbers');
+    }
+    await widget.room!.sendFileEvent(
       MatrixFile(
-        bytes: Uint8List.fromList(utf8.encode(vcard)),
-        name: '${safeName.isEmpty ? 'contact' : safeName}.vcf',
+        bytes: bytes,
+        name: file,
         mimeType: 'text/vcard',
       ),
       extraContent: {
@@ -132,8 +153,38 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
     );
   }
 
+  Widget _hostTab(VibeContactHost host, String q) {
+    final people = [
+      for (final p in host.people)
+        if (p.name.toLowerCase().contains(q) || p.id.toLowerCase().contains(q))
+          p,
+    ];
+    if (people.isEmpty) {
+      return const Center(child: Text('No Matrix contacts'));
+    }
+    return ListView.builder(
+      itemCount: people.length,
+      itemBuilder: (context, i) {
+        final p = people[i];
+        return ListTile(
+          leading: p.picture,
+          title: Text(p.name),
+          subtitle: Text(formatDisplayHandle(p.id)),
+          onTap: () async {
+            if (!await _confirm(p.name, p.id) || !context.mounted) return;
+            Navigator.of(context).pop();
+            await host.onPerson(p.id);
+          },
+        );
+      },
+    );
+  }
+
   Widget _matrixTab(String q) {
-    final rooms = widget.room.client.rooms
+    final host = widget.host;
+    if (host != null) return _hostTab(host, q);
+    final room = widget.room!;
+    final rooms = room.client.rooms
         .where((r) => r.isDirectChat && r.directChatMatrixID != null)
         .where((r) {
           if (q.isEmpty) return true;
@@ -166,7 +217,7 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
             if (!await _confirm(name, id)) return;
             if (!context.mounted) return;
             Navigator.of(context).pop();
-            await widget.room.sendTextEvent('https://matrix.to/#/$id');
+            await room.sendTextEvent('https://matrix.to/#/$id');
           },
         );
       },

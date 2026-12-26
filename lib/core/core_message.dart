@@ -173,7 +173,10 @@ class CoreMessage {
   /// can't be. Null without the layer.
   final bool? sealed;
 
-  /// Only for the library.
+  /// Only for the library: what it is, whole, for sending it on; and the way
+  /// back to it while it's being sent.
+  final rust.MessageType? type;
+  final rust.SendHandle? out;
   final rust.EventOrTransactionId handle;
 
   const CoreMessage({
@@ -206,6 +209,8 @@ class CoreMessage {
     this.hidden = false,
     this.secret,
     this.sealed,
+    this.type,
+    this.out,
   });
 
   static const onceKey = 'chat.keepr.view_once';
@@ -250,6 +255,8 @@ class CoreMessage {
     hidden: hidden && secret == null,
     secret: secret ?? this.secret,
     sealed: sealed ?? this.sealed,
+    type: secret == null ? type : null,
+    out: out,
   );
 
   /// Opened with what was inside the quantum-safe layer (null: not yet).
@@ -370,10 +377,20 @@ class CoreMessage {
       },
       extra: extra,
       hidden: mark != null && mark != false,
+      type: type,
+      out: e.localSendState == null ? null : _way(e),
     );
     return extra[onceKey] == true && m.words.kind != CoreKind.deleted
         ? m._but(words: (kind: CoreKind.once, text: ''), plain: true, secret: m)
         : m;
+  }
+
+  static rust.SendHandle? _way(rust.EventTimelineItem e) {
+    try {
+      return e.lazyProvider.getSendHandle();
+    } catch (_) {
+      return null;
+    }
   }
 
   static CoreReply? _reply(rust.InReplyToDetails? r) {

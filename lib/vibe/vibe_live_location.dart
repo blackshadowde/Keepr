@@ -111,6 +111,9 @@ abstract class VibeLive {
         : 'at ${time(ts)}';
   }
 
+  static String placeWords(LatLng at, String? name) =>
+      '${name ?? 'Location'}: ${_osm(at.latitude, at.longitude)}';
+
   /// Sends a place: [at], how accurate, and its name when looked up.
   static Future<String?> sendPlace(
     Room room,
@@ -119,7 +122,7 @@ abstract class VibeLive {
     (String, String)? name,
   }) => room.sendEvent({
     'msgtype': MessageTypes.Location,
-    'body': '${name?.$1 ?? 'Location'}: ${_osm(at.latitude, at.longitude)}',
+    'body': placeWords(at, name?.$1),
     'geo_uri': geo(at.latitude, at.longitude, acc),
     if (name != null)
       placeKey: {'name': name.$1, if (name.$2.isNotEmpty) 'area': name.$2},

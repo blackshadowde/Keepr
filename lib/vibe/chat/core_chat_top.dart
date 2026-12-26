@@ -272,11 +272,15 @@ class CoreSearchIsland extends StatelessWidget {
 class CoreAnswering extends StatelessWidget {
   final CoreMessage to;
   final String? quote;
+
+  /// It's being changed, not answered.
+  final bool editing;
   final VoidCallback onClose;
   const CoreAnswering({
     required this.to,
     required this.quote,
     required this.onClose,
+    this.editing = false,
     super.key,
   });
 
@@ -285,11 +289,15 @@ class CoreAnswering extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final who = to.mine ? 'yourself' : coreWho(to);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 12, 2),
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 2),
       child: Row(
         children: [
           Icon(
-            quote == null ? Icons.reply_rounded : Icons.format_quote_rounded,
+            editing
+                ? Icons.edit_rounded
+                : quote == null
+                ? Icons.reply_rounded
+                : Icons.format_quote_rounded,
             color: cs.primary,
             size: 22,
           ),
@@ -299,7 +307,9 @@ class CoreAnswering extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  quote == null
+                  editing
+                      ? 'Editing message'
+                      : quote == null
                       ? 'Replying to $who'
                       : 'Reply to quote from $who',
                   maxLines: 1,
@@ -311,7 +321,10 @@ class CoreAnswering extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  (quote ?? coreShow(to.words).text).replaceAll('\n', ' '),
+                  (quote ??
+                          (to.caption.isNotEmpty
+                              ? to.caption
+                              : coreShow(to.words).text)).replaceAll('\n', ' '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant),

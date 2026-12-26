@@ -211,6 +211,7 @@ class CoreRowHost {
 
   /// One was hidden on this device.
   final VoidCallback onHidden;
+  final CoreMessages? Function() messages;
   const CoreRowHost({
     required this.account,
     required this.direct,
@@ -227,6 +228,7 @@ class CoreRowHost {
     required this.onReply,
     required this.onViewed,
     required this.onHidden,
+    required this.messages,
   });
 }
 

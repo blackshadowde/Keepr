@@ -10,8 +10,18 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 class StartPollBottomSheet extends StatefulWidget {
-  final Room room;
-  const StartPollBottomSheet({required this.room, super.key});
+  final Room? room;
+
+  /// The new engine sends it itself.
+  final Future<void> Function(
+    String question,
+    List<String> answers, {
+    required int most,
+    required bool open,
+  })?
+  onCreate;
+  const StartPollBottomSheet({this.room, this.onCreate, super.key})
+    : assert(room != null || onCreate != null);
 
   @override
   State<StartPollBottomSheet> createState() => _StartPollBottomSheetState();
@@ -33,12 +43,25 @@ class _StartPollBottomSheetState extends State<StartPollBottomSheet> {
   String? _txid;
 
   Future<void> _createPoll() async {
-    final proceed = await showTrustUserInRoomDialog(context, widget.room);
+    final create = widget.onCreate;
+    if (create != null) {
+      final question = _bodyController.text.trim();
+      final answers = [for (final a in _answers) a.text.trim()];
+      Navigator.of(context).pop();
+      return create(
+        question,
+        answers,
+        most: _allowMultipleAnswers ? answers.length : 1,
+        open: _pollKind == PollKind.disclosed,
+      );
+    }
+    final room = widget.room!;
+    final proceed = await showTrustUserInRoomDialog(context, room);
     if (!proceed || !mounted) return;
     try {
       var id = 0;
-      _txid ??= widget.room.client.generateUniqueTransactionId();
-      await widget.room.startPoll(
+      _txid ??= room.client.generateUniqueTransactionId();
+      await room.startPoll(
         question: _bodyController.text.trim(),
         answers: _answers
             .map(
