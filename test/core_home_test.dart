@@ -38,7 +38,8 @@ class _Chats extends Fake implements CoreChats {
 
 class _Keys extends Fake implements CoreKeys {
   final heard = StreamController<void>.broadcast();
-  bool open = false;
+  bool open;
+  _Keys(this.open);
   @override
   bool get locked => !open;
   @override
@@ -83,14 +84,15 @@ class _Directory extends Fake implements CoreDirectory {
 class _Account extends Fake implements CoreAccount {
   final done = <String>[];
   @override
-  final _Keys keys = _Keys();
+  final _Keys keys;
   @override
   final _Chats chats;
   @override
   final _Chats spaces;
   @override
   final _Inside inside;
-  _Account(this.chats, this.spaces, this.inside);
+  _Account(this.chats, this.spaces, this.inside, {bool open = true})
+    : keys = _Keys(open);
   @override
   String get id => '@me:unredacted.org';
   @override
@@ -204,7 +206,11 @@ void main() {
     }
   });
 
-  Future<_Account> home(WidgetTester tester, {List<CoreChat>? chats}) async {
+  Future<_Account> home(
+    WidgetTester tester, {
+    List<CoreChat>? chats,
+    bool open = true,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -217,6 +223,7 @@ void main() {
       _Inside({
         '!club': {'!news', '!help'},
       }),
+      open: open,
     );
     await tester.pumpWidget(
       RepaintBoundary(
@@ -374,7 +381,7 @@ void main() {
   });
 
   testWidgets('unlocking with the recovery key', (tester) async {
-    await home(tester);
+    await home(tester, open: false);
     await settle(tester);
     await tester.tap(find.text('Unlock your messages'));
     await settle(tester);
