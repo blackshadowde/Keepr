@@ -130,6 +130,9 @@ abstract class VibePq {
     required String sender,
     required String? stateKey,
     required String? Function(String device) ed25519Of,
+    // the new engine checks signatures itself
+    bool Function(Map<String, Object?> content, String key, String signer)?
+    signedWith,
   }) {
     final device = content.tryGet<String>('device');
     final key = content.tryGet<String>('key');
@@ -143,8 +146,12 @@ abstract class VibePq {
     }
     final ed = ed25519Of(device);
     if (ed == null) return null;
-    final copy = jsonDecode(jsonEncode(content)) as Map<String, dynamic>;
-    if (!copy.checkJsonSignature(ed, userId, device)) return null;
+    if (signedWith != null) {
+      if (!signedWith(content, ed, device)) return null;
+    } else {
+      final copy = jsonDecode(jsonEncode(content)) as Map<String, dynamic>;
+      if (!copy.checkJsonSignature(ed, userId, device)) return null;
+    }
     try {
       final bytes = base64Decode(key);
       return bytes.length == MlKem768.publicKeyLength

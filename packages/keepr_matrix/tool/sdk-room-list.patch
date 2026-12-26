@@ -1,8 +1,8 @@
 diff --git a/bindings/matrix-sdk-ffi/src/encryption.rs b/bindings/matrix-sdk-ffi/src/encryption.rs
-index faf11d3..2bf7417 100644
+index faf11d3..97e11bf 100644
 --- a/bindings/matrix-sdk-ffi/src/encryption.rs
 +++ b/bindings/matrix-sdk-ffi/src/encryption.rs
-@@ -674,8 +674,46 @@ pub struct RoomKeyImportSummary {
+@@ -674,8 +674,55 @@ pub struct RoomKeyImportSummary {
      pub total_count: u64,
  }
  
@@ -28,6 +28,15 @@ index faf11d3..2bf7417 100644
 +            msg: e.to_string(),
 +            details: None,
 +        })
++    }
++
++    /// Keepr: whether [`Self::sign_message`] with this key made the signature.
++    pub fn verify_message(&self, message: String, key: String, signature: String) -> bool {
++        let Ok(key) = vodozemac::Ed25519PublicKey::from_base64(&key) else { return false };
++        let Ok(signature) = vodozemac::Ed25519Signature::from_base64(&signature) else {
++            return false;
++        };
++        key.verify(message.as_bytes(), &signature).is_ok()
 +    }
 +
 +    /// Keepr: the devices of a person that this device knows about.

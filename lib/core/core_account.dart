@@ -810,11 +810,8 @@ class CoreAccount
   /// its fields in order, without spaces.
   Future<Map<String, Object?>> signed(Map<String, Object?> content) => _do(
     () async {
-      final flat = {
-        for (final k in content.keys.toList()..sort()) k: content[k],
-      };
       final all = jsonDecode(
-        await _client.encryption().signMessage(message: jsonEncode(flat)),
+        await _client.encryption().signMessage(message: _flat(content)),
       ) as Map<String, Object?>;
       // only the device's own, not the account's
       final name = 'ed25519:$device';
@@ -826,6 +823,29 @@ class CoreAccount
       };
     },
   );
+
+  static String _flat(Map<String, Object?> content) => jsonEncode({
+    for (final k in content.keys.toList()..sort())
+      if (k != 'signatures' && k != 'unsigned') k: content[k],
+  });
+
+  /// Whether [content] was [signed] by a device whose key is [key].
+  bool checkSigned(
+    Map<String, Object?> content,
+    String person,
+    String device,
+    String key,
+  ) {
+    final all = content['signatures'];
+    final theirs = all is Map ? all[person] : null;
+    final s = theirs is Map ? theirs['ed25519:$device'] : null;
+    return s is String &&
+        _client.encryption().verifyMessage(
+          message: _flat(content),
+          key: key,
+          signature: s,
+        );
+  }
 
   /// Sends a message on to another chat. False when it can't be sent on.
   Future<bool> forward(CoreMessage m, String chatId) async {

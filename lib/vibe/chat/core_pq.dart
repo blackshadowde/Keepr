@@ -53,6 +53,8 @@ abstract class CorePq {
           sender: s.sender,
           stateKey: s.key,
           ed25519Of: (id) => devices[id]?.key,
+          signedWith: (content, key, device) =>
+              account.checkSigned(content, user, device, key),
         );
         if (k != null) keys[k.device] = k.key;
       }
