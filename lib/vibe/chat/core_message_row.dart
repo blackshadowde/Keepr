@@ -33,7 +33,13 @@ import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_live_location.dart'
     show VibeCheckInCard, VibeLive;
 import 'package:vibe/vibe/vibe_message.dart'
-    show VibeCards, VibeFootCut, VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
+    show
+        VibeBubblePainter,
+        VibeCardColours,
+        VibeCards,
+        VibeFootCut,
+        VibeTimeFlow,
+        vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
@@ -419,7 +425,8 @@ class CoreMessageRow extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             12,
-            at.first ? 10 : 0,
+            // a card after another of the same person: a small gap
+            at.first ? 10 : (card && at.cardFirst ? 3 : 0),
             12,
             at.last ? 4 : 0,
           ),
