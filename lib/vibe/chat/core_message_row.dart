@@ -1388,8 +1388,8 @@ class CoreCardWidth extends SingleChildRenderObjectWidget {
       _RenderCardWidth(card, extra);
 
   @override
-  void updateRenderObject(BuildContext context, RenderObject r) =>
-      (r as _RenderCardWidth)
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderCardWidth)
         ..card = card
         ..extra = extra;
 }

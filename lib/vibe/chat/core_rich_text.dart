@@ -54,7 +54,10 @@ Future<void> coreOpenLink(
   });
 }
 
-final _emoji = RegExp(r'\p{Extended_Pictographic}', unicode: true);
+final _emoji = RegExp(
+  r'\p{Extended_Pictographic}|\p{Regional_Indicator}',
+  unicode: true,
+);
 
 /// Only emoji in it: shown without a card.
 bool coreOnlyEmoji(String text) {
@@ -220,7 +223,7 @@ class _Writer {
       case 'mx-reply' || 'script' || 'style' || 'head' || 'template':
         return;
       case 'br':
-        _began ? _breaks++ : null;
+        if (_began) _breaks++;
       case 'p':
         lines(2, () => go(s));
       case 'div':

@@ -14,8 +14,8 @@ import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
-import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
+import 'package:vibe/vibe/vibe_haptics.dart';
 
 class CoreViewer extends StatefulWidget {
   final CoreAccount account;

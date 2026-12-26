@@ -45,9 +45,7 @@ class CoreMessages implements rust.TimelineListener {
           CoreView.around => rust.EventTimelineFocus(
             eventId: at!,
             numContextEvents: 30,
-            threadMode: ui.AutomaticTimelineEventFocusThreadMode(
-              hideThreadedEvents: true,
-            ),
+            threadMode: ui.AutomaticTimelineEventFocusThreadMode(true),
           ),
           CoreView.pinned => rust.PinnedEventsTimelineFocus(),
         },

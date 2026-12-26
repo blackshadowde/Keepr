@@ -383,7 +383,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     if (id != null) openCoreThread(context, _account, widget.chat, id);
   }
 
-  late final _host = CoreRowHost(
+  late final CoreRowHost _host = CoreRowHost(
     account: _account,
     direct: widget.chat.direct,
     encrypted: () => _room?.encrypted ?? true,
