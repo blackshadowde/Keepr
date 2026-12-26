@@ -51,7 +51,7 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
   photo viewer, search in a chat, and opening quantum-safe messages.
   FC about 1,900.
-- [ ] **4. Writing.** *Part one built 2026-12-26 (see "Step 4, part one").*
+- [ ] **4. Writing.** *Built 2026-12-26 (see "Step 4, part one" and "part two").*
   Text box, sending and waiting for a connection, edits,
   photos, files, voice, polls, stickers, location, disappearing messages,
   Bujji. FC about 2,000. *From here test builds are usable every day.*
@@ -251,23 +251,46 @@ every contributor and package checked first.
   Before that, nothing could be sent with it.
 - Tests: writing in `test/core_chat_test.dart`, sending every kind and the
   strict keys in `test/core_test.dart`.
-- Part two: quantum-safe sending, Bujji, effects, hot words and message
-  sounds, disappearing messages, big files in parts, live location and
-  check-in, deleting opened view-once messages, send later, the sword, and
-  what the home still waits for.
+
+## Step 4, part two, as built (2026-12-26)
+
+- The library has more of our own in it now (`tool/sdk-room-list.patch`):
+  the list brings Keepr's room state (`chat.keepr.disappearing`,
+  `chat.keepr.pq_key`), marks are on messages from the moment they're sent,
+  answers can carry marks, new events of every chat, signing and checking
+  with device keys, the devices of a person, one event as JSON.
+- `lib/core/`: `core_news.dart` (`CoreNews`, `CoreState`, `CoreDevice`);
+  `CoreAccount`: `news`, `post`, `look`, `remove`, `states` / `setState`,
+  `devices`, `signed` / `checkSigned`, `fileOf`, `typing`; `CoreRoom.states`
+  and `maySet`; `CoreMessages.sendWhole`. Someone who read up to something
+  that isn't shown has read the message above it.
+- `lib/vibe/chat/`: `core_pq.dart` (the quantum-safe layer: `publish`, `on`,
+  `missing`, `send`, `edit`, `say`, `opener`), `core_upkeep.dart` (while an
+  account is open: view-once deletion, send later, disappearing messages,
+  live location's way out), `core_big_files.dart`, `core_buddy.dart`.
+- Shared, without ties to an engine: Bujji's row (`BuddyChat`, with
+  `BuddyChatToday` and `CoreBuddyChat`), `VibeEffects.pickOption`, send
+  later's sheets, disappearing messages' sheet, part cards, live location
+  (`VibeLiveChat`, `VibeLive.others`), the live map (`VibeLiveSource`).
+- The quantum-safe keys never got through before, on either engine: a state
+  key may not begin with "@" unless it's just your own id. It's
+  `device|user` now, also on `vibe-next`. Both sides need the new version.
+- The server test "Keepr's own" goes through all of it with two accounts.
+- Not yet: Bujji doesn't know who comes online or about others' live
+  locations, and doesn't show on the other side (step 5, with the statuses);
+  forwarding into a quantum-safe chat goes out without the layer; a new chat
+  key needs a connection (without one the message goes out as before); a
+  place that isn't live opens in the phone's map app.
 
 ## Moved and dropped (update this)
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 4, from the chat: Bujji (it lives above the text box), deleting your view-once messages once they're opened, the sword
-  that deletes a message, message effects and hot words, message sounds,
-  big files sent in parts, check-in cards, the day shown while scrolling.
-- Step 4, from the home: typing on a chat's picture and card, a space's
-  Threads tab, swiping left to open the last chat.
+- Step 5, from the chat: the day shown while scrolling.
+- Step 5, from the home: a space's Threads tab, swiping left to open the
+  last chat, what Bujji has for today, Nearby on the empty home, strict
+  encryption for new chats.
 - Step 7: call cards.
-- Step 4: the live location bar, what Bujji has for today, Nearby on the
-  empty home, strict encryption for new chats.
 - Step 5: your profile behind the three dots, online dots.
 - Step 8: a person's page when tapping their picture, a picture for a new
   group or space, a space's name, picture, privacy and delete, voice channels,

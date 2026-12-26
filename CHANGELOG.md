@@ -5,6 +5,9 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- `keepr-rust`: on the new engine's home someone writing shows on the chat's picture and card, a quick answer there is quantum-safe when the chat is, and the samurai cuts deleted messages ([e9d10b4cd](https://github.com/blackshadowde/keepr/commit/e9d10b4cdde571eb9a8f5b05189e1e107c2bd6cf))
+- `keepr-rust`: Bujji lives in chats on the new engine: watches what you type, brings reactions, sits on messages, dances, answers `@bujji` ([736236994](https://github.com/blackshadowde/keepr/commit/736236994acb5ad9cd7704b0c2035560dabf8da6))
+- `keepr-rust`: more of the chat on the new engine: quantum-safe messages are sent (not only read), effects and hot words, message sounds, send later, disappearing messages, files larger than the server takes in parts, live location and check-in, and your view-once messages are deleted once opened ([a29a48f60](https://github.com/blackshadowde/keepr/commit/a29a48f609e9d511f610adaf2dfa806014c6fa05))
 - `keepr-rust`: once this device is unlocked, the new engine gives message keys only to devices their owners have confirmed, as strictly as before ([1feccb24d](https://github.com/blackshadowde/keepr/commit/1feccb24d0afbec93e5080ed6d6fda3a25eea96c))
 - `keepr-rust`: writing on the new engine: the text box with formatting, mentions, emoji and stickers, photos, videos and files (view once, hidden, full quality), voice messages, polls, places and contacts, changing and forwarding messages, and trying again when sending failed ([0215aba5e](https://github.com/blackshadowde/keepr/commit/0215aba5efdd9ac10b0876adece29b8d62b0f2dd))
 - `keepr-rust`: the chat list on the new engine says View once or Quantum-safe message instead of showing the words ([09069f416](https://github.com/blackshadowde/keepr/commit/09069f416e04e974fcf8d5bec8c77ae91af4a1c1))
