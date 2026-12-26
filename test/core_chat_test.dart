@@ -860,6 +860,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the samurai cuts what others delete', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    expect(words('Sunday works for me'), findsOneWidget);
+    a.chat
+      ..all = [
+        for (final m in a.chat.all)
+          m.id == 'c1' ? _m('c1', _mia, kind: CoreKind.deleted, at: 40) : m,
+      ]
+      ..heard.add(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // still whole while he's on his way
+    expect(find.text('Deleted by Mia'), findsOneWidget);
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Deleted by Mia'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('search', (tester) async {
     await chat(tester);
     await settle(tester);

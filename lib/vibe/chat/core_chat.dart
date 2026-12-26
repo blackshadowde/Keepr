@@ -269,6 +269,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   /// Messages as they were, for the samurai to cut when they're deleted.
   final _whole = <String, CoreMessage>{};
   final _cut = <String>{};
+  final _cutting = <String>{};
 
   /// A deleted message is still whole while the samurai is at it. One that
   /// someone else just deleted calls him.
@@ -283,11 +284,16 @@ class _CoreChatPageState extends State<CoreChatPage>
         if (!mounted) return;
         await VibeSlash.play(context, [id]);
         await Future<void>.delayed(const Duration(milliseconds: 250));
+        _cutting.remove(id);
         VibeSlash.clear([id]);
+        _refresh();
       });
+      _cutting.add(id);
       return was;
     }
-    if (VibeSlash.active.value.contains(id)) return was;
+    if (_cutting.contains(id) || VibeSlash.active.value.contains(id)) {
+      return was;
+    }
     _whole.remove(id);
     return m;
   }
