@@ -272,7 +272,11 @@ class CoreMessages implements rust.TimelineListener {
       msg: rust.messageEventContentNew(
         msgtype: geo is String
             ? rust.LocationMessageType(
-                rust.LocationContent(body: body, geoUri: geo),
+                rust.LocationContent(
+                  body: body,
+                  geoUri: geo,
+                  asset: rust.AssetType.sender,
+                ),
               )
             : rust.TextMessageType(rust.TextMessageContent(body: body)),
       ),
