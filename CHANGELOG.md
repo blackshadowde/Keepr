@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- Hold menu: tapping a card does what it says; before, only sliding onto it worked ([826144b3d](https://github.com/blackshadowde/keepr/commit/826144b3d9f20c6a429744d5f2adbd70f9f0043d))
 - Picked files stay inside the text box when you slide through them ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
 - Tapping a picked photo, video or file opens it full screen, growing out of its small picture: swipe through all of them, pinch or tap twice to zoom, play videos, crop or draw, take one out, pull down to close. Quality, view once and hidden are behind one button there. Works in reply threads too ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
 - Every page and pane rises from the bottom and goes back down in one motion: chats, a person's page, spaces, settings, threads and the tour. The page underneath steps back a little. Swipe right anywhere, or pull a page's top bar down, and it sinks with your finger ([485efb3bd](https://github.com/blackshadowde/keepr/commit/485efb3bda8661fd38b8afbafb692b0ea8ba78d1))
