@@ -33,8 +33,9 @@ abstract class VibePq {
   static String _slot(String? user, String? device) =>
       'keepr_pq_${user}_$device';
 
-  /// Where a device's key sits in a room's state.
-  static String stateKey(String userId, String deviceId) => '$userId|$deviceId';
+  /// Where a device's key sits in a room's state. The device comes first:
+  /// servers refuse keys that begin with "@" and aren't just your own id.
+  static String stateKey(String userId, String deviceId) => '$deviceId|$userId';
 
   static final _cache =
       <String, ({Uint8List publicKey, Uint8List privateKey})>{};

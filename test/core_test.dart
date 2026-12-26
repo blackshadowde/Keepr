@@ -592,6 +592,15 @@ void main() {
       expect(VibeSendLater.forRoom(id).single.text, 'Not yet');
       up.close();
 
+      // servers refuse a state key that begins with a person's id: why the
+      // quantum-safe keys never got through before
+      await expectLater(
+        ida.setState(id, VibePq.keyType, {
+          'v': 1,
+        }, key: '${ida.id}|${ida.device}'),
+        throwsA(isA<CoreProblem>()),
+      );
+
       // quantum-safe: not before both devices have shared a key
       expect(await CorePq.on(ida, idas), isFalse);
       await CorePq.publish(ida, idas);
