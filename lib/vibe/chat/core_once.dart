@@ -2,7 +2,6 @@
 
 // Messages that open one time only, on the new engine.
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -214,17 +213,20 @@ class _Once extends StatelessWidget {
   }
 }
 
-/// A photo or video sent as hidden: blurred until it's tapped.
+/// A photo or video sent as hidden: only a few of its colours until it's
+/// tapped. It isn't even loaded before that.
 class CoreHidden extends StatefulWidget {
   final bool on;
 
   /// Stays open while Keepr runs, also after scrolling away.
   final String id;
   final double corner;
+  final Widget cover;
   final Widget child;
   const CoreHidden({
     required this.on,
     required this.id,
+    required this.cover,
     required this.child,
     this.corner = 14,
     super.key,
@@ -258,14 +260,7 @@ class _CoreHiddenState extends State<CoreHidden> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(widget.corner),
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(
-                  sigmaX: 28,
-                  sigmaY: 28,
-                  tileMode: TileMode.clamp,
-                ),
-                child: AbsorbPointer(child: widget.child),
-              ),
+              child: widget.cover,
             ),
             const VibeHiddenLabel(),
           ],

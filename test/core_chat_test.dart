@@ -207,6 +207,7 @@ CoreMessage _m(
 
 CoreMedia _photo(String n, {int w = 1200, int h = 800}) => CoreMedia(
   name: '$n.jpg',
+  blur: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
   mime: 'image/jpeg',
   width: w,
   height: h,
@@ -545,7 +546,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     final pin = tester.getCenter(find.text('Pin'));
-    await g.moveTo(pin - const Offset(0, 10));
+    await g.moveBy(const Offset(-2, 0));
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     await g.moveTo(pin);
     await tester.pump(const Duration(milliseconds: 100));
@@ -617,6 +619,7 @@ void main() {
     );
     a.room.encrypted = false;
     a.room.heard.add(null);
+    await settle(tester);
     await settle(tester);
     await shot(tester, 'b-special');
     expect(find.text('Sunday walks nearby'), findsOneWidget);

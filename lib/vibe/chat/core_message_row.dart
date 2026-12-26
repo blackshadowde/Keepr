@@ -726,6 +726,7 @@ class CoreMessageRow extends StatelessWidget {
         final Widget photo = CoreHidden(
           on: m.hidden,
           id: m.id ?? m.key,
+          cover: CoreColours(media, width: size.width, height: size.height),
           child: GestureDetector(
           onTap: () => host.onMedia(m),
           child: ClipRRect(

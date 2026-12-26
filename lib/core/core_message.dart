@@ -22,6 +22,9 @@ class CoreMedia {
   final List<int> wave;
   final bool animated;
 
+  /// A few colours of the picture, to show before (or instead of) it.
+  final String? blur;
+
   /// Only for the library.
   final rust.MediaSource source;
   final rust.MediaSource? small;
@@ -37,6 +40,7 @@ class CoreMedia {
     this.length,
     this.wave = const [],
     this.animated = false,
+    this.blur,
   });
 }
 
@@ -502,6 +506,7 @@ CoreMedia? coreMedia(rust.MsgLikeKind? kind) {
         size: i?.size,
         width: i?.width,
         height: i?.height,
+        blur: i?.blurhash,
         animated: i?.isAnimated ?? i?.mimetype == 'image/gif',
       );
   if (kind is rust.StickerMsgLikeKind) {
@@ -523,6 +528,7 @@ CoreMedia? coreMedia(rust.MsgLikeKind? kind) {
         size: c.info?.size,
         width: c.info?.width,
         height: c.info?.height,
+        blur: c.info?.blurhash,
         length: c.info?.duration,
       );
     case rust.AudioMessageType():

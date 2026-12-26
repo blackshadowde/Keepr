@@ -19,6 +19,7 @@ import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
+import 'package:vibe/widgets/blur_hash.dart';
 
 String coreLength(Duration d) {
   final s = (d.inSeconds % 60).toString().padLeft(2, '0');
@@ -31,6 +32,34 @@ String coreSize(int? b) => b == null
     : b < 1024 * 1024
     ? '${math.max(1, (b / 1024).round())} KB'
     : '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
+
+/// The picture's few colours, or plain grey when its sender gave none.
+class CoreColours extends StatelessWidget {
+  final CoreMedia media;
+  final double? width;
+  final double? height;
+  const CoreColours(this.media, {this.width, this.height, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final hash = media.blur;
+    final w = width, h = height;
+    // a broken one would throw while painting
+    return hash == null ||
+            hash.length < 6 ||
+            hash.length > 100 ||
+            w == null ||
+            h == null ||
+            !w.isFinite ||
+            !h.isFinite
+        ? Container(
+            width: w,
+            height: h,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          )
+        : BlurHash(blurhash: hash, width: w, height: h, fit: BoxFit.cover);
+  }
+}
 
 /// A photo, or a video's picture.
 class CoreMediaPicture extends StatefulWidget {
@@ -114,6 +143,13 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
     final cs = Theme.of(context).colorScheme;
     final bytes = _whole ?? _small;
     if (bytes == null) {
+      if (!_failed && !widget.full && widget.media.blur != null) {
+        return CoreColours(
+          widget.media,
+          width: widget.width,
+          height: widget.height,
+        );
+      }
       return Container(
         width: widget.width,
         height: widget.height,
