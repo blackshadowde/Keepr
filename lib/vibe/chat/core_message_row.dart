@@ -33,7 +33,7 @@ import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_live_location.dart'
     show VibeCheckInCard, VibeLive;
 import 'package:vibe/vibe/vibe_message.dart'
-    show VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
+    show VibeCards, VibeFootCut, VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
