@@ -945,8 +945,9 @@ class _CoreChatPageState extends State<CoreChatPage>
         children: [
           AnimatedSize(
             // opens smoothly, closes at once: the sent message lands then
+            // (not zero: that would change its size while it's laid out)
             duration: to == null
-                ? Duration.zero
+                ? const Duration(milliseconds: 1)
                 : const Duration(milliseconds: 250),
             curve: Curves.easeOutCubic,
             child: to == null
