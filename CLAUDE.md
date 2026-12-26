@@ -156,6 +156,11 @@ Last updated: 2026-12-26.
   - Last.fm: since 2026-12-01 reading needs a key whose owner has Last.fm Pro
     (error 33). `VibeConnections.lastfmClosed`. Works again by itself if the
     owner's account gets Pro.
+- Built, not published (2026-12-26): Keepr 3.1.188 (release run 188 from
+  `keepr-rust` at 395ce685c, Android arm64 only, publish off; artifact
+  `keepr-3.1.188`, kept until 2027-03-26). Holds all of `vibe-next` (photos in
+  their cards, the quantum-safe key fix) and the new engine up to step 4 with
+  the tablet layout. Being tried by the owner on his phone and a Huawei pad.
 - Built, not published (2026-12-25): Keepr 3.1.184 (release run 184 from
   `vibe-next` at 35f74841a, Android arm64 only, publish off; artifact
   `keepr-3.1.184`, kept until 2027-03-25). The first build with everything in
@@ -197,7 +202,7 @@ Last updated: 2026-12-26.
     (`core_panes.dart`, `core_side.dart`; "Tablets, as built" in the doc).
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
-    and `keepr-rust`; not in any build yet.
+    and `keepr-rust`; first in 3.1.188.
   - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
     not redrawn) under the thread's; `mainScroll` / `threadScroll` in
     `chat.dart`, `scrollController` is the one in front.
