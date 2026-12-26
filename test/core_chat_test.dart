@@ -695,6 +695,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Bujji on a tablet', (tester) async {
+    await VibeBuddy.set(on: true);
+    addTearDown(() => VibeBuddy.set(on: false));
+    await tablet(tester, const Size(1280, 800));
+    expect(find.byType(VibeBuddyFace), findsOneWidget);
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    // above the text box, not at the edge of the pane; only one of them
+    // while a thread is open beside the chat
+    final face = tester.getRect(find.byType(VibeBuddyFace).last);
+    final box = tester.getRect(find.byType(TextField).last);
+    expect(face.left, greaterThan(box.left - 60));
+    expect(face.bottom, lessThanOrEqualTo(box.top + 20));
+    final faces = find.byType(VibeBuddyFace).evaluate().length;
+    await tester.tap(find.textContaining('replies').first);
+    await settle(tester);
+    expect(find.byType(VibeBuddyFace).evaluate().length, faces);
+    await shot(tester, 'ta-bujji');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 20));
+  });
+
   testWidgets('a real keyboard and a mouse', (tester) async {
     final a = await tablet(tester, const Size(1280, 800));
     await tester.tap(row('Sunday walk'));

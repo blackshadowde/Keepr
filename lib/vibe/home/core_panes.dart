@@ -265,15 +265,26 @@ class _Fitted extends StatelessWidget {
   const _Fitted(this.page);
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: VibeSettingsStyle.page(context),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: page,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final back = VibeSettingsStyle.page(context);
+    // one colour from edge to edge
+    return Theme(
+      data: theme.copyWith(
+        scaffoldBackgroundColor: back,
+        appBarTheme: theme.appBarTheme.copyWith(backgroundColor: back),
       ),
-    ),
-  );
+      child: ColoredBox(
+        color: back,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: page,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The right side with no chat open.

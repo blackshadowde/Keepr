@@ -282,6 +282,27 @@ every contributor and package checked first.
   key needs a connection (without one the message goes out as before); a
   place that isn't live opens in the phone's map app.
 
+## Tablets, as built (2026-12-26)
+
+The owner's pick from the canvas ("Keepr on tablets", A). Not tried on a
+tablet yet.
+
+- `lib/vibe/home/core_panes.dart`: `CorePanes` holds the home (left) and a
+  Navigator (right). Two panes from 700 x 560 logical px; the list is 360 wide,
+  290 below 1000. On a phone it's only the home and pages open over it as
+  before. Open every page with `openCorePage` (chats: `openCoreChat`): it finds
+  the right place by itself. Pages other than chats keep to 560 px.
+- Pages on the right get a `MediaQuery` the size of their pane, so
+  `MediaQuery.sizeOf` means the pane there.
+- `lib/vibe/chat/core_side.dart`: what opens beside a chat (`CoreSide`:
+  details, threads, one thread, search). From 840 px of pane it has its own
+  column of 340; below that it slides over the chat and the list is dimmed.
+  Messages, island and text box keep to a middle column of 760 (`_column`).
+- The hold menu places itself by the message's row, not by the screen.
+- Search on an upright tablet is the island, as on a phone.
+- Not there yet: Settings as list and page (comes with step 5's settings),
+  Files and Links in the details (step 8), Call buttons (step 7).
+
 ## Moved and dropped (update this)
 
 Nothing dropped. From the home and the chat, moved to a later step:

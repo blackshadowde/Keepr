@@ -185,7 +185,8 @@ Last updated: 2026-12-26.
     Since then (2026-12-26): step 2 (the home), unlocking, step 3
     (reading a chat, `lib/vibe/chat/`) and step 4 (writing; Bujji, effects,
     quantum-safe, live location and the rest); next is step 5. Not tried on
-    a phone since step 2.
+    a phone since step 2. Tablets have their own layout there
+    (`core_panes.dart`, `core_side.dart`; "Tablets, as built" in the doc).
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
     and `keepr-rust`; not in any build yet.
