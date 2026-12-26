@@ -808,6 +808,16 @@ void main() {
   });
 
   testWidgets('Bujji sits above the text box and answers', (tester) async {
+    const sensors = 'dev.fluttercommunity.plus/sensors';
+    tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        const MethodChannel('$sensors/method'),
+        (_) async => null,
+      )
+      ..setMockStreamHandler(
+        const EventChannel('$sensors/user_accel'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
     await VibeBuddy.set(on: true);
     addTearDown(() => VibeBuddy.set(on: false));
     final a = await chat(tester);

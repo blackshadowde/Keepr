@@ -1169,7 +1169,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   // shake the phone: it gets dizzy
   void _listenShake() {
-    if (kIsWeb) return;
+    if (kIsWeb || !VibeBuddy.on) return;
     try {
       _shake = userAccelerometerEventStream(
         samplingPeriod: SensorInterval.uiInterval,
