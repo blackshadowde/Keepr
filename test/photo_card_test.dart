@@ -12,6 +12,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
+// ignore: implementation_imports
+import 'package:matrix/src/models/timeline_chunk.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,7 +62,7 @@ void main() {
     addTearDown(tester.view.reset);
     await AppSettings.vibeLowData.setItem(true);
     addTearDown(() => AppSettings.vibeLowData.setItem(false));
-    final room = Room(id: '!r:x.org', client: client);
+    final room = Room(id: RoomId('!r:x.org'), client: client);
     var n = 0;
     final start = DateTime(2026, 12, 26, 20, 5);
     Event make(
@@ -69,8 +71,8 @@ void main() {
       int gap = 0,
     }) => Event(
       type: EventTypes.Message,
-      eventId: '\$e${n++}',
-      senderId: mine ? '@me:x.org' : '@gow:x.org',
+      eventId: EventId('\$e${n++}'),
+      senderId: UserId(mine ? '@me:x.org' : '@gow:x.org'),
       originServerTs: start.add(Duration(minutes: n + gap)),
       status: EventStatus.synced,
       room: room,
@@ -184,11 +186,11 @@ void main() {
   });
 
   test('a photo is as wide as its card, and never too tall', () {
-    final room = Room(id: '!r:x.org', client: client);
+    final room = Room(id: RoomId('!r:x.org'), client: client);
     Event photo(int w, int h) => Event(
       type: EventTypes.Message,
-      eventId: '\$p',
-      senderId: '@g:x.org',
+      eventId: EventId('\$p'),
+      senderId: UserId('@g:x.org'),
       originServerTs: DateTime.now(),
       room: room,
       content: {
@@ -217,7 +219,7 @@ void main() {
 class _Me extends Client {
   _Me(DatabaseApi store) : super('Keepr photo test', database: store);
   @override
-  String? get userID => '@me:x.org';
+  UserId? get userID => UserId('@me:x.org');
 }
 
 class _State extends Fake implements MatrixState {
