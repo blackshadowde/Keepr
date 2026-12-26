@@ -386,19 +386,9 @@ class CoreMessageRow extends StatelessWidget {
       ),
       child: _swipe(GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onLongPressStart: (d) {
-          // held on a link: Open, Copy link and Share for it
-          final url = VibeLinks.at(context, d.globalPosition);
-          if (url != null) {
-            VibeLinks.options(context, url);
-            return;
-          }
-          VibeHaptics.heavy();
-          final box = context.findRenderObject();
-          if (box is RenderBox && box.hasSize) {
-            host.onHold(m, box.localToGlobal(Offset.zero) & box.size);
-          }
-        },
+        // a mouse: the same menu
+        onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+        onLongPressStart: (d) => _menu(context, d.globalPosition),
         // the finger can glide on, onto a card
         onLongPressMoveUpdate: (d) => CoreDeck.move(d.globalPosition),
         onLongPressEnd: (d) => CoreDeck.release(d.globalPosition),
@@ -416,6 +406,20 @@ class CoreMessageRow extends StatelessWidget {
         ),
       )),
     );
+  }
+
+  void _menu(BuildContext context, Offset at) {
+    // held on a link: Open, Copy link and Share for it
+    final url = VibeLinks.at(context, at);
+    if (url != null) {
+      VibeLinks.options(context, url);
+      return;
+    }
+    VibeHaptics.heavy();
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      host.onHold(m, box.localToGlobal(Offset.zero) & box.size);
+    }
   }
 
   Widget _swipe(Widget child) {

@@ -10,6 +10,7 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -26,10 +27,10 @@ class CoreSpacePage extends StatefulWidget {
   const CoreSpacePage({required this.account, required this.space, super.key});
 
   static void open(BuildContext context, CoreAccount account, CoreChat space) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => CoreSpacePage(account: account, space: space),
-        ),
+      openCorePage(
+        context,
+        (_) => CoreSpacePage(account: account, space: space),
+        id: space.id,
       );
 
   @override

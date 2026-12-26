@@ -20,12 +20,16 @@ class CoreChatRow extends StatelessWidget {
   final String? line;
   final VoidCallback onTap;
   final VoidCallback? onHold;
+
+  /// Open beside the list (tablets).
+  final bool picked;
   const CoreChatRow({
     required this.account,
     required this.chat,
     required this.onTap,
     this.onHold,
     this.line,
+    this.picked = false,
     super.key,
   });
 
@@ -33,19 +37,23 @@ class CoreChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final time = chat.time;
-    final small = TextStyle(fontSize: 13, color: cs.onSurfaceVariant);
+    final small = TextStyle(
+      fontSize: 13,
+      color: picked ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+    );
     return CoreTypingIn(
       account: account,
       chatId: chat.id,
       builder: (context, typing) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Material(
-        color: Colors.transparent,
+        color: picked ? cs.primaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           onLongPress: onHold,
+          onSecondaryTap: onHold,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
             child: Row(
@@ -78,7 +86,9 @@ class CoreChatRow extends StatelessWidget {
                                 fontWeight: chat.fresh
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: cs.onSurface,
+                                color: picked
+                                    ? cs.onPrimaryContainer
+                                    : cs.onSurface,
                               ),
                             ),
                           ),
@@ -383,6 +393,7 @@ class _CoreFreshCardState extends State<CoreFreshCard> {
         child: InkWell(
           onTap: widget.onTap,
           onLongPress: widget.onHold,
+          onSecondaryTap: widget.onHold,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(

@@ -30,12 +30,14 @@ import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
 import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/chat/core_side.dart';
 import 'package:vibe/vibe/chat/core_text_box.dart';
 import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
@@ -59,10 +61,14 @@ class CoreChatPage extends StatefulWidget {
 
   /// Only this thread: the id of its first message.
   final String? thread;
+
+  /// Set when it's a thread beside its chat (tablets).
+  final VoidCallback? onClose;
   const CoreChatPage({
     required this.account,
     required this.chat,
     this.thread,
+    this.onClose,
     super.key,
   });
 
@@ -71,7 +77,7 @@ class CoreChatPage extends StatefulWidget {
 }
 
 class _CoreChatPageState extends State<CoreChatPage>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _scroll = AutoScrollController();
   final _widths = <String, ValueNotifier<double>>{};
   final _heard = <StreamSubscription<Object?>>[];
@@ -127,7 +133,10 @@ class _CoreChatPageState extends State<CoreChatPage>
   );
 
   /// How tall Bujji's row is: messages pass behind it, the newest rests above.
-  double get _above => VibeBuddy.inChat ? VibeBuddyBar.tall : 0;
+  double get _above => _bujjiHere ? VibeBuddyBar.tall : 0;
+
+  /// Not a second time in the thread beside the chat.
+  bool get _bujjiHere => VibeBuddy.inChat && widget.onClose == null;
   Timer? _clock;
 
   final _seek = TextEditingController();
@@ -137,6 +146,117 @@ class _CoreChatPageState extends State<CoreChatPage>
   String _query = '';
   List<String> _hits = const [];
   int _hitAt = 0;
+
+  // ---- beside the chat, on a tablet ----
+
+  CorePanesState? _panes;
+  CoreSide? _side;
+  String? _sideThread;
+  List<String>? _missing;
+  late final _sideMove = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    reverseDuration: const Duration(milliseconds: 240),
+  );
+  late final _sideAt = CurvedAnimation(
+    parent: _sideMove,
+    curve: const Cubic(.2, 0, 0, 1),
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  /// Opens what's beside the chat; the same one again closes it.
+  void _openSide(CoreSide side, [String? thread]) {
+    if (_side == side && _sideThread == thread && _sideOpen) return _shutSide();
+    if (_side == CoreSide.search && side != CoreSide.search) _forget();
+    setState(() {
+      _side = side;
+      _sideThread = thread;
+    });
+    _sideMove.forward();
+    if (side == CoreSide.details) unawaited(_findMissing());
+  }
+
+  bool get _sideOpen =>
+      _side != null &&
+      (_sideMove.isCompleted || _sideMove.status == AnimationStatus.forward);
+
+  void _shutSide() {
+    if (!_sideOpen) return;
+    FocusScope.of(context).unfocus();
+    if (_side == CoreSide.search) _forget();
+    setState(() {});
+    _sideMove.reverse().whenComplete(() {
+      if (mounted && _sideMove.isDismissed) setState(() => _side = null);
+    });
+    setState(() {});
+  }
+
+  Future<void> _findMissing() async {
+    if (!widget.chat.direct || !widget.chat.encrypted) return;
+    final missing = await CorePq.missing(_account, widget.chat);
+    if (mounted) setState(() => _missing = missing);
+  }
+
+  Widget? _sidePage() => switch (_side) {
+    null => null,
+    CoreSide.details => CoreDetails(
+      account: _account,
+      chat: widget.chat,
+      photos: [
+        for (final m in _live?.all.reversed ?? const <CoreMessage>[])
+          if (m.media != null &&
+              (m.words.kind == CoreKind.photo ||
+                  m.words.kind == CoreKind.video) &&
+              !CoreHidden.covered(m))
+            m,
+      ].take(3).toList(),
+      onPhoto: _media,
+      here: _here(_missing),
+      onClose: _shutSide,
+    ),
+    CoreSide.threads => CoreSidePage(
+      title: coreSideTitle('Threads'),
+      onClose: _shutSide,
+      child: _room == null
+          ? const SizedBox()
+          : CoreThreadList(
+              room: _room!,
+              onPick: (id) => _openSide(CoreSide.thread, id),
+            ),
+    ),
+    CoreSide.thread => CoreChatPage(
+      key: ValueKey(_sideThread),
+      account: _account,
+      chat: widget.chat,
+      thread: _sideThread,
+      onClose: _shutSide,
+    ),
+    CoreSide.search => CoreFound(
+      account: _account,
+      words: _seek,
+      looking: _looking,
+      short: _query.length < 2,
+      hits: [
+        for (final id in _hits) ?_live?.all.where((m) => m.id == id).firstOrNull,
+      ],
+      at: _hitAt,
+      onChanged: _onSearch,
+      onPick: (i) {
+        setState(() => _hitAt = i);
+        unawaited(_goTo(_hits[i]));
+      },
+      onClose: _shutSide,
+    ),
+  };
+
+  /// Escape goes back one thing at a time.
+  void _escape() {
+    if (_draft.edit != null || _draft.answer != null) return _draft.clear();
+    if (_searching) return _stopSearch();
+    if (widget.onClose != null) return widget.onClose!();
+    if (_sideOpen) return _shutSide();
+    Navigator.of(context).maybePop();
+  }
 
   CoreAccount get _account => widget.account;
   CoreMessages? get _shown => _old ?? _live;
@@ -664,10 +784,27 @@ class _CoreChatPageState extends State<CoreChatPage>
 
   // ---- search ----
 
-  void _startSearch() => setState(() {
-    _searching = true;
+  void _startSearch() {
+    if (_beside) return _openSide(CoreSide.search);
+    setState(() {
+      _searching = true;
+      _hits = const [];
+    });
+  }
+
+  /// There's room beside the chat for more than one thing.
+  bool get _beside =>
+      _panes?.wide == true &&
+      widget.onClose == null &&
+      coreSideFit(MediaQuery.sizeOf(context).width).beside;
+
+  void _forget() {
+    _soon?.cancel();
+    _query = '';
+    _seek.clear();
     _hits = const [];
-  });
+    _looking = false;
+  }
 
   void _stopSearch() {
     _soon?.cancel();
@@ -686,6 +823,11 @@ class _CoreChatPageState extends State<CoreChatPage>
       _query = q.trim().toLowerCase();
       _hitAt = 0;
       if (_query.length < 2) return setState(() => _hits = const []);
+      if (_side == CoreSide.search) {
+        // the list beside the chat: you pick one yourself
+        _hitAt = -1;
+        return _look(60);
+      }
       await _look(1);
       if (_hits.isNotEmpty && mounted) await _goTo(_hits.first);
     });
@@ -720,6 +862,7 @@ class _CoreChatPageState extends State<CoreChatPage>
         final start = await m.older(100);
         if (!mounted || q != _query) return;
         hits = fits();
+        if (_side == CoreSide.search) setState(() => _hits = hits);
         if (start) break;
       }
     } catch (_) {
@@ -766,25 +909,37 @@ class _CoreChatPageState extends State<CoreChatPage>
 
   void _openThread(CoreMessage m) {
     final id = m.id;
-    if (id != null) openCoreThread(context, _account, widget.chat, id);
+    if (id == null) return;
+    if (_wide) return _openSide(CoreSide.thread, id);
+    openCoreThread(context, _account, widget.chat, id);
   }
 
+  /// On a tablet, and not itself beside a chat.
+  bool get _wide => _panes?.wide == true && widget.onClose == null;
+
   Future<void> _menu() async {
+    if (_wide) return _openSide(CoreSide.details);
     // what's in the pane, worked out while the finger is still up
     final missing = widget.chat.direct && widget.chat.encrypted
         ? await CorePq.missing(_account, widget.chat)
         : null;
     if (!mounted) return;
-    final id = widget.chat.id;
-    final stays = _stays?.duration;
-    final waiting = VibeSendLater.forRoom(id).length;
-    final may = _room?.maySet(VibeDisappearing.type) ?? false;
     await CoreChatSheet.show(
       context,
       _account,
       widget.chat,
       onOpen: () {},
-      here: [
+      here: _here(missing),
+    );
+  }
+
+  /// What only the chat you're in has.
+  List<CoreSheetRow> _here(List<String>? missing) {
+    final id = widget.chat.id;
+    final stays = _stays?.duration;
+    final waiting = VibeSendLater.forRoom(id).length;
+    final may = _room?.maySet(VibeDisappearing.type) ?? false;
+    return [
         if (may || stays != null)
           (
             icon: Icons.timer_rounded,
@@ -816,10 +971,11 @@ class _CoreChatPageState extends State<CoreChatPage>
                 : missing.isEmpty
                 ? 'On'
                 : 'Not ready',
-            onTap: () => _quantum(missing),
+            onTap: () => unawaited(
+              _quantum(missing).then((_) => mounted ? setState(() {}) : null),
+            ),
           ),
-      ],
-    );
+    ];
   }
 
   /// The layer's switch, and which devices keep it off.
@@ -902,6 +1058,15 @@ class _CoreChatPageState extends State<CoreChatPage>
     _seek.dispose();
     _soon?.cancel();
     VibePq.changed.removeListener(_newKey);
+    // the list isn't dimmed any more
+    if (_covering) {
+      final panes = _panes;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (panes?.mounted ?? false) panes!.cover(null);
+      });
+    }
+    _sideAt.dispose();
+    _sideMove.dispose();
     _far.dispose();
     _small.dispose();
     for (final w in _widths.values) {
@@ -952,8 +1117,84 @@ class _CoreChatPageState extends State<CoreChatPage>
     return i < from || i >= to ? null : i - from;
   }
 
+  /// A long line is hard to read: on a wide screen the messages, the island
+  /// and the text box keep to a column in the middle.
+  Widget _column(double pane, Widget child, {bool sliver = false, Key? key}) =>
+      AnimatedBuilder(
+        key: key,
+        animation: _sideMove,
+        child: child,
+        builder: (context, child) {
+          final fit = coreSideFit(pane);
+          final wide = _wide && fit.beside
+              ? pane - (fit.width + CorePanes.gap) * _sideAt.value
+              : pane;
+          final edge = EdgeInsets.symmetric(
+            horizontal: math.max(0, (wide - 760) / 2),
+          );
+          return sliver
+              ? SliverPadding(padding: edge, sliver: child)
+              : Padding(padding: edge, child: child);
+        },
+      );
+
+  bool _covering = false;
+
+  /// While something lies over the chat, the list beside it is dimmed too.
+  void _dim(bool on) {
+    if (on == _covering) return;
+    _covering = on;
+    final panes = _panes;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (panes != null && panes.mounted && mounted) {
+        panes.cover(on ? _shutSide : null);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final panes = _panes = CorePanes.of(context);
+    if (panes == null || widget.onClose != null) {
+      return CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
+        child: _page(context),
+      );
+    }
+    final wide = panes.wide;
+    final pane = MediaQuery.sizeOf(context).width;
+    final over = wide && _sideOpen;
+    _dim(over && !coreSideFit(pane).beside);
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: PopScope(
+          canPop: !over,
+          onPopInvokedWithResult: (gone, _) {
+            if (!gone) _shutSide();
+          },
+          child: CoreSideLayout(
+            move: wide ? _sideAt : kAlwaysDismissedAnimation,
+            pane: pane,
+            onClose: _shutSide,
+            side: wide ? _sidePage() : null,
+            chat: _page(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final pane = MediaQuery.sizeOf(context).width;
+    // how wide the messages may get, by the room they end up with
+    final fit = coreSideFit(pane);
+    final room = math.min(
+      640.0,
+      pane - (_wide && fit.beside && _sideOpen ? fit.width + CorePanes.gap : 0),
+    );
     final top = MediaQuery.paddingOf(context).top;
     final pinned = _inThread ? const <String>[] : _room?.pinned ?? const [];
     final under = top + 64 + (pinned.isEmpty ? 0 : 48);
@@ -982,13 +1223,17 @@ class _CoreChatPageState extends State<CoreChatPage>
                     if (problem != null && _live == null)
                       _trouble(problem)
                     else
-                      CustomScrollView(
+                      MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                          size: Size(room, MediaQuery.sizeOf(context).height),
+                        ),
+                        child: CustomScrollView(
                         controller: _scroll,
                         reverse: true,
                         center: _middle,
                         slivers: [
                           // newer than where you are: grows downwards
-                          SliverList(
+                          _column(pane, sliver: true, SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (c, i) => _row(c, split - 1 - i),
                               childCount: split,
@@ -997,9 +1242,8 @@ class _CoreChatPageState extends State<CoreChatPage>
                                 return i == null ? null : split - 1 - i;
                               },
                             ),
-                          ),
-                          SliverToBoxAdapter(
-                            key: _middle,
+                          )),
+                          _column(pane, sliver: true, key: _middle, SliverToBoxAdapter(
                             child: split > 0
                                 ? null
                                 : Column(children: [CoreTypingRow(
@@ -1022,16 +1266,16 @@ class _CoreChatPageState extends State<CoreChatPage>
                                   ),
                                   SizedBox(height: _above),
                                 ]),
-                          ),
-                          SliverList(
+                          )),
+                          _column(pane, sliver: true, SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (c, i) => _row(c, split + i),
                               childCount: _rows.length - split,
                               findChildIndexCallback: (k) =>
                                   _find(k, split, _rows.length),
                             ),
-                          ),
-                          SliverToBoxAdapter(
+                          )),
+                          _column(pane, sliver: true, SliverToBoxAdapter(
                             child: Padding(
                               padding: EdgeInsets.only(top: under + 8),
                               child: _atStart && !_inThread
@@ -1041,21 +1285,25 @@ class _CoreChatPageState extends State<CoreChatPage>
                                     )
                                   : const SizedBox(height: 24),
                             ),
-                          ),
+                          )),
                         ],
-                      ),
-                    if (_mayWrite && _room != null)
+                      )),
+                    if (_mayWrite && _room != null && widget.onClose == null)
                       Positioned(
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        child: RepaintBoundary(child: VibeBuddyBar(_bujji)),
+                        child: _column(
+                          pane,
+                          RepaintBoundary(child: VibeBuddyBar(_bujji)),
+                        ),
                       ),
                     // a reaction you'd miss, with Bujji off
+                    if (widget.onClose == null)
                     Positioned(
                       right: 19,
                       bottom: 64 + _above,
-                      child: ValueListenableBuilder<List<BujjiGift>>(
+                      child: _column(pane, ValueListenableBuilder<List<BujjiGift>>(
                         valueListenable: BujjiGifts.list,
                         builder: (context, gifts, _) =>
                             gifts.isEmpty || BujjiGifts.byBujji
@@ -1070,24 +1318,24 @@ class _CoreChatPageState extends State<CoreChatPage>
                                   unawaited(_goTo(g.target));
                                 },
                               ),
-                      ),
+                      )),
                     ),
                     Positioned(
                       right: 17,
                       bottom: 10 + _above,
-                      child: ValueListenableBuilder<bool>(
+                      child: _column(pane, ValueListenableBuilder<bool>(
                         valueListenable: _far,
                         builder: (context, far, _) => CoreJumpButton(
                           show: far,
                           count: _old == null ? split : 0,
                           onTap: _toNewest,
                         ),
-                      ),
+                      )),
                     ),
                   ],
                 ),
               ),
-              _box(context),
+              _column(pane, _box(context)),
             ],
           ),
           Positioned(
@@ -1101,7 +1349,7 @@ class _CoreChatPageState extends State<CoreChatPage>
             top: top + 4,
             left: 0,
             right: 0,
-            child: Column(
+            child: _column(pane, Column(
               children: [
                 if (_searching)
                   CoreSearchIsland(
@@ -1128,6 +1376,7 @@ class _CoreChatPageState extends State<CoreChatPage>
                     onThreads: () async {
                       final room = _room;
                       if (room == null) return;
+                      if (_wide) return _openSide(CoreSide.threads);
                       final id = await showCoreThreads(context, room);
                       if (id != null && context.mounted) {
                         openCoreThread(context, _account, widget.chat, id);
@@ -1135,6 +1384,11 @@ class _CoreChatPageState extends State<CoreChatPage>
                     },
                     onSearch: _startSearch,
                     onMore: _menu,
+                    back:
+                        widget.onClose == null &&
+                        !(_panes?.first(context) ?? false),
+                    onClose: widget.onClose,
+                    on: _wide && _sideOpen ? _side : null,
                   ),
                 ),
                 if (pinned.isNotEmpty)
@@ -1145,7 +1399,7 @@ class _CoreChatPageState extends State<CoreChatPage>
                     onTap: (id) => unawaited(_goTo(id)),
                   ),
               ],
-            ),
+            )),
           ),
         ],
       ),

@@ -46,6 +46,31 @@ abstract class CoreChatSheet {
       builder: (_) => _Sheet(account: account, chat: chat, space: space, here: here),
     );
     if (pick == null || !context.mounted) return;
+    await run(context, account, chat, pick, onOpen: onOpen);
+  }
+
+  /// The same rows without a pane: beside the chat on a tablet.
+  static Widget beside(
+    BuildContext context,
+    CoreAccount account,
+    CoreChat chat, {
+    required List<CoreSheetRow> here,
+  }) => _Sheet(
+    account: account,
+    chat: chat,
+    space: false,
+    here: here,
+    onPick: (pick) => run(context, account, chat, pick, onOpen: () {}),
+  );
+
+  /// Does what was picked.
+  static Future<void> run(
+    BuildContext context,
+    CoreAccount account,
+    CoreChat chat,
+    Object pick, {
+    required VoidCallback onOpen,
+  }) async {
     switch (pick) {
       case final VoidCallback more:
         more();
@@ -208,11 +233,15 @@ class _Sheet extends StatefulWidget {
   final CoreChat chat;
   final bool space;
   final List<CoreSheetRow> here;
+
+  /// Set when it isn't a pane: nothing to close.
+  final ValueChanged<Object>? onPick;
   const _Sheet({
     required this.account,
     required this.chat,
     required this.space,
     required this.here,
+    this.onPick,
   });
 
   @override
@@ -239,7 +268,12 @@ class _SheetState extends State<_Sheet> {
     if (!ok) setState(turn);
     await Future<void>.delayed(const Duration(milliseconds: 260));
     _busy = false;
-    if (ok && mounted) Navigator.of(context).pop();
+    if (ok && mounted && widget.onPick == null) Navigator.of(context).pop();
+  }
+
+  void _pick(Object pick) {
+    final onPick = widget.onPick;
+    onPick == null ? Navigator.pop(context, pick) : onPick(pick);
   }
 
   @override
@@ -254,13 +288,14 @@ class _SheetState extends State<_Sheet> {
           title: words,
           color: color,
           chevron: false,
-          onTap: () => Navigator.pop(context, pick),
+          onTap: () => _pick(pick),
         );
     final locked = VibeLock.isLocked(chat.id);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.onPick == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
             child: Row(
@@ -344,7 +379,7 @@ class _SheetState extends State<_Sheet> {
                   chevron: false,
                   onTap: r.onTap == null
                       ? null
-                      : () => Navigator.pop(context, r.onTap),
+                      : () => _pick(r.onTap!),
                 ),
               if (chat.fresh)
                 row(Icons.mark_chat_read_rounded, 'Mark as read', 'read'),

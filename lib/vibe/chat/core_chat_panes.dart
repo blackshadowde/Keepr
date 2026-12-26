@@ -180,69 +180,97 @@ Future<void> showCoreMessagePane(
 }
 
 /// The chat's threads. Gives back the one you picked.
-Future<String?> showCoreThreads(BuildContext context, CoreRoom room) {
-  final threads = room.threads();
-  return showVibeSheet<String>(
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: VibeSettingsStyle.page(context),
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * .75,
-        ),
-        child: FutureBuilder<List<CoreThread>>(
-          future: threads,
-          builder: (ctx, s) {
-            final all = s.data ?? const <CoreThread>[];
-            final e = s.error;
-            return ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.only(bottom: 16),
-              children: [
-                const Text(
-                  'Threads',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                if (all.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(
-                      child: s.connectionState != ConnectionState.done
-                          ? const CircularProgressIndicator()
-                          : Text(
-                              e == null
-                                  ? 'No threads yet. Hold a message to start one.'
-                                  : coreSay(CoreProblem.from(e), chat: true),
-                              textAlign: TextAlign.center,
-                            ),
-                    ),
-                  )
-                else
-                  VibeCard(
-                    children: [
-                      for (final t in all)
-                        VibeSettingsRow(
-                          icon: VibeThreads.icon,
-                          title: coreShow(t.words).text.isEmpty
-                              ? 'Thread'
-                              : coreShow(t.words).text.replaceAll('\n', ' '),
-                          subtitle:
-                              '${t.replies == 1 ? '1 reply' : '${t.replies} replies'}'
-                              ' · ${t.time.localizedTimeShort(ctx)}',
-                          onTap: () => Navigator.of(ctx).pop(t.id),
-                        ),
-                    ],
-                  ),
-              ],
-            );
-          },
+Future<String?> showCoreThreads(BuildContext context, CoreRoom room) =>
+    showVibeSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: VibeSettingsStyle.page(context),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * .75,
+          ),
+          child: CoreThreadList(
+            room: room,
+            titled: true,
+            onPick: (id) => Navigator.of(ctx).pop(id),
+          ),
         ),
       ),
-    ),
+    );
+
+class CoreThreadList extends StatefulWidget {
+  final CoreRoom room;
+
+  /// With its name on top (a pane).
+  final bool titled;
+  final ValueChanged<String> onPick;
+  const CoreThreadList({
+    required this.room,
+    required this.onPick,
+    this.titled = false,
+    super.key,
+  });
+
+  @override
+  State<CoreThreadList> createState() => _CoreThreadListState();
+}
+
+class _CoreThreadListState extends State<CoreThreadList> {
+  late final _threads = widget.room.threads();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<CoreThread>>(
+    future: _threads,
+    builder: (ctx, s) {
+      final all = s.data ?? const <CoreThread>[];
+      final e = s.error;
+      return ListView(
+        shrinkWrap: widget.titled,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          if (widget.titled) ...[
+            const Text(
+              'Threads',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (all.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: s.connectionState != ConnectionState.done
+                    ? const CircularProgressIndicator()
+                    : Text(
+                        e == null
+                            ? 'No threads yet. Hold a message to start one.'
+                            : coreSay(CoreProblem.from(e), chat: true),
+                        textAlign: TextAlign.center,
+                      ),
+              ),
+            )
+          else
+            VibeCard(
+              children: [
+                for (final t in all)
+                  VibeSettingsRow(
+                    icon: VibeThreads.icon,
+                    title: coreShow(t.words).text.isEmpty
+                        ? 'Thread'
+                        : coreShow(t.words).text.replaceAll('\n', ' '),
+                    subtitle:
+                        '${t.replies == 1 ? '1 reply' : '${t.replies} replies'}'
+                        ' · ${t.time.localizedTimeShort(ctx)}',
+                    onTap: () => widget.onPick(t.id),
+                  ),
+              ],
+            ),
+        ],
+      );
+    },
   );
 }

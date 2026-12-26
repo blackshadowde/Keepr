@@ -1012,7 +1012,11 @@ class _CoreTextBoxState extends State<CoreTextBox> {
       fieldViewBuilder: (context, _, _, _) => VibeTrailCursor(
         controller: _text,
         focusNode: _focus,
-        child: TextField(
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _onKey,
+          child: TextField(
           controller: _text,
           focusNode: _focus,
           cursorColor: Colors.transparent,
@@ -1051,7 +1055,22 @@ class _CoreTextBoxState extends State<CoreTextBox> {
             contentPadding: const EdgeInsets.symmetric(vertical: 9),
           ),
         ),
+        ),
       ),
     );
+  }
+
+  /// Enter on a real keyboard sends; with Shift it starts a new line. The
+  /// one on the screen has no key of its own, so it isn't meant here.
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final key = e.physicalKey;
+    if (e is KeyUpEvent ||
+        HardwareKeyboard.instance.isShiftPressed ||
+        (key != PhysicalKeyboardKey.enter &&
+            key != PhysicalKeyboardKey.numpadEnter)) {
+      return KeyEventResult.ignored;
+    }
+    if (e is KeyDownEvent) unawaited(_send());
+    return KeyEventResult.handled;
   }
 }

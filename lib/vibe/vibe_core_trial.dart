@@ -12,6 +12,7 @@ import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
@@ -20,7 +21,11 @@ import 'package:vibe/vibe/vibe_settings_style.dart';
 class VibeCoreTrialPage extends StatefulWidget {
   const VibeCoreTrialPage({super.key});
 
-  static void open(BuildContext context) => Navigator.of(context).push(
+  static void open(BuildContext context) => Navigator.of(
+    context,
+    // over both columns of today's settings on a tablet
+    rootNavigator: true,
+  ).push(
     MaterialPageRoute<void>(builder: (_) => const VibeCoreTrialPage()),
   );
 
@@ -38,6 +43,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   final _password = TextEditingController();
   late final AppLifecycleListener _life;
 
+  final _panes = GlobalKey<CorePanesState>();
   CoreAccount? _account;
   StreamSubscription<CoreSync>? _syncs;
   StreamSubscription<void>? _keys;
@@ -129,7 +135,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!mounted || !identical(account, _account)) return;
       // not under an open chat or pane
-    } while (!(ModalRoute.of(context)?.isCurrent ?? true));
+    } while (!(ModalRoute.of(context)?.isCurrent ?? true) ||
+        (_panes.currentState?.busy ?? false));
     await _syncs?.cancel();
     setState(() {
       _account = null;
@@ -179,7 +186,10 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   Widget build(BuildContext context) {
     final account = _account;
     if (account != null) {
-      return VibeCoreHome(
+      return CorePanes(
+        key: _panes,
+        account: account,
+        home: VibeCoreHome(
         account: account,
         numbers: _Numbers(
           today: ClientManager.startTime,
@@ -190,6 +200,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
           added: _added,
         ),
         onSignOut: _signOut,
+        ),
       );
     }
     final theme = Theme.of(context);

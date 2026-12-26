@@ -12,6 +12,7 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
@@ -31,6 +32,15 @@ class CoreIsland extends StatelessWidget {
   final VoidCallback onThreads;
   final VoidCallback onMore;
   final VoidCallback onSearch;
+
+  /// Beside the list there's nothing to go back to (tablets).
+  final bool back;
+
+  /// Open beside the chat: a cross at the end closes it.
+  final VoidCallback? onClose;
+
+  /// Which of its buttons is open beside the chat.
+  final CoreSide? on;
   const CoreIsland({
     required this.account,
     required this.chat,
@@ -41,6 +51,9 @@ class CoreIsland extends StatelessWidget {
     required this.onThreads,
     required this.onMore,
     required this.onSearch,
+    this.back = true,
+    this.onClose,
+    this.on,
     super.key,
   });
 
@@ -62,8 +75,20 @@ class CoreIsland extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     const style = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     final name = thread ? 'Thread' : chat.name;
-    Widget round(IconData icon, String tip, VoidCallback tap) => IconButton(
+    Widget round(
+      IconData icon,
+      String tip,
+      VoidCallback tap, {
+      bool lit = false,
+    }) => IconButton(
       tooltip: tip,
+      isSelected: lit,
+      style: lit
+          ? IconButton.styleFrom(
+              backgroundColor: cs.primaryContainer,
+              foregroundColor: cs.onPrimaryContainer,
+            )
+          : null,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints.tightFor(width: 44, height: 48),
       icon: Icon(icon, size: 21),
@@ -82,7 +107,7 @@ class CoreIsland extends StatelessWidget {
             textDirection: Directionality.of(context),
           )..layout(maxWidth: 170);
           // back, picture and name, just as wide as they need
-          final narrow = 44 + 6 + 38 + 10 + tp.width + 26;
+          final narrow = (back ? 44 : 8) + 6 + 38 + 10 + tp.width + 26;
           tp.dispose();
           return Align(
             alignment: AlignmentDirectional.centerStart,
@@ -105,11 +130,14 @@ class CoreIsland extends StatelessWidget {
                   padding: const EdgeInsets.all(4),
                   child: Row(
                     children: [
-                      round(
-                        Icons.arrow_back_rounded,
-                        'Back',
-                        () => Navigator.of(context).maybePop(),
-                      ),
+                      if (back)
+                        round(
+                          Icons.arrow_back_rounded,
+                          'Back',
+                          () => Navigator.of(context).maybePop(),
+                        )
+                      else
+                        const SizedBox(width: 8),
                       const SizedBox(width: 6),
                       CorePicture(
                         account: account,
@@ -151,10 +179,27 @@ class CoreIsland extends StatelessWidget {
                         ),
                       ),
                       if (!small && !thread) ...[
-                        round(Icons.search_rounded, 'Search', onSearch),
-                        round(VibeThreads.icon, 'Threads', onThreads),
-                        round(Icons.more_horiz_rounded, 'More', onMore),
+                        round(
+                          Icons.search_rounded,
+                          'Search',
+                          onSearch,
+                          lit: on == CoreSide.search,
+                        ),
+                        round(
+                          VibeThreads.icon,
+                          'Threads',
+                          onThreads,
+                          lit: on == CoreSide.threads || on == CoreSide.thread,
+                        ),
+                        round(
+                          Icons.more_horiz_rounded,
+                          'More',
+                          onMore,
+                          lit: on == CoreSide.details,
+                        ),
                       ],
+                      if (onClose != null)
+                        round(Icons.close_rounded, 'Close', onClose!),
                     ],
                   ),
                 ),

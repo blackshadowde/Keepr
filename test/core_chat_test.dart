@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_inside.dart';
+import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
@@ -27,8 +30,12 @@ import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
+import 'package:vibe/vibe/chat/core_side.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
+import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -130,7 +137,62 @@ class _Room extends Fake implements CoreRoom {
 const _me = '@me:x.org', _leo = '@leo:x.org', _mia = '@mia:x.org';
 const _names = {_me: 'Me', _leo: 'Leo', _mia: 'Mia'};
 
+class _Chats extends Fake implements CoreChats {
+  @override
+  final List<CoreChat> all;
+  _Chats(this.all);
+  @override
+  Stream<void> get changes => const Stream.empty();
+}
+
+class _Inside extends Fake implements CoreInside {
+  @override
+  Set<String> get all => const {};
+  @override
+  Stream<void> get changes => const Stream.empty();
+}
+
+class _Keys extends Fake implements CoreKeys {
+  @override
+  bool get locked => false;
+  @override
+  Stream<void> get changes => const Stream.empty();
+}
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  final CoreKeys keys = _Keys();
+  @override
+  final CoreInside inside = _Inside();
+  @override
+  final CoreChats spaces = _Chats(const []);
+  @override
+  final CoreChats chats = _Chats([
+    for (final (i, n) in const [
+      'Sunday walk',
+      'Meera',
+      'Book club',
+      'Arjun',
+      'House plans',
+      'Nina',
+      'Football',
+      'Sana',
+      'Photo club',
+      'Ravi',
+      'Tara',
+    ].indexed)
+      CoreChat(
+        id: i == 0 ? '!c' : '!t$i',
+        name: n,
+        members: 3,
+        direct: n.length < 6,
+        unread: i == 1 ? 2 : 0,
+        last: (kind: CoreKind.text, text: 'See you there'),
+        time: DateTime.now().subtract(Duration(hours: i)),
+      ),
+  ]);
+  @override
+  Stream<bool> typing(String chatId) => const Stream.empty();
   final _Messages chat;
   final _Messages old;
   final _Messages pins;
@@ -463,6 +525,190 @@ void main() {
     expect(find.text('1/3'), findsOneWidget);
     expect(find.text('Leo joined'), findsOneWidget);
     expect(find.byType(CoreChatIntro), findsOneWidget);
+  });
+
+  Future<_Account> tablet(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final account = _Account(_Messages(_some()), photo);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('all'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          theme: ThemeData(
+            fontFamily: 'GoogleSansFlex',
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF7A5CC0),
+              brightness: Brightness.dark,
+            ),
+          ),
+          home: CorePanes(
+            account: account,
+            home: VibeCoreHome(
+              account: account,
+              numbers: const SizedBox(height: 10),
+              onSignOut: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await settle(tester);
+    return account;
+  }
+
+  final inList = find.byType(CoreChatRow);
+  Finder row(String name) => find.descendant(of: inList, matching: find.text(name));
+  Rect chatAt(WidgetTester tester) =>
+      tester.getRect(find.byType(CustomScrollView).first);
+
+  testWidgets('a tablet on its side: the chat beside the list', (tester) async {
+    await tablet(tester, const Size(1280, 800));
+    expect(find.text('Pick up where you left off'), findsOneWidget);
+    await shot(tester, 't1-nothing');
+
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    // the list is still there, its row marked, and no Back is needed
+    expect(tester.widget<CoreChatRow>(inList.first).picked, isTrue);
+    expect(find.text('Chats'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
+    final wide = chatAt(tester);
+    expect(wide.left, greaterThanOrEqualTo(360));
+    await shot(tester, 't2-chat');
+
+    await tester.tap(find.byTooltip('More').last);
+    await settle(tester);
+    expect(find.text('Details'), findsOneWidget);
+    expect(find.text('Disappearing messages'), findsOneWidget);
+    expect(chatAt(tester).width, lessThan(wide.width - 300));
+    expect(tester.takeException(), isNull);
+    await shot(tester, 't3-details');
+
+    await tester.tap(find.byTooltip('Search').last);
+    await settle(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CoreFound),
+        matching: find.byType(TextField),
+      ),
+      'sunday',
+    );
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Details'), findsNothing);
+    await shot(tester, 't4-search');
+    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(
+        of: find.byType(CoreFound),
+        matching: words('unday'),
+      ),
+      findsWidgets,
+    );
+
+    // Escape closes one thing at a time
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(CoreFound), findsNothing);
+    expect(chatAt(tester).width, wide.width);
+
+    // a thread, with the chat beside it
+    await tester.tap(find.textContaining('replies').first);
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsNWidgets(2));
+    expect(find.text('Thread'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await shot(tester, 't5-thread');
+    await tester.tap(find.byTooltip('Close').last);
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsOneWidget);
+
+    // another chat takes its place
+    await tester.tap(row('Arjun'));
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsOneWidget);
+    expect(find.text('Message Arjun'), findsOneWidget);
+
+    // the phone's Back closes the chat, not the app
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsNothing);
+    expect(find.text('Pick up where you left off'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // pages open there too
+    await tester.tap(find.byTooltip('New chat'));
+    await settle(tester);
+    expect(find.text('Chats'), findsOneWidget);
+    expect(find.text('Start something'), findsWidgets);
+    await shot(tester, 't6-start');
+    tester.takeException();
+  });
+
+  testWidgets('a tablet upright: details slide over the chat', (tester) async {
+    await tablet(tester, const Size(800, 1280));
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final before = chatAt(tester);
+    await shot(tester, 't7-upright');
+    await tester.tap(find.byTooltip('More').last);
+    await settle(tester);
+    expect(find.text('Details'), findsOneWidget);
+    expect(chatAt(tester), before);
+    await shot(tester, 't8-upright-details');
+    // Back closes only what's on top
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Details'), findsNothing);
+    expect(find.byType(CoreChatPage), findsOneWidget);
+
+    // turned on its side the same chat stays, with what's written in it
+    await tester.enterText(find.byType(TextField).last, 'half a word');
+    tester.view.physicalSize = const Size(1280, 800);
+    await settle(tester);
+    expect(find.text('half a word'), findsOneWidget);
+    // a window as narrow as a phone shows only the chat, with its Back
+    tester.view.physicalSize = const Size(420, 800);
+    await settle(tester);
+    expect(find.text('half a word'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsNothing);
+    expect(find.text('Chats'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a real keyboard and a mouse', (tester) async {
+    final a = await tablet(tester, const Size(1280, 800));
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    final box = find.byType(TextField).last;
+    await tester.enterText(box, 'by keyboard');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await settle(tester);
+    expect(a.chat.done, isNot(contains('send by keyboard')));
+    await tester.enterText(box, 'by keyboard');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(a.chat.done, contains('send by keyboard'));
+
+    await tester.tap(words('The hills then'), buttons: kSecondaryButton);
+    await settle(tester);
+    expect(find.text('Copy'), findsOneWidget);
+    // the cards stay beside the message, inside the chat
+    expect(tester.getRect(find.text('Copy')).left, greaterThan(600));
+    await shot(tester, 't9-menu');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('light', (tester) async {

@@ -13,6 +13,7 @@ import 'package:vibe/core/core_directory.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/utils/vibe_share.dart';
 import 'package:vibe/vibe/home/core_home.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/screens/new_private_chat/qr_scanner_modal.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
@@ -38,9 +39,7 @@ class CoreStartPage extends StatefulWidget {
   const CoreStartPage({required this.account, super.key});
 
   static void open(BuildContext context, CoreAccount account) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => CoreStartPage(account: account)),
-      );
+      openCorePage(context, (_) => CoreStartPage(account: account));
 
   @override
   State<CoreStartPage> createState() => _CoreStartPageState();
@@ -388,11 +387,7 @@ class CorePublicPage extends StatefulWidget {
   const CorePublicPage({required this.account, super.key});
 
   static void open(BuildContext context, CoreAccount account) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => CorePublicPage(account: account),
-        ),
-      );
+      openCorePage(context, (_) => CorePublicPage(account: account));
 
   @override
   State<CorePublicPage> createState() => _CorePublicPageState();
@@ -569,7 +564,15 @@ class CoreFindPerson extends StatefulWidget {
 
   /// What tapping someone does; the default opens the chat with them.
   final ValueChanged<CorePerson>? onPick;
-  const CoreFindPerson({required this.account, this.onPick, super.key});
+
+  /// The page under this pane.
+  final BuildContext? under;
+  const CoreFindPerson({
+    required this.account,
+    this.onPick,
+    this.under,
+    super.key,
+  });
 
   static Future<void> show(
     BuildContext context,
@@ -581,7 +584,8 @@ class CoreFindPerson extends StatefulWidget {
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: VibeSettingsStyle.page(context),
-    builder: (_) => CoreFindPerson(account: account, onPick: onPick),
+    builder: (_) =>
+        CoreFindPerson(account: account, onPick: onPick, under: context),
   );
 
   @override
@@ -667,7 +671,8 @@ class _CoreFindPersonState extends State<CoreFindPerson> {
     setState(() => _busy = false);
     if (id == null) return;
     // the chat opens over the page under this pane
-    final under = nav.context;
+    final page = widget.under;
+    final under = page != null && page.mounted ? page : nav.context;
     nav.pop();
     await openCoreChatId(under, widget.account, id!);
   }
@@ -791,10 +796,9 @@ class CoreCreatePage extends StatefulWidget {
     BuildContext context,
     CoreAccount account, {
     bool space = false,
-  }) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => CoreCreatePage(account: account, space: space),
-    ),
+  }) => openCorePage(
+    context,
+    (_) => CoreCreatePage(account: account, space: space),
   );
 
   @override

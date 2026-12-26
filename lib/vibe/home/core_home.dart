@@ -11,6 +11,7 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
@@ -25,13 +26,14 @@ import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// Opens a chat; a locked one asks for the phone's unlock first.
 void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => VibeLockGate(
-          roomId: chat.id,
-          child: CoreChatPage(account: account, chat: chat),
-        ),
+    openCorePage(
+      context,
+      (_) => VibeLockGate(
+        roomId: chat.id,
+        child: CoreChatPage(account: account, chat: chat),
       ),
+      id: chat.id,
+      full: true,
     );
 
 /// Opens a chat that was just made or joined, as soon as it's in the list.
@@ -85,6 +87,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   Timer? _soon;
   bool _search = false;
   VibeHomeFilter _filter = VibeHomeFilters.first;
+
+  /// Open beside the list (tablets).
+  String? _picked;
 
   // which side the next filter's list comes from
   double _side = 1;
@@ -187,6 +192,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    _picked = CorePanes.of(context)?.picked;
     final chats = [
       for (final c in _account.chats.all)
         if (!c.hidden && !VibeLock.isLocked(c.id)) c,
@@ -348,6 +354,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
               child: GestureDetector(
                 onTap: () => _open(c),
                 onLongPress: () => _hold(c),
+                onSecondaryTap: () => _hold(c),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -431,6 +438,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
           child: CoreChatRow(
             account: _account,
             chat: s,
+            picked: s.id == _picked,
             line: s.invited
                 ? 'Invited by ${s.from ?? 'someone'}'
                 : coreMembers(s.members),
@@ -464,6 +472,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
           child: CoreChatRow(
             account: _account,
             chat: c,
+            picked: c.id == _picked,
             onTap: () => _open(c),
             onHold: () => _hold(c),
           ),

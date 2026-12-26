@@ -322,6 +322,9 @@ class _CoreDeckState extends State<_CoreDeck> with SingleTickerProviderStateMixi
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
     final own = widget.own;
+    // the message's row: the whole screen on a phone, the chat on a tablet
+    final from = widget.anchor.left, till = widget.anchor.right;
+    final wide = widget.anchor.width;
     // the cards sit on the free side of the message
     final side = own ? -1.0 : 1.0;
     _side = side;
@@ -332,7 +335,7 @@ class _CoreDeckState extends State<_CoreDeck> with SingleTickerProviderStateMixi
     const inset = 45.0;
     final maxW = math.max(
       120.0,
-      math.min(size.width * .62, size.width - inset - _cardW - 12 - 16),
+      math.min(wide * .62, wide - inset - _cardW - 12 - 16),
     );
     final style = TextStyle(fontSize: 15.5, height: 1.35, color: cs.onSurface);
     final tp = TextPainter(
@@ -362,7 +365,7 @@ class _CoreDeckState extends State<_CoreDeck> with SingleTickerProviderStateMixi
     final lo = down ? top + rxH + gap + bh / 2 : top + column - bh / 2;
     final hi = down ? bottom - column + bh / 2 : bottom - rxH - gap - bh / 2;
     final cy = lo <= hi ? ay.clamp(lo, hi).toDouble() : (lo + hi) / 2;
-    final bubbleLeft = own ? size.width - inset - bw : inset;
+    final bubbleLeft = own ? till - inset - bw : from + inset;
     final xEnd = own ? bubbleLeft : bubbleLeft + bw;
 
     // level with the message the cards stand right beside it; past it they
@@ -387,7 +390,7 @@ class _CoreDeckState extends State<_CoreDeck> with SingleTickerProviderStateMixi
     final reacts = widget.onReact != null;
     const cell = 42.0;
     final rxW = _reactions.length * cell + 44 + 12;
-    final rxLeft = own ? size.width - inset - rxW : inset - 6;
+    final rxLeft = own ? till - inset - rxW : from + inset - 6;
     final rxTop = up ? cy + bh / 2 + gap : cy - bh / 2 - gap - rxH;
     _rxRects = [
       if (reacts)
