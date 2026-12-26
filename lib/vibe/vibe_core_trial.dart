@@ -39,6 +39,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
 
   CoreAccount? _account;
   StreamSubscription<CoreSync>? _syncs;
+  StreamSubscription<void>? _keys;
+  bool _turning = false;
   var _clock = Stopwatch();
   bool _busy = true;
   Object? _problem;
@@ -64,6 +66,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   void dispose() {
     _life.dispose();
     _syncs?.cancel();
+    _keys?.cancel();
     unawaited(_account?.close());
     _server.dispose();
     _name.dispose();
@@ -93,6 +96,10 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
 
       _syncs = account.syncs.listen(onSync);
       onSync(account.sync);
+      if (!account.strict) {
+        _keys = account.keys.changes.listen((_) => unawaited(_turnStrict()));
+        unawaited(_turnStrict());
+      }
       unawaited(
         account.chats.ready.then((_) {
           _shown = clock.elapsedMilliseconds;
@@ -105,6 +112,27 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Just unlocked: opened again, so that from now on its messages can only be
+  /// read on devices their owners have confirmed. Waits for a quiet moment.
+  Future<void> _turnStrict() async {
+    final account = _account;
+    if (_turning || account == null || !account.turnsStrict) return;
+    _turning = true;
+    await _keys?.cancel();
+    do {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted || !identical(account, _account)) return;
+      // not under an open chat or pane
+    } while (!(ModalRoute.of(context)?.isCurrent ?? true));
+    await _syncs?.cancel();
+    setState(() {
+      _account = null;
+      _busy = true;
+    });
+    await account.close();
+    if (mounted) await _run((place) => CoreAccount.reopen(place));
   }
 
   void _signIn() {

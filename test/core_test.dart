@@ -345,12 +345,17 @@ void main() {
     'a second device reads everything once unlocked',
     () async {
       final folder = Directory.systemTemp.createTempSync('keepr_keys');
+      final vaults = <String, _Vault>{};
+      CorePlace place(String device) => CorePlace(
+        folder: '${folder.path}/$device',
+        vault: vaults[device] ??= _Vault(),
+      );
       Future<CoreAccount> signIn(
         String who,
         String device, {
         bool makeKeys = false,
       }) => CoreAccount.signIn(
-        place: CorePlace(folder: '${folder.path}/$device', vault: _Vault()),
+        place: place(device),
         server: server!,
         name: who,
         password: 'pass',
@@ -379,7 +384,7 @@ void main() {
       final key = await one.keys.create();
       expect(key.length, greaterThan(20));
 
-      final two = await signIn('eve', 'two');
+      var two = await signIn('eve', 'two');
       await until('locked', () => two.keys.locked ? true : null);
       await until('the chat', () => row(two, id));
       final m2 = await two.messages(id);
@@ -413,9 +418,33 @@ void main() {
       );
       await mf.send('After');
       await until('a new one', () => find(m2, 'After'));
+      m2.close();
+
+      // confirmed now: from the next start its messages can only be read on
+      // devices that their owners have confirmed
+      expect(two.strict, isFalse);
+      expect(two.turnsStrict, isTrue);
+      await until(
+        'kept as strict',
+        () => vaults['two']!.kept.values.any((v) => v.contains('"strict":true'))
+            ? true
+            : null,
+      );
+      await two.close();
+      two = (await CoreAccount.reopen(place('two')))!;
+      expect(two.strict, isTrue);
+      await two.chats.ready;
+      final m3 = await two.messages(id);
+      await m3.send('Strictly');
+      await until('her other device reads it', () => find(m1, 'Strictly'));
+      await until(
+        'his unconfirmed one cannot',
+        () => mf.all.any((x) => x.words.kind == CoreKind.locked) ? true : null,
+      );
+      expect(find(mf, 'Strictly'), isNull);
+      m3.close();
 
       m1.close();
-      m2.close();
       mf.close();
       await two.signOut();
       await one.signOut();

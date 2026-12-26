@@ -31,7 +31,7 @@ abstract class CoreWrite {
     final by = {for (final p in people) mention(p, people): p.id};
     final html = markdown(text, getMention: (m) => by[m], enableLatex: false);
     // nothing in it but the words themselves: sent plain
-    final plain = _words(html.replaceAll(RegExp(r'<br />\n?'), '\n')) == text;
+    final plain = _words(html.replaceAll(RegExp(r'<br ?/>\n?'), '\n')) == text;
     final named = <String>{
       for (final m in RegExp(
         r'(?:^|\s)(@\[[^\]\n]+\]|@[^\s:]+:[^\s,;!?]+|@\w+)',
