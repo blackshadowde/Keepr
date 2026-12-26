@@ -1,3 +1,188 @@
+diff --git a/bindings/matrix-sdk-ffi/src/encryption.rs b/bindings/matrix-sdk-ffi/src/encryption.rs
+index faf11d3..2bf7417 100644
+--- a/bindings/matrix-sdk-ffi/src/encryption.rs
++++ b/bindings/matrix-sdk-ffi/src/encryption.rs
+@@ -674,8 +674,46 @@ pub struct RoomKeyImportSummary {
+     pub total_count: u64,
+ }
+ 
++/// Keepr: a device of someone, as it's known here.
++#[derive(Clone, uniffi::Record)]
++pub struct KnownDevice {
++    pub device_id: String,
++    pub name: Option<String>,
++    /// The key it signs with, unpadded base64.
++    pub ed25519_key: Option<String>,
++    pub is_blocked: bool,
++    /// Its owner has confirmed it.
++    pub is_confirmed: bool,
++}
++
+ #[matrix_sdk_ffi_macros::export]
+ impl Encryption {
++    /// Keepr: signs a message with this device's own key. The signatures come
++    /// back as JSON, the way a signed object holds them.
++    pub async fn sign_message(&self, message: String) -> Result<String, ClientError> {
++        let signatures = self.inner.sign_with_device(&message).await?;
++        serde_json::to_string(&signatures).map_err(|e| ClientError::Generic {
++            msg: e.to_string(),
++            details: None,
++        })
++    }
++
++    /// Keepr: the devices of a person that this device knows about.
++    pub async fn known_devices(&self, user_id: String) -> Result<Vec<KnownDevice>, ClientError> {
++        let user_id = ruma::UserId::parse(&user_id)?;
++        let devices = self.inner.get_user_devices(&user_id).await?;
++        Ok(devices
++            .devices()
++            .map(|d| KnownDevice {
++                device_id: d.device_id().to_string(),
++                name: d.display_name().map(ToOwned::to_owned),
++                ed25519_key: d.ed25519_key().map(|k| k.to_base64()),
++                is_blocked: d.is_blacklisted(),
++                is_confirmed: d.is_cross_signed_by_owner(),
++            })
++            .collect())
++    }
++
+     /// Get the public ed25519 key of our own device. This is usually what is
+     /// called the fingerprint of the device.
+     pub async fn ed25519_key(&self) -> Option<String> {
+diff --git a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs b/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
+index e4e389f..abd030b 100644
+--- a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
++++ b/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
+@@ -26,7 +26,7 @@ use tokio::sync::mpsc;
+ use tracing::warn;
+ 
+ use super::Room;
+-use crate::{TaskHandle, encryption::EventEncryptionInfo, runtime::get_runtime_handle};
++use crate::{TaskHandle, client::Client, encryption::EventEncryptionInfo, runtime::get_runtime_handle};
+ 
+ /// A message-like room event, as exposed over FFI.
+ #[derive(uniffi::Record)]
+@@ -149,6 +149,47 @@ impl Room {
+     }
+ }
+ 
++/// Keepr: hears the messages of every room, see
++/// [`Client::subscribe_to_new_events`].
++#[matrix_sdk_ffi_macros::export(callback_interface)]
++pub trait NewEventsListener: SyncOutsideWasm + SendOutsideWasm {
++    fn on_event(&self, room_id: String, event: RoomMessageLikeEvent);
++}
++
++#[matrix_sdk_ffi_macros::export]
++impl Client {
++    /// Keepr: every message-like event a sync brings into any room from now
++    /// on, decrypted. Those that can't be decrypted then aren't reported.
++    pub fn subscribe_to_new_events(
++        self: Arc<Self>,
++        listener: Box<dyn NewEventsListener>,
++    ) -> Arc<TaskHandle> {
++        let (sender, mut receiver) = mpsc::unbounded_channel();
++        let handle = self.inner.add_event_handler(
++            move |raw: Raw<AnySyncMessageLikeEvent>,
++                  room: matrix_sdk::Room,
++                  encryption_info: Option<EncryptionInfo>| {
++                let _ = sender.send((room.room_id().to_string(), raw, encryption_info));
++                async {}
++            },
++        );
++        let drop_guard = self.inner.event_handler_drop_guard(handle);
++
++        Arc::new(TaskHandle::new(get_runtime_handle().spawn(async move {
++            let _drop_guard = drop_guard;
++
++            while let Some((room_id, raw, encryption_info)) = receiver.recv().await {
++                match RoomMessageLikeEvent::from_raw(&raw, encryption_info.as_ref()) {
++                    // still locked: there's nothing in it to act on
++                    Ok(event) if event.event_type == MessageLikeEventType::RoomEncrypted => {}
++                    Ok(event) => listener.on_event(room_id, event),
++                    Err(error) => warn!("Skipping malformed message-like event: {error}"),
++                }
++            }
++        })))
++    }
++}
++
+ #[cfg(all(test, not(target_family = "wasm")))]
+ mod tests {
+     use std::time::Duration;
+diff --git a/bindings/matrix-sdk-ffi/src/room/mod.rs b/bindings/matrix-sdk-ffi/src/room/mod.rs
+index 7212cc6..f0d419c 100644
+--- a/bindings/matrix-sdk-ffi/src/room/mod.rs
++++ b/bindings/matrix-sdk-ffi/src/room/mod.rs
+@@ -1497,6 +1497,14 @@ impl Room {
+             .into())
+     }
+ 
++    /// Keepr: like [`Room::load_or_fetch_event`], as the JSON it was sent as
++    /// (decrypted).
++    pub async fn load_or_fetch_event_json(&self, event_id: String) -> Result<String, ClientError> {
++        let event_id = EventId::parse(event_id)?;
++        let event = self.inner.load_or_fetch_event(&event_id, None).await?;
++        Ok(event.raw().json().get().to_owned())
++    }
++
+     /// Either loads the event associated with the `event_id` from the event
+     /// cache or fetches it from the homeserver, along with the events related
+     /// to it (e.g. reactions and edits), fetched recursively.
+diff --git a/crates/matrix-sdk-ui/src/room_list_service/mod.rs b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
+index 6335c78..60c7558 100644
+--- a/crates/matrix-sdk-ui/src/room_list_service/mod.rs
++++ b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
+@@ -112,6 +112,18 @@ const DEFAULT_REQUIRED_STATE: &[(StateEventType, &str)] = &[
+ const DEFAULT_ROOM_SUBSCRIPTION_EXTRA_REQUIRED_STATE: &[(StateEventType, &str)] =
+     &[(StateEventType::RoomPinnedEvents, "")];
+ 
++/// Keepr's own room state: how long messages stay, and the quantum-safe keys
++/// of the people in a direct chat.
++fn keepr_required_state() -> impl Iterator<Item = (StateEventType, String)> {
++    [
++        ("chat.keepr.disappearing", ""),
++        ("chat.vibe.disappearing", ""),
++        ("chat.keepr.pq_key", "*"),
++    ]
++    .into_iter()
++    .map(|(event_type, key)| (StateEventType::from(event_type), key.to_owned()))
++}
++
+ /// The default Sliding Sync connection ID for the room list service.
+ pub(crate) const DEFAULT_CONNECTION_ID: &str = "room-list";
+ 
+@@ -238,6 +250,7 @@ impl RoomListService {
+                         DEFAULT_REQUIRED_STATE
+                             .iter()
+                             .map(|(state_event, value)| (state_event.clone(), (*value).to_owned()))
++                            .chain(keepr_required_state())
+                             .collect(),
+                     )
+                     .filters(Some(assign!(http::request::ListFilters::default(), {
+@@ -568,6 +581,7 @@ fn room_subscription_settings() -> http::request::RoomSubscription {
+                 (state_event.clone(), (*value).to_owned())
+             })
+         )
++        .chain(keepr_required_state())
+         .collect(),
+         timeline_limit: UInt::from(DEFAULT_ROOM_SUBSCRIPTION_TIMELINE_LIMIT),
+     })
+diff --git a/crates/matrix-sdk-ui/src/timeline/controller/mod.rs b/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
+index b1d6b2a..b0a95c8 100644
+--- a/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
++++ b/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
+@@ -357,7 +357,9 @@ pub fn default_event_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRul
+                         // event will be updated to reflect the decline.
+                         AnyMessageLikeEventContent::RtcDecline(_) => false,
+ 
+-                        _ => false,
++                        // Keepr's own events (a chat key, "it was opened") are
++                        // for the app to act on; it doesn't show them.
++                        _ => msg.event_type().to_string().starts_with("chat.keepr."),
+                     }
+                 }
+             }
 diff --git a/crates/matrix-sdk-ui/src/timeline/latest_event.rs b/crates/matrix-sdk-ui/src/timeline/latest_event.rs
 index 7f6ce98..5cca99a 100644
 --- a/crates/matrix-sdk-ui/src/timeline/latest_event.rs
@@ -55,3 +240,21 @@ index 7f6ce98..5cca99a 100644
  
                  let profile =
                      TimelineDetails::from_initial_value(Profile::load(room, &sender).await);
+diff --git a/crates/matrix-sdk/src/encryption/mod.rs b/crates/matrix-sdk/src/encryption/mod.rs
+index 41a6003..58f423c 100644
+--- a/crates/matrix-sdk/src/encryption/mod.rs
++++ b/crates/matrix-sdk/src/encryption/mod.rs
+@@ -1186,6 +1186,13 @@ impl Encryption {
+         self.client.inner.e2ee.encryption_settings
+     }
+ 
++    /// Keepr: signs a message with this device's own key.
++    pub async fn sign_with_device(&self, message: &str) -> Result<matrix_sdk_base::crypto::types::Signatures> {
++        let olm = self.client.olm_machine().await;
++        let olm = olm.as_ref().ok_or(Error::NoOlmMachine)?;
++        Ok(olm.sign(message).await?)
++    }
++
+     /// Get the public ed25519 key of our own device. This is usually what is
+     /// called the fingerprint of the device.
+     pub async fn ed25519_key(&self) -> Option<String> {
