@@ -10,6 +10,9 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/vibe_handle.dart';
+import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// A problem in plain words. [chat] is about a chat, not about signing in.
 String coreSay(Object e, {bool chat = false}) {
@@ -245,3 +248,80 @@ class CoreCount extends StatelessWidget {
     );
   }
 }
+
+/// A small picture by its address (an emoji of a group in the text).
+class CoreMxcPicture extends StatefulWidget {
+  final CoreAccount account;
+  final String url;
+  final double size;
+  const CoreMxcPicture({
+    required this.account,
+    required this.url,
+    required this.size,
+    super.key,
+  });
+
+  @override
+  State<CoreMxcPicture> createState() => _CoreMxcPictureState();
+}
+
+class _CoreMxcPictureState extends State<CoreMxcPicture> {
+  late final _bytes = widget.account.picture(widget.url, 160);
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: widget.size,
+    child: FutureBuilder<Uint8List>(
+      future: _bytes,
+      builder: (_, s) => s.data == null
+          ? const SizedBox.shrink()
+          : Image.memory(
+              s.data!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+    ),
+  );
+}
+
+/// A list of people in a pane (who reacted, who has seen it).
+Future<void> showCorePeople(
+  BuildContext context,
+  CoreAccount account, {
+  required String title,
+  required List<CorePerson> people,
+}) => showVibeSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  showDragHandle: true,
+  isScrollControlled: true,
+  backgroundColor: VibeSettingsStyle.page(context),
+  builder: (ctx) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .6),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          for (final p in people)
+            VibeSettingsRow(
+              leading: CorePicture(
+                account: account,
+                url: p.picture,
+                name: p.name ?? p.id,
+                size: 40,
+              ),
+              title: p.name ?? formatDisplayHandle(p.id),
+              chevron: false,
+            ),
+        ],
+      ),
+    ),
+  ),
+);

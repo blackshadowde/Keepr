@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
-import 'package:vibe/core/core_chats.dart';
-import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
@@ -16,8 +14,8 @@ import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
-/// The new engine to try: sign in, the chats, a chat. Plain on purpose; the
-/// real screens move over one by one (docs/keepr-rust.md).
+/// The new engine to try: sign in, then the real screens as they move
+/// over one by one (docs/keepr-rust.md).
 class VibeCoreTrialPage extends StatefulWidget {
   const VibeCoreTrialPage({super.key});
 
@@ -86,7 +84,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       if (account == null) return;
       if (!mounted) return await account.close();
       _opened = clock.elapsedMilliseconds;
-      _account = account;
+      _account = account
+        ..openly = AppSettings.sendPublicReadReceipts.value;
       void onSync(CoreSync s) {
         if (s == CoreSync.online) _onlineAfter ??= clock.elapsedMilliseconds;
         if (mounted) setState(() {});
@@ -284,205 +283,6 @@ class _Numbers extends StatelessWidget {
             chevron: false,
           ),
       ],
-    );
-  }
-}
-
-String _when(BuildContext context, DateTime t) {
-  final l = MaterialLocalizations.of(context);
-  return DateUtils.isSameDay(t, DateTime.now())
-      ? l.formatTimeOfDay(
-          TimeOfDay.fromDateTime(t),
-          alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-        )
-      : l.formatShortMonthDay(t);
-}
-
-/// A chat on the new engine, plain until step 3.
-class VibeCoreChatPage extends StatefulWidget {
-  final CoreAccount account;
-  final CoreChat chat;
-  const VibeCoreChatPage({
-    required this.account,
-    required this.chat,
-    super.key,
-  });
-
-  @override
-  State<VibeCoreChatPage> createState() => _ChatPageState();
-}
-
-class _ChatPageState extends State<VibeCoreChatPage> {
-  final _text = TextEditingController();
-  final _scroll = ScrollController();
-  CoreMessages? _messages;
-  StreamSubscription<void>? _changes;
-  bool _loading = false;
-  bool _atStart = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(() {
-      if (_scroll.position.extentAfter < 800) unawaited(_older());
-    });
-    unawaited(_open());
-  }
-
-  Future<void> _open() async {
-    try {
-      final m = await widget.account.messages(widget.chat.id);
-      if (!mounted) return m.close();
-      _messages = m;
-      _changes = m.changes.listen((_) {
-        if (mounted) setState(() {});
-      });
-      if (widget.chat.invited) await m.join();
-      setState(() {});
-      await _older();
-      await m.read();
-    } catch (e) {
-      _tell(e);
-    }
-  }
-
-  Future<void> _older() async {
-    final m = _messages;
-    if (m == null || _loading || _atStart) return;
-    _loading = true;
-    try {
-      _atStart = await m.older();
-    } catch (_) {
-      // no connection: what's on the phone stays
-    } finally {
-      _loading = false;
-    }
-  }
-
-  void _tell(Object e) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(coreSay(e))));
-  }
-
-  Future<void> _send() async {
-    final text = _text.text.trim();
-    if (text.isEmpty) return;
-    _text.clear();
-    try {
-      await _messages?.send(text);
-    } catch (e) {
-      _tell(e);
-    }
-  }
-
-  @override
-  void dispose() {
-    _changes?.cancel();
-    _messages?.close();
-    _text.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final all = _messages?.all ?? const <CoreMessage>[];
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.chat.name)),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView.builder(
-                controller: _scroll,
-                reverse: true,
-                padding: const EdgeInsets.all(12),
-                itemCount: all.length,
-                itemBuilder: (context, i) {
-                  final m = all[all.length - 1 - i];
-                  final w = coreShow(m.words);
-                  if (w.text.isEmpty) return const SizedBox.shrink();
-                  return Align(
-                    key: ValueKey(m.key),
-                    alignment: m.mine
-                        ? Alignment.centerRight
-                        : Alignment.centerLeft,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 3),
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * .78,
-                      ),
-                      decoration: BoxDecoration(
-                        color: m.mine
-                            ? c.primaryContainer
-                            : c.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (!m.mine && !widget.chat.direct)
-                            Text(
-                              m.name ?? m.sender,
-                              style: TextStyle(fontSize: 12, color: c.primary),
-                            ),
-                          Text(w.text),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _when(context, m.time),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: c.onSurfaceVariant,
-                                ),
-                              ),
-                              if (m.send != CoreSend.sent) ...[
-                                const SizedBox(width: 4),
-                                Icon(
-                                  m.send == CoreSend.failed
-                                      ? Icons.error_rounded
-                                      : Icons.schedule_rounded,
-                                  size: 12,
-                                  color: m.send == CoreSend.failed
-                                      ? c.error
-                                      : c.onSurfaceVariant,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _text,
-                      minLines: 1,
-                      maxLines: 5,
-                      decoration: const InputDecoration(hintText: 'Message'),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Send',
-                    icon: const Icon(Icons.send_rounded),
-                    onPressed: _messages == null ? null : _send,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

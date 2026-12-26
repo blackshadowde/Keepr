@@ -8,13 +8,13 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/home/core_unlock.dart';
-import 'package:vibe/vibe/vibe_core_trial.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart' show VibeHomeFilter;
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_home_filters.dart';
@@ -28,7 +28,7 @@ void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) =>
       MaterialPageRoute<void>(
         builder: (_) => VibeLockGate(
           roomId: chat.id,
-          child: VibeCoreChatPage(account: account, chat: chat),
+          child: CoreChatPage(account: account, chat: chat),
         ),
       ),
     );

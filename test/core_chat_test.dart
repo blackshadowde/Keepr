@@ -1,0 +1,536 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// A chat on the new engine, with made-up messages. With KEEPR_SHOTS set to a
+// folder it also saves pictures of the screens there.
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:vibe/config/setting_keys.dart';
+import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_room.dart';
+import 'package:vibe/core/core_words.dart';
+import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/chat/core_chat.dart';
+import 'package:vibe/vibe/chat/core_chat_top.dart';
+import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/chat/core_rich_text.dart';
+import 'package:vibe/vibe/chat/core_viewer.dart';
+
+class _Source extends Fake implements rust.MediaSource {
+  final String name;
+  _Source(this.name);
+  @override
+  String url() => 'mxc://x/$name';
+}
+
+class _Messages extends Fake implements CoreMessages {
+  final heard = StreamController<void>.broadcast();
+  final done = <String>[];
+  @override
+  List<CoreMessage> all;
+  @override
+  String? unreadFrom;
+  _Messages(this.all);
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  Future<bool> older([int count = 30]) async => true;
+  @override
+  Future<bool> newer([int count = 30]) async => true;
+  @override
+  Future<void> read({bool openly = true}) async => done.add('read');
+  @override
+  Future<void> send(String text) async => done.add('send $text');
+  @override
+  Future<void> react(CoreMessage m, String key) async =>
+      done.add('react ${m.id} $key');
+  @override
+  Future<void> vote(CoreMessage poll, List<String> answers) async =>
+      done.add('vote ${answers.join()}');
+  @override
+  void fetchReply(CoreMessage m) => done.add('fetch ${m.id}');
+  @override
+  void close() => done.add('close');
+  void add(CoreMessage m) {
+    all = [...all, m];
+    heard.add(null);
+  }
+}
+
+class _Room extends Fake implements CoreRoom {
+  final heard = StreamController<void>.broadcast();
+  @override
+  List<String> typing = const [];
+  @override
+  List<String> pinned = const [];
+  @override
+  bool encrypted = true;
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CorePerson person(String id) => CorePerson(id: id, name: _names[id]);
+  @override
+  Future<List<CoreThread>> threads() async => const [];
+  @override
+  void close() {}
+}
+
+const _me = '@me:x.org', _leo = '@leo:x.org', _mia = '@mia:x.org';
+const _names = {_me: 'Me', _leo: 'Leo', _mia: 'Mia'};
+
+class _Account extends Fake implements CoreAccount {
+  final _Messages chat;
+  final _Messages old;
+  final _Messages pins;
+  final Uint8List photo;
+  final _Room room = _Room();
+  final opened = <String>[];
+  _Account(this.chat, this.photo, {List<CoreMessage> old = const []})
+    : old = _Messages(old),
+      pins = _Messages(const []);
+  @override
+  String get id => _me;
+  @override
+  CoreSync get sync => CoreSync.online;
+  @override
+  Stream<CoreSync> get syncs => const Stream.empty();
+  @override
+  Future<Uint8List> picture(String url, int size) async => throw 'none';
+  @override
+  Future<Uint8List> media(CoreMedia m, {int? px}) async => photo;
+  @override
+  CoreRoom open(String chatId) => room;
+  @override
+  Future<CoreMessages> messages(
+    String chatId, {
+    CoreView view = CoreView.chat,
+    String? at,
+  }) async {
+    opened.add('${view.name} ${at ?? ''}'.trim());
+    return switch (view) {
+      CoreView.around => old,
+      CoreView.pinned => pins,
+      _ => chat,
+    };
+  }
+}
+
+final _day = DateTime(2026, 12, 20, 10);
+
+CoreMessage _m(
+  String id,
+  String who, {
+  String text = '',
+  CoreKind kind = CoreKind.text,
+  int at = 0,
+  String? html,
+  CoreReply? reply,
+  CoreMedia? media,
+  String caption = '',
+  CorePoll? poll,
+  List<CoreReaction> reactions = const [],
+  List<String> readers = const [],
+  int thread = 0,
+  CoreNote? note,
+  String? noteWho,
+  bool edited = false,
+  CoreSend send = CoreSend.sent,
+}) => CoreMessage(
+  key: id,
+  id: id,
+  sender: who,
+  name: _names[who],
+  picture: null,
+  words: (kind: kind, text: text),
+  html: html,
+  reply: reply,
+  media: media,
+  caption: caption,
+  poll: poll,
+  reactions: reactions,
+  readers: readers,
+  threadReplies: thread,
+  threadLast: thread == 0 ? null : (kind: CoreKind.text, text: 'Count me in'),
+  note: note,
+  noteWho: noteWho,
+  edited: edited,
+  time: _day.add(Duration(seconds: at * 20)),
+  mine: who == _me,
+  send: send,
+  handle: rust.EventIdEventOrTransactionId(id),
+);
+
+CoreMedia _photo(String n, {int w = 1200, int h = 800}) => CoreMedia(
+  name: '$n.jpg',
+  mime: 'image/jpeg',
+  width: w,
+  height: h,
+  source: _Source(n),
+);
+
+List<CoreMessage> _some() => [
+  _m('n1', _leo, kind: CoreKind.notice, note: CoreNote.joined, noteWho: 'Leo'),
+  _m('a1', _leo, text: 'Morning! Did the pictures come out?', at: 1),
+  _m('a2', _leo, text: 'I only saw two of them', at: 2),
+  _m('b1', _me, text: 'They did, sending the good ones', at: 4),
+  _m('b2', _me, kind: CoreKind.photo, media: _photo('p1'), at: 5),
+  _m('b3', _me, kind: CoreKind.photo, media: _photo('p2'), at: 6),
+  _m('b4', _me, kind: CoreKind.photo, media: _photo('p3'), at: 7),
+  _m(
+    'c1',
+    _mia,
+    text: 'Plan for Sunday: early start, see keepr.example',
+    html:
+        '<p>Plan for <b>Sunday</b>:</p><ul><li>early start</li>'
+        '<li><i>coffee</i> first</li></ul><blockquote>Bring a jacket'
+        '</blockquote><p>see https://keepr.example</p>',
+    at: 40,
+    thread: 3,
+    reactions: const [
+      CoreReaction('👍', [_leo, _me]),
+      CoreReaction('🎉', [_leo]),
+    ],
+  ),
+  _m(
+    'd1',
+    _me,
+    text: 'Sunday works for me',
+    at: 60,
+    edited: true,
+    reply: const CoreReply(
+      id: 'a1',
+      sender: _leo,
+      name: 'Leo',
+      words: (kind: CoreKind.text, text: 'Morning! Did the pictures come out?'),
+    ),
+  ),
+  _m(
+    'v1',
+    _leo,
+    kind: CoreKind.voice,
+    at: 80,
+    media: CoreMedia(
+      name: 'Voice message.ogg',
+      mime: 'audio/ogg',
+      length: const Duration(seconds: 14),
+      wave: [for (var i = 0; i < 60; i++) (i * 137) % 1024],
+      source: _Source('v'),
+    ),
+  ),
+  _m(
+    'f1',
+    _leo,
+    kind: CoreKind.file,
+    text: 'route.pdf',
+    at: 81,
+    media: CoreMedia(name: 'route.pdf', size: 482000, source: _Source('f')),
+  ),
+  _m('x1', _mia, kind: CoreKind.deleted, at: 100),
+  _m(
+    'q1',
+    _mia,
+    kind: CoreKind.poll,
+    text: 'Where to?',
+    at: 102,
+    poll: const CorePoll(
+      question: 'Where to?',
+      answers: [
+        CorePollAnswer('1', 'The hills', {_leo, _me}),
+        CorePollAnswer('2', 'The lake', {_mia}),
+      ],
+      most: 1,
+      ended: false,
+      open: true,
+    ),
+  ),
+  _m('z1', _me, text: 'The hills then', at: 130, readers: const [_leo]),
+];
+
+void main() {
+  final shots = Platform.environment['KEEPR_SHOTS'];
+  late Uint8List photo;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.init(loadWebConfigFile: false);
+    Future<void> font(String family, String path) async {
+      final f = File(path);
+      if (!f.existsSync()) return;
+      final l = FontLoader(family)
+        ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      await l.load();
+    }
+
+    await font(
+      'GoogleSansFlex',
+      'assets/fonts/GoogleSansFlex-Regular.ttf',
+    );
+    final icons = Platform.environment['KEEPR_ICONS'];
+    if (icons != null) await font('MaterialIcons', icons);
+    // something to see where a photo is
+    final r = ui.PictureRecorder();
+    ui.Canvas(r).drawRect(
+      const Rect.fromLTWH(0, 0, 300, 200),
+      Paint()
+        ..shader = ui.Gradient.linear(Offset.zero, const Offset(300, 200), [
+          const Color(0xFFE58A5B),
+          const Color(0xFF3B5B8C),
+        ]),
+    );
+    final image = await r.endRecording().toImage(300, 200);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    photo = png!.buffer.asUint8List();
+  });
+
+  Future<_Account> chat(
+    WidgetTester tester, {
+    List<CoreMessage>? all,
+    List<CoreMessage> old = const [],
+    List<String> pinned = const [],
+    String? unread,
+    bool light = false,
+  }) async {
+    tester.view.physicalSize = const Size(1200, 2500);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final account = _Account(
+      _Messages(all ?? _some())..unreadFrom = unread,
+      photo,
+      old: old,
+    );
+    account.room.pinned = pinned;
+    account.pins.all = [
+      for (final m in all ?? _some())
+        if (pinned.contains(m.id)) m,
+    ];
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('all'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          theme: ThemeData(
+            fontFamily: 'GoogleSansFlex',
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF7A5CC0),
+              brightness: light ? Brightness.light : Brightness.dark,
+            ),
+          ),
+          home: CoreChatPage(
+            account: account,
+            chat: const CoreChat(id: '!c', name: 'Sunday walk', members: 3),
+          ),
+        ),
+      ),
+    );
+    return account;
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    // pictures are read outside the test's own clock
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shots == null) return;
+    await tester.runAsync(() async {
+      final box = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const Key('all')),
+      );
+      final image = await box.toImage(pixelRatio: 1.2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$shots/chat$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Finder words(String t) => find.textContaining(t, findRichText: true);
+
+  testWidgets('shows every kind of message', (tester) async {
+    final a = await chat(tester, pinned: ['a1'], unread: 'c1');
+    await settle(tester);
+    await shot(tester, '1-chat');
+    expect(tester.takeException(), isNull);
+    expect(a.chat.done, contains('read'));
+    expect(words('Seen by Leo'), findsOneWidget);
+    expect(find.text('Where to?'), findsOneWidget);
+    expect(find.text('67%'), findsOneWidget);
+    expect(find.text('Deleted by Mia'), findsWidgets);
+    expect(find.textContaining('Leo: Morning!'), findsOneWidget);
+
+    await tester.tap(find.text('The lake'));
+    await tester.pump();
+    expect(a.chat.done, contains('vote 2'));
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
+    await settle(tester);
+    await shot(tester, '2-older');
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CoreUnreadLine), findsOneWidget);
+    expect(find.text('1/3'), findsNothing);
+    expect(find.text('3/3'), findsNothing);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await settle(tester);
+    await shot(tester, '3-top');
+    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('Leo joined'), findsOneWidget);
+    expect(find.byType(CoreChatIntro), findsOneWidget);
+  });
+
+  testWidgets('light', (tester) async {
+    await chat(tester, light: true);
+    await settle(tester);
+    await shot(tester, '4-light');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('typing hands over to the message', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    a.room.typing = [_mia];
+    a.room.heard.add(null);
+    await settle(tester);
+    await shot(tester, '5-typing');
+    expect(find.text('Mia is typing'), findsOneWidget);
+    a.room.typing = [];
+    a.room.heard.add(null);
+    await tester.pump(const Duration(seconds: 1));
+    // still there: the message is on its way
+    expect(find.text('Mia is typing'), findsOneWidget);
+    a.chat.add(_m('new', _mia, text: 'On my way', at: 140));
+    await settle(tester);
+    expect(find.text('Mia is typing'), findsNothing);
+    expect(words('On my way'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reading older ones stays put when new ones come', (
+    tester,
+  ) async {
+    final all = [
+      for (var i = 0; i < 80; i++) _m('m$i', i % 3 == 0 ? _me : _leo, text: 'line $i', at: i * 20),
+    ];
+    final a = await chat(tester, all: all);
+    await settle(tester);
+    expect(words('line 79'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 1500));
+    await settle(tester);
+    final seen = tester
+        .widgetList<CoreMessageRow>(find.byType(CoreMessageRow))
+        .map((r) => r.m)
+        .toList();
+    final one = seen[seen.length ~/ 2];
+    final before = tester.getTopLeft(find.byKey(ValueKey(one.key)));
+    a.chat.add(_m('late1', _leo, text: 'a late one', at: 1700));
+    a.chat.add(_m('late2', _leo, text: 'and another', at: 1800));
+    await settle(tester);
+    expect(tester.getTopLeft(find.byKey(ValueKey(one.key))), before);
+    expect(find.text('2'), findsOneWidget);
+    await shot(tester, '6-scrolled');
+    // and back down to the newest
+    await tester.tap(find.bySemanticsLabel('Jump to present'));
+    await settle(tester);
+    expect(words('and another'), findsOneWidget);
+    expect(find.text('2'), findsNothing);
+    a.chat.add(_m('late3', _leo, text: 'right here', at: 1900));
+    await settle(tester);
+    expect(words('right here'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an answer leads to a message far back', (tester) async {
+    final a = await chat(
+      tester,
+      all: [
+        _m('a', _leo, text: 'hello', at: 3000),
+        _m(
+          'b',
+          _me,
+          text: 'yes',
+          at: 3100,
+          reply: const CoreReply(
+            id: 'o5',
+            sender: _leo,
+            name: 'Leo',
+            words: (kind: CoreKind.text, text: 'the old question'),
+          ),
+        ),
+      ],
+      old: [
+        for (var i = 0; i < 30; i++)
+          _m('o$i', _leo, text: i == 5 ? 'the old question' : 'old $i', at: i * 20),
+      ],
+    );
+    await settle(tester);
+    await tester.tap(words('the old question'));
+    await settle(tester);
+    expect(a.opened, contains('around o5'));
+    expect(words('the old question'), findsOneWidget);
+    expect(words('yes'), findsNothing);
+    await shot(tester, '7-around');
+    await tester.tap(find.bySemanticsLabel('Jump to present'));
+    await settle(tester);
+    expect(words('yes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hold, react, send, view a photo', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    await tester.longPress(words('The hills then'));
+    await settle(tester);
+    await shot(tester, '8-hold');
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Seen by'), findsOneWidget);
+    await tester.tap(find.text('😂'));
+    await settle(tester);
+    expect(a.chat.done, contains('react z1 😂'));
+
+    await tester.enterText(find.byType(TextField), ' See you ');
+    await tester.tap(find.byTooltip('Send'));
+    await settle(tester);
+    expect(a.chat.done, contains('send See you'));
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 1600));
+    await settle(tester);
+    await tester.tap(find.text('3/3').evaluate().isEmpty
+        ? find.text('1/3')
+        : find.text('3/3'));
+    await settle(tester);
+    await shot(tester, '9-viewer');
+    expect(find.byType(CoreViewer), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(find.byType(CoreViewer), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('links to people and chats, and nothing else', () {
+    expect(coreLinkTo('https://matrix.to/#/@ann:x.org')?.id, '@ann:x.org');
+    expect(coreLinkTo('https://evil.example/#/@ann:x.org'), isNull);
+    expect(coreLinkTo('https://example.org/page'), isNull);
+    expect(coreOnlyEmoji('👍 🎉'), isTrue);
+    expect(coreOnlyEmoji('ok 👍'), isFalse);
+    expect(coreOnlyEmoji('123'), isFalse);
+  });
+}

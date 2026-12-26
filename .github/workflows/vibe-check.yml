@@ -48,6 +48,7 @@ jobs:
           export KEEPR_SHOTS=/tmp/shots
           export KEEPR_ICONS=$(find "$(dirname "$(which flutter)")/cache/artifacts/material_fonts" -iname 'materialicons-regular.otf' | head -1)
           flutter test test/core_home_test.dart
+          flutter test test/core_chat_test.dart
       # small pictures of the new screens, readable from the log
       - name: Pictures of the new home
         if: always()

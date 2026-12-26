@@ -2,6 +2,7 @@
 
 // Two accounts talk through lib/core/ on a real local server. Runs in the
 // "Rust core" workflow; skipped anywhere without that server.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_problem.dart';
+import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
 
 class _Vault implements CoreVault {
@@ -417,5 +419,287 @@ void main() {
     },
     skip: server == null ? 'needs a server' : false,
     timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'reading a chat: every kind of message',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_read');
+      final gita = await CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/gita', vault: _Vault()),
+        server: server!,
+        name: 'gita',
+        password: 'pass',
+        device: 'Keepr read test',
+      );
+      // Hari writes straight to the server, so anything can be sent
+      final http = HttpClient();
+      String? token;
+      Future<Map<String, dynamic>> ask(
+        String method,
+        String path,
+        Object body, [
+        String type = 'application/json',
+      ]) async {
+        final r = await http.openUrl(method, Uri.parse('$server$path'));
+        if (token != null) r.headers.set('authorization', 'Bearer $token');
+        r.headers.set('content-type', type);
+        r.add(body is List<int> ? body : utf8.encode(jsonEncode(body)));
+        final a = await r.close();
+        final text = await utf8.decodeStream(a);
+        expect(a.statusCode, 200, reason: '$method $path: $text');
+        return jsonDecode(text) as Map<String, dynamic>;
+      }
+
+      const api = '/_matrix/client/v3';
+      final login = await ask('POST', '$api/login', {
+        'type': 'm.login.password',
+        'identifier': {'type': 'm.id.user', 'user': 'hari'},
+        'password': 'pass',
+      });
+      token = login['access_token'] as String;
+      final hari = login['user_id'] as String;
+      final id = await gita.newGroup(
+        name: 'Reading',
+        address: 'reading${DateTime.now().millisecondsSinceEpoch}',
+      );
+      final room = Uri.encodeComponent(id);
+      await ask('POST', '$api/join/$room', {});
+      var n = 0;
+      Future<String> send(
+        Map<String, Object?> content, [
+        String type = 'm.room.message',
+      ]) async =>
+          (await ask('PUT', '$api/rooms/$room/send/$type/t${n++}', content))[
+                  'event_id']
+              as String;
+
+      final chat = gita.open(id);
+      final m = await gita.messages(id);
+      CoreMessage? by(String event) =>
+          m.all.where((x) => x.id == event).firstOrNull;
+      Future<CoreMessage> shown(
+        String what,
+        String event, [
+        bool Function(CoreMessage)? test,
+      ]) => until(what, () {
+        final x = by(event);
+        return x != null && (test?.call(x) ?? true) ? x : null;
+      });
+
+      // formatted words, then an answer, an edit and a deleted one
+      final first = await send({
+        'msgtype': 'm.text',
+        'body': 'Hello there',
+        'format': 'org.matrix.custom.html',
+        'formatted_body': 'Hello <b>there</b>',
+      });
+      final hello = await shown('formatted', first);
+      expect(hello.html, contains('<b>there</b>'));
+      final answer = await send({
+        'msgtype': 'm.text',
+        'body': 'And an answer',
+        'm.relates_to': {
+          'm.in_reply_to': {'event_id': first},
+        },
+      });
+      final replied = await shown('an answer', answer, (x) => x.reply != null);
+      m.fetchReply(replied);
+      final reply = await shown(
+        'what it answers',
+        answer,
+        (x) => x.reply?.words != null,
+      );
+      expect(reply.reply!.id, first);
+      expect(reply.reply!.words!.text, 'Hello there');
+      expect(reply.reply!.sender, hari);
+
+      await send({
+        'msgtype': 'm.text',
+        'body': '* And another answer',
+        'm.new_content': {'msgtype': 'm.text', 'body': 'And another answer'},
+        'm.relates_to': {'rel_type': 'm.replace', 'event_id': answer},
+      });
+      final edited = await shown('the edit', answer, (x) => x.edited);
+      expect(edited.words.text, 'And another answer');
+      final oops = await send({'msgtype': 'm.text', 'body': 'Oops'});
+      await shown('oops', oops);
+      await ask('PUT', '$api/rooms/$room/redact/${Uri.encodeComponent(oops)}/r1', {});
+      await shown('deleted', oops, (x) => x.words.kind == CoreKind.deleted);
+
+      // reactions, theirs and yours
+      await send({
+        'm.relates_to': {
+          'rel_type': 'm.annotation',
+          'event_id': first,
+          'key': '👍',
+        },
+      }, 'm.reaction');
+      final liked = await shown(
+        'their reaction',
+        first,
+        (x) => x.reactions.isNotEmpty,
+      );
+      await m.react(liked, '👍');
+      await shown(
+        'both',
+        first,
+        (x) => x.reactions.firstOrNull?.people.length == 2,
+      );
+      await m.react(by(first)!, '👍');
+      await shown(
+        'taken back',
+        first,
+        (x) => x.reactions.firstOrNull?.people.length == 1,
+      );
+
+      // a photo and a file come back byte for byte
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      );
+      final up = await ask(
+        'POST',
+        '/_matrix/media/v3/upload?filename=a.png',
+        png,
+        'image/png',
+      );
+      final photoId = await send({
+        'msgtype': 'm.image',
+        'body': 'Look at this',
+        'filename': 'a.png',
+        'url': up['content_uri'],
+        'info': {'mimetype': 'image/png', 'w': 1, 'h': 1, 'size': png.length},
+      });
+      final photo = await shown('the photo', photoId);
+      expect(photo.words.kind, CoreKind.photo);
+      expect(photo.caption, 'Look at this');
+      expect(photo.media!.width, 1);
+      expect(await gita.media(photo.media!), png);
+      final file = await gita.mediaFile(photo.media!);
+      expect(File(file.path).readAsBytesSync(), png);
+      final path = file.path;
+      file.close();
+      await until(
+        'the copy is gone',
+        () => File(path).existsSync() ? null : true,
+      );
+      final voice = await send({
+        'msgtype': 'm.audio',
+        'body': 'Voice message',
+        'url': up['content_uri'],
+        'info': {'mimetype': 'audio/ogg', 'duration': 4200},
+        'org.matrix.msc1767.audio': {
+          'duration': 4200,
+          'waveform': [0, 512, 1024],
+        },
+        'org.matrix.msc3245.voice': <String, Object?>{},
+      });
+      final spoken = await shown('the voice message', voice);
+      expect(spoken.words.kind, CoreKind.voice);
+      expect(spoken.media!.length, const Duration(milliseconds: 4200));
+      expect(spoken.media!.wave, isNotEmpty);
+
+      // a poll, answered
+      final pollId = await send({
+        'org.matrix.msc1767.text': 'Tea or coffee?',
+        'org.matrix.msc3381.poll.start': {
+          'kind': 'org.matrix.msc3381.poll.disclosed',
+          'max_selections': 1,
+          'question': {'org.matrix.msc1767.text': 'Tea or coffee?'},
+          'answers': [
+            {'id': 't', 'org.matrix.msc1767.text': 'Tea'},
+            {'id': 'c', 'org.matrix.msc1767.text': 'Coffee'},
+          ],
+        },
+      }, 'org.matrix.msc3381.poll.start');
+      final poll = await shown('the poll', pollId, (x) => x.poll != null);
+      expect(poll.poll!.question, 'Tea or coffee?');
+      await m.vote(poll, ['t']);
+      await shown(
+        'the vote',
+        pollId,
+        (x) => x.poll!.answers.first.voters.contains(gita.id),
+      );
+
+      // a thread stays out of the chat and has its own place
+      final inThread = await send({
+        'msgtype': 'm.text',
+        'body': 'Only in the thread',
+        'm.relates_to': {
+          'rel_type': 'm.thread',
+          'event_id': first,
+          'is_falling_back': true,
+          'm.in_reply_to': {'event_id': first},
+        },
+      });
+      await shown('its count', first, (x) => x.threadReplies == 1);
+      expect(by(inThread), isNull);
+      final t = await gita.messages(id, view: CoreView.thread, at: first);
+      await t.older();
+      await until(
+        'the thread',
+        () => t.all.any((x) => x.id == inThread) ? true : null,
+      );
+      expect(t.all.first.id, first);
+      await t.send('From me');
+      await shown('two in it', first, (x) => x.threadReplies == 2);
+      expect(m.all.any((x) => x.words.text == 'From me'), isFalse);
+      t.close();
+      List<CoreThread> threads = const [];
+      for (var i = 0; i < 20 && threads.isEmpty; i++) {
+        threads = await chat.threads();
+        if (threads.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+      }
+      expect(threads.single.id, first);
+      expect(threads.single.words.text, 'Hello there');
+
+      // typing, seen by, who people are
+      await ask('PUT', '$api/rooms/$room/typing/${Uri.encodeComponent(hari)}', {
+        'typing': true,
+        'timeout': 20000,
+      });
+      await until('typing', () => chat.typing.contains(hari) ? true : null);
+      await m.send('Seen?');
+      final mine = await until(
+        'mine',
+        () => m.all
+            .where((x) => x.words.text == 'Seen?' && x.id != null)
+            .firstOrNull,
+      );
+      await ask(
+        'POST',
+        '$api/rooms/$room/receipt/m.read/${Uri.encodeComponent(mine.id!)}',
+        {},
+      );
+      await shown('seen by', mine.id!, (x) => x.readers.contains(hari));
+      await until('his name', () => chat.person(hari).name);
+
+      // plenty after it; then the old one with the messages round it
+      for (var i = 0; i < 80; i++) {
+        await send({'msgtype': 'm.text', 'body': 'later $i'});
+      }
+      final around = await gita.messages(id, view: CoreView.around, at: first);
+      await until(
+        'the old one',
+        () => around.all.any((x) => x.id == first) ? true : null,
+      );
+      expect(around.all.any((x) => x.words.text == 'later 79'), isFalse);
+      for (var i = 0; i < 10 && !await around.newer(); i++) {}
+      await until(
+        'on to the newest',
+        () => around.all.any((x) => x.words.text == 'later 79') ? true : null,
+      );
+      around.close();
+
+      m.close();
+      chat.close();
+      http.close();
+      await gita.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 5)),
   );
 }

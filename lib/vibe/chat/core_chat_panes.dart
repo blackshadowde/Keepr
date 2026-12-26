@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Panes of a chat on the new engine: a held message, and the threads.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+
+import 'package:vibe/config/app_config.dart';
+import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_problem.dart';
+import 'package:vibe/core/core_room.dart';
+import 'package:vibe/core/core_words.dart';
+import 'package:vibe/utils/date_time_extension.dart';
+import 'package:vibe/vibe/chat/core_media.dart';
+import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_threads.dart';
+
+/// What you can do with a message for now. The fanned cards take this place
+/// once every one of their answers works on the new engine.
+Future<void> showCoreMessagePane(
+  BuildContext context,
+  CoreRowHost host,
+  CoreMessage m, {
+  List<String>? seen,
+}) async {
+  final media = m.media;
+  final kind = m.words.kind;
+  // sent, and not deleted
+  final whole = m.id != null && kind != CoreKind.deleted;
+  final words = m.media != null ? m.caption : m.words.text;
+  final gallery = kind == CoreKind.photo || kind == CoreKind.video;
+  final pick = await showVibeSheet<String>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: VibeSettingsStyle.page(context),
+    builder: (ctx) {
+      void done(String s) => Navigator.of(ctx).pop(s);
+      final cs = Theme.of(ctx).colorScheme;
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (whole)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (final e in AppConfig.defaultReactions)
+                        Material(
+                          color: VibeSettingsStyle.card(ctx),
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color:
+                                  m.reactions.any(
+                                    (r) =>
+                                        r.key == e &&
+                                        r.people.contains(host.account.id),
+                                  )
+                                  ? cs.primary
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => done('react $e'),
+                            child: SizedBox.square(
+                              dimension: 50,
+                              child: Center(
+                                child: Text(
+                                  e,
+                                  style: const TextStyle(fontSize: 24),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              VibeCard(
+                children: [
+                  if (whole && words.isNotEmpty && kind != CoreKind.locked)
+                    VibeSettingsRow(
+                      icon: Icons.content_copy_rounded,
+                      title: 'Copy',
+                      chevron: false,
+                      onTap: () => done('copy'),
+                    ),
+                  if (whole && host.onThread != null)
+                    VibeSettingsRow(
+                      icon: VibeThreads.icon,
+                      title: m.threadReplies > 0
+                          ? 'Open thread'
+                          : 'Reply in thread',
+                      chevron: false,
+                      onTap: () => done('thread'),
+                    ),
+                  if (media != null && kind != CoreKind.sticker) ...[
+                    VibeSettingsRow(
+                      icon: Icons.download_rounded,
+                      title: gallery ? 'Save to gallery' : 'Save',
+                      chevron: false,
+                      onTap: () => done('save'),
+                    ),
+                    VibeSettingsRow(
+                      icon: Icons.share_rounded,
+                      title: 'Share',
+                      chevron: false,
+                      onTap: () => done('share'),
+                    ),
+                  ],
+                  if (seen != null && seen.isNotEmpty)
+                    VibeSettingsRow(
+                      icon: Icons.visibility_rounded,
+                      title: 'Seen by',
+                      value: '${seen.length}',
+                      onTap: () => done('seen'),
+                    ),
+                  VibeSettingsRow(
+                    icon: Icons.schedule_rounded,
+                    title: m.mine ? 'Sent' : 'From ${coreWho(m)}',
+                    value: DateFormat('d MMM y, HH:mm').format(m.time),
+                    chevron: false,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (pick == null || !context.mounted) return;
+  switch (pick) {
+    case 'copy':
+      await Clipboard.setData(ClipboardData(text: words));
+      VibeHaptics.light();
+    case 'thread':
+      host.onThread?.call(m);
+    case 'save':
+      await CoreMediaDo.save(context, host.account, media!, gallery: gallery);
+    case 'share':
+      await CoreMediaDo.share(context, host.account, media!);
+    case 'seen':
+      await showCorePeople(
+        context,
+        host.account,
+        title: 'Seen by',
+        people: [for (final id in seen!) host.person(id)],
+      );
+    default:
+      VibeHaptics.light();
+      await coreTry(
+        context,
+        () => host.onReact(m, pick.substring('react '.length)),
+      );
+  }
+}
+
+/// The chat's threads. Gives back the one you picked.
+Future<String?> showCoreThreads(BuildContext context, CoreRoom room) {
+  final threads = room.threads();
+  return showVibeSheet<String>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: VibeSettingsStyle.page(context),
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * .75,
+        ),
+        child: FutureBuilder<List<CoreThread>>(
+          future: threads,
+          builder: (ctx, s) {
+            final all = s.data ?? const <CoreThread>[];
+            final e = s.error;
+            return ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                const Text(
+                  'Threads',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                if (all.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: s.connectionState != ConnectionState.done
+                          ? const CircularProgressIndicator()
+                          : Text(
+                              e == null
+                                  ? 'No threads yet. Hold a message to start one.'
+                                  : coreSay(CoreProblem.from(e), chat: true),
+                              textAlign: TextAlign.center,
+                            ),
+                    ),
+                  )
+                else
+                  VibeCard(
+                    children: [
+                      for (final t in all)
+                        VibeSettingsRow(
+                          icon: VibeThreads.icon,
+                          title: coreShow(t.words).text.isEmpty
+                              ? 'Thread'
+                              : coreShow(t.words).text.replaceAll('\n', ' '),
+                          subtitle:
+                              '${t.replies == 1 ? '1 reply' : '${t.replies} replies'}'
+                              ' · ${t.time.localizedTimeShort(ctx)}',
+                          onTap: () => Navigator.of(ctx).pop(t.id),
+                        ),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}

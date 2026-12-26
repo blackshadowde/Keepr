@@ -16,6 +16,7 @@ import 'core_keys.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
 import 'core_problem.dart';
+import 'core_room.dart';
 
 /// Where secrets are kept (the phone's secure storage).
 abstract class CoreVault {
@@ -289,6 +290,12 @@ class CoreAccount
     _state = service.state(listener: this);
     _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
     _keys = CoreKeys(_client);
+    // opened files a crash may have left behind
+    unawaited(
+      Directory('${_place.folder}/$_slot/open')
+          .delete(recursive: true)
+          .then((_) {}, onError: (_) {}),
+    );
     final chats = _chats = CoreChats(service.roomListService());
     final spaces = _spaces = CoreChats(service.roomListService(), spaces: true);
     _inside = CoreInside();
@@ -385,10 +392,18 @@ class CoreAccount
     _spaces?.again(id);
   }
 
+  /// Whether others hear that you've read something. The app's own setting.
+  bool openly = true;
+
   Future<void> markRead(String chatId) => _do(() async {
     final room = _room(chatId);
     await room.setUnreadFlag(newValue: false);
-    await room.markAsRead(receiptType: rust.ReceiptType.read);
+    await room.markAsRead(
+      receiptType: openly
+          ? rust.ReceiptType.read
+          : rust.ReceiptType.readPrivate,
+    );
+    await room.markAsRead(receiptType: rust.ReceiptType.fullyRead);
     _again(chatId);
   });
 
@@ -397,7 +412,7 @@ class CoreAccount
     final m = await messages(chatId);
     try {
       await m.send(text);
-      await m.read();
+      await m.read(openly: openly);
     } finally {
       m.close();
     }
@@ -616,11 +631,15 @@ class CoreAccount
   Future<void> resume() async => _service?.start();
 
   /// Opens a chat's messages. Close them when the screen goes.
-  Future<CoreMessages> messages(String chatId) async {
+  Future<CoreMessages> messages(
+    String chatId, {
+    CoreView view = CoreView.chat,
+    String? at,
+  }) async {
     try {
       final room = _client.getRoom(roomId: chatId);
       if (room == null) throw StateError('No chat $chatId');
-      return await CoreMessages.open(room);
+      return await CoreMessages.open(room, view: view, at: at);
     } catch (e) {
       throw CoreProblem.from(e);
     }
@@ -633,6 +652,53 @@ class CoreAccount
         width: size,
         height: size,
       );
+
+  /// A chat being looked at: it's kept fully up to date meanwhile.
+  CoreRoom open(String chatId) {
+    final list = _service?.roomListService();
+    unawaited(
+      list?.setRoomSubscriptions(roomIds: [chatId]).then(
+        (_) {},
+        onError: (_) {},
+      ),
+    );
+    return CoreRoom(_room(chatId));
+  }
+
+  /// A photo or video as a picture, no larger than [px]. The whole photo
+  /// when [px] is null.
+  Future<Uint8List> media(CoreMedia m, {int? px}) => _do(() {
+    if (px == null) {
+      return _client.getMediaContent(
+        mediaSource: m.source,
+        progressWatcher: null,
+      );
+    }
+    final small = m.small;
+    return small != null
+        ? _client.getMediaContent(mediaSource: small, progressWatcher: null)
+        : _client.getMediaThumbnail(
+            mediaSource: m.source,
+            width: px,
+            height: px,
+          );
+  });
+
+  /// The file itself, to play, share or save. Close it when done.
+  Future<CoreFile> mediaFile(CoreMedia m) => _do(() async {
+    final folder = Directory('${_place.folder}/$_slot/open');
+    await folder.create(recursive: true);
+    return CoreFile(
+      await _client.getMediaFile(
+        mediaSource: m.source,
+        filename: m.name,
+        mimeType: m.mime ?? 'application/octet-stream',
+        useCache: true,
+        tempDir: folder.path,
+        progressWatcher: null,
+      ),
+    );
+  });
 
   /// Starts an encrypted chat with people.
   Future<String> newChat({String? name, required List<String> people}) =>

@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// What floats over a chat on the new engine: the island, the pinned
+// message, the way back down; and the lines between its messages.
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_connection.dart';
+import 'package:vibe/vibe/vibe_handle.dart';
+import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_threads.dart';
+
+/// Back, the picture, the name with a live line, threads and more. Reading
+/// older messages makes it small.
+class CoreIsland extends StatelessWidget {
+  final CoreAccount account;
+  final CoreChat chat;
+  final bool small;
+  final bool thread;
+  final bool encrypted;
+  final List<CorePerson> typing;
+  final VoidCallback onThreads;
+  final VoidCallback onMore;
+  const CoreIsland({
+    required this.account,
+    required this.chat,
+    required this.small,
+    required this.thread,
+    required this.encrypted,
+    required this.typing,
+    required this.onThreads,
+    required this.onMore,
+    super.key,
+  });
+
+  String get _line {
+    if (typing.length == 1) {
+      final p = typing.first;
+      return chat.direct
+          ? 'typing'
+          : '${p.name ?? formatDisplayHandle(p.id)} is typing';
+    }
+    if (typing.isNotEmpty) return '${typing.length} people are typing';
+    if (thread) return chat.name;
+    if (!encrypted) return 'not encrypted';
+    return chat.direct ? 'encrypted' : coreMembers(chat.members);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const style = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+    final name = thread ? 'Thread' : chat.name;
+    Widget round(IconData icon, String tip, VoidCallback tap) => IconButton(
+      tooltip: tip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 48),
+      icon: Icon(icon, size: 21),
+      onPressed: tap,
+    );
+    final connected =
+        account.sync == CoreSync.online || account.sync == CoreSync.starting;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final tp = TextPainter(
+            text: TextSpan(text: name, style: style),
+            maxLines: 1,
+            textScaler: MediaQuery.textScalerOf(context),
+            textDirection: Directionality.of(context),
+          )..layout(maxWidth: 170);
+          // back, picture and name, just as wide as they need
+          final narrow = 44 + 6 + 38 + 10 + tp.width + 26;
+          tp.dispose();
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 420),
+              curve: const Cubic(.2, 0, 0, 1),
+              width: small ? math.min(narrow, box.maxWidth) : box.maxWidth,
+              child: Material(
+                color: cs.surfaceContainerHigh.withValues(alpha: .94),
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: cs.outlineVariant.withValues(alpha: .35),
+                    width: .6,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                elevation: 1.5,
+                shadowColor: Colors.black26,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Row(
+                    children: [
+                      round(
+                        Icons.arrow_back_rounded,
+                        'Back',
+                        () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 6),
+                      CorePicture(
+                        account: account,
+                        url: chat.picture,
+                        name: chat.name,
+                        size: 38,
+                        corner: 12,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: style,
+                            ),
+                            VibeConnectBar(
+                              syncing: !connected,
+                              label: 'Connecting',
+                              idle: Text(
+                                _line,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: typing.isNotEmpty
+                                      ? cs.primary
+                                      : encrypted
+                                      ? cs.onSurfaceVariant
+                                      : cs.error,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!small && !thread) ...[
+                        round(VibeThreads.icon, 'Threads', onThreads),
+                        round(Icons.more_horiz_rounded, 'More', onMore),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The newest pinned message. One: tap goes to it; more: they're listed.
+class CorePinnedBar extends StatefulWidget {
+  final CoreAccount account;
+  final CoreChat chat;
+  final List<String> ids;
+  final void Function(String id) onTap;
+  const CorePinnedBar({
+    required this.account,
+    required this.chat,
+    required this.ids,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  State<CorePinnedBar> createState() => _CorePinnedBarState();
+}
+
+class _CorePinnedBarState extends State<CorePinnedBar> {
+  CoreMessages? _pins;
+  StreamSubscription<void>? _heard;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    try {
+      final m = await widget.account.messages(
+        widget.chat.id,
+        view: CoreView.pinned,
+      );
+      if (!mounted) return m.close();
+      _pins = m;
+      _heard = m.changes.listen((_) => mounted ? setState(() {}) : null);
+      setState(() {});
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _heard?.cancel();
+    _pins?.close();
+    super.dispose();
+  }
+
+  static String _words(CoreMessage m) =>
+      '${m.mine ? 'You' : coreWho(m)}: '
+      '${coreShow(m.words).text.replaceAll('\n', ' ')}';
+
+  Future<void> _tap() async {
+    final ids = widget.ids;
+    if (ids.length == 1) return widget.onTap(ids.single);
+    final all = _pins?.all ?? const <CoreMessage>[];
+    final id = await showVibeSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: VibeSettingsStyle.page(context),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * .7,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 16),
+            children: [
+              const Text(
+                'Pinned messages',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              VibeCard(
+                children: [
+                  for (final m in all.reversed)
+                    VibeSettingsRow(
+                      leading: CorePicture(
+                        account: widget.account,
+                        url: m.picture,
+                        name: coreWho(m),
+                        size: 40,
+                      ),
+                      title: coreWho(m),
+                      subtitle: coreShow(m.words).text,
+                      chevron: false,
+                      onTap: m.id == null
+                          ? null
+                          : () => Navigator.of(ctx).pop(m.id),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (id != null) widget.onTap(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final all = _pins?.all ?? const <CoreMessage>[];
+    // the pin made last, not the message sent last
+    final last =
+        all.where((m) => m.id == widget.ids.last).firstOrNull ??
+        all.lastOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Material(
+        color: cs.surfaceContainerHigh.withValues(alpha: .96),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        elevation: 2,
+        shadowColor: Colors.black26,
+        child: InkWell(
+          onTap: _tap,
+          child: SizedBox(
+            height: 42,
+            child: Row(
+              children: [
+                const SizedBox(width: 14),
+                Icon(Icons.push_pin_rounded, size: 18, color: cs.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    last != null
+                        ? _words(last)
+                        : _failed
+                        ? "Pinned message can't be loaded"
+                        : 'Pinned message',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
+                if (widget.ids.length > 1) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '${widget.ids.length}',
+                    style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                  ),
+                ],
+                const SizedBox(width: 14),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Back to the newest message, with how many came meanwhile.
+class CoreJumpButton extends StatelessWidget {
+  final bool show;
+  final int count;
+  final VoidCallback onTap;
+  const CoreJumpButton({
+    required this.show,
+    required this.count,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      ignoring: !show,
+      child: AnimatedScale(
+        scale: show ? 1 : .6,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: show ? 1 : 0,
+          duration: const Duration(milliseconds: 160),
+          child: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            backgroundColor: cs.primary,
+            textColor: cs.onPrimary,
+            child: Material(
+              color: cs.secondaryContainer,
+              shape: const CircleBorder(),
+              elevation: 3,
+              shadowColor: Colors.black38,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 26,
+                    color: cs.onSecondaryContainer,
+                    semanticLabel: 'Jump to present',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The red line above the first message you haven't read.
+class CoreUnreadLine extends StatelessWidget {
+  const CoreUnreadLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const red = Color(0xFFF23F43);
+    const line = Expanded(child: Divider(height: 1.2, thickness: 1.2, color: red));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      child: Row(
+        spacing: 10,
+        children: [
+          line,
+          Text(
+            L10n.of(context).readUpToHere,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: red,
+            ),
+          ),
+          line,
+        ],
+      ),
+    );
+  }
+}
+
+/// The top of a chat, once everything above is loaded.
+class CoreChatIntro extends StatelessWidget {
+  final CoreAccount account;
+  final CoreChat chat;
+  const CoreChatIntro({required this.account, required this.chat, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final person = chat.person;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CorePicture(
+            account: account,
+            url: chat.picture,
+            name: chat.name,
+            size: 72,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            chat.name,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+          ),
+          if (chat.direct && person != null)
+            Text(
+              formatDisplayHandle(person),
+              style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant),
+            ),
+          const SizedBox(height: 6),
+          Text(
+            chat.direct
+                ? 'This is the start of your chat with ${chat.name}.'
+                : 'This is the start of ${chat.name}.',
+            style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
