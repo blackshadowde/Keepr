@@ -256,14 +256,22 @@ abstract class VibeBuddy {
   // ---- reminders ----
 
   /// A notification at [at] reminding you to reply in [r].
-  static Future<void> remind(Room r, DateTime at, String who) async {
+  static Future<void> remind(Room r, DateTime at, String who) =>
+      remindIn(r.id, at, who, opens: '${r.client.clientName}|${r.id}|');
+
+  static Future<void> remindIn(
+    String chatId,
+    DateTime at,
+    String who, {
+    String? opens,
+  }) async {
     await FlutterLocalNotificationsPlugin().zonedSchedule(
-      id: 'remind_${r.id}'.hashCode,
+      id: 'remind_$chatId'.hashCode,
       title: 'Reply to $who',
       body: '$name is reminding you, as you asked.',
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: '${r.client.clientName}|${r.id}|',
+      payload: opens,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'keepr_reminders',

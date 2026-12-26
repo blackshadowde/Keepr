@@ -7,33 +7,28 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:go_router/go_router.dart';
-import 'package:matrix/matrix.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:vibe/config/setting_keys.dart';
-import 'package:vibe/l10n/l10n.dart';
-import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:vibe/vibe/buddy/buddy_chat.dart';
 import 'package:vibe/vibe/buddy/bujji.dart';
 import 'package:vibe/vibe/buddy/bujji_gifts.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
-import 'package:vibe/vibe/screens/chat/chat.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_hot_words.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
-import 'package:vibe/vibe/vibe_pq.dart';
-import 'package:vibe/vibe/vibe_live_location.dart';
-import 'package:vibe/vibe/vibe_send_later.dart';
-import 'package:vibe/widgets/matrix.dart';
 
 /// The buddy's row above the text box: the buddy on the right and, now and
 /// then, a small hint to its left. It watches what you type and what
 /// happens in the chat, all on this phone.
 class VibeBuddyBar extends StatefulWidget {
-  final ChatController controller;
-  const VibeBuddyBar(this.controller, {super.key});
+  final BuddyChat chat;
+  const VibeBuddyBar(this.chat, {super.key});
+
+  /// The height of its row while Bujji shows in chats.
+  static const tall = 42 * 1.3 + 4;
 
   @override
   State<VibeBuddyBar> createState() => _VibeBuddyBarState();
@@ -62,8 +57,8 @@ class _Trip {
 
 class _VibeBuddyBarState extends State<VibeBuddyBar>
     with TickerProviderStateMixin {
-  ChatController get c => widget.controller;
-  Room get room => c.room;
+  // the parts it listens to stay those of the chat it started in
+  late final BuddyChat c = widget.chat;
 
   BuddyMood _typingMood = BuddyMood.idle;
   BuddyMood? _flash; // a short mood that wins for a moment
@@ -126,7 +121,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// When you last scrolled (so scrolling keeps it awake without a flood).
   int _lastScroll = 0;
-  String? _lastEventId;
   bool _toldAsleep = false;
   bool _pq = false;
 
@@ -134,7 +128,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   int _deleted = 0;
   Timer? _flashTimer, _hintTimer, _idle, _deleteReset, _pqTimer;
   StreamSubscription? _presence, _sync;
-  PresenceType? _theirPresence;
   bool _toldRare = false, _toldSecret = false;
   final _toldEffects = <String>{};
 
@@ -147,55 +140,35 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   Timer? _giftTimer, _giftHop;
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-  String get _them => room.getLocalizedDisplayname(
-    MatrixLocals(L10n.of(context)),
-  );
+  String get _them => c.name(context);
 
   @override
   void initState() {
     super.initState();
-    c.sendController.addListener(_onText);
+    c.words.addListener(_onText);
     VibeBuddy.sent.addListener(_onSent);
     VibeBuddy.changed.addListener(_refresh);
-    c.mainScroll.addListener(_onScroll);
+    c.scroll.addListener(_onScroll);
     VibeBuddy.says.addListener(_onSays);
-    VibeBuddy.here = room.id;
+    VibeBuddy.here = c.id;
     _tools = BujjiLife.tools.listen(_onTool);
     BujjiLife.job.addListener(_onJob);
-    _events = room.client.onTimelineEvent.stream
-        .where((e) => e.room.id == room.id)
-        .listen(_onEvent);
+    _events = c.events.listen(_onEvent);
     BujjiGifts.clear();
     BujjiGifts.list.addListener(_onGifts);
     _lifeTimer = Timer.periodic(const Duration(seconds: 25), (_) => _idleLife());
-    _lastEventId = room.lastEvent?.eventId;
     _activity();
     _pqTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkPq());
     _checkPq();
-    final other = room.directChatMatrixID;
-    if (other != null) {
-      _presence = room.client.onPresenceChanged.stream
-          .where((p) => p.userid == other)
-          .listen((p) {
-            final was = _theirPresence;
-            _theirPresence = p.presence;
-            if (was != null &&
-                was != PresenceType.online &&
-                p.presence == PresenceType.online) {
-              _say(_Hint('$_them is here', Icons.waving_hand_rounded),
-                  mood: BuddyMood.happy, prop: BuddyProp.wave);
-            }
-          });
+    if (c.direct) {
+      _presence = c.came.listen((_) {
+        if (!mounted) return;
+        _say(_Hint('$_them is here', Icons.waving_hand_rounded),
+            mood: BuddyMood.happy, prop: BuddyProp.wave);
+      });
       // they start typing: it looks up and waves
       var typing = false;
-      _sync = room.client.onSync.stream.listen((_) {
-        // a new message keeps it awake (it sleeps through them at night)
-        final last = room.lastEvent?.eventId;
-        if (last != _lastEventId) {
-          _lastEventId = last;
-          _activity();
-        }
-        final now = room.typingUsers.any((u) => u.id == other);
+      _sync = c.writing.listen((now) {
         if (now && !typing && mounted) {
           // it waves from the text box; it doesn't go over to their dots
           _show(BuddyMood.happy, BuddyProp.wave, 1600);
@@ -226,13 +199,13 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     scheduleMicrotask(BujjiGifts.clear);
     VibeConnections.playing.removeListener(_onMusic);
     _danceTimer?.cancel();
-    c.sendController.removeListener(_onText);
+    c.words.removeListener(_onText);
     VibeBuddy.sent.removeListener(_onSent);
     VibeBuddy.changed.removeListener(_refresh);
     BujjiLife.job.removeListener(_onJob);
-    c.mainScroll.removeListener(_onScroll);
+    c.scroll.removeListener(_onScroll);
     VibeBuddy.says.removeListener(_onSays);
-    if (VibeBuddy.here == room.id) VibeBuddy.here = null;
+    if (VibeBuddy.here == c.id) VibeBuddy.here = null;
     VibeBuddy.dozing.value = false;
     for (final t in [
       _leanTimer,
@@ -298,32 +271,32 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     _activity();
   }
 
-  void _checkPq() {
-    final on = VibePq.on(room);
+  Future<void> _checkPq() async {
+    final on = await c.sealed();
     if (on != _pq && mounted) setState(() => _pq = on);
   }
 
   Future<void> _afterOpen() async {
     if (!mounted) return;
-    VibeBuddy.shareIn(room, Theme.of(context).colorScheme.primary);
+    c.share(Theme.of(context).colorScheme.primary);
     // after midnight it's asleep until you pet it
     if (VibeBuddy.night) _setSleep(true);
     // a draft waiting from last time
-    if (c.sendController.text.trim().isNotEmpty) {
+    if (c.words.text.trim().isNotEmpty) {
       _say(const _Hint('Your draft is still here', Icons.edit_note_rounded),
           mood: BuddyMood.happy, prop: BuddyProp.paper);
     }
     // a device in this chat that isn't verified (once per chat a session)
-    if (room.encrypted && !_shownUnverified.contains(room.id)) {
+    if (!_shownUnverified.contains(c.id)) {
       try {
-        final h = await room.calcEncryptionHealthState();
-        if (mounted && h == EncryptionHealthState.unverifiedDevices) {
-          _shownUnverified.add(room.id);
+        final look = await c.unverified(context);
+        if (mounted && look != null) {
+          _shownUnverified.add(c.id);
           _say(
             _Hint(
               "A device here isn't verified",
               Icons.gpp_maybe_rounded,
-              () => context.go('/rooms/${room.id}/encryption'),
+              look,
             ),
             mood: BuddyMood.worried,
             seconds: 7,
@@ -356,7 +329,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   // ---- what you type ----
 
   void _onText() {
-    final text = c.sendController.text;
+    final text = c.words.text;
     _activity();
     // you're typing: back to the text box
     if (text.isNotEmpty && _trip != null && _trip!.why != 'hammer') {
@@ -417,13 +390,12 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         final effect = first == null ? null : _effectFor(first);
         if (effect != null &&
             !_pq &&
-            c.editEvent == null &&
+            !c.editing &&
             _toldEffects.add(effect.id)) {
           hint = _Hint('Send with ${effect.label}?', Icons.auto_awesome_rounded,
               () {
             VibeHaptics.light();
-            c.sendEffect = effect;
-            c.send();
+            c.sendWith(effect);
           });
         }
         // writing somewhere you rarely talk
@@ -458,15 +430,11 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   };
 
   bool _rarelyTalk() {
-    final events = c.timeline?.events;
-    if (events == null || events.isEmpty) return false;
-    final me = room.client.userID;
-    bool msg(Event e) => e.type == EventTypes.Message;
-    final others = events.where((e) => msg(e) && e.senderId != me);
-    if (others.isEmpty) return false; // a new chat isn't a wrong chat
-    final mine = events.firstWhereOrNull((e) => msg(e) && e.senderId == me);
-    return mine == null ||
-        DateTime.now().difference(mine.originServerTs).inDays > 30;
+    final all = c.messages.where((e) => e.isMessage);
+    // a new chat isn't a wrong chat
+    if (!all.any((e) => !e.mine)) return false;
+    final mine = all.firstWhereOrNull((e) => e.mine);
+    return mine == null || DateTime.now().difference(mine.time).inDays > 30;
   }
 
   // ---- after sending ----
@@ -494,15 +462,11 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   /// Days in a row you both wrote; a little party at 3, 7, 14, 30, 60, 100
   /// and 365 (once each).
   void _streak() {
-    if (!mounted || !room.isDirectChat) return;
-    final events = c.timeline?.events;
-    final me = room.client.userID;
-    if (events == null || me == null) return;
+    if (!mounted || !c.direct) return;
     DateTime day(DateTime t) => DateTime(t.year, t.month, t.day);
     final mine = <DateTime>{}, theirs = <DateTime>{};
-    for (final e in events) {
-      if (e.type != EventTypes.Message) continue;
-      (e.senderId == me ? mine : theirs).add(day(e.originServerTs));
+    for (final e in c.messages) {
+      if (e.isMessage) (e.mine ? mine : theirs).add(day(e.time));
     }
     var d = day(DateTime.now());
     var n = 0;
@@ -511,7 +475,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
       d = d.subtract(const Duration(days: 1));
     }
     const marks = [3, 7, 14, 30, 60, 100, 365];
-    final key = 'keepr.buddy.streak.${room.id}';
+    final key = 'keepr.buddy.streak.${c.id}';
     final done = AppSettings.store.getInt(key) ?? 0;
     final hit = marks.lastWhereOrNull((m) => n >= m && m > done);
     if (hit == null) return;
@@ -536,7 +500,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         ? 30
         : 90;
     _idle = Timer(Duration(seconds: quiet), () {
-      if (mounted && c.sendController.text.isEmpty) _setSleep(true);
+      if (mounted && c.words.text.isEmpty) _setSleep(true);
     });
   }
 
@@ -547,9 +511,9 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (!v && _trip?.why == 'sleep') _comeBack();
     if (v && (VibeBuddy.night || VibeBuddy.bedtime)) {
       // late at night it curls up on the newest message
-      final id = c.timeline?.events
-          .firstWhereOrNull((e) => BujjiLife.rectOf(e.eventId) != null)
-          ?.eventId;
+      final id = c.messages
+          .firstWhereOrNull((e) => BujjiLife.rectOf(e.id) != null)
+          ?.id;
       if (id != null) {
         Future.delayed(const Duration(seconds: 2), () {
           if (mounted && _sleepy) {
@@ -619,9 +583,9 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   /// hammer, broom, camera or paper until a pin, delete or upload is done.
   BuddyProp? get _busy {
     if (BujjiLife.pace == BujjiPace.off) return null;
-    if (c.editEvent != null) return BuddyProp.pen;
+    if (c.editing) return BuddyProp.pen;
     if (c.searching) return BuddyProp.magnifier;
-    if (c.replyEvent != null) return BuddyProp.paper;
+    if (c.answering) return BuddyProp.paper;
     return switch (BujjiLife.job.value) {
       'pin' => BuddyProp.hammer,
       'delete' => BuddyProp.broom,
@@ -646,21 +610,17 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   }
 
   /// Something new in this chat: what it calls for.
-  void _onEvent(Event raw) {
+  void _onEvent(BuddyEvent e) {
     if (!mounted) return;
-    unawaited(_giftFrom(raw));
+    unawaited(_giftFrom(e));
+    // a new message keeps it awake (it sleeps through them at night)
+    if (e.isMessage) _activity();
     if (!VibeBuddy.on || !_alive) return;
     // only what just happened, not history catching up
-    if (DateTime.now().difference(raw.originServerTs).inSeconds.abs() > 90) {
-      return;
-    }
-    final e = VibePq.open(raw);
-    final mine = e.senderId == room.client.userID;
-    if (e.type == EventTypes.Reaction) {
-      final key = e.content
-              .tryGetMap<String, Object?>('m.relates_to')
-              ?.tryGet<String>('key') ??
-          '';
+    if (DateTime.now().difference(e.time).inSeconds.abs() > 90) return;
+    final mine = e.mine;
+    if (e.what == BuddyNews.reaction) {
+      final key = e.text;
       // your heart: it jumps up and catches it
       if (mine && RegExp('^(\u2764|\u2665|\u{1F60D}|\u{1F970}|\u{1F495}|\u{1F496}|\u{1F497})', unicode: true).hasMatch(key)) {
         _show(BuddyMood.love, BuddyProp.catchHeart, 2400);
@@ -668,35 +628,25 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
       }
       return;
     }
-    if (!mine &&
-        (e.type == EventTypes.CallInvite ||
-            (e.type == 'org.matrix.msc3401.call.member' && e.content.isNotEmpty))) {
-      _show(BuddyMood.curious, BuddyProp.phone, 4000);
-      return;
-    }
-    if (e.type != EventTypes.Message ||
-        e.relationshipType == RelationshipTypes.edit) {
-      return;
-    }
-    if (e.content[VibeLive.checkKey] is Map) {
-      _show(BuddyMood.happy, BuddyProp.flag, 2600);
-      return;
-    }
-    switch (e.messageType) {
-      case MessageTypes.Image:
+    switch (e.what) {
+      case BuddyNews.call:
+        if (!mine) _show(BuddyMood.curious, BuddyProp.phone, 4000);
+      case BuddyNews.checkIn:
+        _show(BuddyMood.happy, BuddyProp.flag, 2600);
+      case BuddyNews.photo:
         if (mine) {
           _show(BuddyMood.wink, BuddyProp.camera, 2400);
         } else {
           // a new photo: it hops over and sits on it to look
           Future.delayed(const Duration(milliseconds: 900), () {
             if (mounted &&
-                !_wander(e.eventId, 'look', const Duration(seconds: 5))) {
+                !_wander(e.id, 'look', const Duration(seconds: 5))) {
               _show(BuddyMood.curious, null, 1800);
             }
           });
         }
-      case MessageTypes.Text || MessageTypes.Notice || MessageTypes.Emote:
-        final text = e.body;
+      case BuddyNews.message when e.text.isNotEmpty:
+        final text = e.text;
         final w = BujjiLife.forWords(text, mine: mine);
         if (w != null) {
           _show(w.$1, w.$2 == BuddyProp.none ? null : w.$2, 3000);
@@ -707,10 +657,10 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         // a time someone mentions: it offers a reminder (once a message)
         final at = Bujji.timeIn(text);
         if (at != null &&
-            _offered.add(e.eventId) &&
+            _offered.add(e.id) &&
             _now - _lastOffer > 120000) {
           _lastOffer = _now;
-          Bujji.offer(text, at, room.id);
+          Bujji.offer(text, at, c.id);
         }
       default:
         break;
@@ -721,37 +671,31 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// Someone reacted to a message of yours you can't see: it's brought to
   /// you (by Bujji, or floating above send when Bujji is off).
-  Future<void> _giftFrom(Event raw) async {
-    if (raw.type == EventTypes.Redaction) {
-      final id = raw.redacts ?? raw.content.tryGet<String>('redacts');
+  Future<void> _giftFrom(BuddyEvent e) async {
+    if (e.what == BuddyNews.deletion) {
+      final id = e.about;
       if (id != null) BujjiGifts.drop(reaction: id);
       return;
     }
-    if (raw.type != EventTypes.Reaction ||
-        raw.senderId == room.client.userID ||
-        DateTime.now().difference(raw.originServerTs).inSeconds.abs() > 90) {
+    if (e.what != BuddyNews.reaction ||
+        e.mine ||
+        DateTime.now().difference(e.time).inSeconds.abs() > 90) {
       return;
     }
-    final rel = VibePq.open(raw).content.tryGetMap<String, Object?>(
-      'm.relates_to',
-    );
-    final target = rel?.tryGet<String>('event_id');
-    final key = rel?.tryGet<String>('key');
+    final target = e.about;
+    final key = e.text;
     // emoji only (not long words or custom pictures)
     if (target == null ||
-        key == null ||
         key.isEmpty ||
         key.characters.length > 2 ||
         key.startsWith('mxc://')) {
       return;
     }
     if (_inView(target)) return;
-    final msg =
-        c.timeline?.events.firstWhereOrNull((e) => e.eventId == target) ??
-        await room.getEventById(EventId(target));
-    if (!mounted || msg?.senderId != room.client.userID) return;
+    final here = c.messages.firstWhereOrNull((x) => x.id == target)?.mine;
+    if (!(here ?? await c.isMine(target)) || !mounted) return;
     if (_inView(target)) return;
-    BujjiGifts.add(BujjiGift(target, key, raw.eventId));
+    BujjiGifts.add(BujjiGift(target, key, e.id));
   }
 
   /// The bottom of the message (where reactions show) is on screen, between
@@ -826,7 +770,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   Future<void> _deliver(BujjiGift g) async {
     VibeHaptics.light();
     BujjiGifts.drop(target: g.target);
-    await c.scrollToEventId(g.target);
+    await c.goTo(g.target);
     if (!mounted || !BujjiGifts.byBujji) return;
     // once the list has settled
     await Future<void>.delayed(const Duration(milliseconds: 450));
@@ -929,7 +873,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (_trip != null || _cross || _sleepy || _flash != null || _busy != null) {
       return;
     }
-    if (_hint != null || _answer != null || c.sendController.text.isNotEmpty) {
+    if (_hint != null || _answer != null || c.words.text.isNotEmpty) {
       return;
     }
     final now = _now;
@@ -954,11 +898,10 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// Peeks out from behind your newest message on screen.
   bool _peek() {
-    final me = room.client.userID;
-    for (final e in (c.timeline?.events ?? const <Event>[]).take(15)) {
-      if (e.senderId != me || e.type != EventTypes.Message) continue;
-      if (BujjiLife.rectOf(e.eventId) != null) {
-        return _wander(e.eventId, 'peek', const Duration(seconds: 4));
+    for (final e in c.messages.take(15)) {
+      if (!e.mine || !e.isMessage) continue;
+      if (BujjiLife.rectOf(e.id) != null) {
+        return _wander(e.id, 'peek', const Duration(seconds: 4));
       }
     }
     return false;
@@ -988,7 +931,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return false;
     }
-    if (!force && c.sendController.text.isNotEmpty) return false;
+    if (!force && c.words.text.isNotEmpty) return false;
     final to = BujjiLife.rectOf(spot), home = _homeRect();
     if (to == null || home == null || !_onScreen(to, home)) return false;
     _lastWander = _now;
@@ -1148,7 +1091,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   // a voice note playing: headphones on, bopping along
   void _listenVoice() {
     try {
-      _voice = Matrix.of(context).voiceMessageEventId..addListener(_onVoice);
+      _voice = c.voice(context)?..addListener(_onVoice);
     } catch (_) {}
   }
 
@@ -1163,9 +1106,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     }
     Future.delayed(const Duration(milliseconds: 300), () {
       if (!mounted || _voice?.value == null) return;
-      final player = Matrix.of(context).audioPlayer;
-      if (player == null) return;
-      _playing = player.playingStream.listen(
+      _playing = c.playing(context)?.listen(
         (on) => _setHold(on && _alive ? BuddyProp.headphones : null),
       );
       // and hops onto the voice note to listen there
@@ -1217,13 +1158,13 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   void _danceHop() {
     final t = _music;
     if (!mounted || t == null || t.sad || _trip != null || _busy != null) return;
-    final shown = (c.timeline?.events ?? const <Event>[])
+    final shown = c.messages
         .take(14)
-        .where((e) => e.type == EventTypes.Message && BujjiLife.rectOf(e.eventId) != null)
+        .where((e) => e.isMessage && BujjiLife.rectOf(e.id) != null)
         .toList();
     if (shown.isEmpty) return;
     final e = shown[math.Random().nextInt(shown.length)];
-    _wander(e.eventId, 'dance', const Duration(seconds: 6));
+    _wander(e.id, 'dance', const Duration(seconds: 6));
   }
 
   // shake the phone: it gets dizzy
@@ -1307,16 +1248,16 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// Hops off to a message on screen and hides behind it.
   bool _hideAway() {
-    final shown = (c.timeline?.events ?? const <Event>[])
+    final shown = c.messages
         .take(14)
-        .where((e) => e.type == EventTypes.Message && BujjiLife.rectOf(e.eventId) != null)
+        .where((e) => e.isMessage && BujjiLife.rectOf(e.id) != null)
         .toList();
     if (shown.isEmpty) return false;
     final e = shown[math.Random().nextInt(shown.length)];
     // a trip can't start while cross
     _cross = false;
     _pets = 0;
-    if (!_wander(e.eventId, 'hide', const Duration(hours: 6), force: true)) {
+    if (!_wander(e.id, 'hide', const Duration(hours: 6), force: true)) {
       _cross = true;
       return false;
     }
@@ -1457,7 +1398,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   Future<void> _menu() async {
     VibeHaptics.medium();
     final cs = Theme.of(context).colorScheme;
-    final text = c.sendController.text.trim();
+    final text = c.words.text.trim();
     final pick = await showVibeSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -1489,7 +1430,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (!mounted || pick == null) return;
     switch (pick) {
       case 'later':
-        await VibeSendLater.pick(context, c);
+        await c.later(context);
       case 'settings':
         await VibeBuddyPage.open(context);
       case 'remind':
@@ -1526,7 +1467,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     );
     if (at == null || !mounted) return;
     try {
-      await VibeBuddy.remind(room, at, _them);
+      await c.remind(at, _them);
       _say(const _Hint("I'll remind you", Icons.alarm_on_rounded),
           mood: BuddyMood.happy);
     } catch (_) {
@@ -1551,7 +1492,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
 
   /// Where the cursor is along the text box, from its left edge.
   double _caretX(double fieldWidth) {
-    final text = c.sendController.text;
+    final text = c.words.text;
     if (text.isEmpty) return 0;
     final tp = TextPainter(
       text: TextSpan(text: text, style: const TextStyle(fontSize: 16)),
@@ -1672,7 +1613,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
                                       onPressed: () async {
                                         final r = await Bujji.choose(
                                           c,
-                                          roomId: widget.controller.room.id,
+                                          roomId: widget.chat.id,
                                         );
                                         if (mounted) VibeBuddy.says.value = r.text;
                                         r.act?.call();

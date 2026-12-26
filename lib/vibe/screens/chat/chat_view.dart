@@ -5,6 +5,7 @@
 
 import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
+import 'package:vibe/vibe/buddy/buddy_chat_today.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
 import 'package:vibe/vibe/buddy/bujji_gift_float.dart';
 import 'package:vibe/vibe/vibe_drop_tray.dart';
@@ -661,7 +662,9 @@ class ChatView extends StatelessWidget {
                                                   // the rest of the chat
                                                   RepaintBoundary(
                                                     child: VibeBuddyBar(
-                                                      controller,
+                                                      BuddyChatToday(
+                                                        controller,
+                                                      ),
                                                     ),
                                                   ),
                                                   KeyedSubtree(

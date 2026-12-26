@@ -324,6 +324,11 @@ class CoreVoice extends ChangeNotifier {
   bool _loading = false;
   final _heard = <StreamSubscription<Object?>>[];
 
+  Stream<bool>? get on => _player?.playingStream;
+
+  /// The one that's loaded, playing or not.
+  String? get key => _player == null ? null : _key;
+
   bool loading(String key) => _key == key && _loading;
   bool playing(String key) {
     final p = _player;

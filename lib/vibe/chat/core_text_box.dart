@@ -20,6 +20,7 @@ import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/utils/markdown_context_builder.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/utils/start_push_foreground_service.dart';
+import 'package:vibe/vibe/buddy/bujji.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart' show CoreAnswering;
@@ -53,6 +54,19 @@ class CoreDraft extends ChangeNotifier {
   CoreMessage? answer;
   String? quote;
   CoreMessage? edit;
+
+  /// What's in the text box.
+  final words = VibeMentionController();
+
+  /// Set by the text box: sends its words with an effect, or later.
+  void Function(VibeEffect effect)? sendWith;
+  VoidCallback? later;
+
+  @override
+  void dispose() {
+    words.dispose();
+    super.dispose();
+  }
 
   void reply(CoreMessage m, [String? words]) {
     answer = m;
@@ -108,7 +122,7 @@ class CoreTextBox extends StatefulWidget {
 typedef _Hint = ({CorePerson? person, Emoji? emoji});
 
 class _CoreTextBoxState extends State<CoreTextBox> {
-  final _text = VibeMentionController();
+  VibeMentionController get _text => widget.draft.words;
   final _focus = FocusNode();
   final _plus = GlobalKey();
 
@@ -145,7 +159,13 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     _focus.addListener(() {
       if (_focus.hasFocus && _panel) setState(() => _panel = false);
     });
-    widget.draft.addListener(_drafted);
+    widget.draft
+      ..addListener(_drafted)
+      ..sendWith = ((e) => _send(effect: e))
+      ..later = () {
+        final words = _text.text.trim();
+        if (words.isNotEmpty) unawaited(_later(words));
+      };
     if (!widget.chat.direct) unawaited(_who());
   }
 
@@ -167,13 +187,16 @@ class _CoreTextBoxState extends State<CoreTextBox> {
 
   @override
   void dispose() {
-    widget.draft.removeListener(_drafted);
+    widget.draft
+      ..removeListener(_drafted)
+      ..sendWith = null
+      ..later = null;
     _keep?.cancel();
     _stopped?.cancel();
     _quiet();
     // what's written stays for the next time, but not a half-done edit
     if (_editing == null) unawaited(_save(_text.text));
-    _text.dispose();
+    _text.removeListener(_changed);
     _focus.dispose();
     super.dispose();
   }
@@ -242,6 +265,9 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     final words = _text.text.trim();
     final files = List.of(_files);
     if (to == null || (words.isEmpty && files.isEmpty)) return;
+    // "@bujji …" is for Bujji: answered on this phone, never sent
+    final ask = VibeBuddy.on ? Bujji.forBujji(words) : null;
+    if (ask != null) return _bujji(ask);
     // asks first if it looks like a password or card number
     if (words.isNotEmpty && !await VibeBuddy.allowSend(context, words)) return;
     if (!mounted) return;
@@ -269,6 +295,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
       return;
     }
 
+    VibeBuddy.sent.value++;
     _text.clear();
     _keep?.cancel();
     unawaited(_save(''));
@@ -405,6 +432,22 @@ class _CoreTextBoxState extends State<CoreTextBox> {
       _how = CoreFileChoice(full: _how.full, once: true, hidden: _how.hidden);
     }
     await _send(once: true);
+  }
+
+  Future<void> _bujji(String ask) async {
+    _text.clear();
+    final reply = await Bujji.handle(
+      ask,
+      roomId: widget.chat.id,
+      chatName: widget.chat.direct ? widget.chat.name : null,
+    );
+    if (!mounted) return;
+    if (reply.openChat) {
+      await BujjiChatPage.open(context);
+    } else {
+      VibeBuddy.says.value = reply.text;
+    }
+    reply.act?.call();
   }
 
   Future<void> _later(String words) async {

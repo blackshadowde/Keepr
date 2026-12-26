@@ -16,6 +16,12 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/buddy/bujji_gift_float.dart';
+import 'package:vibe/vibe/buddy/bujji_gifts.dart';
+import 'package:vibe/vibe/buddy/bujji_life.dart';
+import 'package:vibe/vibe/buddy/vibe_buddy.dart';
+import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
+import 'package:vibe/vibe/chat/core_buddy.dart';
 import 'package:vibe/vibe/chat/core_chat_panes.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_deck.dart';
@@ -108,6 +114,19 @@ class _CoreChatPageState extends State<CoreChatPage>
   Object? _problem;
 
   final _draft = CoreDraft();
+  late final _bujji = CoreBuddyChat(
+    account: _account,
+    chat: widget.chat,
+    draft: _draft,
+    scroll: _scroll,
+    room: () => _room,
+    all: () => _shown,
+    looking: () => _searching,
+    show: _goTo,
+  );
+
+  /// How tall Bujji's row is: messages pass behind it, the newest rests above.
+  double get _above => VibeBuddy.inChat ? VibeBuddyBar.tall : 0;
   Timer? _clock;
 
   final _seek = TextEditingController();
@@ -128,12 +147,19 @@ class _CoreChatPageState extends State<CoreChatPage>
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_moved);
     VibePq.changed.addListener(_newKey);
+    // Bujji picks up a pen or a letter
+    _draft.addListener(_drafted);
+    VibeBuddy.changed.addListener(_drafted);
     _heard.add(
       _account.syncs.listen((_) {
         if (mounted) setState(() {});
       }),
     );
     unawaited(_open());
+  }
+
+  void _drafted() {
+    if (mounted) setState(() {});
   }
 
   void _newKey() {
@@ -486,7 +512,10 @@ class _CoreChatPageState extends State<CoreChatPage>
       ),
     );
     if (yes != true || !mounted) return;
+    BujjiLife.use('delete');
+    BujjiLife.begin('delete', max: const Duration(minutes: 1));
     await coreTry(context, () async => _shown?.delete(m));
+    BujjiLife.end('delete');
   }
 
   void _more(CoreMessage m) => showCoreMessagePane(
@@ -528,7 +557,10 @@ class _CoreChatPageState extends State<CoreChatPage>
             m.mine &&
             _old == null &&
             (text && m.sealed == null || m.caption.isNotEmpty))
-          CoreDeckCard(VibeGlyph.edit, 'Edit', () => _draft.change(m)),
+          CoreDeckCard(VibeGlyph.edit, 'Edit', () {
+            BujjiLife.use('edit', id);
+            _draft.change(m);
+          }),
         if (text)
           CoreDeckCard(
             VibeGlyph.select,
@@ -538,6 +570,7 @@ class _CoreChatPageState extends State<CoreChatPage>
         if ((text || m.caption.isNotEmpty) && !once)
           CoreDeckCard(VibeGlyph.copy, 'Copy', () {
             Clipboard.setData(ClipboardData(text: words));
+            BujjiLife.use('copy');
             VibeHaptics.light();
           }),
         if (!once && m.sealed != false && kind != CoreKind.poll)
@@ -556,7 +589,10 @@ class _CoreChatPageState extends State<CoreChatPage>
           CoreDeckCard(
             VibeGlyph.pin,
             pinned ? 'Unpin' : 'Pin',
-            () => coreTry(context, () async => _shown?.pin(m, !pinned)),
+            () {
+              if (!pinned) BujjiLife.use('pin', id);
+              coreTry(context, () async => _shown?.pin(m, !pinned));
+            },
             off: pinned,
           ),
         if (!m.mine && !once)
@@ -808,7 +844,11 @@ class _CoreChatPageState extends State<CoreChatPage>
     _typers.close();
     CoreVoice.it.stop();
     _scroll.dispose();
-    _draft.dispose();
+    _bujji.close();
+    _draft
+      ..removeListener(_drafted)
+      ..dispose();
+    VibeBuddy.changed.removeListener(_drafted);
     _seek.dispose();
     _soon?.cancel();
     VibePq.changed.removeListener(_newKey);
@@ -846,6 +886,9 @@ class _CoreChatPageState extends State<CoreChatPage>
             fromRight: m.mine,
             child: RepaintBoundary(child: body),
           ),
+          // the newest rests above Bujji (without newer ones below you, the
+          // space is with the typing dots)
+          if (i == 0 && _split > 0) SizedBox(height: _above),
         ],
       ),
     );
@@ -907,7 +950,7 @@ class _CoreChatPageState extends State<CoreChatPage>
                             key: _middle,
                             child: split > 0
                                 ? null
-                                : CoreTypingRow(
+                                : Column(children: [CoreTypingRow(
                                     account: _account,
                                     people: [
                                       for (final id in typing)
@@ -925,6 +968,8 @@ class _CoreChatPageState extends State<CoreChatPage>
                                         : null,
                                     names: !widget.chat.direct,
                                   ),
+                                  SizedBox(height: _above),
+                                ]),
                           ),
                           SliverList(
                             delegate: SliverChildBuilderDelegate(
@@ -947,9 +992,37 @@ class _CoreChatPageState extends State<CoreChatPage>
                           ),
                         ],
                       ),
+                    if (_mayWrite && _room != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: RepaintBoundary(child: VibeBuddyBar(_bujji)),
+                      ),
+                    // a reaction you'd miss, with Bujji off
+                    Positioned(
+                      right: 19,
+                      bottom: 64 + _above,
+                      child: ValueListenableBuilder<List<BujjiGift>>(
+                        valueListenable: BujjiGifts.list,
+                        builder: (context, gifts, _) =>
+                            gifts.isEmpty || BujjiGifts.byBujji
+                            ? const SizedBox.shrink()
+                            : BujjiGiftBubble(
+                                gift: gifts.first,
+                                count: gifts.length,
+                                onTap: () {
+                                  final g = gifts.first;
+                                  VibeHaptics.light();
+                                  BujjiGifts.drop(target: g.target);
+                                  unawaited(_goTo(g.target));
+                                },
+                              ),
+                      ),
+                    ),
                     Positioned(
                       right: 17,
-                      bottom: 10,
+                      bottom: 10 + _above,
                       child: ValueListenableBuilder<bool>(
                         valueListenable: _far,
                         builder: (context, far, _) => CoreJumpButton(

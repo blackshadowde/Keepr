@@ -22,6 +22,7 @@ import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
@@ -136,6 +137,9 @@ class _Account extends Fake implements CoreAccount {
   final Uint8List photo;
   final _Room room = _Room();
   final opened = <String>[];
+  final said = StreamController<CoreNews>.broadcast();
+  @override
+  Stream<CoreNews> get news => said.stream;
   _Account(this.chat, this.photo, {List<CoreMessage> old = const []})
     : old = _Messages(old),
       pins = _Messages(const []);
@@ -329,6 +333,8 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     await AppSettings.init(loadWebConfigFile: false);
+    // it has a test of its own
+    await VibeBuddy.set(on: false);
     Future<void> font(String family, String path) async {
       final f = File(path);
       if (!f.existsSync()) return;
@@ -798,6 +804,49 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('Tomorrow'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Bujji sits above the text box and answers', (tester) async {
+    await VibeBuddy.set(on: true);
+    addTearDown(() => VibeBuddy.set(on: false));
+    final a = await chat(tester);
+    await settle(tester);
+    // what it plans for later goes by
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await shot(tester, 'g-bujji');
+    expect(find.byType(VibeBuddyFace), findsOneWidget);
+    final row = tester.getRect(find.byType(VibeBuddyFace));
+    expect(
+      tester.getRect(words('The hills then')).bottom,
+      lessThan(row.bottom),
+    );
+    // asked something: it answers here and nothing is sent
+    await tester.enterText(find.byType(TextField), '@bujji what can you do');
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await settle(tester);
+    await settle(tester);
+    expect(a.chat.done.where((d) => d.startsWith('send')), isEmpty);
+    expect(find.text('@bujji what can you do'), findsNothing);
+    // a message brings no trouble, and closing it leaves nothing behind
+    a.said.add(
+      CoreNews(
+        chat: '!c',
+        id: 'zz',
+        kind: CoreNewsKind.message,
+        type: 'm.room.message',
+        sender: _leo,
+        mine: false,
+        time: DateTime.now(),
+        content: const {'msgtype': 'm.text', 'body': 'good morning'},
+      ),
+    );
+    await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 3));
     expect(tester.takeException(), isNull);
   });
 

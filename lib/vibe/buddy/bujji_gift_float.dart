@@ -42,7 +42,7 @@ class BujjiGiftFloat extends StatelessWidget {
                     duration: const Duration(milliseconds: 160),
                     child: gifts.isEmpty
                         ? const SizedBox.square(dimension: 40)
-                        : _Bubble(
+                        : BujjiGiftBubble(
                             gift: gifts.first,
                             count: gifts.length,
                             onTap: () {
@@ -63,17 +63,17 @@ class BujjiGiftFloat extends StatelessWidget {
 
 /// The emoji in a small round bubble, bobbing gently, with how many are
 /// waiting.
-class _Bubble extends StatefulWidget {
+class BujjiGiftBubble extends StatefulWidget {
   final BujjiGift gift;
   final int count;
   final VoidCallback onTap;
-  const _Bubble({required this.gift, required this.count, required this.onTap});
+  const BujjiGiftBubble({required this.gift, required this.count, required this.onTap});
 
   @override
-  State<_Bubble> createState() => _BubbleState();
+  State<BujjiGiftBubble> createState() => _BubbleState();
 }
 
-class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
+class _BubbleState extends State<BujjiGiftBubble> with SingleTickerProviderStateMixin {
   late final AnimationController _bob = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
