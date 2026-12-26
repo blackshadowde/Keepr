@@ -51,7 +51,8 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
   photo viewer, search in a chat, and opening quantum-safe messages.
   FC about 1,900.
-- [ ] **4. Writing.** Text box, sending and waiting for a connection, edits,
+- [ ] **4. Writing.** *Part one built 2026-12-26 (see "Step 4, part one").*
+  Text box, sending and waiting for a connection, edits,
   photos, files, voice, polls, stickers, location, disappearing messages,
   Bujji. FC about 2,000. *From here test builds are usable every day.*
 - [ ] **5. Account and keys.** Sign in, create account, QR sign-in, older
@@ -231,12 +232,35 @@ every contributor and package checked first.
   chat list gets a mark instead of the words of a view-once or quantum-safe
   message.
 
+## Step 4, part one, as built (2026-12-26)
+
+- `lib/core/core_writing.dart`: `CoreWriting` (formatting, mentions, marks)
+  and `CoreOutgoing` (a file ready to send). `CoreMessages`: `send` (also
+  answers), `edit`, `sendFile`, `poll`, `endPoll`, `place`, `sticker`,
+  `forward`, `again`, `drop`. Files wait in the library's own queue without a
+  connection, like words do.
+- `lib/vibe/chat/`: `core_text_box.dart` (the box; `CoreDraft` is what's
+  being answered or changed), `core_write.dart` (formatting and mentions),
+  `core_files.dart` (smaller photos and videos, voice; `CoreFileChoice`),
+  `core_emoji_panel.dart`, `core_forward.dart`.
+- Shared with today's Keepr, now without ties to an engine: the + sheet
+  (`VibeAttachHost`), contacts (`VibeContactHost`), the poll and location
+  pages, the recorder, the strip of waiting files and its preview.
+- Keys as strict as today (`CoreAccount.strict`): once this device is
+  confirmed the account is opened again with the identity-based strategy.
+  Before that, nothing could be sent with it.
+- Tests: writing in `test/core_chat_test.dart`, sending every kind and the
+  strict keys in `test/core_test.dart`.
+- Part two: quantum-safe sending, Bujji, effects, hot words and message
+  sounds, disappearing messages, big files in parts, live location and
+  check-in, deleting opened view-once messages, send later, the sword, and
+  what the home still waits for.
+
 ## Moved and dropped (update this)
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 4, from the chat: Bujji (it lives above the text box), Edit and
-  Forward, deleting your view-once messages once they're opened, the sword
+- Step 4, from the chat: Bujji (it lives above the text box), deleting your view-once messages once they're opened, the sword
   that deletes a message, message effects and hot words, message sounds,
   big files sent in parts, check-in cards, the day shown while scrolling.
 - Step 4, from the home: typing on a chat's picture and card, a space's

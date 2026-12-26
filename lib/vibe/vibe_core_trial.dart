@@ -133,6 +133,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     });
     await account.close();
     if (mounted) await _run((place) => CoreAccount.reopen(place));
+    _turning = false;
   }
 
   void _signIn() {

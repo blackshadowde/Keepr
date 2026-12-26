@@ -182,8 +182,9 @@ Last updated: 2026-12-26.
     FluffyChat's code, screen by screen. Roadmap and rules:
     `docs/keepr-rust.md`. Step 1 is built (`lib/core/`); the owner tries it
     on his phone before step 2.
-    Since then (2026-12-26): step 2 (the home), unlocking, and step 3
-    (reading a chat, `lib/vibe/chat/`); next is step 4 (writing).
+    Since then (2026-12-26): step 2 (the home), unlocking, step 3
+    (reading a chat, `lib/vibe/chat/`) and step 4 part one (writing); next is
+    step 4 part two.
   - Threads: `VibeThreadLayer` keeps the chat's list alive (the same widget,
     not redrawn) under the thread's; `mainScroll` / `threadScroll` in
     `chat.dart`, `scrollController` is the one in front.
