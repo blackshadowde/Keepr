@@ -601,19 +601,19 @@ class _CoreDeckState extends State<_CoreDeck> with SingleTickerProviderStateMixi
             Offset(_side * 10 * lift, 0);
         final turn = ui.lerpDouble(0, _turns[i], e)!;
         final s = ui.lerpDouble(.9, 1, e)! * (1 + .05 * lift);
-        final m = Matrix4.translationValues(at.dx, at.dy, 0)
-          ..multiply(Matrix4.rotationZ(turn))
-          ..multiply(Matrix4.diagonal3Values(s, s, 1))
-          ..multiply(Matrix4.translationValues(-_cardW / 2, -_cardH / 2, 0));
+        final m = Matrix4.rotationZ(turn)
+          ..multiply(Matrix4.diagonal3Values(s, s, 1));
         final dark = a.danger ? cs.error : cs.inverseSurface;
         final onDark = a.danger ? cs.onError : cs.onInverseSurface;
+        // really there, not only drawn there: a tap has to find it
         return Positioned(
-          left: 0,
-          top: 0,
+          left: at.dx - _cardW / 2,
+          top: at.dy - _cardH / 2,
           child: Opacity(
             opacity: (e * 1.6).clamp(0.0, 1.0),
             child: Transform(
               transform: m,
+              alignment: Alignment.center,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _pick(i),
