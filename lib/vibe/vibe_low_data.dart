@@ -22,7 +22,7 @@ abstract class VibeLowData {
   static int get sendMaxDimension => on ? 1024 : 1600;
 }
 
-/// Shows [placeholder] with a "Tap to load" chip until tapped (low data mode).
+/// Shows [placeholder] with a round load button until tapped (low data mode).
 class VibeTapToLoad extends StatefulWidget {
   final Event event;
   final Widget placeholder;
@@ -49,24 +49,49 @@ class _VibeTapToLoadState extends State<VibeTapToLoad> {
         alignment: Alignment.center,
         children: [
           widget.placeholder,
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
+          // a round button in the middle, its size under it
+          Semantics(
+            button: true,
+            label: 'Load photo',
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.download_rounded, color: Colors.white, size: 18),
-                const SizedBox(width: 6),
-                Text(
-                  size is int ? 'Tap to load · ${size.sizeString}' : 'Tap to load',
-                  style: const TextStyle(
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.download_rounded,
                     color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                    size: 24,
                   ),
                 ),
+                if (size is int) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      size.sizeString,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        shadows: [],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

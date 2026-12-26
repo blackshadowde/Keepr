@@ -30,11 +30,15 @@ class EventVideoPlayer extends StatelessWidget {
   final Color? textColor;
   final Color? linkColor;
 
+  /// In a message's card: this big, and the card writes the caption.
+  final Size? size;
+
   const EventVideoPlayer(
     this.event, {
     this.timeline,
     this.textColor,
     this.linkColor,
+    this.size,
     super.key,
   });
 
@@ -49,15 +53,16 @@ class EventVideoPlayer extends StatelessWidget {
           'xyz.amorgan.blurhash',
         ) ??
         fallbackBlurHash;
-    final fileDescription = event.fileDescription;
+    final fileDescription = size == null ? event.fileDescription : null;
+    final radius = size == null ? AppConfig.borderRadius : 15.0;
     const maxDimension = 300.0;
     final infoMap = event.content.tryGetMap<String, Object?>('info');
     final videoWidth = infoMap?.tryGet<int>('w') ?? maxDimension;
     final videoHeight = infoMap?.tryGet<int>('h') ?? maxDimension;
 
     final modifier = max(videoWidth, videoHeight) / maxDimension;
-    final width = videoWidth / modifier;
-    final height = videoHeight / modifier;
+    final width = size?.width ?? videoWidth / modifier;
+    final height = size?.height ?? videoHeight / modifier;
 
     final durationInt = infoMap?.tryGet<int>('duration');
     final duration = durationInt == null
@@ -70,7 +75,8 @@ class EventVideoPlayer extends StatelessWidget {
       children: [
         Material(
           color: Colors.black,
-          borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(radius),
           child: InkWell(
             // In a chat: the photo & video slideshow (Google Messages
             // style). Inside the slideshow (no timeline): play it.
@@ -86,7 +92,7 @@ class EventVideoPlayer extends StatelessWidget {
                       outerContext: context,
                     ),
                   ),
-            borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+            borderRadius: BorderRadius.circular(radius),
             child: SizedBox(
               width: width,
               height: height,

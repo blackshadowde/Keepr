@@ -146,6 +146,12 @@ class ChatEventList extends StatelessWidget {
       j = k + 1;
     }
 
+    // a stack has its own card, so its neighbours don't join it
+    VibeCards.stacks(events, {
+      ...inStack,
+      ...stackAt.keys,
+    });
+
     final thisEventsKeyMap = <String, int>{};
     for (var i = 0; i < events.length; i++) {
       thisEventsKeyMap[controller.stableId(events[i])] = i;

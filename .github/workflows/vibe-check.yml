@@ -42,6 +42,18 @@ jobs:
         run: flutter test test/page_motion_test.dart
       - name: Picked files tests
         run: flutter test test/picked_files_test.dart
+      - name: Photo card tests
+        run: |
+          mkdir -p /tmp/shots
+          export KEEPR_SHOTS=/tmp/shots
+          export KEEPR_ICONS=$(find "$(dirname "$(which flutter)")/cache/artifacts/material_fonts" -iname 'materialicons-regular.otf' | head -1)
+          flutter test test/photo_card_test.dart
+      # small pictures of the screens, readable from the log
+      - name: Pictures
+        if: always()
+        run: |
+          cd /tmp/shots 2>/dev/null || exit 0
+          for f in *.png; do [ -f "$f" ] && base64 -w 2000 "$f" | sed "s/^/SHOT $f /"; done
 
       # The full analyzer output (warnings and hints too) as a check on the
       # commit, readable from the GitHub API and the commit's Checks tab.

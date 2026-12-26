@@ -36,6 +36,10 @@ class ImageBubble extends StatelessWidget {
   final BorderRadius? borderRadius;
   final Timeline? timeline;
 
+  /// In a message's card: no frame of its own, and the card writes the
+  /// caption.
+  final bool inCard;
+
   const ImageBubble(
     this.event, {
     this.tapToView = true,
@@ -50,6 +54,7 @@ class ImageBubble extends StatelessWidget {
     this.timeline,
     this.textColor,
     this.linkColor,
+    this.inCard = false,
     super.key,
   });
 
@@ -60,7 +65,7 @@ class ImageBubble extends StatelessWidget {
     var borderRadius =
         this.borderRadius ?? BorderRadius.circular(AppConfig.borderRadius);
 
-    final fileDescription = event.fileDescription;
+    final fileDescription = inCard ? null : event.fileDescription;
     final textColor = this.textColor;
 
     if (fileDescription != null) {
@@ -80,7 +85,7 @@ class ImageBubble extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: borderRadius,
             side: BorderSide(
-              color: event.isVibeSticker
+              color: event.isVibeSticker || inCard
                   ? Colors.transparent
                   : theme.dividerColor,
             ),

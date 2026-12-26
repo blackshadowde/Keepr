@@ -47,6 +47,9 @@ class MessageContent extends StatelessWidget {
   /// card opens it, so it's left out of the text.
   final String? hideUrl;
 
+  /// A photo or video in its message's card is this big.
+  final Size? mediaSize;
+
   const MessageContent(
     this.event, {
     this.onInfoTab,
@@ -59,6 +62,7 @@ class MessageContent extends StatelessWidget {
     required this.bigEmojis,
     this.hideQuote = false,
     this.hideUrl,
+    this.mediaSize,
   });
 
   @override
@@ -103,9 +107,10 @@ class MessageContent extends StatelessWidget {
             }
             return ImageBubble(
               event,
-              width: width,
-              height: height,
-              fit: fit,
+              width: mediaSize?.width ?? width,
+              height: mediaSize?.height ?? height,
+              fit: mediaSize == null ? fit : BoxFit.cover,
+              inCard: mediaSize != null,
               borderRadius: vibeSticker ? BorderRadius.zero : borderRadius,
               backgroundColor: vibeSticker ? Colors.transparent : null,
               timeline: timeline,
@@ -143,6 +148,7 @@ class MessageContent extends StatelessWidget {
               textColor: textColor,
               linkColor: linkColor,
               timeline: timeline,
+              size: mediaSize,
             );
           case MessageTypes.File:
             return MessageDownloadContent(
