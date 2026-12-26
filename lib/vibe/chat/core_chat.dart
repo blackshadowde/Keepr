@@ -211,7 +211,13 @@ class _CoreChatPageState extends State<CoreChatPage>
     _loading = true;
     try {
       final done = await m.older();
-      if (mounted && identical(m, _shown)) setState(() => _atStart = done);
+      if (mounted && identical(m, _shown)) {
+        setState(() => _atStart = done);
+        // a page of joins and leaves may not fill the screen: go on
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scroll.hasClients) _moved();
+        });
+      }
     } catch (_) {
       // no connection: what's on the phone stays
     } finally {

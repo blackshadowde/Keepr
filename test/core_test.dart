@@ -642,7 +642,11 @@ void main() {
         'the thread',
         () => t.all.any((x) => x.id == inThread) ? true : null,
       );
-      expect(t.all.first.id, first);
+      for (var i = 0; i < 10 && !await t.older(); i++) {}
+      await until(
+        'what it is about, on top',
+        () => t.all.firstOrNull?.id == first ? true : null,
+      );
       await t.send('From me');
       await shown('two in it', first, (x) => x.threadReplies == 2);
       expect(m.all.any((x) => x.words.text == 'From me'), isFalse);
