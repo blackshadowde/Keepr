@@ -47184,6 +47184,11 @@ abstract class EncryptionInterface {
   TaskHandle verificationStateListener({
     required VerificationStateListener listener,
   });
+  bool verifyMessage({
+    required String message,
+    required String key,
+    required String signature,
+  });
   Future<void> waitForBackupUploadSteadyState({
     required BackupSteadyStateListener? progressListener,
   });
@@ -47685,6 +47690,24 @@ class Encryption implements EncryptionInterface {
             status,
           ),
       FfiConverterTaskHandle.lift,
+      null,
+    );
+  }
+
+  bool verifyMessage({
+    required String message,
+    required String key,
+    required String signature,
+  }) {
+    return rustCallWithLifter(
+      (status) => uniffi_matrix_sdk_ffi_fn_method_encryption_verify_message(
+        uniffiClonePointer(),
+        FfiConverterString.lower(message),
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(signature),
+        status,
+      ),
+      FfiConverterBool.lift,
       null,
     );
   }
@@ -78556,6 +78579,23 @@ uniffi_matrix_sdk_ffi_fn_method_encryption_verification_state_listener(
   Pointer<RustCallStatus> uniffiStatus,
 );
 
+@Native<
+  Int8 Function(
+    Pointer<Void>,
+    RustBuffer,
+    RustBuffer,
+    RustBuffer,
+    Pointer<RustCallStatus>,
+  )
+>(assetId: _uniffiAssetId)
+external int uniffi_matrix_sdk_ffi_fn_method_encryption_verify_message(
+  Pointer<Void> ptr,
+  RustBuffer message,
+  RustBuffer key,
+  RustBuffer signature,
+  Pointer<RustCallStatus> uniffiStatus,
+);
+
 @Native<Pointer<Void> Function(Pointer<Void>, RustBuffer)>(
   assetId: _uniffiAssetId,
 )
@@ -84748,6 +84788,9 @@ external int
 uniffi_matrix_sdk_ffi_checksum_method_encryption_verification_state_listener();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int uniffi_matrix_sdk_ffi_checksum_method_encryption_verify_message();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
 uniffi_matrix_sdk_ffi_checksum_method_encryption_wait_for_backup_upload_steady_state();
 
@@ -87303,6 +87346,10 @@ void _checkApiChecksums() {
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_encryption_verification_state_listener() !=
       63391) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
+  if (uniffi_matrix_sdk_ffi_checksum_method_encryption_verify_message() !=
+      51104) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_encryption_wait_for_backup_upload_steady_state() !=
