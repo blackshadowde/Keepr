@@ -19,10 +19,24 @@ enum CoreKind {
 
   /// Opens one time only. What's in it stays out of lists and previews.
   once,
+
+  /// It has the quantum-safe layer (only in the list; a chat opens it).
+  sealed,
   other,
 }
 
 typedef CoreWords = ({CoreKind kind, String text});
+
+/// The newest message as the list may show it: the library leaves a mark in
+/// place of words that aren't for lists.
+CoreWords coreListWords(rust.TimelineItemContent content) {
+  final w = coreWords(content);
+  return switch (w.text) {
+    '\u2063keepr:once' => (kind: CoreKind.once, text: ''),
+    '\u2063keepr:sealed' => (kind: CoreKind.sealed, text: ''),
+    _ => w,
+  };
+}
 
 /// Reads a message's kind and text.
 CoreWords coreWords(rust.TimelineItemContent content) {

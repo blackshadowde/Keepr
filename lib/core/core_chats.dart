@@ -229,11 +229,11 @@ class CoreChats implements rust.RoomListEntriesListener {
     var mine = false;
     switch (last) {
       case rust.RemoteLatestEventValue():
-        words = coreWords(last.content);
+        words = coreListWords(last.content);
         time = last.timestamp;
         mine = last.isOwn;
       case rust.LocalLatestEventValue():
-        words = coreWords(last.content);
+        words = coreListWords(last.content);
         time = last.timestamp;
         mine = true;
     }

@@ -1,0 +1,57 @@
+diff --git a/crates/matrix-sdk-ui/src/timeline/latest_event.rs b/crates/matrix-sdk-ui/src/timeline/latest_event.rs
+index 7f6ce98..5cca99a 100644
+--- a/crates/matrix-sdk-ui/src/timeline/latest_event.rs
++++ b/crates/matrix-sdk-ui/src/timeline/latest_event.rs
+@@ -14,7 +14,8 @@
+ 
+ use matrix_sdk::{Client, Room, latest_events::LocalLatestEventValue};
+ use matrix_sdk_base::latest_event::LatestEventValue as BaseLatestEventValue;
+-use ruma::{MilliSecondsSinceUnixEpoch, OwnedUserId};
++use matrix_sdk_common::deserialized_responses::TimelineEvent;
++use ruma::{MilliSecondsSinceUnixEpoch, OwnedUserId, serde::Raw};
+ use tracing::trace;
+ 
+ use crate::timeline::{
+@@ -84,6 +85,34 @@ pub enum LatestEventValueLocalState {
+     CannotBeSent,
+ }
+ 
++/// Keepr: a message that opens only once, or that has another layer of
++/// encryption inside, never gives its words to the room list. The list gets a
++/// marker instead and says what kind of message it is.
++fn without_secrets(event: TimelineEvent) -> TimelineEvent {
++    let raw = event.raw().json().get();
++    if !raw.contains("\"chat.keepr.view_once\"") && !raw.contains("\"chat.keepr.pq\"") {
++        return event;
++    }
++    let Ok(mut json) = serde_json::from_str::<serde_json::Value>(raw) else {
++        return event;
++    };
++    let mark = if json["content"]["chat.keepr.view_once"] == true {
++        "once"
++    } else if json["content"]["chat.keepr.pq"].is_object() {
++        "sealed"
++    } else {
++        return event;
++    };
++    json["content"] = serde_json::json!({
++        "msgtype": "m.text",
++        "body": format!("\u{2063}keepr:{mark}"),
++    });
++    match serde_json::value::to_raw_value(&json) {
++        Ok(json) => TimelineEvent::from_plaintext(Raw::from_json(json)),
++        Err(_) => event,
++    }
++}
++
+ impl LatestEventValue {
+     pub(crate) async fn from_base_latest_event_value(
+         value: BaseLatestEventValue,
+@@ -100,6 +129,7 @@ impl LatestEventValue {
+                     return Self::None;
+                 };
+                 let is_own = client.user_id().map(|user_id| user_id == sender).unwrap_or(false);
++                let timeline_event = without_secrets(timeline_event);
+ 
+                 let profile =
+                     TimelineDetails::from_initial_value(Profile::load(room, &sender).await);

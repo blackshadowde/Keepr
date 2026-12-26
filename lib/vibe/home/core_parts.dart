@@ -59,6 +59,10 @@ Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
   CoreKind.poll => (icon: Icons.poll_rounded, text: w!.text),
   CoreKind.deleted => (icon: Icons.delete_rounded, text: 'Deleted message'),
   CoreKind.once => (icon: Icons.looks_one_rounded, text: 'View once'),
+  CoreKind.sealed => (
+    icon: Icons.shield_rounded,
+    text: 'Quantum-safe message',
+  ),
   CoreKind.locked => (
     icon: Icons.lock_rounded,
     text: "Can't be read on this device yet",

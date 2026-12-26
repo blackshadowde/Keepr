@@ -610,6 +610,12 @@ void main() {
       final secret = await shown('the one to open once', once);
       expect(secret.words, (kind: CoreKind.once, text: ''));
       expect(secret.secret!.words.text, 'Only once');
+      await until(
+        'the list keeps it to itself',
+        () => gita.chats.all.any((c) => c.id == id && c.last?.kind == CoreKind.once)
+            ? true
+            : null,
+      );
       await m.viewed(secret);
       final covered = await send({
         'msgtype': 'm.image',

@@ -8,7 +8,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: packages/keepr_matrix/native/android-arm64
-        key: matrix-android-arm64-${{ hashFiles('packages/keepr_matrix/tool/versions.env', 'packages/keepr_matrix/tool/fetch.sh', '.github/actions/matrix-library/action.yml') }}
+        key: matrix-android-arm64-${{ hashFiles('packages/keepr_matrix/tool/versions.env', 'packages/keepr_matrix/tool/fetch.sh', 'packages/keepr_matrix/tool/sdk-room-list.patch', '.github/actions/matrix-library/action.yml') }}
     - if: steps.kept.outputs.cache-hit != 'true'
       uses: taiki-e/install-action@v2
       with:
