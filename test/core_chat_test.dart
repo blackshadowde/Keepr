@@ -409,6 +409,15 @@ void main() {
       'GoogleSansFlex',
       'assets/fonts/GoogleSansFlex-Regular.ttf',
     );
+    await AppSettings.vibeBootIntro.setItem(false);
+    // closing a chat lets the screen turn off again
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler(
+          'dev.flutter.pigeon.wakelock_plus_platform_interface'
+          '.WakelockPlusApi.toggle',
+          (_) async =>
+              const StandardMessageCodec().encodeMessage(<Object?>[null]),
+        );
     final icons = Platform.environment['KEEPR_ICONS'];
     if (icons != null) await font('MaterialIcons', icons);
     // something to see where a photo is
@@ -649,7 +658,7 @@ void main() {
     expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Start something'), findsWidgets);
     await shot(tester, 't6-start');
-    tester.takeException();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a tablet upright: details slide over the chat', (tester) async {

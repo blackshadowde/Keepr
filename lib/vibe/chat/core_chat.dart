@@ -268,6 +268,12 @@ class _CoreChatPageState extends State<CoreChatPage>
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_moved);
     VibePq.changed.addListener(_newKey);
+    // what you wrote last time is there before Bujji looks at it
+    _draft.words.text =
+        AppSettings.store.getString(
+          CoreTextBox.keyOf(widget.chat.id, widget.thread),
+        ) ??
+        '';
     // Bujji picks up a pen or a letter
     _draft.addListener(_drafted);
     VibeSlash.active.addListener(_refresh);
@@ -1047,7 +1053,11 @@ class _CoreChatPageState extends State<CoreChatPage>
     _live?.close();
     _room?.close();
     _typers.close();
-    CoreVoice.it.stop();
+    // a thread beside the chat leaves what's playing there alone
+    if (widget.onClose == null) {
+      // others on screen show it, and nothing may change while closing
+      WidgetsBinding.instance.addPostFrameCallback((_) => CoreVoice.it.stop());
+    }
     _scroll.dispose();
     _bujji.close();
     _draft
@@ -1376,7 +1386,10 @@ class _CoreChatPageState extends State<CoreChatPage>
                     onThreads: () async {
                       final room = _room;
                       if (room == null) return;
-                      if (_wide) return _openSide(CoreSide.threads);
+                      if (_wide) {
+                        // from a thread back to all of them
+                        return _openSide(CoreSide.threads);
+                      }
                       final id = await showCoreThreads(context, room);
                       if (id != null && context.mounted) {
                         openCoreThread(context, _account, widget.chat, id);

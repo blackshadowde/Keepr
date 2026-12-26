@@ -103,6 +103,10 @@ class CoreTextBox extends StatefulWidget {
 
   /// Something is on its way: the chat goes to its end.
   final VoidCallback onSent;
+
+  /// Where the unsent words of a chat (or a thread) are kept.
+  static String keyOf(String chat, String? thread) =>
+      'draft_$chat${thread ?? ''}';
   const CoreTextBox({
     required this.account,
     required this.chat,
@@ -147,13 +151,13 @@ class _CoreTextBoxState extends State<CoreTextBox> {
   DateTime? _told;
 
   String get _slot => widget.chat.id + (widget.thread ?? '');
-  String get _key => 'draft_$_slot';
+  String get _key => CoreTextBox.keyOf(widget.chat.id, widget.thread);
   CoreMessages? get _to => widget.messages;
 
   @override
   void initState() {
     super.initState();
-    _text.text = AppSettings.store.getString(_key) ?? '';
+    // the chat put back what was written here
     _empty = _text.text.isEmpty;
     _text.addListener(_changed);
     _focus.addListener(() {

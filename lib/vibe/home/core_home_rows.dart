@@ -39,7 +39,7 @@ class CoreChatRow extends StatelessWidget {
     final time = chat.time;
     final small = TextStyle(
       fontSize: 13,
-      color: picked ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+      color: cs.onSurfaceVariant,
     );
     return CoreTypingIn(
       account: account,
@@ -47,7 +47,7 @@ class CoreChatRow extends StatelessWidget {
       builder: (context, typing) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Material(
-        color: picked ? cs.primaryContainer : Colors.transparent,
+        color: cs.primary.withValues(alpha: picked ? .18 : 0),
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -86,9 +86,7 @@ class CoreChatRow extends StatelessWidget {
                                 fontWeight: chat.fresh
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: picked
-                                    ? cs.onPrimaryContainer
-                                    : cs.onSurface,
+                                color: cs.onSurface,
                               ),
                             ),
                           ),

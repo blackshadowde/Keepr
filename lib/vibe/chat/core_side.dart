@@ -420,12 +420,12 @@ class CoreFound extends StatelessWidget {
     final on = i == at;
     final quiet = TextStyle(
       fontSize: 13,
-      color: on ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+      color: cs.onSurfaceVariant,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Material(
-        color: on ? cs.primaryContainer : Colors.transparent,
+        color: cs.primary.withValues(alpha: on ? .18 : 0),
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
