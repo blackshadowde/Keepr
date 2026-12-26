@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- Quantum-safe (beta): the keys now reach the other side. Servers refused them because of how they were named, so the extra layer never turned on in any chat ([ed6cda9ad](https://github.com/blackshadowde/keepr/commit/ed6cda9ad2e29fc1962c67153555012c90540f56))
 - Hold menu: tapping a card does what it says; before, only sliding onto it worked ([826144b3d](https://github.com/blackshadowde/keepr/commit/826144b3d9f20c6a429744d5f2adbd70f9f0043d))
 - Picked files stay inside the text box when you slide through them ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
 - Tapping a picked photo, video or file opens it full screen, growing out of its small picture: swipe through all of them, pinch or tap twice to zoom, play videos, crop or draw, take one out, pull down to close. Quality, view once and hidden are behind one button there. Works in reply threads too ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))
