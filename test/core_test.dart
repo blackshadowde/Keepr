@@ -625,7 +625,7 @@ void main() {
         how: const CoreWriting(html: 'Sealed <b>words</b>'),
       );
       final raw = await until('it arrives', () => says(mj, VibePq.fallback));
-      expect(raw.sealed, isNull);
+      expect(raw.sealed, isFalse);
       expect(
         jsonEncode(await jon.look(id, raw.id!)),
         isNot(contains('Sealed words')),
