@@ -104,12 +104,18 @@ abstract class VibeHotWords {
     if (ids.any(_played.contains)) return;
     final fresh = DateTime.now().difference(event.originServerTs).inSeconds.abs() < 30;
     if (!fresh) return;
-    final scenes = matchAll(event.body);
-    if (scenes.isEmpty) return;
-    _played.addAll(ids);
+    if (playSoon(context, event.body)) _played.addAll(ids);
+  }
+
+  /// Plays the scenes of a message that just appeared, once it has settled.
+  /// False when it has none.
+  static bool playSoon(BuildContext context, String text) {
+    final scenes = matchAll(text);
+    if (scenes.isEmpty) return false;
     Future<void>.delayed(const Duration(milliseconds: 520), () {
       if (context.mounted) playAll(context, scenes);
     });
+    return true;
   }
 
   static void play(BuildContext context, VibeScene scene) =>

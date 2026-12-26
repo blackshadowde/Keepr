@@ -9,10 +9,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/utils/string_color.dart';
+import 'package:vibe/vibe/buddy/bujji_life.dart' show BujjiSpot;
+import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_deck.dart';
 import 'package:vibe/vibe/chat/core_link_preview.dart';
 import 'package:vibe/vibe/chat/core_map_card.dart';
@@ -21,11 +24,14 @@ import 'package:vibe/vibe/chat/core_once.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
+import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_link_preview.dart' show VibeLinkPreview;
 import 'package:vibe/vibe/vibe_links.dart';
+import 'package:vibe/vibe/vibe_live_location.dart'
+    show VibeCheckInCard, VibeLive;
 import 'package:vibe/vibe/vibe_message.dart'
     show VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -34,6 +40,12 @@ import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
+
+/// The effect a message was sent with.
+VibeEffect? coreEffect(CoreMessage m) {
+  final id = m.extra[VibeEffects.contentKey];
+  return id is String ? VibeEffects.byId(id) : null;
+}
 
 String coreWho(CoreMessage m) => m.name ?? formatDisplayHandle(m.sender);
 
@@ -75,6 +87,8 @@ class CorePlaced {
   });
 
   static bool inCard(CoreMessage m) =>
+      m.extra[VibeLive.checkKey] is! Map &&
+      CoreBigFiles.info(m) == null &&
       switch (m.words.kind) {
         CoreKind.text => !(m.html == null && coreOnlyEmoji(m.words.text)),
         CoreKind.voice ||
@@ -193,6 +207,7 @@ class CorePlaced {
 /// What a message can ask of its chat.
 class CoreRowHost {
   final CoreAccount account;
+  final CoreChat chat;
   final bool direct;
   final bool Function() encrypted;
   final bool Function() offline;
@@ -214,6 +229,7 @@ class CoreRowHost {
   final CoreMessages? Function() messages;
   const CoreRowHost({
     required this.account,
+    required this.chat,
     required this.direct,
     required this.encrypted,
     required this.offline,
@@ -263,6 +279,7 @@ class CoreMessageRow extends StatelessWidget {
     final card = CorePlaced.inCard(m);
     final stack = at.stack;
     final look = _Look.of(context, m, dark, cs);
+    final effect = coreEffect(m);
 
     Widget shown;
     if (stack != null) {
@@ -277,6 +294,23 @@ class CoreMessageRow extends StatelessWidget {
             );
     } else {
       shown = _bare(context, cs, look, mine);
+    }
+
+    // Bujji can find it on screen and come and sit on it
+    shown = BujjiSpot(id: m.id ?? m.key, child: shown);
+    if (effect != null && m.words.kind != CoreKind.deleted) {
+      shown = Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        textDirection: side,
+        children: [
+          Flexible(child: shown),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 1),
+            child: VibeEffectBadge(effect),
+          ),
+        ],
+      );
     }
 
     final column = Column(
@@ -689,6 +723,24 @@ class CoreMessageRow extends StatelessWidget {
   Widget _bare(BuildContext context, ColorScheme cs, _Look look, bool mine) {
     final media = m.media;
     final kind = m.words.kind;
+    final check = m.extra[VibeLive.checkKey];
+    if (check is Map<String, Object?> && kind == CoreKind.text) {
+      return VibeCheckInCard.of(
+        check: check,
+        own: mine,
+        eventId: m.id ?? '',
+        color: look.fill,
+        ink: look.ink,
+        onMap: (context, at, _) => coreOpenLink(
+          context,
+          host.account,
+          VibeLive.geo(at.latitude, at.longitude),
+        ),
+      );
+    }
+    if (kind == CoreKind.file && CoreBigFiles.info(m) != null) {
+      return CoreBigFiles.card(host.account, host.chat.id, m);
+    }
     switch (kind) {
       case CoreKind.deleted:
         return VibeSwordField(
@@ -709,6 +761,8 @@ class CoreMessageRow extends StatelessWidget {
       case CoreKind.location:
         return CoreMapCard(
           account: host.account,
+          chat: host.chat,
+          messages: host.messages,
           message: m,
           color: look.fill,
           ink: look.ink,
@@ -792,7 +846,18 @@ class CoreMessageRow extends StatelessWidget {
             children: [
               for (final c in t.characters)
                 if (c.trim().isNotEmpty)
-                  VibeAnimatedEmoji(c, size: one ? 110 : 38),
+                  Builder(
+                    // tapped: it bursts where it is
+                    builder: (context) => GestureDetector(
+                      onTap: one
+                          ? () => VibeEffects.play(
+                              context,
+                              VibeEffects.forEmoji(c),
+                            )
+                          : null,
+                      child: VibeAnimatedEmoji(c, size: one ? 110 : 38),
+                    ),
+                  ),
             ],
           ),
         );

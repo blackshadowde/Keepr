@@ -36,7 +36,7 @@ typedef CoreOpener =
       Map<String, Object?> sealed,
     );
 
-typedef _Item = ({CoreMessage? message, bool marker});
+typedef _Item = ({CoreMessage? message, bool marker, List<String> readers});
 
 /// The messages of one chat, oldest first, while it's open.
 class CoreMessages implements rust.TimelineListener {
@@ -88,6 +88,7 @@ class CoreMessages implements rust.TimelineListener {
   static _Item _read(rust.TimelineItem item) => (
     message: CoreMessage.from(item),
     marker: item.asVirtual() is rust.ReadMarkerVirtualTimelineItem,
+    readers: item.asEvent()?.readReceipts.keys.toList() ?? const [],
   );
 
   Stream<void> get changes => _changes.stream;
@@ -114,7 +115,13 @@ class CoreMessages implements rust.TimelineListener {
     final out = <CoreMessage>[];
     for (final i in _items) {
       var m = i.message;
-      if (m == null) continue;
+      if (m == null) {
+        // read up to something that isn't shown: they've read what's above
+        if (i.readers.isNotEmpty && out.isNotEmpty) {
+          out.last = out.last.readBy(i.readers);
+        }
+        continue;
+      }
       final seal = m.extra[CoreMessage.sealKey];
       if (seal is Map<String, Object?> && m.words.kind == CoreKind.text) {
         m = m.opened(_opener?.call(_chat, m.sender, seal));
@@ -238,7 +245,13 @@ class CoreMessages implements rust.TimelineListener {
     CoreMessage? to,
   }) => _guard(() async {
     final msg = coreContent(text, how);
-    if (to != null) {
+    if (to != null && how.extra.isNotEmpty) {
+      await _timeline.sendReplyWithExtraContent(
+        msg: msg,
+        eventId: to.id!,
+        extraContentJson: jsonEncode(how.extra),
+      );
+    } else if (to != null) {
       await _timeline.sendReply(msg: msg, eventId: to.id!);
     } else if (how.extra.isNotEmpty) {
       await _timeline.sendWithExtraContent(
@@ -248,6 +261,27 @@ class CoreMessages implements rust.TimelineListener {
     } else {
       await _timeline.send(msg: msg);
     }
+  });
+
+  /// Sends content as it is, words or a place, with every mark in it. Without
+  /// a connection it waits.
+  Future<void> sendWhole(Map<String, Object?> content) => _guard(() {
+    final body = content['body'] as String;
+    final geo = content['geo_uri'];
+    return _timeline.sendWithExtraContent(
+      msg: rust.messageEventContentNew(
+        msgtype: geo is String
+            ? rust.LocationMessageType(
+                rust.LocationContent(body: body, geoUri: geo),
+              )
+            : rust.TextMessageType(rust.TextMessageContent(body: body)),
+      ),
+      extraContentJson: jsonEncode({
+        for (final e in content.entries)
+          if (!const {'body', 'msgtype', 'geo_uri'}.contains(e.key))
+            e.key: e.value,
+      }),
+    );
   });
 
   /// Changes a message's words, or what's written under a photo.

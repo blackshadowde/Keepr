@@ -19,10 +19,37 @@ import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
 
+/// Someone sharing in a chat of the new engine.
+typedef VibeLiveShare = ({
+  String id,
+  String person,
+  String name,
+  Widget Function(double size) picture,
+  int start,
+  String geo,
+  Map<String, Object?> live,
+});
+
+/// Who's sharing in a chat of the new engine, and when that changes.
+class VibeLiveSource {
+  final String chatId;
+  final String me;
+  final List<VibeLiveShare> Function() now;
+  final Stream<void> changes;
+  const VibeLiveSource({
+    required this.chatId,
+    required this.me,
+    required this.now,
+    required this.changes,
+  });
+}
+
 /// Someone sharing their live location, as the live map knows them.
 class _Sharer {
   final String eventId;
-  final User user;
+  final String person;
+  final String name;
+  final Widget Function(double size) picture;
   final int start;
   LatLng at;
   int until;
@@ -34,7 +61,9 @@ class _Sharer {
 
   _Sharer(
     this.eventId,
-    this.user,
+    this.person,
+    this.name,
+    this.picture,
     this.start,
     this.at,
     this.until, {
@@ -46,20 +75,38 @@ class _Sharer {
   }) : trail = trail ?? [];
 
   static _Sharer? from(Event e, String id, List<LatLng> trail) {
-    final geoUri = e.content.tryGet<String>('geo_uri');
-    final at = VibeLive.parse(geoUri);
     final l = VibeLive.live(e);
-    if (at == null || l == null) return null;
+    if (l == null) return null;
+    final user = e.senderFromMemoryOrFallback;
+    final name = user.calcDisplayname();
+    return of((
+      id: id,
+      person: user.id,
+      name: name,
+      picture: (size) =>
+          Avatar(mxContent: user.avatarUrl, name: name, size: size),
+      start: e.originServerTs.millisecondsSinceEpoch,
+      geo: e.content.tryGet<String>('geo_uri') ?? '',
+      live: l,
+    ), trail);
+  }
+
+  static _Sharer? of(VibeLiveShare s, List<LatLng> trail) {
+    final l = s.live;
+    final at = VibeLive.parse(s.geo);
+    if (at == null) return null;
     return _Sharer(
-      id,
-      e.senderFromMemoryOrFallback,
-      e.originServerTs.millisecondsSinceEpoch,
+      s.id,
+      s.person,
+      s.name,
+      s.picture,
+      s.start,
       at,
       l['ended'] == true ? 0 : (l.tryGet<int>('until') ?? 0),
       ts: l.tryGet<int>('ts'),
       heading: l.tryGet<int>('heading'),
       kmh: l.tryGet<int>('kmh'),
-      acc: VibeLive.accuracy(geoUri),
+      acc: VibeLive.accuracy(s.geo),
       trail: trail,
     );
   }
@@ -84,13 +131,15 @@ class _Sharer {
 /// pictures with a ring for the time left, a beam for the way they're
 /// heading and a trail; a list underneath. Pictures glide between updates.
 class VibeLiveMap extends StatefulWidget {
-  final Room room;
+  final Room? room;
+  final VibeLiveSource? source;
   final String focus;
   final LatLng at;
   final Event? event;
   final Timeline? timeline;
   const VibeLiveMap({
-    required this.room,
+    this.room,
+    this.source,
     required this.focus,
     required this.at,
     this.event,
@@ -105,8 +154,10 @@ class VibeLiveMap extends StatefulWidget {
 class _VibeLiveMapState extends State<VibeLiveMap> {
   final _map = GlobalKey<VibeMapState>();
   final _people = <String, _Sharer>{};
-  StreamSubscription<Event>? _sub;
+  StreamSubscription<void>? _sub;
   Timer? _tick;
+
+  String? get _me => widget.source?.me ?? widget.room?.client.userID;
 
   /// Whose updates the map follows (after you tap them in the list).
   String? _follow;
@@ -116,7 +167,10 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
     super.initState();
     _collect();
     if (_people.length == 1) _follow = widget.focus;
-    _sub = widget.room.client.onTimelineEvent.stream.listen(_onEvent);
+    final source = widget.source;
+    _sub = source == null
+        ? widget.room?.client.onTimelineEvent.stream.listen(_onEvent)
+        : source.changes.listen((_) => _fromSource());
     _tick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) setState(() {});
     });
@@ -131,7 +185,21 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
     super.dispose();
   }
 
+  void _fromSource() {
+    if (!mounted) return;
+    for (final x in widget.source!.now()) {
+      final s = _people[x.id];
+      if (s == null) {
+        final fresh = _Sharer.of(x, []);
+        if (fresh != null) setState(() => _people[x.id] = fresh);
+      } else if (s.ts != x.live['ts'] || x.live['ended'] == true) {
+        _moved(s, x.geo, x.live);
+      }
+    }
+  }
+
   void _collect() {
+    if (widget.source != null) return _fromSource();
     final t = widget.timeline;
     if (t != null) {
       for (final e in t.events) {
@@ -174,35 +242,39 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
   }
 
   void _onEvent(Event raw) {
-    if (raw.room.id != widget.room.id || !mounted) return;
+    if (raw.room.id != widget.room?.id || !mounted) return;
     final e = VibePq.open(raw);
     final rel = e.relationshipEventId;
     if (e.relationshipType == RelationshipTypes.edit && rel != null) {
       final s = _people[rel];
       final n = e.content.tryGetMap<String, Object?>('m.new_content');
       if (s == null || n == null) return;
-      final geoUri = n.tryGet<String>('geo_uri');
-      final p = VibeLive.parse(geoUri);
       final l = n.tryGetMap<String, Object?>(VibeLive.liveKey);
-      if (p == null || l == null) return;
-      setState(() {
-        if (vibeMeters(s.at, p) > 3) {
-          s.trail.add(s.at);
-          if (s.trail.length > 60) s.trail.removeAt(0);
-        }
-        s
-          ..at = p
-          ..ts = l.tryGet<int>('ts')
-          ..heading = l.tryGet<int>('heading')
-          ..kmh = l.tryGet<int>('kmh')
-          ..acc = VibeLive.accuracy(geoUri)
-          ..until = l['ended'] == true ? 0 : (l.tryGet<int>('until') ?? s.until);
-      });
-      if (_follow == rel) _map.currentState?.glide(p);
+      if (l != null) _moved(s, n.tryGet<String>('geo_uri'), l);
     } else if (rel == null && VibeLive.isLive(e)) {
       final s = _Sharer.from(e, e.eventId, []);
       if (s != null) setState(() => _people[e.eventId] = s);
     }
+  }
+
+  /// Someone's new position.
+  void _moved(_Sharer s, String? geoUri, Map<String, Object?> l) {
+    final p = VibeLive.parse(geoUri);
+    if (p == null) return;
+    setState(() {
+      if (vibeMeters(s.at, p) > 3) {
+        s.trail.add(s.at);
+        if (s.trail.length > 60) s.trail.removeAt(0);
+      }
+      s
+        ..at = p
+        ..ts = l.tryGet<int>('ts')
+        ..heading = l.tryGet<int>('heading')
+        ..kmh = l.tryGet<int>('kmh')
+        ..acc = VibeLive.accuracy(geoUri)
+        ..until = l['ended'] == true ? 0 : (l.tryGet<int>('until') ?? s.until);
+    });
+    if (_follow == s.eventId) _map.currentState?.glide(p);
   }
 
   List<_Sharer> get _on {
@@ -211,12 +283,12 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
     final by = <String, _Sharer>{};
     for (final s in _people.values) {
       if (s.until <= now) continue;
-      final o = by[s.user.id];
-      if (o == null || (s.ts ?? 0) > (o.ts ?? 0)) by[s.user.id] = s;
+      final o = by[s.person];
+      if (o == null || (s.ts ?? 0) > (o.ts ?? 0)) by[s.person] = s;
     }
-    final me = widget.room.client.userID;
+    final me = _me;
     return by.values.toList()..sort(
-      (a, b) => (a.user.id == me ? 1 : 0).compareTo(b.user.id == me ? 1 : 0),
+      (a, b) => (a.person == me ? 1 : 0).compareTo(b.person == me ? 1 : 0),
     );
   }
 
@@ -230,17 +302,11 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
   }
 
   Color _color(_Sharer s, ColorScheme cs) =>
-      s.user.id == widget.room.client.userID
-      ? cs.primary
-      : s.user.calcDisplayname().colorScheme.primary;
+      s.person == _me ? cs.primary : s.name.colorScheme.primary;
 
   Widget _picture(_Sharer s, ColorScheme cs, {double size = 36}) =>
       VibeLivePicture(
-        picture: Avatar(
-          mxContent: s.user.avatarUrl,
-          name: s.user.calcDisplayname(),
-          size: size,
-        ),
+        picture: s.picture(size),
         left: s.left,
         color: _color(s, cs),
         size: size + 4,
@@ -250,7 +316,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final on = _on;
-    final myId = widget.room.client.userID;
+    final myId = _me;
     return Scaffold(
       backgroundColor: cs.surfaceContainerLowest,
       body: ValueListenableBuilder<LatLng?>(
@@ -383,7 +449,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                           style: TextStyle(color: cs.onSurfaceVariant),
                         ),
                       ),
-                    for (final s in on) _row(context, s, me, s.user.id == myId),
+                    for (final s in on) _row(context, s, me, s.person == myId),
                   ],
                 ),
               ),
@@ -421,7 +487,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    mine ? 'You' : s.user.calcDisplayname(),
+                    mine ? 'You' : s.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -451,7 +517,10 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
               ),
               const SizedBox(width: 6),
               VibeStopButton(
-                onTap: () => VibeLive.stopLive(widget.room.id, s.eventId),
+                onTap: () => VibeLive.stopLive(
+                  widget.source?.chatId ?? widget.room!.id,
+                  s.eventId,
+                ),
               ),
             ] else if (!mine)
               IconButton.filledTonal(
@@ -545,8 +614,11 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
       );
     }
     final room = Matrix.of(context).client.getRoomById(RoomId(s.roomId));
-    final chat = room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
-    final dm = room?.isDirectChat ?? false;
+    final other = VibeLive.otherChat(s.roomId);
+    final chat =
+        room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context))) ??
+        other?.name;
+    final dm = room?.isDirectChat ?? other?.direct ?? false;
     final them = dm ? (chat ?? 'They') : 'Everyone in ${chat ?? 'the chat'}';
     final they = dm ? them : 'they';
     if (_done != null) return _arrived(context, s, them);
@@ -622,7 +694,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                               at: me,
                               size: const Size.square(50),
                               child: VibeLivePicture(
-                                picture: _MyPicture(room: room),
+                                picture: other?.me(38) ?? _MyPicture(room: room),
                                 left: progress,
                                 color: cs.primary,
                                 size: 42,
@@ -729,11 +801,12 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                           SizedBox.square(
                             dimension: 22,
                             child: ClipOval(
-                              child: Avatar(
-                                mxContent: room?.avatar,
-                                name: chat,
-                                size: 22,
-                              ),
+                              child: other?.picture(22) ??
+                                  Avatar(
+                                    mxContent: room?.avatar,
+                                    name: chat,
+                                    size: 22,
+                                  ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1073,7 +1146,9 @@ class _ConfettiPainter extends CustomPainter {
 /// On the home screen while you share your live location or have a
 /// check-in on: who with, how long is left, and Stop.
 class VibeLiveBar extends StatelessWidget {
-  const VibeLiveBar({super.key});
+  /// The new engine opens the chat itself.
+  final void Function(String chatId)? onOpen;
+  const VibeLiveBar({this.onOpen, super.key});
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -1089,10 +1164,7 @@ class VibeLiveBar extends StatelessWidget {
           final s = live.firstOrNull ?? mine.firstOrNull;
           if (s == null) return const SizedBox.shrink();
           final cs = Theme.of(context).colorScheme;
-          final room = Matrix.of(context).client.getRoomById(RoomId(s.roomId));
-          final name =
-              room?.getLocalizedDisplayname(MatrixLocals(L10n.of(context))) ??
-              'a chat';
+          final name = VibeLive.chatName(s.roomId) ?? 'a chat';
           final isLive = s.kind == 'live';
           final text = !isLive
               ? 'Checking in to ${s.name ?? name}'
@@ -1107,7 +1179,7 @@ class VibeLiveBar extends StatelessWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
                 onTap: () => isLive
-                    ? context.go('/rooms/${s.roomId}')
+                    ? (onOpen ?? (id) => context.go('/rooms/$id'))(s.roomId)
                     : VibeCheckInView.open(context, s.eventId),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),

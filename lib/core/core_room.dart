@@ -7,6 +7,7 @@ import 'package:keepr_matrix/ruma_events.dart' as events;
 
 import 'core_account.dart';
 import 'core_messages.dart' show CoreSticker;
+import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_words.dart';
 
@@ -33,6 +34,13 @@ class _Typing implements rust.TypingNotificationsListener {
   _Typing(this.heard);
   @override
   void call(List<String> typingUserIds) => heard(typingUserIds);
+}
+
+class _States implements rust.RoomStateEventsListener {
+  final void Function(List<CoreState>) heard;
+  _States(this.heard);
+  @override
+  void onUpdate(List<rust.RoomStateEvent> events) => heard(coreStates(events));
 }
 
 class _Info implements rust.RoomInfoListener {
@@ -84,10 +92,38 @@ class CoreRoom {
   /// Allowed until it's known otherwise: the server has the last word.
   bool get mayWrite =>
       _may?.canOwnUserSendMessage(message: events.RoomMessageMessageLikeEventType()) ?? true;
+  /// Allowed to change what's set for everyone (how long messages stay).
+  bool maySet(String type) =>
+      _may?.canOwnUserSendState(
+        stateEvent: events.stateEventTypeFromString(s: type),
+      ) ??
+      false;
   bool get mayPin => _may?.canOwnUserPinUnpin() ?? false;
   bool mayDelete({required bool mine}) =>
       (mine ? _may?.canOwnUserRedactOwn() : _may?.canOwnUserRedactOther()) ??
       mine;
+
+  final _states = <String, List<CoreState>>{};
+
+  /// What's set in this chat by type, kept up to date; [changes] says when.
+  /// Empty until it's known.
+  List<CoreState> states(String type) {
+    final known = _states[type];
+    if (known != null) return known;
+    _states[type] = const [];
+    if (!_closed) {
+      _handles.add(
+        _room.subscribeToStateEvents(
+          eventType: events.stateEventTypeFromString(s: type),
+          listener: _States((all) {
+            _states[type] = all;
+            _tell();
+          }),
+        ),
+      );
+    }
+    return const [];
+  }
 
   void _tell() {
     if (!_closed) _changes.add(null);

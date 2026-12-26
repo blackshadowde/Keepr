@@ -23,19 +23,26 @@ import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
+import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/chat/core_text_box.dart';
 import 'package:vibe/vibe/chat/core_typing.dart';
+import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
+import 'package:vibe/vibe/vibe_disappearing.dart';
+import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_hot_words.dart';
 import 'package:vibe/vibe/vibe_message.dart' show VibeDateDivider;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
+import 'package:vibe/vibe/vibe_send_later.dart';
+import 'package:vibe/vibe/vibe_sounds.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
 
@@ -101,6 +108,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   Object? _problem;
 
   final _draft = CoreDraft();
+  Timer? _clock;
 
   final _seek = TextEditingController();
   Timer? _soon;
@@ -153,7 +161,8 @@ class _CoreChatPageState extends State<CoreChatPage>
         at: widget.thread,
       );
       if (!mounted) return m.close();
-      _live = m..opener = VibePq.openKept;
+      _live = m..opener = CorePq.opener(_account, widget.chat);
+      unawaited(CorePq.publish(_account, widget.chat));
       _liveHeard = m.changes.listen((_) => _refresh());
       _refresh();
       await _older();
@@ -161,6 +170,11 @@ class _CoreChatPageState extends State<CoreChatPage>
       _unreadKnown = true;
       _settled = true;
       _known.addAll(m.all.map((e) => e.key));
+      _chimed.addAll(_known);
+      // those past their time leave while you look
+      _clock = Timer.periodic(const Duration(seconds: 20), (_) {
+        if (_stays != null) _refresh();
+      });
       _refresh();
       _read();
     } catch (e) {
@@ -173,9 +187,12 @@ class _CoreChatPageState extends State<CoreChatPage>
     if (!mounted) return;
     final m = _shown;
     final gone = VibeHidden.ids(widget.chat.id);
+    final stays = _stays;
     final all = [
       for (final x in m?.all ?? const <CoreMessage>[])
         if (!gone.contains(x.id) &&
+            // past its time
+            (x.note != null || !VibeDisappearing.over(stays, x.time)) &&
             // opened once already
             !(x.words.kind == CoreKind.once &&
                 !x.mine &&
@@ -187,6 +204,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     if (newest != null && _settled && !_known.contains(newest.key)) {
       _typers.came(newest.sender);
     }
+    if (_settled) all.reversed.take(20).forEach(_heardOf);
     final typing = _typers.all;
     setState(() {
       _rows = m == null
@@ -202,6 +220,43 @@ class _CoreChatPageState extends State<CoreChatPage>
     });
     if (_old == null && !_far.value) _read();
   }
+
+  /// How long messages stay in this chat, when they don't stay for good.
+  ({Duration duration, int since})? get _stays {
+    final room = _room;
+    if (room == null) return null;
+    for (final type in const [
+      VibeDisappearing.type,
+      VibeDisappearing.legacyType,
+    ]) {
+      final set = room.states(type).firstOrNull;
+      if (set != null) return VibeDisappearing.read(set.content);
+    }
+    return null;
+  }
+
+  final _chimed = <String>{};
+
+  /// A message that just came or goes out makes its sound.
+  void _heardOf(CoreMessage m) {
+    if (m.note != null || !_chimed.add(m.key) || !_isNew(m, 90)) return;
+    if (m.mine ? m.send == CoreSend.sending : !widget.chat.muted) {
+      VibeSoundPack.chime(mine: m.mine);
+    }
+  }
+
+  static bool _isNew(CoreMessage m, int seconds) =>
+      DateTime.now().difference(m.time).inSeconds.abs() < seconds;
+
+  /// A message's effect and its hot words, once it has slid in.
+  void _play(CoreMessage m) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final effect = coreEffect(m);
+    if (effect != null && _isNew(m, 90)) VibeEffects.playSoon(context, effect);
+    if (m.words.kind == CoreKind.text && m.sealed != false && _isNew(m, 30)) {
+      VibeHotWords.playSoon(context, m.words.text);
+    }
+  });
 
   void _moved() {
     final p = _scroll.position;
@@ -318,7 +373,7 @@ class _CoreChatPageState extends State<CoreChatPage>
           );
           if (!mounted) return m.close();
           _leaveOld();
-          _old = m..opener = VibePq.openKept;
+          _old = m..opener = CorePq.opener(_account, widget.chat);
           _oldHeard = m.changes.listen((_) => _refresh());
           _atStart = false;
           _atEnd = false;
@@ -629,8 +684,95 @@ class _CoreChatPageState extends State<CoreChatPage>
     if (id != null) openCoreThread(context, _account, widget.chat, id);
   }
 
+  Future<void> _menu() async {
+    // what's in the pane, worked out while the finger is still up
+    final missing = widget.chat.direct && widget.chat.encrypted
+        ? await CorePq.missing(_account, widget.chat)
+        : null;
+    if (!mounted) return;
+    final id = widget.chat.id;
+    final stays = _stays?.duration;
+    final waiting = VibeSendLater.forRoom(id).length;
+    final may = _room?.maySet(VibeDisappearing.type) ?? false;
+    await CoreChatSheet.show(
+      context,
+      _account,
+      widget.chat,
+      onOpen: () {},
+      here: [
+        if (may || stays != null)
+          (
+            icon: Icons.timer_rounded,
+            title: 'Disappearing messages',
+            value: VibeDisappearing.label(stays),
+            onTap: !may
+                ? null
+                : () => VibeDisappearing.pickFrom(context, stays, (d) async {
+                    await _account.setState(
+                      id,
+                      VibeDisappearing.type,
+                      VibeDisappearing.content(d),
+                    );
+                    await _account.post(id, VibeDisappearing.notice(d));
+                  }),
+          ),
+        (
+          icon: Icons.schedule_send_rounded,
+          title: 'Scheduled messages',
+          value: waiting == 0 ? null : '$waiting',
+          onTap: () => showCoreScheduled(context, _account, id),
+        ),
+        if (missing != null)
+          (
+            icon: Icons.shield_rounded,
+            title: 'Quantum-safe (beta)',
+            value: !VibePq.wantedIn(id)
+                ? 'Off'
+                : missing.isEmpty
+                ? 'On'
+                : 'Not ready',
+            onTap: () => _quantum(missing),
+          ),
+      ],
+    );
+  }
+
+  /// The layer's switch, and which devices keep it off.
+  Future<void> _quantum(List<String> missing) => showVibeDialog<void>(
+    context: context,
+    useRootNavigator: true,
+    builder: (ctx) {
+      final on = VibePq.wantedIn(widget.chat.id);
+      return AlertDialog(
+        title: const Text('Quantum-safe (beta)'),
+        content: Text(
+          !on
+              ? "It's off for this chat."
+              : missing.isEmpty
+              ? 'New messages here get the extra layer.'
+              : 'It starts once these devices have opened this chat in Keepr: '
+                    '${missing.join(', ')}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              unawaited(VibePq.setIn(widget.chat.id, !on));
+              Navigator.pop(ctx);
+            },
+            child: Text(on ? 'Turn off' : 'Turn on'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Done'),
+          ),
+        ],
+      );
+    },
+  );
+
   late final CoreRowHost _host = CoreRowHost(
     account: _account,
+    chat: widget.chat,
     direct: widget.chat.direct,
     encrypted: () => _room?.encrypted ?? true,
     offline: () => _account.sync == CoreSync.offline,
@@ -655,6 +797,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _unlit?.cancel();
+    _clock?.cancel();
     for (final h in _heard) {
       h.cancel();
     }
@@ -681,6 +824,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     final p = _rows[i];
     final m = p.m;
     final fresh = _settled && _old == null && _known.add(m.key);
+    if (fresh) _play(m);
     final body = m.note != null
         ? CoreNoteRow(m)
         : CoreMessageRow(at: p, host: _host, lit: _lit == m.key);
@@ -865,12 +1009,7 @@ class _CoreChatPageState extends State<CoreChatPage>
                       }
                     },
                     onSearch: _startSearch,
-                    onMore: () => CoreChatSheet.show(
-                      context,
-                      _account,
-                      widget.chat,
-                      onOpen: () {},
-                    ),
+                    onMore: _menu,
                   ),
                 ),
                 if (pinned.isNotEmpty)

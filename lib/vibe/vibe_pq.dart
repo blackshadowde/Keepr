@@ -13,6 +13,11 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/src/utils/markdown.dart';
 import 'package:vibe/config/setting_keys.dart';
 
+/// Gets an event by its id.
+typedef PqLook =
+    Future<({String type, String sender, Map<String, Object?> content})?>
+    Function(String id);
+
 /// Post-quantum layer for direct chats (ML-KEM-768, FIPS 203, from libcrux;
 /// AES-256-GCM and HKDF-SHA256 from RustCrypto).
 ///
@@ -25,7 +30,8 @@ abstract class VibePq {
   static const version = 1;
   static const _storage = FlutterSecureStorage();
 
-  static String _slot(Client c) => 'keepr_pq_${c.userID}_${c.deviceID}';
+  static String _slot(String? user, String? device) =>
+      'keepr_pq_${user}_$device';
 
   /// Where a device's key sits in a room's state.
   static String stateKey(String userId, String deviceId) => '$userId|$deviceId';
@@ -36,9 +42,14 @@ abstract class VibePq {
   /// This device's key pair, made the first time it's needed.
   static Future<({Uint8List publicKey, Uint8List privateKey})?> mine(
     Client c,
+  ) async => mineFor(c.userID, c.deviceID);
+
+  static Future<({Uint8List publicKey, Uint8List privateKey})?> mineFor(
+    String? user,
+    String? device,
   ) async {
-    if (c.userID == null || c.deviceID == null) return null;
-    final slot = _slot(c);
+    if (user == null || device == null) return null;
+    final slot = _slot(user, device);
     final cached = _cache[slot];
     if (cached != null) return cached;
     try {
@@ -87,16 +98,59 @@ abstract class VibePq {
     final pk = base64Encode(pair.publicKey);
     if (r.getState(keyType, key)?.content['key'] == pk) return;
     try {
-      final signed = enc.olmManager.signJson({
-        'v': version,
-        'alg': 'ML-KEM-768',
-        'user': c.userID!,
-        'device': c.deviceID!,
-        'key': pk,
-      });
+      final signed = enc.olmManager.signJson(
+        keyContent(c.userID!, c.deviceID!, pk),
+      );
       await c.setRoomStateWithKey(r.id, keyType, key, signed);
     } catch (e, s) {
       Logs().w('[PQ] Could not share the key', e, s);
+    }
+  }
+
+  /// What a device shares about its key, before it's signed.
+  static Map<String, Object?> keyContent(
+    String user,
+    String device,
+    String publicKey,
+  ) => {
+    'v': version,
+    'alg': 'ML-KEM-768',
+    'user': user,
+    'device': device,
+    'key': publicKey,
+  };
+
+  /// The key in [content] if it checks out: shared by [userId] for the
+  /// device it names, and signed by that device ([ed25519Of] gives the key it
+  /// signs with, or null for a device that isn't theirs or is blocked).
+  static ({String device, Uint8List key})? checked(
+    Map<String, Object?> content, {
+    required String userId,
+    required String sender,
+    required String? stateKey,
+    required String? Function(String device) ed25519Of,
+  }) {
+    final device = content.tryGet<String>('device');
+    final key = content.tryGet<String>('key');
+    if (device == null ||
+        key == null ||
+        content.tryGet<String>('user') != userId ||
+        content.tryGet<int>('v') != version ||
+        sender != userId ||
+        stateKey != VibePq.stateKey(userId, device)) {
+      return null;
+    }
+    final ed = ed25519Of(device);
+    if (ed == null) return null;
+    final copy = jsonDecode(jsonEncode(content)) as Map<String, dynamic>;
+    if (!copy.checkJsonSignature(ed, userId, device)) return null;
+    try {
+      final bytes = base64Decode(key);
+      return bytes.length == MlKem768.publicKeyLength
+          ? (device: device, key: bytes)
+          : null;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -108,26 +162,17 @@ abstract class VibePq {
     final states = r.states[keyType];
     if (devices == null || states == null) return out;
     for (final e in states.values) {
-      final content = e.content;
-      final device = content.tryGet<String>('device');
-      final key = content.tryGet<String>('key');
-      if (device == null ||
-          key == null ||
-          content.tryGet<String>('user') != userId ||
-          content.tryGet<int>('v') != version ||
-          e.senderId != userId ||
-          e.stateKey != stateKey(userId, device)) {
-        continue;
-      }
-      final dk = devices[device];
-      final ed = dk?.ed25519Key;
-      if (dk == null || ed == null || dk.blocked) continue;
-      final copy = jsonDecode(jsonEncode(content)) as Map<String, dynamic>;
-      if (!copy.checkJsonSignature(ed, userId, device)) continue;
-      try {
-        final bytes = base64Decode(key);
-        if (bytes.length == MlKem768.publicKeyLength) out[device] = bytes;
-      } catch (_) {}
+      final k = checked(
+        e.content,
+        userId: userId,
+        sender: e.senderId,
+        stateKey: e.stateKey,
+        ed25519Of: (device) {
+          final dk = devices[device];
+          return dk == null || dk.blocked ? null : dk.ed25519Key;
+        },
+      );
+      if (k != null) out[k.device] = k.key;
     }
     return out;
   }
@@ -173,6 +218,15 @@ abstract class VibePq {
   static final changed = ValueNotifier<int>(0);
 
   static final _keys = <String, Uint8List>{};
+
+  /// As after a restart: only what's in storage is left.
+  @visibleForTesting
+  static void forget() {
+    _keys.clear();
+    _opened.clear();
+    _missing.clear();
+  }
+
   static final _opened = <String, Map<String, Object?>>{};
 
   /// Messages shown opened (their text must never be copied out).
@@ -260,12 +314,16 @@ abstract class VibePq {
 
   /// Whether you want the layer in [r]: the chat's own switch, else the one
   /// in Settings > Security.
-  static bool wanted(Room r) =>
-      _chats()[r.id] as bool? ?? AppSettings.vibePqDirect.value;
+  static bool wanted(Room r) => wantedIn(r.id);
+
+  static bool wantedIn(String chatId) =>
+      _chats()[chatId] as bool? ?? AppSettings.vibePqDirect.value;
 
   /// The chat's own switch.
-  static Future<void> setFor(Room r, bool on) async {
-    final m = _chats()..[r.id] = on;
+  static Future<void> setFor(Room r, bool on) => setIn(r.id, on);
+
+  static Future<void> setIn(String chatId, bool on) async {
+    final m = _chats()..[chatId] = on;
     await AppSettings.store.setString(_chatsKey, jsonEncode(m));
     changed.value++;
   }
@@ -284,7 +342,7 @@ abstract class VibePq {
   /// chat, and the others make new chat keys for it.
   static Future<void> reset(Client c) async {
     if (c.userID == null || c.deviceID == null) return;
-    final slot = _slot(c);
+    final slot = _slot(c.userID, c.deviceID);
     _cache.remove(slot);
     await _storage.delete(key: slot);
     await mine(c);
@@ -322,13 +380,15 @@ abstract class VibePq {
     } catch (_) {}
   }
 
-  /// The chat key for sending in [r]: the current one, or a new one shared
-  /// with every device in [to].
+  /// The chat key for sending in [roomId]: the current one, or a new one
+  /// shared with every device in [to]. [send] sends the share event and gives
+  /// back its id.
   static Future<({String id, String share, Uint8List key})?> _outgoing(
-    Room r,
+    String roomId,
     Map<String, Uint8List> to,
+    Future<String?> Function(Map<String, Object?> share) send,
   ) async {
-    final slot = 'keepr_pq_out_${r.id}';
+    final slot = 'keepr_pq_out_$roomId';
     final who = jsonEncode(
       (to.keys.toList()..sort())
           .map((k) => '$k:${base64Encode(to[k]!).substring(0, 32)}')
@@ -356,7 +416,7 @@ abstract class VibePq {
       final kem = MlKem768.encapsulate(e.value);
       final sealed = PqSymmetric.seal(
         _shareKey(kem.secret, id, e.key),
-        _shareAad(r.id, id, e.key),
+        _shareAad(roomId, id, e.key),
         key,
       );
       keys[e.key] = {
@@ -365,11 +425,7 @@ abstract class VibePq {
         'w': base64Encode(sealed.cipher),
       };
     }
-    final share = await r.sendEvent({
-      'v': version,
-      'session': id,
-      'keys': keys,
-    }, type: shareType);
+    final share = await send({'v': version, 'session': id, 'keys': keys});
     if (share == null) return null;
     await _saveKey(id, key);
     await _storage.write(
@@ -383,6 +439,31 @@ abstract class VibePq {
       }),
     );
     return (id: id, share: share, key: key);
+  }
+
+  /// [inner] sealed for [to], or null when there's no chat key: what goes
+  /// under [wrapKey].
+  static Future<Map<String, Object?>?> seal(
+    String roomId,
+    String me,
+    Map<String, Uint8List> to,
+    Map<String, Object?> inner,
+    Future<String?> Function(Map<String, Object?> share) send,
+  ) async {
+    final s = await _outgoing(roomId, to, send);
+    if (s == null) return null;
+    final sealed = PqSymmetric.seal(
+      _msgKey(s.key),
+      _msgAad(roomId, me, s.id),
+      _utf8(jsonEncode(inner)),
+    );
+    return {
+      'v': version,
+      'session': s.id,
+      'share': s.share,
+      'n': base64Encode(sealed.nonce),
+      'c': base64Encode(sealed.cipher),
+    };
   }
 
   /// Sends a text message: with the post-quantum layer when the chat is
@@ -409,14 +490,6 @@ abstract class VibePq {
     if (me == null || (parseCommands && text.startsWith('/'))) return plain();
     final to = wanted(r) ? recipients(r) : null;
     if (to == null) return plain();
-    final ({String id, String share, Uint8List key})? s;
-    try {
-      s = await _outgoing(r, to);
-    } catch (e, st) {
-      Logs().w('[PQ] No chat key, sending normally', e, st);
-      return plain();
-    }
-    if (s == null) return plain();
     final inner = <String, Object?>{'msgtype': MessageTypes.Text, 'body': text};
     final html = markdown(
       text,
@@ -427,23 +500,22 @@ abstract class VibePq {
       inner['format'] = 'org.matrix.custom.html';
       inner['formatted_body'] = html;
     }
-    final sealed = PqSymmetric.seal(
-      _msgKey(s.key),
-      _msgAad(r.id, me, s.id),
-      _utf8(jsonEncode(inner)),
-    );
+    final Map<String, Object?>? sealed;
+    try {
+      sealed = await seal(
+        r.id,
+        me,
+        to,
+        inner,
+        (share) => r.sendEvent(share, type: shareType),
+      );
+    } catch (e, st) {
+      Logs().w('[PQ] No chat key, sending normally', e, st);
+      return plain();
+    }
+    if (sealed == null) return plain();
     return r.sendEvent(
-      {
-        'msgtype': MessageTypes.Text,
-        'body': fallback,
-        wrapKey: {
-          'v': version,
-          'session': s.id,
-          'share': s.share,
-          'n': base64Encode(sealed.nonce),
-          'c': base64Encode(sealed.cipher),
-        },
-      },
+      {'msgtype': MessageTypes.Text, 'body': fallback, wrapKey: sealed},
       inReplyTo: inReplyTo,
       editEventId: editEventId as EventId?,
       threadRootEventId: threadRootEventId as EventId?,
@@ -508,29 +580,23 @@ abstract class VibePq {
     await _fetch(e.room, w);
   }
 
-  /// For the new engine: opens a message with a chat key already on this
-  /// phone. When it's still in storage it's read, and [changed] fires.
-  static Map<String, Object?>? openKept(
+  /// For the new engine: opens a message, or null while its chat key isn't
+  /// here. Then it's looked for, and [changed] fires when it's found.
+  static Map<String, Object?>? openFor(
     String roomId,
     String sender,
-    Map<String, Object?> w,
-  ) {
+    Map<String, Object?> w, {
+    required String user,
+    required String device,
+    required String? other,
+    required PqLook look,
+  }) {
     final inner = _openContent(roomId, sender, w);
-    final session = w.tryGet<String>('session');
-    if (inner == null &&
-        session != null &&
-        !_keys.containsKey(session) &&
-        _looked.add(session)) {
-      _storage.read(key: 'keepr_pq_s_$session').then((saved) {
-        if (saved == null) return;
-        _keys[session] = base64Decode(saved);
-        changed.value++;
-      }, onError: (_) {});
+    if (inner == null) {
+      fetch(roomId, w, user: user, device: device, other: other, look: look);
     }
     return inner;
   }
-
-  static final _looked = <String>{};
 
   static Map<String, Object?>? _openContent(
     String roomId,
@@ -568,7 +634,29 @@ abstract class VibePq {
 
   /// Finds the chat key for a wrapped message: on this phone, or from its
   /// share event (unwrapped with this device's ML-KEM key).
-  static Future<void> _fetch(Room r, Map<String, Object?> w) async {
+  static Future<void> _fetch(Room r, Map<String, Object?> w) => fetch(
+    r.id,
+    w,
+    user: r.client.userID,
+    device: r.client.deviceID,
+    other: r.directChatMatrixID,
+    look: (id) async {
+      final e = await r.getEventById(EventId(id));
+      return e == null
+          ? null
+          : (type: e.type, sender: e.senderId, content: e.content);
+    },
+  );
+
+  /// The same for either engine: [look] gets an event by its id.
+  static Future<void> fetch(
+    String roomId,
+    Map<String, Object?> w, {
+    required String? user,
+    required String? device,
+    required String? other,
+    required PqLook look,
+  }) async {
     final session = w.tryGet<String>('session');
     final shareId = w.tryGet<String>('share');
     if (session == null || _keys.containsKey(session)) return;
@@ -584,19 +672,18 @@ abstract class VibePq {
         changed.value++;
         return;
       }
-      final c = r.client;
-      if (shareId == null || c.userID == null || c.deviceID == null) return;
-      final share = await r.getEventById(EventId(shareId));
+      if (shareId == null || user == null || device == null) return;
+      final share = await look(shareId);
       if (share == null ||
           share.type != shareType ||
           share.content.tryGet<String>('session') != session ||
-          !{c.userID, r.directChatMatrixID}.contains(share.senderId)) {
+          !{user, other}.contains(share.sender)) {
         return;
       }
-      final me = stateKey(c.userID!, c.deviceID!);
+      final me = stateKey(user, device);
       final mine = share.content.tryGetMap<String, Object?>('keys')?[me];
       if (mine is! Map) return;
-      final pair = await VibePq.mine(c);
+      final pair = await mineFor(user, device);
       if (pair == null) return;
       final secret = MlKem768.decapsulate(
         pair.privateKey,
@@ -604,7 +691,7 @@ abstract class VibePq {
       );
       final key = PqSymmetric.open(
         _shareKey(secret, session, me),
-        _shareAad(r.id, session, me),
+        _shareAad(roomId, session, me),
         base64Decode(mine['n'] as String),
         base64Decode(mine['w'] as String),
       );

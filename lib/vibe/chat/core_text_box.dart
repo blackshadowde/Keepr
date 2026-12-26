@@ -21,9 +21,12 @@ import 'package:vibe/utils/markdown_context_builder.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/utils/start_push_foreground_service.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
+import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart' show CoreAnswering;
 import 'package:vibe/vibe/chat/core_emoji_panel.dart';
 import 'package:vibe/vibe/chat/core_files.dart';
+import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/screens/chat/recording_input_row.dart';
@@ -31,7 +34,9 @@ import 'package:vibe/vibe/screens/chat/recording_view_model.dart';
 import 'package:vibe/vibe/screens/chat/send_location_dialog.dart';
 import 'package:vibe/vibe/screens/chat/start_poll_bottom_sheet.dart';
 import 'package:vibe/vibe/vibe_attach_sheet.dart';
+import 'package:vibe/vibe/vibe_chunks.dart';
 import 'package:vibe/vibe/vibe_contact_share.dart';
+import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_live_location.dart' show VibeLive;
@@ -40,7 +45,7 @@ import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:vibe/vibe/vibe_pending_preview.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
-import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_trail_cursor.dart';
 
 /// What the next message answers or changes.
@@ -232,7 +237,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
 
   // ---- sending ----
 
-  Future<void> _send({bool once = false}) async {
+  Future<void> _send({bool once = false, VibeEffect? effect}) async {
     final to = _to;
     final words = _text.text.trim();
     final files = List.of(_files);
@@ -252,7 +257,10 @@ class _CoreTextBoxState extends State<CoreTextBox> {
       if (words.isEmpty || words == before) return;
       await coreTry(
         context,
-        () => to.edit(
+        () => CorePq.edit(
+          widget.account,
+          widget.chat,
+          to,
           edit,
           words,
           how: CoreWrite.read(words, _people, emote: edit.emote),
@@ -290,13 +298,19 @@ class _CoreTextBoxState extends State<CoreTextBox> {
         : VibeQuotePicker.withQuote(quote, words);
     final ok = await coreTry(
       context,
-      () => to.send(
+      () => CorePq.send(
+        widget.account,
+        widget.chat,
+        to,
         said,
         how: CoreWrite.read(
           said,
           _people,
           emote: me,
-          extra: {if (once) CoreMessage.onceKey: true},
+          extra: {
+            if (once) CoreMessage.onceKey: true,
+            if (effect != null) VibeEffects.contentKey: effect.id,
+          },
         ),
         to: once ? null : answer,
       ),
@@ -326,7 +340,26 @@ class _CoreTextBoxState extends State<CoreTextBox> {
         try {
           final out = await CoreFiles.ready(f, how);
           if (most != null && out.size > most) {
-            say('${f.name} is larger than your server takes.');
+            if (!mounted) {
+              say('${f.name} is larger than your server takes.');
+              continue;
+            }
+            // asks first: it goes in parts, for people with Keepr
+            if (!await VibeChunks.confirmFor(
+              context,
+              f.name,
+              out.size,
+              most,
+            )) {
+              continue;
+            }
+            await CoreBigFiles.send(
+              widget.account,
+              widget.chat.id,
+              out,
+              most,
+              thread: widget.thread,
+            );
             continue;
           }
           await to.sendFile(
@@ -360,36 +393,36 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     );
   }
 
-  /// Hold send: the message opens one time only.
+  /// Hold send: with an effect, later, or to open one time only.
   Future<void> _more() async {
-    if (_text.text.trim().isEmpty || widget.draft.edit != null) return;
-    VibeHaptics.medium();
-    final once = await showVibeSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      backgroundColor: VibeSettingsStyle.page(context),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: VibeCard(
-            children: [
-              VibeSettingsRow(
-                icon: Icons.looks_one_rounded,
-                title: 'Send to view once',
-                chevron: false,
-                onTap: () => Navigator.of(ctx).pop(true),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (once != true || !mounted) return;
+    final words = _text.text.trim();
+    if (words.isEmpty || widget.draft.edit != null) return;
+    final pick = await VibeEffects.pickOption(context, words);
+    if (pick == null || !mounted) return;
+    if (pick is VibeEffect) return _send(effect: pick);
+    if (pick == 'later') return _later(words);
     if (_files.isNotEmpty) {
       _how = CoreFileChoice(full: _how.full, once: true, hidden: _how.hidden);
     }
     await _send(once: true);
+  }
+
+  Future<void> _later(String words) async {
+    final at = await VibeSendLater.pickTime(context, words);
+    if (at == null || !mounted) return;
+    await VibeSendLater.add(
+      widget.chat.id,
+      words,
+      at,
+      core: widget.account.id,
+    );
+    _text.clear();
+    if (!mounted) return;
+    VibeSendLater.done(
+      context,
+      at,
+      () => showCoreScheduled(context, widget.account, widget.chat.id),
+    );
   }
 
   // ---- attaching ----
@@ -457,6 +490,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
             useRootNavigator: true,
             backgroundColor: Colors.transparent,
             builder: (_) => SendLocationDialog(
+              chat: CoreUpkeep.live(widget.account, widget.chat),
               me: CorePicture(
                 account: widget.account,
                 url: widget.room?.person(widget.account.id).picture,

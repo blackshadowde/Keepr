@@ -27,8 +27,8 @@ import 'package:vibe/widgets/future_loading_dialog.dart';
 class SendLocationDialog extends StatefulWidget {
   final Room? room;
 
-  /// The new engine sends the spot itself. Sharing live and checking in
-  /// aren't offered then.
+  /// The new engine sends the spot itself; [chat] is where sharing live and
+  /// checking in go then.
   final Future<void> Function(
     LatLng at, {
     double? acc,
@@ -38,8 +38,15 @@ class SendLocationDialog extends StatefulWidget {
 
   /// Your picture for the pin, on the new engine.
   final Widget? me;
+  final VibeLiveChat? chat;
 
-  const SendLocationDialog({this.room, this.onPlace, this.me, super.key})
+  const SendLocationDialog({
+    this.room,
+    this.onPlace,
+    this.me,
+    this.chat,
+    super.key,
+  })
     : assert(room != null || onPlace != null);
 
   @override
@@ -189,11 +196,13 @@ class SendLocationDialogState extends State<SendLocationDialog> {
     if (s != null) _lookup(s);
   }
 
+  String? get _chatId => widget.room?.id ?? widget.chat?.id;
+
   Future<void> _live(Duration d) async {
     VibeHaptics.medium();
     final r = await showFutureLoadingDialog(
       context: context,
-      future: () => VibeLive.startLive(widget.room!, DateTime.now().add(d)),
+      future: () => VibeLive.startLive(_chatId!, DateTime.now().add(d)),
     );
     if (!mounted) return;
     if (r.result == true) Navigator.of(context).pop();
@@ -293,7 +302,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
     final r = await showFutureLoadingDialog(
       context: context,
       future: () => VibeLive.startCheckIn(
-        widget.room!,
+        _chatId!,
         until,
         place: arrive ? place : null,
         name: arrive && placeName.isNotEmpty
@@ -621,7 +630,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      if (room != null) Container(
+                      if (_chatId != null) Container(
                         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         decoration: BoxDecoration(
                           color: cs.surfaceContainer,
@@ -676,10 +685,10 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                           ],
                         ),
                       ),
-                      if (room != null) const SizedBox(height: 12),
+                      if (_chatId != null) const SizedBox(height: 12),
                       Row(
                         children: [
-                          if (room != null) Expanded(
+                          if (_chatId != null) Expanded(
                             child: FilledButton.tonalIcon(
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 52),
@@ -692,7 +701,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                               label: const Text('Check in'),
                             ),
                           ),
-                          if (room != null) const SizedBox(width: 10),
+                          if (_chatId != null) const SizedBox(width: 10),
                           Expanded(
                             child: Material(
                               color: cs.surfaceContainer,

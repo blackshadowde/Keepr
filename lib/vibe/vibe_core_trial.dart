@@ -10,6 +10,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
+import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -41,6 +42,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   StreamSubscription<CoreSync>? _syncs;
   StreamSubscription<void>? _keys;
   bool _turning = false;
+  CoreUpkeep? _upkeep;
   var _clock = Stopwatch();
   bool _busy = true;
   Object? _problem;
@@ -67,6 +69,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _life.dispose();
     _syncs?.cancel();
     _keys?.cancel();
+    _upkeep?.close();
     unawaited(_account?.close());
     _server.dispose();
     _name.dispose();
@@ -89,6 +92,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _opened = clock.elapsedMilliseconds;
       _account = account
         ..openly = AppSettings.sendPublicReadReceipts.value;
+      _upkeep = CoreUpkeep(account);
       void onSync(CoreSync s) {
         if (s == CoreSync.online) _onlineAfter ??= clock.elapsedMilliseconds;
         if (mounted) setState(() {});
@@ -131,6 +135,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _account = null;
       _busy = true;
     });
+    _upkeep?.close();
     await account.close();
     if (mounted) await _run((place) => CoreAccount.reopen(place));
     _turning = false;
@@ -155,6 +160,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   Future<void> _signOut() async {
     final account = _account;
     if (account == null) return;
+    _upkeep?.close();
     await _syncs?.cancel();
     setState(() {
       _account = null;

@@ -39,7 +39,11 @@ abstract class VibeDisappearing {
 
   /// Current timer of [room], or null when off.
   static ({Duration duration, int since})? of(Room room) {
-    final c = (room.getState(type) ?? room.getState(legacyType))?.content;
+    return read((room.getState(type) ?? room.getState(legacyType))?.content);
+  }
+
+  /// The timer in what's set for a chat.
+  static ({Duration duration, int since})? read(Map<String, Object?>? c) {
     if (c == null) return null;
     final seconds = c['seconds'];
     final since = c['since'];
@@ -53,31 +57,45 @@ abstract class VibeDisappearing {
         e.type != EventTypes.Sticker) {
       return false;
     }
-    final t = of(e.room);
+    return over(of(e.room), e.originServerTs);
+  }
+
+  /// Whether a message sent at [at] is past its time.
+  static bool over(({Duration duration, int since})? t, DateTime at) {
     if (t == null) return false;
-    final ts = e.originServerTs.millisecondsSinceEpoch;
+    final ts = at.millisecondsSinceEpoch;
     if (ts < t.since) return false;
     return DateTime.now().millisecondsSinceEpoch >
         ts + t.duration.inMilliseconds;
   }
 
+  static Map<String, Object?> content(Duration? d) => {
+    'seconds': d?.inSeconds ?? 0,
+    'since': DateTime.now().millisecondsSinceEpoch,
+  };
+
+  static Map<String, Object?> notice(Duration? d) => {
+    'msgtype': MessageTypes.Notice,
+    'body': d == null
+        ? '⏱ Disappearing messages turned off'
+        : '⏱ Disappearing messages on: new messages disappear after '
+              '${label(d)}',
+  };
+
   static Future<void> set(Room room, Duration? d) async {
-    await room.client.setRoomStateWithKey(room.id, type, '', {
-      'seconds': d?.inSeconds ?? 0,
-      'since': DateTime.now().millisecondsSinceEpoch,
-    });
-    await room.sendEvent({
-      'msgtype': MessageTypes.Notice,
-      'body': d == null
-          ? '⏱ Disappearing messages turned off'
-          : '⏱ Disappearing messages on: new messages disappear after '
-                '${label(d)}',
-    });
+    await room.client.setRoomStateWithKey(room.id, type, '', content(d));
+    await room.sendEvent(notice(d));
   }
 
   /// "Disappearing messages" picker for the chat menu.
-  static Future<void> pick(BuildContext context, Room room) async {
-    final current = of(room)?.duration;
+  static Future<void> pick(BuildContext context, Room room) =>
+      pickFrom(context, of(room)?.duration, (d) => set(room, d));
+
+  static Future<void> pickFrom(
+    BuildContext context,
+    Duration? current,
+    Future<void> Function(Duration? d) save,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final choice = await showVibeDialog<(Duration?, String)>(
       context: context,
@@ -113,7 +131,7 @@ abstract class VibeDisappearing {
     );
     if (choice == null || choice.$1 == current) return;
     try {
-      await set(room, choice.$1);
+      await save(choice.$1);
       VibeHaptics.light();
       messenger.showSnackBar(
         SnackBar(

@@ -90,19 +90,26 @@ abstract class VibeSoundPack {
     if (rel == RelationshipTypes.edit || rel == RelationshipTypes.reaction) {
       return;
     }
+    final room = event.room;
+    if (event.senderId == room.client.userID) {
+      if (event.status == EventStatus.sending) chime(mine: true);
+    } else if (room.pushRuleState == PushRuleState.notify) {
+      chime(mine: false);
+    }
+  }
+
+  /// The sound of a message going out ([mine]) or coming in, as set in
+  /// Settings and only while Keepr is in front.
+  static void chime({required bool mine}) {
+    if (!messageSounds) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
-    final room = event.room;
-    if (event.senderId == room.client.userID) {
-      if (!AppSettings.vibeSentSound.value) return;
-      if (event.status != EventStatus.sending) return;
-      _once('sent');
-    } else {
-      if (!AppSettings.vibeReceivedSound.value) return;
-      if (room.pushRuleState != PushRuleState.notify) return;
-      _once('received');
+    if (!(mine ? AppSettings.vibeSentSound : AppSettings.vibeReceivedSound)
+        .value) {
+      return;
     }
+    _once(mine ? 'sent' : 'received');
   }
 
   // many messages at once (after being offline) make one sound

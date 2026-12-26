@@ -225,6 +225,8 @@ class CoreMessage {
     CoreReply? reply,
     CoreMessage? secret,
     bool? sealed,
+    bool? emote,
+    List<String>? readers,
   }) => CoreMessage(
     key: key,
     id: id,
@@ -233,7 +235,7 @@ class CoreMessage {
     picture: picture,
     words: words ?? this.words,
     html: plain ? html : this.html,
-    emote: emote && secret == null,
+    emote: (emote ?? this.emote) && secret == null,
     media: secret == null ? media : null,
     caption: secret == null ? caption : '',
     poll: poll,
@@ -243,7 +245,7 @@ class CoreMessage {
     threadReplies: threadReplies,
     threadLast: threadLast,
     reactions: reactions,
-    readers: readers,
+    readers: readers ?? this.readers,
     note: note,
     noteWho: noteWho,
     noteText: noteText,
@@ -272,8 +274,13 @@ class CoreMessage {
           : null,
       plain: true,
       sealed: true,
+      emote: inside['msgtype'] == 'm.emote',
     );
   }
+
+  /// Read by [more] people too.
+  CoreMessage readBy(Iterable<String> more) =>
+      _but(readers: {...readers, ...more}.toList());
 
   /// With the answered message as it's shown in the chat.
   CoreMessage answering(CoreMessage m) => _but(

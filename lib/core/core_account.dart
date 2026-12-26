@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:keepr_matrix/matrix_sdk.dart' as base;
 import 'package:keepr_matrix/matrix_sdk_crypto.dart' as crypto;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
+import 'package:keepr_matrix/ruma_events.dart' as events;
 
 import 'core_chats.dart';
 import 'core_directory.dart';
@@ -16,6 +17,7 @@ import 'core_inside.dart';
 import 'core_keys.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
+import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
 
@@ -91,9 +93,18 @@ class CoreAccount
   bool get turnsStrict => !strict && keys.confirmed;
   StreamSubscription<void>? _watch;
 
+  final _news = StreamController<CoreNews>.broadcast();
+  rust.TaskHandle? _ear;
+
+  /// Everything that comes in from now on, in every chat.
+  Stream<CoreNews> get news => _news.stream;
+
   CoreAccount._(this._client, this._place, this._slot, {this.strict = false});
 
   String get id => _client.userId();
+
+  /// This device.
+  String get device => _client.deviceId();
   CoreSync get sync => _sync;
   Stream<CoreSync> get syncs => _syncs.stream;
   CoreChats get chats => _chats!;
@@ -308,6 +319,11 @@ class CoreAccount
         .finish();
     _state = service.state(listener: this);
     _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
+    _ear = _client.subscribeToNewEvents(
+      listener: CoreNewsEar(id, (n) {
+        if (!_news.isClosed) _news.add(n);
+      }),
+    );
     final keys = _keys = CoreKeys(_client);
     if (!strict) _watch = keys.changes.listen((_) => unawaited(_keepStrict()));
     // opened files a crash may have left behind
@@ -728,6 +744,89 @@ class CoreAccount
 
   int? _biggest;
 
+  /// Sends something of Keepr's own at once (it doesn't wait for a
+  /// connection). Gives back its id.
+  Future<String> post(
+    String chatId,
+    Map<String, Object?> content, {
+    String type = 'm.room.message',
+  }) => _do(
+    () => _room(chatId).sendRaw(eventType: type, content: jsonEncode(content)),
+  );
+
+  /// One message as it was sent, opened: `{type, sender, content, …}`.
+  Future<Map<String, Object?>> look(String chatId, String id) => _do(() async {
+    final j = jsonDecode(await _room(chatId).loadOrFetchEventJson(eventId: id));
+    return j as Map<String, Object?>;
+  });
+
+  /// Deletes a message for everyone, without the chat being open.
+  Future<void> remove(String chatId, String id, {String? why}) =>
+      _do(() => _room(chatId).redact(eventId: id, reason: why));
+
+  /// Whether messages in a chat are encrypted.
+  Future<bool> encrypted(String chatId) => _do(
+    () async =>
+        (await _room(chatId).latestEncryptionState()).name == 'encrypted',
+  );
+
+  /// What's set in a chat, by type.
+  Future<List<CoreState>> states(String chatId, String type) => _do(
+    () async => coreStates(
+      await _room(chatId).stateEvents(
+        eventType: events.stateEventTypeFromString(s: type),
+      ),
+    ),
+  );
+
+  Future<void> setState(
+    String chatId,
+    String type,
+    Map<String, Object?> content, {
+    String key = '',
+  }) => _do(
+    () => _room(chatId).sendStateEventRaw(
+      eventType: type,
+      stateKey: key,
+      content: jsonEncode(content),
+    ),
+  );
+
+  /// The devices of a person, as far as they're known here.
+  Future<List<CoreDevice>> devices(String person) => _do(
+    () async => [
+      for (final d
+          in await _client.encryption().knownDevices(userId: person))
+        CoreDevice(
+          id: d.deviceId,
+          name: d.name,
+          key: d.ed25519Key,
+          blocked: d.isBlocked,
+        ),
+    ],
+  );
+
+  /// Signs flat content with this device's key, the way Matrix signs JSON:
+  /// its fields in order, without spaces.
+  Future<Map<String, Object?>> signed(Map<String, Object?> content) => _do(
+    () async {
+      final flat = {
+        for (final k in content.keys.toList()..sort()) k: content[k],
+      };
+      final all = jsonDecode(
+        await _client.encryption().signMessage(message: jsonEncode(flat)),
+      ) as Map<String, Object?>;
+      // only the device's own, not the account's
+      final name = 'ed25519:$device';
+      return {
+        ...content,
+        'signatures': {
+          id: {name: (all[id]! as Map)[name]},
+        },
+      };
+    },
+  );
+
   /// Sends a message on to another chat. False when it can't be sent on.
   Future<bool> forward(CoreMessage m, String chatId) async {
     final to = await messages(chatId);
@@ -753,6 +852,19 @@ class CoreAccount
             width: px,
             height: px,
           );
+  });
+
+  /// The file of a message that was looked up by itself ([look]).
+  Future<Uint8List> fileOf(Map<String, Object?> content) => _do(() {
+    final locked = content['file'];
+    return _client.getMediaContent(
+      mediaSource: rust.MediaSource.fromJson(
+        json: jsonEncode(
+          locked == null ? {'url': content['url']} : {'file': locked},
+        ),
+      ),
+      progressWatcher: null,
+    );
   });
 
   /// The file itself, to play, share or save. Close it when done.
@@ -792,6 +904,8 @@ class CoreAccount
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
+    _ear?.cancel();
+    _news.close();
     _retry?.cancel();
   }
 

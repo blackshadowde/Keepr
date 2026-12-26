@@ -6,14 +6,25 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/chat/core_big_files.dart';
+import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/chat/core_upkeep.dart';
+import 'package:vibe/vibe/vibe_disappearing.dart';
+import 'package:vibe/vibe/vibe_live_location.dart' show VibeLive;
+import 'package:vibe/vibe/vibe_pq.dart';
+import 'package:vibe/vibe/vibe_send_later.dart';
 
 class _Vault implements CoreVault {
   final kept = <String, String>{};
@@ -449,6 +460,265 @@ void main() {
       await two.signOut();
       await one.signOut();
       await finn.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    "Keepr's own: marks, state, view once, quantum-safe, later, parts",
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      await AppSettings.init(loadWebConfigFile: false);
+      final folder = Directory.systemTemp.createTempSync('keepr_own');
+      Future<CoreAccount> signIn(String who) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$who', vault: _Vault()),
+        server: server!,
+        name: who,
+        password: 'pass',
+        device: 'Keepr own test',
+      );
+      final ida = await signIn('ida');
+      final jon = await signIn('jon');
+      CoreChat? row(CoreAccount a, String id) =>
+          a.chats.all.where((c) => c.id == id).firstOrNull;
+      CoreMessage? find(CoreMessages m, bool Function(CoreMessage m) test) =>
+          m.all.where(test).firstOrNull;
+      CoreMessage? says(CoreMessages m, String text) =>
+          find(m, (x) => x.words.text == text && x.send == CoreSend.sent);
+
+      final id = await ida.chatWith(jon.id);
+      await until(
+        'the invite',
+        () => (row(jon, id)?.invited ?? false) ? true : null,
+      );
+      await jon.accept(id);
+      final idas = await until('hers', () {
+        final c = row(ida, id);
+        return c != null && c.direct && c.encrypted && c.members == 2
+            ? c
+            : null;
+      });
+      final jons = await until('his', () {
+        final c = row(jon, id);
+        return c != null && !c.invited && c.direct && c.encrypted ? c : null;
+      });
+      expect(idas.person, jon.id);
+      expect(jons.person, ida.id);
+      final mi = await ida.messages(id);
+      final mj = await jon.messages(id);
+      final news = <CoreNews>[];
+      jon.news.listen(news.add);
+
+      // a mark is there from the moment it's sent, also on an answer
+      var marked = false;
+      mi.changes.listen((_) {
+        marked |= mi.all.any(
+          (x) =>
+              x.words.text == 'Party' &&
+              x.send == CoreSend.sending &&
+              x.extra['chat.keepr.effect'] == 'party',
+        );
+      });
+      const party = CoreWriting(extra: {'chat.keepr.effect': 'party'});
+      await mi.send('Party', how: party);
+      final got = await until('the effect', () => says(mj, 'Party'));
+      expect(got.extra['chat.keepr.effect'], 'party');
+      expect(marked, isTrue);
+      await mj.send('Yes!', how: party, to: got);
+      final yes = await until('the answer', () => says(mi, 'Yes!'));
+      expect(yes.extra['chat.keepr.effect'], 'party');
+      expect(yes.reply?.id, got.id);
+      expect(
+        news.any(
+          (n) =>
+              n.kind == CoreNewsKind.message &&
+              !n.mine &&
+              n.chat == id &&
+              n.content['body'] == 'Party',
+        ),
+        isTrue,
+      );
+
+      // how long messages stay reaches the other side, from the list alone
+      await ida.setState(
+        id,
+        VibeDisappearing.type,
+        VibeDisappearing.content(const Duration(hours: 1)),
+      );
+      for (var i = 0; ; i++) {
+        final t = await CoreUpkeep.disappearing(jon, id);
+        if (t?.duration == const Duration(hours: 1)) break;
+        expect(i, lessThan(100), reason: 'the timer never came');
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      // opened once: her app deletes it
+      final up = CoreUpkeep(ida);
+      await mi.send(
+        'Secret',
+        how: const CoreWriting(extra: {CoreMessage.onceKey: true}),
+      );
+      final once = await until(
+        'view once',
+        () => find(mj, (x) => x.words.kind == CoreKind.once),
+      );
+      await mj.viewed(once);
+      await until(
+        'deleted',
+        () => find(
+          mj,
+          (x) => x.id == once.id && x.words.kind == CoreKind.deleted,
+        ),
+      );
+
+      // later: it waits for its time, then goes by itself
+      await VibeSendLater.add(
+        id,
+        'Not yet',
+        DateTime.now().add(const Duration(hours: 1)),
+        core: ida.id,
+      );
+      await VibeSendLater.add(
+        id,
+        'Now',
+        DateTime.now().subtract(const Duration(seconds: 1)),
+        core: ida.id,
+      );
+      await up.sendDue();
+      await until('the one that was due', () => says(mj, 'Now'));
+      expect(VibeSendLater.forRoom(id).single.text, 'Not yet');
+      up.close();
+
+      // quantum-safe: not before both devices have shared a key
+      expect(await CorePq.on(ida, idas), isFalse);
+      await CorePq.publish(ida, idas);
+      expect(await CorePq.on(ida, idas), isFalse);
+      await CorePq.publish(jon, jons);
+      for (final (who, chat) in [(ida, idas), (jon, jons)]) {
+        for (var i = 0; !await CorePq.on(who, chat); i++) {
+          expect(
+            i,
+            lessThan(100),
+            reason: 'still off: ${await CorePq.missing(who, chat)}',
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+      mi.opener = CorePq.opener(ida, idas);
+      await CorePq.send(
+        ida,
+        idas,
+        mi,
+        'Sealed words',
+        how: const CoreWriting(html: 'Sealed <b>words</b>'),
+      );
+      final raw = await until('it arrives', () => says(mj, VibePq.fallback));
+      expect(raw.sealed, isNull);
+      expect(
+        jsonEncode(await jon.look(id, raw.id!)),
+        isNot(contains('Sealed words')),
+      );
+      // his phone has only its own key: the chat key comes from the share
+      VibePq.forget();
+      const store = FlutterSecureStorage();
+      for (final k in (await store.readAll()).keys) {
+        if (k.startsWith('keepr_pq_s_')) await store.delete(key: k);
+      }
+      mj.opener = CorePq.opener(jon, jons);
+      VibePq.changed.addListener(mj.refresh);
+      final open = await until('opened', () => says(mj, 'Sealed words'));
+      expect(open.sealed, isTrue);
+      expect(open.html, contains('<b>words</b>'));
+      // an answer to it, then changed
+      await CorePq.send(jon, jons, mj, 'Me too', to: open);
+      final me = await until('the sealed answer', () => says(mi, 'Me too'));
+      expect(me.sealed, isTrue);
+      expect(me.reply?.id, open.id);
+      expect(me.reply?.words?.text, 'Sealed words');
+      final mine = await until('his own', () => says(mj, 'Me too'));
+      await CorePq.edit(jon, jons, mj, mine, 'Me three');
+      final three = await until('the change', () => says(mi, 'Me three'));
+      expect(three.sealed, isTrue);
+      expect(three.id, me.id);
+      VibePq.changed.removeListener(mj.refresh);
+
+      // a key that someone else signed doesn't count
+      await jon.setState(
+        id,
+        VibePq.keyType,
+        {
+          ...await jon.signed(
+            VibePq.keyContent(jon.id, 'OTHER', base64Encode(Uint8List(1184))),
+          ),
+        },
+        key: VibePq.stateKey(jon.id, 'OTHER'),
+      );
+      expect(await CorePq.on(jon, jons), isTrue);
+
+      // a live place: sent, moved, ended without a connection to wait for
+      Map<String, Object?> live(int ts, {bool ended = false}) => {
+        'msgtype': 'm.location',
+        'body': 'Live',
+        'geo_uri': 'geo:52.$ts,13.4',
+        VibeLive.liveKey: {'until': 9999999999999, 'ended': ended, 'ts': ts},
+      };
+      Map<String, Object?> change(String of, Map<String, Object?> c) => {
+        ...c,
+        'body': '* Live',
+        'm.new_content': c,
+        'm.relates_to': {'rel_type': 'm.replace', 'event_id': of},
+      };
+      final there = CoreUpkeep.live(ida, idas);
+      final spot = (await there.send(live(1)))!;
+      int? ts(CoreMessage? m) => (m?.extra[VibeLive.liveKey] as Map?)?['ts'] as int?;
+      await until(
+        'the place',
+        () => find(mj, (x) => x.id == spot && ts(x) == 1),
+      );
+      await there.send(change(spot, live(2)));
+      final moved = await until(
+        'moved',
+        () => find(mj, (x) => x.id == spot && ts(x) == 2),
+      );
+      expect(moved.place, 'geo:52.2,13.4');
+      await there.keep(change(spot, live(3, ended: true)));
+      await until('ended', () => find(mj, (x) => x.id == spot && ts(x) == 3));
+
+      // a file in parts
+      final big = Uint8List.fromList(
+        List.generate(2500, (i) => (i * 31 + i ~/ 7) % 256),
+      );
+      await CoreBigFiles.send(
+        ida,
+        id,
+        CoreOutgoing(
+          name: 'big.bin',
+          mime: 'application/octet-stream',
+          size: big.length,
+          bytes: big,
+        ),
+        1250,
+      );
+      final last = await until(
+        'the last part',
+        () => find(mj, (x) => CoreBigFiles.info(x)?['index'] == 2),
+      );
+      final parts = CoreBigFiles.info(last)!['parts']! as List;
+      expect(parts, hasLength(2));
+      final card = CoreBigFiles.card(jon, id, last);
+      final whole = <int>[];
+      for (final p in [...parts.cast<String>(), last.id!]) {
+        whole.addAll((await card.part(p))!.bytes);
+      }
+      expect(whole, big);
+
+      mi.close();
+      mj.close();
+      await ida.signOut();
+      await jon.signOut();
       folder.deleteSync(recursive: true);
     },
     skip: server == null ? 'needs a server' : false,

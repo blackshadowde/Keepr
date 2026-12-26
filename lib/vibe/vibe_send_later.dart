@@ -16,13 +16,17 @@ class VibeScheduled {
   final String roomId;
   final String text;
   final int at; // ms since epoch
-  const VibeScheduled(this.id, this.roomId, this.text, this.at);
+
+  /// Written on the new engine, by this account: that one sends it.
+  final String? core;
+  const VibeScheduled(this.id, this.roomId, this.text, this.at, [this.core]);
 
   Map<String, Object?> toJson() => {
     'id': id,
     'room': roomId,
     'text': text,
     'at': at,
+    'core': ?core,
   };
 
   static VibeScheduled? fromJson(Object? j) {
@@ -31,7 +35,8 @@ class VibeScheduled {
     if (id is! String || room is! String || text is! String || at is! int) {
       return null;
     }
-    return VibeScheduled(id, room, text, at);
+    final core = j['core'];
+    return VibeScheduled(id, room, text, at, core is String ? core : null);
   }
 
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
@@ -71,7 +76,12 @@ abstract class VibeSendLater {
     changes.value++;
   }
 
-  static Future<void> add(String roomId, String text, DateTime at) async {
+  static Future<void> add(
+    String roomId,
+    String text,
+    DateTime at, {
+    String? core,
+  }) async {
     final list = all()
       ..add(
         VibeScheduled(
@@ -79,6 +89,7 @@ abstract class VibeSendLater {
           roomId,
           text,
           at.millisecondsSinceEpoch,
+          core,
         ),
       );
     await _save(list);
@@ -108,7 +119,7 @@ abstract class VibeSendLater {
     _sending = true;
     try {
       final now = DateTime.now().millisecondsSinceEpoch;
-      for (final s in all().where((s) => s.at <= now)) {
+      for (final s in all().where((s) => s.at <= now && s.core == null)) {
         final room = client.getRoomById(RoomId(s.roomId));
         if (room == null) {
           // Chat left / other account: drop it.
@@ -143,13 +154,32 @@ abstract class VibeSendLater {
   static Future<void> pick(BuildContext context, ChatController c) async {
     final text = c.sendController.text.trim();
     if (text.isEmpty) return;
+    final room = c.room;
+    final at = await pickTime(
+      context,
+      text,
+      zone: VibeStatus.of(room, room.directChatMatrixID)?.tzOffsetMin,
+    );
+    if (at == null) return;
+    await add(room.id, text, at);
+    c.sendController.clear();
+    c.onInputBarChanged('');
+    if (!context.mounted) return;
+    done(context, at, () => showList(context, room));
+  }
+
+  /// When to send [text]. [zone] is how far their clock is from UTC, in
+  /// minutes, when it's known.
+  static Future<DateTime?> pickTime(
+    BuildContext context,
+    String text, {
+    int? zone,
+  }) async {
     VibeHaptics.medium();
     final now = DateTime.now();
-    final room = c.room;
 
     // Their 8 AM, if we know their time zone.
     DateTime? theirMorning;
-    final zone = VibeStatus.of(room, room.directChatMatrixID)?.tzOffsetMin;
     if (zone != null && zone != now.timeZoneOffset.inMinutes) {
       final theirNow = now.toUtc().add(Duration(minutes: zone));
       var target = DateTime.utc(
@@ -218,7 +248,7 @@ abstract class VibeSendLater {
         ),
       ),
     );
-    if (!context.mounted || picked == null) return;
+    if (!context.mounted || picked == null) return null;
     DateTime? at = picked is DateTime ? picked : null;
     if (picked == 'custom') {
       final date = await showDatePicker(
@@ -227,41 +257,44 @@ abstract class VibeSendLater {
         lastDate: now.add(const Duration(days: 365)),
         initialDate: now,
       );
-      if (date == null || !context.mounted) return;
+      if (date == null || !context.mounted) return null;
       final time = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime(
           now.add(const Duration(hours: 1)),
         ),
       );
-      if (time == null || !context.mounted) return;
+      if (time == null || !context.mounted) return null;
       at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       if (!at.isAfter(DateTime.now())) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Pick a time in the future')),
         );
-        return;
+        return null;
       }
     }
-    if (at == null) return;
-    await add(room.id, text, at);
-    c.sendController.clear();
-    c.onInputBarChanged('');
+    return at;
+  }
+
+  static void done(BuildContext context, DateTime at, VoidCallback onView) {
     VibeHaptics.light();
-    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('🕓 Scheduled for ${when(context, at)}'),
-        action: SnackBarAction(
-          label: 'View',
-          onPressed: () => showList(context, room),
-        ),
+        content: Text('Scheduled for ${when(context, at)}'),
+        action: SnackBarAction(label: 'View', onPressed: onView),
       ),
     );
   }
 
   /// List of scheduled messages for [room] (chat ⋮ menu).
   static Future<void> showList(BuildContext context, Room room) =>
+      showListOf(context, room.id, (s) => sendNow(room.client, s));
+
+  static Future<void> showListOf(
+    BuildContext context,
+    String roomId,
+    Future<void> Function(VibeScheduled s) send,
+  ) =>
       showVibeSheet<void>(
         context: context,
         showDragHandle: true,
@@ -270,7 +303,7 @@ abstract class VibeSendLater {
           child: ValueListenableBuilder<int>(
             valueListenable: changes,
             builder: (ctx, _, _) {
-              final list = forRoom(room.id);
+              final list = forRoom(roomId);
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +341,7 @@ abstract class VibeSendLater {
                           IconButton(
                             tooltip: 'Send now',
                             icon: const Icon(Icons.send_rounded),
-                            onPressed: () => sendNow(room.client, s),
+                            onPressed: () => send(s),
                           ),
                           IconButton(
                             tooltip: 'Delete',

@@ -18,6 +18,7 @@ import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -116,6 +117,11 @@ class _Room extends Fake implements CoreRoom {
   final wrote = <bool>[];
   @override
   Future<List<CoreThread>> threads() async => const [];
+  final set = <String, List<CoreState>>{};
+  @override
+  List<CoreState> states(String type) => set[type] ?? const [];
+  @override
+  bool maySet(String type) => true;
   @override
   void close() {}
 }
@@ -195,6 +201,9 @@ CoreMessage _m(
   bool? sealed,
   CoreMessage? secret,
   CoreSend send = CoreSend.sent,
+  Map<String, Object?> extra = const {},
+  String? place,
+  DateTime? time,
 }) => CoreMessage(
   key: id,
   id: id,
@@ -217,7 +226,9 @@ CoreMessage _m(
   hidden: hidden,
   sealed: sealed,
   secret: secret,
-  time: _day.add(Duration(seconds: at * 20)),
+  extra: extra,
+  place: place,
+  time: time ?? _day.add(Duration(seconds: at * 20)),
   mine: who == _me,
   send: send,
   handle: rust.EventIdEventOrTransactionId(id),
@@ -688,6 +699,105 @@ void main() {
     }
     expect(a.chat.done, contains('viewed o'));
     expect(find.text('Message · tap to view once'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('effects, a check-in, parts, later and messages that go', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final a = await chat(
+      tester,
+      all: [
+        _m('e1', _leo, text: 'We won', extra: const {
+          'chat.keepr.effect': 'party',
+        }),
+        _m('e2', _mia, text: 'Check-in: on my way', at: 40, extra: {
+          'chat.keepr.checkin': {
+            'kind': 'timer',
+            'state': 'on',
+            'until': now.millisecondsSinceEpoch + 3600000,
+          },
+        }),
+        _m(
+          'e3',
+          _me,
+          kind: CoreKind.file,
+          text: 'film.mp4.part2of2',
+          at: 80,
+          media: CoreMedia(name: 'film.mp4.part2of2', source: _Source('b')),
+          extra: const {
+            'chat.keepr.chunk': {
+              'v': 1,
+              'id': 'x',
+              'index': 1,
+              'total': 2,
+              'name': 'film.mp4',
+              'mimetype': 'video/mp4',
+              'size': 12000000,
+              'parts': ['e0'],
+            },
+          },
+        ),
+        _m('e4', _leo, text: 'Gone soon', time: now),
+        _m(
+          'e5',
+          _leo,
+          text: 'Long gone',
+          time: now.subtract(const Duration(minutes: 90)),
+        ),
+      ],
+    );
+    a.room.set['chat.keepr.disappearing'] = [
+      (
+        key: '',
+        sender: _me,
+        content: {
+          'seconds': 3600,
+          'since': now
+              .subtract(const Duration(hours: 5))
+              .millisecondsSinceEpoch,
+        },
+      ),
+    ];
+    a.room.heard.add(null);
+    await settle(tester);
+    await settle(tester);
+    await shot(tester, 'd-own');
+    expect(find.byTooltip('Party effect'), findsOneWidget);
+    expect(find.text('Check-in'), findsOneWidget);
+    expect(find.text('film.mp4'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
+    expect(words('Gone soon'), findsOneWidget);
+    expect(words('Long gone'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Tomorrow');
+    await settle(tester);
+    await tester.longPress(find.byIcon(Icons.send_rounded));
+    await settle(tester);
+    await shot(tester, 'e-options');
+    expect(find.text('Send with effect'), findsOneWidget);
+    await tester.tap(find.text('Send later'));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('In 1 hour'));
+    await settle(tester);
+    await settle(tester);
+    expect(a.chat.done, isNot(contains('send Tomorrow')));
+    expect(find.text('Tomorrow'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    await settle(tester);
+    await shot(tester, 'f-more');
+    expect(find.text('Disappearing messages'), findsOneWidget);
+    expect(find.text('1 hour'), findsOneWidget);
+    await tester.tap(find.text('Scheduled messages'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Tomorrow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

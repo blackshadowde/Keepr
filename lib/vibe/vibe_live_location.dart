@@ -25,6 +25,32 @@ import 'package:vibe/vibe/vibe_live_map.dart';
 import 'package:vibe/vibe/vibe_map.dart';
 import 'package:vibe/widgets/avatar.dart';
 
+/// A chat of the new engine, for sharing live or checking in from it.
+class VibeLiveChat {
+  final String id;
+  final String name;
+  final bool direct;
+
+  /// The chat's picture, and yours.
+  final Widget Function(double size) picture;
+  final Widget Function(double size) me;
+
+  /// Sends now and gives back the id.
+  final Future<String?> Function(Map<String, Object?> content) send;
+
+  /// Sends as soon as there's a connection.
+  final Future<void> Function(Map<String, Object?> content) keep;
+  const VibeLiveChat({
+    required this.id,
+    required this.name,
+    required this.direct,
+    required this.picture,
+    required this.me,
+    required this.send,
+    required this.keep,
+  });
+}
+
 /// Live location and check-in.
 ///
 /// Live location is a normal location message that is edited with your new
@@ -336,6 +362,20 @@ abstract class VibeLive {
 
   static Room? _room(String id) => _client?.getRoomById(RoomId(id));
 
+  /// Chats of the new engine, while it's open.
+  static VibeLiveChat? Function(String roomId)? others;
+
+  static VibeLiveChat? otherChat(String roomId) =>
+      _room(roomId) == null ? others?.call(roomId) : null;
+
+  static String? chatName(String roomId) =>
+      _room(roomId)?.getLocalizedDisplayname() ?? otherChat(roomId)?.name;
+
+  static Future<String?> _send(String roomId, Map<String, Object?> content) =>
+      _room(roomId)?.sendEvent(content) ??
+      otherChat(roomId)?.send(content) ??
+      Future.value();
+
   // ---- the sharing notification: Stop / +30 min / Open ----
 
   /// The location service's own notification, which this one updates.
@@ -347,7 +387,7 @@ abstract class VibeLive {
     final s =
         _sessions.where((s) => s.kind == 'live').firstOrNull ??
         _sessions.first;
-    final name = _room(s.roomId)?.getLocalizedDisplayname() ?? 'the chat';
+    final name = chatName(s.roomId) ?? 'the chat';
     final live = s.kind == 'live';
     final title = live ? 'Sharing your live location' : 'Check-in is on';
     final body = live
@@ -443,16 +483,22 @@ abstract class VibeLive {
     return true;
   }
 
+  /// [last]: nothing newer will replace it, so it has to arrive.
   static Future<void> _edit(
-    Room room,
+    String roomId,
     String eventId,
-    Map<String, Object?> content,
-  ) => room.sendEvent({
-    ...content,
-    'body': '* ${content['body']}',
-    'm.new_content': content,
-    'm.relates_to': {'rel_type': 'm.replace', 'event_id': eventId},
-  });
+    Map<String, Object?> content, {
+    bool last = false,
+  }) async {
+    final edit = {
+      ...content,
+      'body': '* ${content['body']}',
+      'm.new_content': content,
+      'm.relates_to': {'rel_type': 'm.replace', 'event_id': eventId},
+    };
+    final other = last ? otherChat(roomId) : null;
+    other == null ? await _send(roomId, edit) : await other.keep(edit);
+  }
 
   // ---- live location ----
 
@@ -501,17 +547,17 @@ abstract class VibeLive {
 
   /// Starts sharing your live location in [room] until [until].
   static Future<bool> startLive(
-    Room room,
+    String roomId,
     DateTime until, {
     String? note,
   }) async {
     final p = await _here();
     if (p == null) return false;
     final ms = until.millisecondsSinceEpoch;
-    final id = await room.sendEvent(_liveContent(p, ms, note: note));
+    final id = await _send(roomId, _liveContent(p, ms, note: note));
     if (id == null) return false;
     _lastSent[id] = (DateTime.now().millisecondsSinceEpoch, p);
-    _sessions.add(VibeLiveSession('live', room.id, id, ms));
+    _sessions.add(VibeLiveSession('live', roomId, id, ms));
     await _save();
     return true;
   }
@@ -533,10 +579,13 @@ abstract class VibeLive {
     Position p, {
     required bool ended,
   }) async {
-    final room = _room(s.roomId);
-    if (room == null) return;
     try {
-      await _edit(room, s.eventId, _liveContent(p, s.until, ended: ended));
+      await _edit(
+        s.roomId,
+        s.eventId,
+        _liveContent(p, s.until, ended: ended),
+        last: ended,
+      );
     } catch (_) {}
   }
 
@@ -584,7 +633,7 @@ abstract class VibeLive {
   /// Starts a check-in in [room]: arrive at [place] by [until], or (no
   /// place) check in at [until].
   static Future<String?> startCheckIn(
-    Room room,
+    String roomId,
     DateTime until, {
     LatLng? place,
     String? name,
@@ -593,7 +642,7 @@ abstract class VibeLive {
     if (p == null) return null;
     final s = VibeLiveSession(
       place == null ? 'timer' : 'arrive',
-      room.id,
+      roomId,
       '',
       until.millisecondsSinceEpoch,
       lat: place?.latitude,
@@ -608,7 +657,7 @@ abstract class VibeLive {
               place.longitude,
             ).round(),
     );
-    final id = await room.sendEvent(_checkContent(s, 'on'));
+    final id = await _send(roomId, _checkContent(s, 'on'));
     if (id == null) return null;
     s.eventId = id;
     _sessions.add(s);
@@ -631,8 +680,7 @@ abstract class VibeLive {
     s.told.remove('due');
     await _save();
     _ongoing();
-    final room = _room(s.roomId);
-    if (room != null) await _edit(room, s.eventId, _checkContent(s, 'on'));
+    await _edit(s.roomId, s.eventId, _checkContent(s, 'on'));
   }
 
   /// "I'm OK" / end: closes the check-in.
@@ -655,10 +703,13 @@ abstract class VibeLive {
   static Future<void> _finishCheckIn(VibeLiveSession s, String state) async {
     _sessions.remove(s);
     await _save();
-    final room = _room(s.roomId);
-    if (room == null) return;
     try {
-      await _edit(room, s.eventId, _checkContent(s, state, at: _last));
+      await _edit(
+        s.roomId,
+        s.eventId,
+        _checkContent(s, state, at: _last),
+        last: true,
+      );
     } catch (_) {}
     if (state == 'arrived') {
       VibeHaptics.medium();
@@ -668,10 +719,8 @@ abstract class VibeLive {
 
   static Future<void> _missed(VibeLiveSession s) async {
     await _finishCheckIn(s, 'missed');
-    final room = _room(s.roomId);
-    if (room == null) return;
     await startLive(
-      room,
+      s.roomId,
       DateTime.now().add(const Duration(hours: 1)),
       note: 'Missed check-in, sharing live location for an hour',
     );
@@ -928,23 +977,52 @@ class VibeStopButton extends StatelessWidget {
 /// missed. The one who started it gets End and +30 min, and "I'm OK" once
 /// the time is up.
 class VibeCheckInCard extends StatelessWidget {
-  final Event event;
+  /// What's under [VibeLive.checkKey].
+  final Map<String, Object?> check;
+  final bool own;
   final String eventId;
   final Color color;
   final Color ink;
-  const VibeCheckInCard({
-    required this.event,
+
+  /// Shows a place on the map.
+  final void Function(BuildContext context, LatLng at, String title) onMap;
+  const VibeCheckInCard.of({
+    required this.check,
+    required this.own,
     required this.eventId,
     required this.color,
     required this.ink,
+    required this.onMap,
     super.key,
   });
 
+  VibeCheckInCard({
+    required Event event,
+    required String eventId,
+    required Color color,
+    required Color ink,
+    Key? key,
+  }) : this.of(
+         key: key,
+         check: VibeLive.checkIn(event)!,
+         own: event.senderId == event.room.client.userID,
+         eventId: eventId,
+         color: color,
+         ink: ink,
+         onMap: (context, at, title) => VibeMapView.open(
+           context,
+           room: event.room,
+           eventId: eventId,
+           at: at,
+           title: title,
+           live: false,
+         ),
+       );
+
   @override
   Widget build(BuildContext context) {
-    final c = VibeLive.checkIn(event)!;
+    final c = check;
     final cs = Theme.of(context).colorScheme;
-    final own = event.senderId == event.room.client.userID;
     final state = c.tryGet<String>('state') ?? 'on';
     final until = c.tryGet<int>('until') ?? 0;
     final name = c.tryGet<String>('name') ?? 'the place';
@@ -1001,13 +1079,10 @@ class VibeCheckInCard extends StatelessWidget {
                     ? () => VibeCheckInView.open(context, eventId)
                     : map == null
                     ? null
-                    : () => VibeMapView.open(
+                    : () => onMap(
                         context,
-                        room: event.room,
-                        eventId: eventId,
-                        at: map,
-                        title: at != null ? 'Last location' : name,
-                        live: false,
+                        map,
+                        at != null ? 'Last location' : name,
                       ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),

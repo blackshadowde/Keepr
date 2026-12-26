@@ -18,6 +18,7 @@ import 'package:vibe/vibe/home/core_unlock.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart' show VibeHomeFilter;
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_home_filters.dart';
+import 'package:vibe/vibe/vibe_live_map.dart' show VibeLiveBar;
 import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -239,6 +240,11 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 child: empty
                     ? const SizedBox(width: double.infinity)
                     : _Filters(filter: _filter, fresh: fresh, onPick: _pick),
+              ),
+              // sharing your live location: who with, and Stop
+              VibeLiveBar(
+                onOpen: (id) =>
+                    unawaited(openCoreChatId(context, _account, id)),
               ),
               if (pinned.isNotEmpty) _pins(pinned),
               if (_search) _field(cs),

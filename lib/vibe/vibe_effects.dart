@@ -263,12 +263,15 @@ abstract class VibeEffects {
         DateTime.now().difference(event.originServerTs).inSeconds.abs() < 90;
     if (!mine && !fresh) return;
     if (mine && event.status.isSynced && !fresh) return;
-    // Let the message slide into the timeline first (its entrance takes
-    // ~460 ms), then play the effect, so the two never fight.
-    Future<void>.delayed(_settle, () {
-      if (context.mounted) play(context, effect);
-    });
+    playSoon(context, effect);
   }
+
+  /// Lets the message slide into the timeline first (its entrance takes
+  /// ~460 ms), then plays the effect, so the two never fight.
+  static void playSoon(BuildContext context, VibeEffect effect) =>
+      Future<void>.delayed(_settle, () {
+        if (context.mounted) play(context, effect);
+      });
 
   static const _settle = Duration(milliseconds: 520);
 
@@ -305,17 +308,7 @@ abstract class VibeEffects {
   ) async {
     final text = controller.sendController.text.trim();
     if (text.isEmpty) return;
-    VibeHaptics.medium();
-    final choice = await showVibeSheet<Object>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      backgroundColor: VibeSettingsStyle.page(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => _SendOptionsSheet(text: text),
-    );
+    final choice = await pickOption(context, text);
     if (!context.mounted || choice == null) return;
     if (choice is VibeEffect) {
       controller.sendEffect = choice;
@@ -328,6 +321,21 @@ abstract class VibeEffects {
       controller.sendController.clear();
       await VibeViewOnce.sendText(room, text);
     }
+  }
+
+  /// How to send [text]: an effect, 'later' or 'once'.
+  static Future<Object?> pickOption(BuildContext context, String text) {
+    VibeHaptics.medium();
+    return showVibeSheet<Object>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      backgroundColor: VibeSettingsStyle.page(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => _SendOptionsSheet(text: text),
+    );
   }
 }
 

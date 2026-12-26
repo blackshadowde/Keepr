@@ -117,6 +117,32 @@ class CorePreview extends StatelessWidget {
   }
 }
 
+/// Your own picture.
+class CoreMyPicture extends StatefulWidget {
+  final CoreAccount account;
+  final double size;
+  const CoreMyPicture({required this.account, required this.size, super.key});
+
+  @override
+  State<CoreMyPicture> createState() => _CoreMyPictureState();
+}
+
+class _CoreMyPictureState extends State<CoreMyPicture> {
+  late final _me = widget.account.person(widget.account.id);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<CorePerson>(
+    future: _me,
+    builder: (_, s) => CorePicture(
+      account: widget.account,
+      url: s.data?.picture,
+      name: s.data?.name ?? widget.account.id,
+      size: widget.size,
+      corner: widget.size / 2,
+    ),
+  );
+}
+
 /// A picture with smooth corners; the first letter until it's there.
 class CorePicture extends StatefulWidget {
   final CoreAccount account;

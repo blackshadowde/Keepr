@@ -2318,6 +2318,113 @@ class FfiConverterEventEncryptionInfo {
   }
 }
 
+class KnownDevice {
+  final String deviceId;
+  final String? name;
+  final String? ed25519Key;
+  final bool isBlocked;
+  final bool isConfirmed;
+  KnownDevice({
+    required this.deviceId,
+    this.name,
+    this.ed25519Key,
+    required this.isBlocked,
+    required this.isConfirmed,
+  });
+}
+
+class FfiConverterKnownDevice {
+  static KnownDevice lift(RustBuffer buf) {
+    return FfiConverterKnownDevice.read(buf.asUint8List()).value;
+  }
+
+  static LiftRetVal<KnownDevice> read(Uint8List buf) {
+    int new_offset = buf.offsetInBytes;
+    final deviceId_lifted = FfiConverterString.read(
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    final deviceId = deviceId_lifted.value;
+    new_offset += deviceId_lifted.bytesRead;
+    final name_lifted = FfiConverterOptionalString.read(
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    final name = name_lifted.value;
+    new_offset += name_lifted.bytesRead;
+    final ed25519Key_lifted = FfiConverterOptionalString.read(
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    final ed25519Key = ed25519Key_lifted.value;
+    new_offset += ed25519Key_lifted.bytesRead;
+    final isBlocked_lifted = FfiConverterBool.read(
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    final isBlocked = isBlocked_lifted.value;
+    new_offset += isBlocked_lifted.bytesRead;
+    final isConfirmed_lifted = FfiConverterBool.read(
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    final isConfirmed = isConfirmed_lifted.value;
+    new_offset += isConfirmed_lifted.bytesRead;
+    return LiftRetVal(
+      KnownDevice(
+        deviceId: deviceId,
+        name: name,
+        ed25519Key: ed25519Key,
+        isBlocked: isBlocked,
+        isConfirmed: isConfirmed,
+      ),
+      new_offset - buf.offsetInBytes,
+    );
+  }
+
+  static RustBuffer lower(KnownDevice value) {
+    final total_length =
+        FfiConverterString.allocationSize(value.deviceId) +
+        FfiConverterOptionalString.allocationSize(value.name) +
+        FfiConverterOptionalString.allocationSize(value.ed25519Key) +
+        FfiConverterBool.allocationSize(value.isBlocked) +
+        FfiConverterBool.allocationSize(value.isConfirmed) +
+        0;
+    final buf = Uint8List(total_length);
+    write(value, buf);
+    return toRustBuffer(buf);
+  }
+
+  static int write(KnownDevice value, Uint8List buf) {
+    int new_offset = buf.offsetInBytes;
+    new_offset += FfiConverterString.write(
+      value.deviceId,
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    new_offset += FfiConverterOptionalString.write(
+      value.name,
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    new_offset += FfiConverterOptionalString.write(
+      value.ed25519Key,
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    new_offset += FfiConverterBool.write(
+      value.isBlocked,
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    new_offset += FfiConverterBool.write(
+      value.isConfirmed,
+      Uint8List.view(buf.buffer, new_offset),
+    );
+    return new_offset - buf.offsetInBytes;
+  }
+
+  static int allocationSize(KnownDevice value) {
+    return FfiConverterString.allocationSize(value.deviceId) +
+        FfiConverterOptionalString.allocationSize(value.name) +
+        FfiConverterOptionalString.allocationSize(value.ed25519Key) +
+        FfiConverterBool.allocationSize(value.isBlocked) +
+        FfiConverterBool.allocationSize(value.isConfirmed) +
+        0;
+  }
+}
+
 class OAuthCrossSigningResetInfo {
   final String approvalUrl;
   final String session;
@@ -43949,6 +44056,7 @@ abstract class ClientInterface {
   String userId();
   String userIdServerName();
   Future<bool> isLoginWithQrCodeSupported();
+  TaskHandle subscribeToNewEvents({required NewEventsListener listener});
 }
 
 final _ClientFinalizer = Finalizer<Pointer<Void>>((ptr) {
@@ -46131,6 +46239,20 @@ class Client implements ClientInterface {
       clientExceptionErrorHandler,
     );
   }
+
+  TaskHandle subscribeToNewEvents({required NewEventsListener listener}) {
+    return rustCallWithLifter(
+      (status) =>
+          uniffi_matrix_sdk_ffi_fn_method_client_subscribe_to_new_events(
+            uniffiClonePointer(),
+            FfiConverterCallbackInterfaceNewEventsListener.lower(listener)
+                .address,
+            status,
+          ),
+      FfiConverterTaskHandle.lift,
+      null,
+    );
+  }
 }
 
 class FfiConverterClient {
@@ -47039,6 +47161,7 @@ abstract class EncryptionInterface {
   });
   Future<bool> isDehydratedDeviceSupported();
   Future<bool> isLastDevice();
+  Future<List<KnownDevice>> knownDevices({required String userId});
   Future<void> recover({required String recoveryKey});
   Future<void> recoverAndFixBackup({required String recoveryKey});
   Future<String> recoverAndReset({required String oldRecoveryKey});
@@ -47047,6 +47170,7 @@ abstract class EncryptionInterface {
   Future<bool> rehydrateDehydratedDevice({required String pickleKey});
   Future<IdentityResetHandle?> resetIdentity();
   Future<String> resetRecoveryKey();
+  Future<String> signMessage({required String message});
   Future<void> startDehydratedDevices({
     required String recoveryKey,
     required StartDehydratedDevicesSettings settings,
@@ -47356,6 +47480,20 @@ class Encryption implements EncryptionInterface {
     );
   }
 
+  Future<List<KnownDevice>> knownDevices({required String userId}) {
+    return uniffiRustCallAsync(
+      () => uniffi_matrix_sdk_ffi_fn_method_encryption_known_devices(
+        uniffiClonePointer(),
+        FfiConverterString.lower(userId),
+      ),
+      ffi_matrix_sdk_ffi_rust_future_poll_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
+      FfiConverterSequenceKnownDevice.lift,
+      clientExceptionErrorHandler,
+    );
+  }
+
   Future<void> recover({required String recoveryKey}) {
     return uniffiRustCallAsync(
       () => uniffi_matrix_sdk_ffi_fn_method_encryption_recover(
@@ -47461,6 +47599,20 @@ class Encryption implements EncryptionInterface {
       ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
       FfiConverterString.lift,
       recoveryExceptionErrorHandler,
+    );
+  }
+
+  Future<String> signMessage({required String message}) {
+    return uniffiRustCallAsync(
+      () => uniffi_matrix_sdk_ffi_fn_method_encryption_sign_message(
+        uniffiClonePointer(),
+        FfiConverterString.lower(message),
+      ),
+      ffi_matrix_sdk_ffi_rust_future_poll_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
+      FfiConverterString.lift,
+      clientExceptionErrorHandler,
     );
   }
 
@@ -50265,6 +50417,7 @@ abstract class RoomInterface {
   Future<LiveLocationsObserver> liveLocationsObserver();
   Future<ComposerDraft?> loadComposerDraft({required String? threadRoot});
   Future<TimelineEvent> loadOrFetchEvent({required String eventId});
+  Future<String> loadOrFetchEventJson({required String eventId});
   Future<EventWithRelations> loadOrFetchEventWithRelations({
     required String eventId,
     required List<RelationType>? relationFilter,
@@ -51018,6 +51171,20 @@ class Room implements RoomInterface {
       ffi_matrix_sdk_ffi_rust_future_complete_u64,
       ffi_matrix_sdk_ffi_rust_future_free_u64,
       (ptr) => FfiConverterTimelineEvent.lift(Pointer<Void>.fromAddress(ptr)),
+      clientExceptionErrorHandler,
+    );
+  }
+
+  Future<String> loadOrFetchEventJson({required String eventId}) {
+    return uniffiRustCallAsync(
+      () => uniffi_matrix_sdk_ffi_fn_method_room_load_or_fetch_event_json(
+        uniffiClonePointer(),
+        FfiConverterString.lower(eventId),
+      ),
+      ffi_matrix_sdk_ffi_rust_future_poll_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
+      ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
+      FfiConverterString.lift,
       clientExceptionErrorHandler,
     );
   }
@@ -55622,6 +55789,11 @@ abstract class TimelineInterface {
     required RoomMessageEventContentWithoutRelation msg,
     required String eventId,
   });
+  Future<SendHandle> sendReplyWithExtraContent({
+    required RoomMessageEventContentWithoutRelation msg,
+    required String eventId,
+    required String extraContentJson,
+  });
   Future<SendHandle> sendSticker({
     required String body,
     required String url,
@@ -56178,6 +56350,27 @@ class Timeline implements TimelineInterface {
         FfiConverterRoomMessageEventContentWithoutRelation.lower(msg),
         FfiConverterString.lower(eventId),
       ),
+      ffi_matrix_sdk_ffi_rust_future_poll_u64,
+      ffi_matrix_sdk_ffi_rust_future_complete_u64,
+      ffi_matrix_sdk_ffi_rust_future_free_u64,
+      (ptr) => FfiConverterSendHandle.lift(Pointer<Void>.fromAddress(ptr)),
+      clientExceptionErrorHandler,
+    );
+  }
+
+  Future<SendHandle> sendReplyWithExtraContent({
+    required RoomMessageEventContentWithoutRelation msg,
+    required String eventId,
+    required String extraContentJson,
+  }) {
+    return uniffiRustCallAsync(
+      () =>
+          uniffi_matrix_sdk_ffi_fn_method_timeline_send_reply_with_extra_content(
+            uniffiClonePointer(),
+            FfiConverterRoomMessageEventContentWithoutRelation.lower(msg),
+            FfiConverterString.lower(eventId),
+            FfiConverterString.lower(extraContentJson),
+          ),
       ffi_matrix_sdk_ffi_rust_future_poll_u64,
       ffi_matrix_sdk_ffi_rust_future_complete_u64,
       ffi_matrix_sdk_ffi_rust_future_free_u64,
@@ -60795,6 +60988,168 @@ void initMediaPreviewConfigListenerVTable() {
   });
   FfiConverterCallbackInterfaceMediaPreviewConfigListener._vtableInitialized =
       true;
+}
+
+abstract class NewEventsListener {
+  void onEvent(String roomId, String eventType, RoomMessageLikeEvent event);
+}
+
+class FfiConverterCallbackInterfaceNewEventsListener {
+  static final _handleMap = UniffiHandleMap<NewEventsListener>();
+  static bool _vtableInitialized = false;
+  static NewEventsListener lift(Pointer<Void> handle) {
+    final rawHandle = handle.address;
+    if ((rawHandle & 0x1) == 0) {
+      throw UniffiInternalError(
+        UniffiInternalError.unexpectedStaleHandle,
+        "Rust-owned callback interface handle is not supported for \$cls_name",
+      );
+    }
+    return _handleMap.remove(rawHandle);
+  }
+
+  static Pointer<Void> lower(NewEventsListener value) {
+    _ensureVTableInitialized();
+    final handle = _handleMap.insert(value);
+    return Pointer<Void>.fromAddress(handle);
+  }
+
+  static void _ensureVTableInitialized() {
+    if (!_vtableInitialized) {
+      initNewEventsListenerVTable();
+      _vtableInitialized = true;
+    }
+  }
+
+  static LiftRetVal<NewEventsListener> read(Uint8List buf) {
+    final handle = buf.buffer.asByteData(buf.offsetInBytes).getInt64(0);
+    final pointer = Pointer<Void>.fromAddress(handle);
+    return LiftRetVal(lift(pointer), 8);
+  }
+
+  static int write(NewEventsListener value, Uint8List buf) {
+    final handle = lower(value);
+    buf.buffer.asByteData(buf.offsetInBytes).setInt64(0, handle.address);
+    return 8;
+  }
+
+  static int allocationSize(NewEventsListener value) {
+    return 8;
+  }
+}
+
+typedef UniffiCallbackInterfaceNewEventsListenerMethod0 = Void Function(
+  Uint64,
+  RustBuffer,
+  RustBuffer,
+  RustBuffer,
+  Pointer<Void>,
+  Pointer<RustCallStatus>,
+);
+typedef UniffiCallbackInterfaceNewEventsListenerMethod0Dart = void Function(
+  int,
+  RustBuffer,
+  RustBuffer,
+  RustBuffer,
+  Pointer<Void>,
+  Pointer<RustCallStatus>,
+);
+typedef UniffiCallbackInterfaceNewEventsListenerFree = Void Function(Uint64);
+typedef UniffiCallbackInterfaceNewEventsListenerFreeDart = void Function(int);
+typedef UniffiCallbackInterfaceNewEventsListenerClone = Uint64 Function(Uint64);
+typedef UniffiCallbackInterfaceNewEventsListenerCloneDart = int Function(int);
+
+final class UniffiVTableCallbackInterfaceNewEventsListener extends Struct {
+  external Pointer<NativeFunction<UniffiCallbackInterfaceNewEventsListenerFree>>
+  uniffiFree;
+  external Pointer<
+    NativeFunction<UniffiCallbackInterfaceNewEventsListenerClone>
+  >
+  uniffiClone;
+  external Pointer<
+    NativeFunction<UniffiCallbackInterfaceNewEventsListenerMethod0>
+  >
+  onEvent;
+}
+
+void newEventsListenerOnEvent(
+  int uniffiHandle,
+  RustBuffer roomId,
+  RustBuffer eventType,
+  RustBuffer event,
+  Pointer<Void> outReturn,
+  Pointer<RustCallStatus> callStatus,
+) {
+  try {
+    final obj = FfiConverterCallbackInterfaceNewEventsListener._handleMap.get(
+      uniffiHandle,
+    );
+    final arg0 = FfiConverterString.lift(roomId);
+    final arg1 = FfiConverterString.lift(eventType);
+    final arg2 = FfiConverterRoomMessageLikeEvent.lift(event);
+    obj.onEvent(arg0, arg1, arg2);
+  } catch (e, s) {
+    Zone.current.handleUncaughtError(e, s);
+  } finally {
+    uniffiFreeRustBuffer(roomId);
+    uniffiFreeRustBuffer(eventType);
+    uniffiFreeRustBuffer(event);
+  }
+}
+
+final Pointer<NativeFunction<UniffiCallbackInterfaceNewEventsListenerMethod0>>
+newEventsListenerOnEventPointer =
+    (NativeCallable<UniffiCallbackInterfaceNewEventsListenerMethod0>.listener(
+      newEventsListenerOnEvent,
+    )..keepIsolateAlive = false).nativeFunction;
+void newEventsListenerFreeCallback(int handle) {
+  try {
+    FfiConverterCallbackInterfaceNewEventsListener._handleMap.remove(handle);
+  } catch (e) {}
+}
+
+final Pointer<NativeFunction<UniffiCallbackInterfaceNewEventsListenerFree>>
+newEventsListenerFreePointer =
+    (NativeCallable<UniffiCallbackInterfaceNewEventsListenerFree>.listener(
+      newEventsListenerFreeCallback,
+    )..keepIsolateAlive = false).nativeFunction;
+int newEventsListenerCloneCallback(int handle) {
+  try {
+    final obj = FfiConverterCallbackInterfaceNewEventsListener._handleMap.get(
+      handle,
+    );
+    final newHandle = FfiConverterCallbackInterfaceNewEventsListener._handleMap
+        .insert(obj);
+    return newHandle;
+  } catch (e) {
+    return 0;
+  }
+}
+
+final Pointer<NativeFunction<UniffiCallbackInterfaceNewEventsListenerClone>>
+newEventsListenerClonePointer =
+    Pointer.fromFunction<UniffiCallbackInterfaceNewEventsListenerClone>(
+      newEventsListenerCloneCallback,
+      0,
+    );
+late final Pointer<UniffiVTableCallbackInterfaceNewEventsListener>
+newEventsListenerVTable;
+void initNewEventsListenerVTable() {
+  if (FfiConverterCallbackInterfaceNewEventsListener._vtableInitialized) {
+    return;
+  }
+  newEventsListenerVTable =
+      calloc<UniffiVTableCallbackInterfaceNewEventsListener>();
+  newEventsListenerVTable.ref.uniffiFree = newEventsListenerFreePointer;
+  newEventsListenerVTable.ref.uniffiClone = newEventsListenerClonePointer;
+  newEventsListenerVTable.ref.onEvent = newEventsListenerOnEventPointer;
+  rustCall((status) {
+    uniffi_matrix_sdk_ffi_fn_init_callback_vtable_neweventslistener(
+      newEventsListenerVTable,
+    );
+    checkCallStatus(NullRustCallStatusErrorHandler(), status);
+  });
+  FfiConverterCallbackInterfaceNewEventsListener._vtableInitialized = true;
 }
 
 abstract class NotificationSettingsDelegate {
@@ -73645,6 +74000,51 @@ class FfiConverterSequenceKnockRequest {
   }
 }
 
+class FfiConverterSequenceKnownDevice {
+  static List<KnownDevice> lift(RustBuffer buf) {
+    return FfiConverterSequenceKnownDevice.read(buf.asUint8List()).value;
+  }
+
+  static LiftRetVal<List<KnownDevice>> read(Uint8List buf) {
+    List<KnownDevice> res = [];
+    final length = buf.buffer.asByteData(buf.offsetInBytes).getInt32(0);
+    int offset = buf.offsetInBytes + 4;
+    for (var i = 0; i < length; i++) {
+      final ret = FfiConverterKnownDevice.read(
+        Uint8List.view(buf.buffer, offset),
+      );
+      offset += ret.bytesRead;
+      res.add(ret.value);
+    }
+    return LiftRetVal(res, offset - buf.offsetInBytes);
+  }
+
+  static int write(List<KnownDevice> value, Uint8List buf) {
+    buf.buffer.asByteData(buf.offsetInBytes).setInt32(0, value.length);
+    int offset = buf.offsetInBytes + 4;
+    for (var i = 0; i < value.length; i++) {
+      offset += FfiConverterKnownDevice.write(
+        value[i],
+        Uint8List.view(buf.buffer, offset),
+      );
+    }
+    return offset - buf.offsetInBytes;
+  }
+
+  static int allocationSize(List<KnownDevice> value) {
+    return value
+            .map((l) => FfiConverterKnownDevice.allocationSize(l))
+            .fold(0, (a, b) => a + b) +
+        4;
+  }
+
+  static RustBuffer lower(List<KnownDevice> value) {
+    final buf = Uint8List(allocationSize(value));
+    write(value, buf);
+    return toRustBuffer(buf);
+  }
+}
+
 class FfiConverterSequenceLeaveSpaceRoom {
   static List<LeaveSpaceRoom> lift(RustBuffer buf) {
     return FfiConverterSequenceLeaveSpaceRoom.read(buf.asUint8List()).value;
@@ -77479,6 +77879,16 @@ uniffi_matrix_sdk_ffi_fn_method_client_is_login_with_qr_code_supported(
   Pointer<Void> ptr,
 );
 
+@Native<Pointer<Void> Function(Pointer<Void>, Uint64, Pointer<RustCallStatus>)>(
+  assetId: _uniffiAssetId,
+)
+external Pointer<Void>
+uniffi_matrix_sdk_ffi_fn_method_client_subscribe_to_new_events(
+  Pointer<Void> ptr,
+  int listener,
+  Pointer<RustCallStatus> uniffiStatus,
+);
+
 @Native<Pointer<Void> Function(Pointer<Void>, Pointer<RustCallStatus>)>(
   assetId: _uniffiAssetId,
 )
@@ -78023,6 +78433,14 @@ uniffi_matrix_sdk_ffi_fn_method_encryption_is_last_device(Pointer<Void> ptr);
 @Native<Pointer<Void> Function(Pointer<Void>, RustBuffer)>(
   assetId: _uniffiAssetId,
 )
+external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_encryption_known_devices(
+  Pointer<Void> ptr,
+  RustBuffer user_id,
+);
+
+@Native<Pointer<Void> Function(Pointer<Void>, RustBuffer)>(
+  assetId: _uniffiAssetId,
+)
 external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_encryption_recover(
   Pointer<Void> ptr,
   RustBuffer recovery_key,
@@ -78081,6 +78499,14 @@ uniffi_matrix_sdk_ffi_fn_method_encryption_reset_identity(Pointer<Void> ptr);
 external Pointer<Void>
 uniffi_matrix_sdk_ffi_fn_method_encryption_reset_recovery_key(
   Pointer<Void> ptr,
+);
+
+@Native<Pointer<Void> Function(Pointer<Void>, RustBuffer)>(
+  assetId: _uniffiAssetId,
+)
+external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_encryption_sign_message(
+  Pointer<Void> ptr,
+  RustBuffer message,
 );
 
 @Native<Pointer<Void> Function(Pointer<Void>, RustBuffer, RustBuffer)>(
@@ -79492,6 +79918,15 @@ external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_room_load_composer_draft(
   assetId: _uniffiAssetId,
 )
 external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_room_load_or_fetch_event(
+  Pointer<Void> ptr,
+  RustBuffer event_id,
+);
+
+@Native<Pointer<Void> Function(Pointer<Void>, RustBuffer)>(
+  assetId: _uniffiAssetId,
+)
+external Pointer<Void>
+uniffi_matrix_sdk_ffi_fn_method_room_load_or_fetch_event_json(
   Pointer<Void> ptr,
   RustBuffer event_id,
 );
@@ -81863,6 +82298,17 @@ external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_timeline_send_reply(
 );
 
 @Native<
+  Pointer<Void> Function(Pointer<Void>, Pointer<Void>, RustBuffer, RustBuffer)
+>(assetId: _uniffiAssetId)
+external Pointer<Void>
+uniffi_matrix_sdk_ffi_fn_method_timeline_send_reply_with_extra_content(
+  Pointer<Void> ptr,
+  Pointer<Void> msg,
+  RustBuffer event_id,
+  RustBuffer extra_content_json,
+);
+
+@Native<
   Pointer<Void> Function(Pointer<Void>, RustBuffer, RustBuffer, RustBuffer)
 >(assetId: _uniffiAssetId)
 external Pointer<Void> uniffi_matrix_sdk_ffi_fn_method_timeline_send_sticker(
@@ -82550,6 +82996,13 @@ external void uniffi_matrix_sdk_ffi_fn_init_callback_vtable_sendqueuelistener(
 external void
 uniffi_matrix_sdk_ffi_fn_init_callback_vtable_typingnotificationslistener(
   Pointer<UniffiVTableCallbackInterfaceTypingNotificationsListener> vtable,
+);
+
+@Native<Void Function(Pointer<UniffiVTableCallbackInterfaceNewEventsListener>)>(
+  assetId: _uniffiAssetId,
+)
+external void uniffi_matrix_sdk_ffi_fn_init_callback_vtable_neweventslistener(
+  Pointer<UniffiVTableCallbackInterfaceNewEventsListener> vtable,
 );
 
 @Native<
@@ -84038,6 +84491,10 @@ uniffi_matrix_sdk_ffi_checksum_method_client_is_login_with_qr_code_supported();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
+uniffi_matrix_sdk_ffi_checksum_method_client_subscribe_to_new_events();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int
 uniffi_matrix_sdk_ffi_checksum_method_homeservercapabilities_can_change_avatar();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
@@ -84237,6 +84694,9 @@ uniffi_matrix_sdk_ffi_checksum_method_encryption_is_dehydrated_device_supported(
 external int uniffi_matrix_sdk_ffi_checksum_method_encryption_is_last_device();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int uniffi_matrix_sdk_ffi_checksum_method_encryption_known_devices();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int uniffi_matrix_sdk_ffi_checksum_method_encryption_recover();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
@@ -84264,6 +84724,9 @@ external int uniffi_matrix_sdk_ffi_checksum_method_encryption_reset_identity();
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
 uniffi_matrix_sdk_ffi_checksum_method_encryption_reset_recovery_key();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int uniffi_matrix_sdk_ffi_checksum_method_encryption_sign_message();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
@@ -84681,6 +85144,10 @@ external int uniffi_matrix_sdk_ffi_checksum_method_room_load_composer_draft();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int uniffi_matrix_sdk_ffi_checksum_method_room_load_or_fetch_event();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int
+uniffi_matrix_sdk_ffi_checksum_method_room_load_or_fetch_event_json();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
@@ -85473,6 +85940,10 @@ external int uniffi_matrix_sdk_ffi_checksum_method_timeline_send_read_receipt();
 external int uniffi_matrix_sdk_ffi_checksum_method_timeline_send_reply();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int
+uniffi_matrix_sdk_ffi_checksum_method_timeline_send_reply_with_extra_content();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int uniffi_matrix_sdk_ffi_checksum_method_timeline_send_sticker();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
@@ -85781,6 +86252,9 @@ uniffi_matrix_sdk_ffi_checksum_method_sendqueuelistener_on_update();
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
 uniffi_matrix_sdk_ffi_checksum_method_typingnotificationslistener_call();
+
+@Native<Uint16 Function()>(assetId: _uniffiAssetId)
+external int uniffi_matrix_sdk_ffi_checksum_method_neweventslistener_on_event();
 
 @Native<Uint16 Function()>(assetId: _uniffiAssetId)
 external int
@@ -86560,6 +87034,10 @@ void _checkApiChecksums() {
       8824) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
+  if (uniffi_matrix_sdk_ffi_checksum_method_client_subscribe_to_new_events() !=
+      43076) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
   if (uniffi_matrix_sdk_ffi_checksum_method_homeservercapabilities_can_change_avatar() !=
       36643) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
@@ -86768,6 +87246,10 @@ void _checkApiChecksums() {
       24421) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
+  if (uniffi_matrix_sdk_ffi_checksum_method_encryption_known_devices() !=
+      32296) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
   if (uniffi_matrix_sdk_ffi_checksum_method_encryption_recover() != 50803) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
@@ -86797,6 +87279,10 @@ void _checkApiChecksums() {
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_encryption_reset_recovery_key() !=
       28581) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
+  if (uniffi_matrix_sdk_ffi_checksum_method_encryption_sign_message() !=
+      51288) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_encryption_start_dehydrated_devices() !=
@@ -87234,6 +87720,10 @@ void _checkApiChecksums() {
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_room_load_or_fetch_event() !=
       16576) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
+  if (uniffi_matrix_sdk_ffi_checksum_method_room_load_or_fetch_event_json() !=
+      62057) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_room_load_or_fetch_event_with_relations() !=
@@ -88047,6 +88537,10 @@ void _checkApiChecksums() {
   if (uniffi_matrix_sdk_ffi_checksum_method_timeline_send_reply() != 37856) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
+  if (uniffi_matrix_sdk_ffi_checksum_method_timeline_send_reply_with_extra_content() !=
+      61637) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
   if (uniffi_matrix_sdk_ffi_checksum_method_timeline_send_sticker() != 48023) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
@@ -88375,6 +88869,10 @@ void _checkApiChecksums() {
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_typingnotificationslistener_call() !=
       39527) {
+    throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
+  }
+  if (uniffi_matrix_sdk_ffi_checksum_method_neweventslistener_on_event() !=
+      10499) {
     throw UniffiInternalError.panicked("UniFFI API checksum mismatch");
   }
   if (uniffi_matrix_sdk_ffi_checksum_method_roommessagelikeeventslistener_on_event() !=

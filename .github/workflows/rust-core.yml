@@ -10,6 +10,9 @@ on:
     paths:
       - packages/keepr_matrix/**
       - lib/core/**
+      - lib/vibe/chat/core_pq.dart
+      - lib/vibe/chat/core_upkeep.dart
+      - lib/vibe/chat/core_big_files.dart
       - test/core_test.dart
       - .github/actions/matrix-library/**
       - .github/workflows/rust-core.yml
@@ -107,7 +110,7 @@ jobs:
           Y
           docker run -d --name syn -v /tmp/syn:/data -p 8008:8008 matrixdotorg/synapse:latest
           for i in $(seq 60); do curl -sf localhost:8008/health && break; sleep 1; done
-          for u in anna ben cara dan eve finn gita hari; do
+          for u in anna ben cara dan eve finn gita hari ida jon; do
             docker exec syn register_new_matrix_user -c /data/homeserver.yaml -u $u -p pass --no-admin http://localhost:8008
           done
       - name: Two accounts talk

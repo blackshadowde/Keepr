@@ -17,6 +17,14 @@ const _round = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
 );
 
+/// Something more for the chat you're in.
+typedef CoreSheetRow = ({
+  IconData icon,
+  String title,
+  String? value,
+  VoidCallback? onTap,
+});
+
 abstract class CoreChatSheet {
   /// Pin, mute, archive, lock, read, leave.
   static Future<void> show(
@@ -25,19 +33,22 @@ abstract class CoreChatSheet {
     CoreChat chat, {
     required VoidCallback onOpen,
     bool space = false,
+    List<CoreSheetRow> here = const [],
   }) async {
     VibeHaptics.medium();
-    final pick = await showVibeSheet<String>(
+    final pick = await showVibeSheet<Object>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
       isScrollControlled: true,
       backgroundColor: VibeSettingsStyle.page(context),
       shape: _round,
-      builder: (_) => _Sheet(account: account, chat: chat, space: space),
+      builder: (_) => _Sheet(account: account, chat: chat, space: space, here: here),
     );
     if (pick == null || !context.mounted) return;
     switch (pick) {
+      case final VoidCallback more:
+        more();
       case 'open':
         onOpen();
       case 'lock':
@@ -196,10 +207,12 @@ class _Sheet extends StatefulWidget {
   final CoreAccount account;
   final CoreChat chat;
   final bool space;
+  final List<CoreSheetRow> here;
   const _Sheet({
     required this.account,
     required this.chat,
     required this.space,
+    required this.here,
   });
 
   @override
@@ -317,11 +330,22 @@ class _SheetState extends State<_Sheet> {
           const SizedBox(height: 14),
           VibeCard(
             children: [
-              row(
-                Icons.chat_bubble_rounded,
-                widget.space ? 'Open space' : 'Open chat',
-                'open',
-              ),
+              if (widget.here.isEmpty)
+                row(
+                  Icons.chat_bubble_rounded,
+                  widget.space ? 'Open space' : 'Open chat',
+                  'open',
+                ),
+              for (final r in widget.here)
+                VibeSettingsRow(
+                  icon: r.icon,
+                  title: r.title,
+                  value: r.value,
+                  chevron: false,
+                  onTap: r.onTap == null
+                      ? null
+                      : () => Navigator.pop(context, r.onTap),
+                ),
               if (chat.fresh)
                 row(Icons.mark_chat_read_rounded, 'Mark as read', 'read'),
               if (!widget.space)

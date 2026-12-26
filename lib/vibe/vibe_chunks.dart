@@ -43,27 +43,34 @@ abstract class VibeChunks {
   static bool needsSplit(int size, int? serverLimit) =>
       size > _limit(serverLimit) * 0.9;
 
-  static int _partSizeFor(int? serverLimit) =>
+  static int partSizeFor(int? serverLimit) =>
       min(_partSize, (_limit(serverLimit) * 0.8).floor());
 
   static int partCount(int size, int? serverLimit) =>
-      (size / _partSizeFor(serverLimit)).ceil();
+      (size / partSizeFor(serverLimit)).ceil();
 
   /// The caution dialog. Returns true if the user wants to send in parts.
   static Future<bool> confirm(
     BuildContext context,
     MatrixFile file,
     int? serverLimit,
+  ) => confirmFor(context, file.name, file.bytes.length, serverLimit);
+
+  static Future<bool> confirmFor(
+    BuildContext context,
+    String name,
+    int size,
+    int? serverLimit,
   ) async {
-    final parts = partCount(file.bytes.length, serverLimit);
+    final parts = partCount(size, serverLimit);
     if (parts > _maxParts) {
       await showOkAlertDialog(
         context: context,
         title: 'File too big',
         message:
-            '${file.name} is ${file.bytes.length.sizeString}. '
+            '$name is ${size.sizeString}. '
             'Keepr can send files up to '
-            '${(_maxParts * _partSizeFor(serverLimit)).sizeString}.',
+            '${(_maxParts * partSizeFor(serverLimit)).sizeString}.',
       );
       return false;
     }
@@ -71,7 +78,7 @@ abstract class VibeChunks {
       context: context,
       title: 'Large file',
       message:
-          'Your file (${file.bytes.length.sizeString}) is more than the '
+          'Your file (${size.sizeString}) is more than the '
           'allowed size limit (${_limit(serverLimit).sizeString}).\n\n'
           'To send it, Keepr will split it into $parts parts.\n\n'
           'This only works if the person on the other side also uses Keepr. '
@@ -95,10 +102,9 @@ abstract class VibeChunks {
   }) async {
     final bytes = file.bytes;
     final size = bytes.length;
-    final partSize = _partSizeFor(serverLimit);
+    final partSize = partSizeFor(serverLimit);
     final total = (size / partSize).ceil();
-    final id =
-        '${DateTime.now().millisecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+    final id = newId();
     final mime = file.mimeType;
     final sent = <String>[];
 
@@ -107,22 +113,21 @@ abstract class VibeChunks {
       final end = min(start + partSize, size);
       final part = MatrixFile(
         bytes: Uint8List.sublistView(bytes, start, end),
-        name: '${file.name}.part${i + 1}of$total',
+        name: partName(file.name, i, total),
         mimeType: 'application/octet-stream',
       );
       final last = i == total - 1;
       final extra = <String, Object?>{
         'body': '📦 ${file.name} (part ${i + 1} of $total, open in Keepr)',
-        key: {
-          'v': 1,
-          'id': id,
-          'index': i,
-          'total': total,
-          'name': file.name,
-          'mimetype': mime,
-          'size': size,
-          if (last) 'parts': List<String>.of(sent),
-        },
+        key: mark(
+          id: id,
+          index: i,
+          total: total,
+          name: file.name,
+          mime: mime,
+          size: size,
+          parts: last ? List<String>.of(sent) : null,
+        ),
       };
 
       // Same txid on every attempt, so a retry replaces the failed bubble
@@ -161,10 +166,40 @@ abstract class VibeChunks {
     }
   }
 
+  static String newId() =>
+      '${DateTime.now().millisecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+
+  static String partName(String name, int i, int total) =>
+      '$name.part${i + 1}of$total';
+
+  /// What says that a file is part [index] of a larger one. The last part
+  /// has the ids of the earlier [parts].
+  static Map<String, Object?> mark({
+    required String id,
+    required int index,
+    required int total,
+    required String name,
+    required String mime,
+    required int size,
+    List<String>? parts,
+  }) => {
+    'v': 1,
+    'id': id,
+    'index': index,
+    'total': total,
+    'name': name,
+    'mimetype': mime,
+    'size': size,
+    'parts': ?parts,
+  };
+
   /// The `chat.keepr.chunk` block of [event], or null if it is not a part.
-  static Map<String, Object?>? info(Event event) {
+  static Map<String, Object?>? info(Event event) => read(
     // also the old key (sent before the rename, or by the old version)
-    final c = event.content[key] ?? event.content['chat.vibe.chunk'];
+    event.content[key] ?? event.content['chat.vibe.chunk'],
+  );
+
+  static Map<String, Object?>? read(Object? c) {
     if (c is! Map) return null;
     final m = Map<String, Object?>.from(c);
     if (m['id'] is! String || m['index'] is! int || m['total'] is! int) {
@@ -177,8 +212,43 @@ abstract class VibeChunks {
 /// What a part looks like in the chat. Earlier parts are a small line; the
 /// last part is the card with "Download & save".
 class VibeChunkCard extends StatefulWidget {
-  final Event event;
-  const VibeChunkCard(this.event, {super.key});
+  final Map<String, Object?> info;
+
+  /// The part this card is on.
+  final String id;
+  final bool sending;
+
+  /// Gets one part: what it says about itself, and its bytes.
+  final Future<({Map<String, Object?>? info, Uint8List bytes})?> Function(
+    String id,
+  )
+  part;
+  const VibeChunkCard.of({
+    required this.info,
+    required this.id,
+    required this.sending,
+    required this.part,
+    super.key,
+  });
+
+  VibeChunkCard(Event event, {Key? key})
+    : this.of(
+        key: key,
+        info: VibeChunks.info(event)!,
+        id: event.eventId,
+        sending: !event.status.isSent,
+        part: (id) async {
+          final ev = id == event.eventId
+              ? event
+              : await event.room.getEventById(EventId(id));
+          return ev == null
+              ? null
+              : (
+                  info: VibeChunks.info(ev),
+                  bytes: (await ev.downloadAndDecryptAttachment()).bytes,
+                );
+        },
+      );
 
   @override
   State<VibeChunkCard> createState() => _VibeChunkCardState();
@@ -189,7 +259,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
   String? _error;
   MatrixFile? _joined;
 
-  Map<String, Object?> get _info => VibeChunks.info(widget.event)!;
+  Map<String, Object?> get _info => widget.info;
 
   // split videos can be played once joined, not only saved
   bool get _isVideo {
@@ -218,7 +288,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
     final earlier = (info['parts'] is List)
         ? (info['parts'] as List).whereType<String>().toList()
         : <String>[];
-    final ids = [...earlier, widget.event.eventId];
+    final ids = [...earlier, widget.id];
 
     setState(() {
       _error = null;
@@ -235,20 +305,17 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
       for (var i = 0; i < total; i++) {
         if (!mounted) return;
         setState(() => _progress = 'Downloading part ${i + 1} of $total…');
-        final ev = ids[i] == widget.event.eventId
-            ? widget.event
-            : await widget.event.room.getEventById(EventId(ids[i]));
-        if (ev == null) {
+        final got = await widget.part(ids[i]);
+        if (got == null) {
           throw Exception('Part ${i + 1} of $total is missing.');
         }
-        final pInfo = VibeChunks.info(ev);
+        final pInfo = got.info;
         if (pInfo == null ||
             pInfo['id'] != info['id'] ||
             pInfo['index'] != i) {
           throw Exception('Part ${i + 1} of $total does not match.');
         }
-        final f = await ev.downloadAndDecryptAttachment();
-        out.add(f.bytes);
+        out.add(got.bytes);
       }
       final bytes = out.takeBytes();
       if (size is int && bytes.length != size) {
@@ -308,7 +375,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
       );
     }
 
-    final sending = !widget.event.status.isSent;
+    final sending = widget.sending;
     final joined = _joined;
     return Container(
       constraints: const BoxConstraints(maxWidth: 320),
