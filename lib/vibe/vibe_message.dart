@@ -966,7 +966,8 @@ class VibeMessage extends StatelessWidget {
               } else {
                 final meta = bubbleInk.withValues(alpha: 0.62);
                 final name = sender.calcDisplayname();
-                final maxW = MediaQuery.sizeOf(context).width * 0.76 +
+                final maxW =
+                    math.min(MediaQuery.sizeOf(context).width, 640.0) * 0.76 +
                     (last ? 0 : reach);
                 // text clears the picture: the last one's box starts after
                 // it, the others reach there themselves
@@ -1461,6 +1462,18 @@ class VibeMessage extends StatelessWidget {
                           } else {
                             onSelect(event);
                           }
+                        },
+                  // a mouse: the same menu, open until you pick
+                  onSecondaryTapUp: longPressSelect
+                      ? null
+                      : (_) {
+                          final box = context.findRenderObject();
+                          if (box is RenderBox && box.hasSize) {
+                            VibeMessageOrbit.hold(
+                              box.localToGlobal(Offset.zero) & box.size,
+                            );
+                          }
+                          (onLongPress ?? onSelect)(event);
                         },
                   // keep following the finger after the menu opens, so it
                   // can glide onto an action and let go

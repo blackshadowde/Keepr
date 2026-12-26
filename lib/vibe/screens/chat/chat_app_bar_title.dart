@@ -85,8 +85,8 @@ class ChatAppBarTitle extends StatelessWidget {
             highlightColor: Colors.transparent,
             onTap: controller.isArchived
                 ? null
-                : () => VibeThemes.isThreeColumnMode(context)
-                      ? controller.toggleDisplayChatDetailsColumn()
+                : () => VibeThemes.isColumnMode(context)
+                      ? controller.openDetails()
                       : context.go('/rooms/${room.id}/details'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,8 +271,8 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
         avatarUrl: room.avatar,
         currentRoomId: room.id,
       );
-    } else if (VibeThemes.isThreeColumnMode(context)) {
-      widget.controller.toggleDisplayChatDetailsColumn();
+    } else if (VibeThemes.isColumnMode(context)) {
+      widget.controller.openDetails();
     } else {
       context.go('/rooms/${room.id}/details');
     }

@@ -24,6 +24,8 @@ import 'package:vibe/vibe/vibe_start_pane.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_own_profile.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
+import 'package:vibe/config/themes.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/vibe/vibe_live_map.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
@@ -93,12 +95,18 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     setState(() => selectedId = id);
   }
 
+  /// New chat, asked for on the empty side of a tablet.
+  void _onStart() {
+    if (mounted) setState(() => selectedId = _startId);
+  }
+
   @override
   void initState() {
     super.initState();
     VibeLock.changes.addListener(_onLockChange);
     VibeHomeFilters.changes.addListener(_onFilters);
     VibeCommunities.select.addListener(_onSelectCommunity);
+    VibeNoChat.start.addListener(_onStart);
   }
 
   @override
@@ -106,6 +114,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     VibeLock.changes.removeListener(_onLockChange);
     VibeHomeFilters.changes.removeListener(_onFilters);
     VibeCommunities.select.removeListener(_onSelectCommunity);
+    VibeNoChat.start.removeListener(_onStart);
     VibeSwipe.reset();
     super.dispose();
   }
@@ -137,6 +146,8 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     }
     if (!_dragging) {
       if (_busy || d.delta.dx >= 0) return;
+      // the chat is already beside the list
+      if (VibeThemes.isColumnMode(context)) return;
       final id = _targetId();
       if (id == null) return;
       _dragging = true;

@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/config/themes.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:flutter/material.dart';
 
 class TwoColumnLayout extends StatelessWidget {
@@ -19,24 +19,11 @@ class TwoColumnLayout extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return ScaffoldMessenger(
       child: Scaffold(
-        body: Row(
-          children: [
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(),
-              width:
-                  VibeThemes.columnWidth +
-                  (hasNavigationRail ? VibeThemes.navRailWidth : 0),
-              child: mainView,
-            ),
-            Container(width: 1.0, color: theme.dividerColor),
-            Expanded(child: ClipRRect(child: sideView)),
-          ],
-        ),
+        // each side keeps clear of the keyboard by itself
+        resizeToAvoidBottomInset: false,
+        body: VibePanes(list: mainView, page: sideView),
       ),
     );
   }

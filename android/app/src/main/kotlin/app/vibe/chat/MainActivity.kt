@@ -78,7 +78,14 @@ class MainActivity : FlutterFragmentActivity() {
                     // in a call the slowest smooth rate (60 Hz) will do
                     val calm = modes.filter { it.refreshRate >= 59f }
                     if (calmScreen && calm.isNotEmpty()) calm.minByOrNull { it.refreshRate }
-                    else modes.maxByOrNull { it.refreshRate }
+                    else {
+                        // a tablet's many pixels don't fit 144 times a
+                        // second: a steady 120 looks smoother than skipping
+                        val big = current.physicalWidth.toLong() *
+                            current.physicalHeight > 4_000_000L
+                        val fit = modes.filter { !big || it.refreshRate <= 121f }
+                        (fit.ifEmpty { modes }).maxByOrNull { it.refreshRate }
+                    }
                 } ?: return
             val params = window.attributes
             params.preferredDisplayModeId = best.modeId

@@ -34,7 +34,7 @@ import 'package:vibe/vibe/screens/settings/settings.dart';
 import 'package:vibe/vibe/screens/settings_emotes/settings_emotes.dart';
 import 'package:vibe/vibe/screens/sign_in/sign_in_page.dart';
 import 'package:vibe/widgets/config_viewer.dart';
-import 'package:vibe/widgets/layouts/empty_page.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/widgets/layouts/two_column_layout.dart';
 import 'package:vibe/widgets/log_view.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -148,7 +148,7 @@ abstract class AppRoutes {
             context,
             state,
             VibeThemes.isColumnMode(context)
-                ? const EmptyPage()
+                ? const VibeNoChat()
                 : ChatList(
                     activeChat: state.pathParameters['roomid'],
                     activeSpace: state.uri.queryParameters['spaceId'],
@@ -220,7 +220,7 @@ abstract class AppRoutes {
                     context,
                     state,
                     VibeThemes.isColumnMode(context)
-                        ? const EmptyPage()
+                        ? const VibeSettingsTheme(child: VibeStylePage())
                         : const Settings(),
                   ),
                   routes: [

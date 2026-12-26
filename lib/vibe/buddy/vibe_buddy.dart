@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -1778,6 +1779,8 @@ class _VibeBuddyDimState extends State<VibeBuddyDim> {
   @override
   Widget build(BuildContext context) {
     final child = KeyedSubtree(key: _key, child: widget.child);
+    // recolouring a big screen on every frame costs too much
+    if (VibePanes.big(context)) return child;
     return ValueListenableBuilder<bool>(
       valueListenable: VibeBuddy.dozing,
       builder: (context, dozing, _) => TweenAnimationBuilder<double>(

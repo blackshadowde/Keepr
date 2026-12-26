@@ -43,7 +43,8 @@ import 'package:vibe/vibe/screens/chat/event_info_dialog.dart';
 import 'package:vibe/vibe/screens/chat/start_poll_bottom_sheet.dart';
 import 'package:vibe/vibe/screens/chat/trust_user_key_dialog.dart';
 import 'package:vibe/vibe/screens/chat/utils/web_file_to_x_file.dart';
-import 'package:vibe/vibe/screens/chat_details/chat_details.dart';
+import 'package:vibe/vibe/vibe_dm_detail.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/utils/adaptive_bottom_sheet.dart';
 import 'package:vibe/utils/error_reporter.dart';
 import 'package:vibe/utils/file_selector.dart';
@@ -609,9 +610,22 @@ class ChatController extends State<ChatPageWithRoom>
       return KeyEventResult.handled;
     }
 
+    if (evt is KeyDownEvent &&
+        evt.logicalKey == LogicalKeyboardKey.escape &&
+        activeThreadId != null) {
+      closeThread();
+      return KeyEventResult.handled;
+    }
+
+    // a real keyboard's own key (the one on the screen has none) sends too
+    final realEnter =
+        PlatformInfos.isMobile &&
+        (evt.physicalKey == PhysicalKeyboardKey.enter ||
+            evt.physicalKey == PhysicalKeyboardKey.numpadEnter);
+
     if (!HardwareKeyboard.instance.isShiftPressed &&
         evt.logicalKey.keyLabel == 'Enter' &&
-        AppSettings.sendOnEnter.value) {
+        (AppSettings.sendOnEnter.value || realEnter)) {
       if (evt is KeyDownEvent) {
         send();
       }
@@ -2207,7 +2221,24 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final ValueNotifier<bool> _displayChatDetailsColumn;
 
+  /// Open over the chat, on a tablet held upright.
+  bool _detailsOver = false;
+
+  /// The chat's details: beside it or over it on a tablet (the same button
+  /// closes them), a page of their own on a phone.
+  void openDetails() {
+    if (VibePanes.of(context) == null) {
+      VibeDmDetail.openFromChat(context, room);
+    } else {
+      toggleDisplayChatDetailsColumn();
+    }
+  }
+
   Future<void> toggleDisplayChatDetailsColumn() async {
+    if (!VibeThemes.isThreeColumnMode(context)) {
+      setState(() => _detailsOver = !_detailsOver);
+      return;
+    }
     await AppSettings.displayChatDetailsColumn.setItem(
       !_displayChatDetailsColumn.value,
     );
@@ -2216,7 +2247,6 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Actions(
       actions: kIsWeb
           ? {}
@@ -2226,36 +2256,25 @@ class ChatController extends State<ChatPageWithRoom>
                     _handleClipboardImagePaste(),
               ),
             },
-      child: Row(
-        children: [
-          Expanded(
-            child: VibeLockGate(roomId: roomId, child: ChatView(this)),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _displayChatDetailsColumn,
+        child: VibeLockGate(roomId: roomId, child: ChatView(this)),
+        builder: (context, column, chat) => VibeSide(
+          open:
+              VibePanes.of(context) != null &&
+              room.membership == Membership.join &&
+              (VibeThemes.isThreeColumnMode(context) ? column : _detailsOver),
+          chat: chat!,
+          onClose: toggleDisplayChatDetailsColumn,
+          side: (_) => Scaffold(
+            body: VibeDmDetail(
+              room: room,
+              settings: true,
+              onBack: toggleDisplayChatDetailsColumn,
+              onOpenChat: toggleDisplayChatDetailsColumn,
+            ),
           ),
-          ValueListenableBuilder(
-            valueListenable: _displayChatDetailsColumn,
-            builder: (context, displayChatDetailsColumn, _) =>
-                !VibeThemes.isThreeColumnMode(context) ||
-                    room.membership != Membership.join ||
-                    !displayChatDetailsColumn
-                ? const SizedBox(height: double.infinity, width: 0)
-                : Container(
-                    width: VibeThemes.columnWidth,
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(width: 1, color: theme.dividerColor),
-                      ),
-                    ),
-                    child: ChatDetails(
-                      roomId: roomId,
-                      embeddedCloseButton: IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: toggleDisplayChatDetailsColumn,
-                      ),
-                    ),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }

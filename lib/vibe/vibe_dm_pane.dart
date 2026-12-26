@@ -449,6 +449,7 @@ class _DmTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
+        onSecondaryTap: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
           child: Row(

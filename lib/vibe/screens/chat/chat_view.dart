@@ -8,6 +8,8 @@ import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
 import 'package:vibe/vibe/buddy/bujji_gift_float.dart';
 import 'package:vibe/vibe/vibe_drop_tray.dart';
+import 'package:vibe/vibe/vibe_baked_photo.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_wallpaper.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_stale_keyboard.dart';
@@ -149,16 +151,17 @@ class ChatView extends StatelessWidget {
                           controller.searching
                     ? null
                     : Center(child: _BackUnread(controller.room)),
-                titleSpacing: VibeThemes.isColumnMode(context) ? 24 : 0,
+                titleSpacing: 0,
                 title: controller.searching
-                    ? _SearchIsland(controller)
+                    ? _Middle(child: _SearchIsland(controller))
                     : controller.activeThreadId != null
                     ? _ThreadTitle(controller)
                     // pull the name down to dock this chat
                     // selecting: the count, as before
                     : !_pill(controller)
                     ? ChatAppBarTitle(controller)
-                    : VibeDockPull(
+                    : _Middle(
+                        child: VibeDockPull(
                         child: ChatTitlePill(
                           controller,
                           leading: VibeThemes.isColumnMode(context)
@@ -177,15 +180,12 @@ class ChatView extends StatelessWidget {
                               IconButton(
                                 tooltip: 'More',
                                 icon: const Icon(Icons.more_vert_rounded),
-                                onPressed: () => VibeDmDetail.openFromChat(
-                                  context,
-                                  controller.room,
-                                ),
+                                onPressed: controller.openDetails,
                               ),
                             ],
                           ],
                         ),
-                      ),
+                      )),
                 actions: controller.searching
                     ? const []
                     : _pill(controller)
@@ -389,13 +389,18 @@ class ChatView extends StatelessWidget {
                           valueListenable: VibeWallpaper.version,
                           builder: (context, _, _) {
                             // your photo
-                            Widget photo() => VibeWallpaperPhoto(
-                              uri: accountConfig.wallpaperUrl!,
+                            Widget photo() => VibeBakedPhoto(
+                              id: '${accountConfig.wallpaperUrl}',
+                              load: () => controller.room.client
+                                  .downloadMxcCached(
+                                    accountConfig.wallpaperUrl!,
+                                    isThumbnail: false,
+                                  ),
                               opacity: accountConfig.wallpaperOpacity ?? 0.5,
                               blur: accountConfig.wallpaperBlur ?? 3.0,
-                              width: MediaQuery.sizeOf(context).width,
-                              height: MediaQuery.sizeOf(context).height,
-                              full: true,
+                              tint: theme.colorScheme.primary.withValues(
+                                alpha: .14,
+                              ),
                             );
                             return Positioned(
                               left: 0,
@@ -454,8 +459,7 @@ class ChatView extends StatelessWidget {
                         ),
                         // messages nearing the island grow dull and soft,
                         // so they never fight with it
-                        if ((_pill(controller) || controller.searching) &&
-                            !VibeThemes.isColumnMode(context))
+                        if (_pill(controller) || controller.searching)
                           Positioned(
                             top: 0,
                             left: 0,
@@ -758,6 +762,25 @@ class ChatView extends StatelessWidget {
 /// bar as a floating pill.
 /// The band under the chat's island: messages passing under it blur more
 /// and more and fade toward the page colour, strongest at the top.
+/// In line with the messages: they keep to a column in the middle of a
+/// tablet's pane.
+class _Middle extends StatelessWidget {
+  final Widget child;
+  const _Middle({required this.child});
+
+  @override
+  Widget build(BuildContext context) => VibePanes.of(context) == null
+      ? child
+      : Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: VibeThemes.maxTimelineWidth,
+            ),
+            child: child,
+          ),
+        );
+}
+
 class _TopVeil extends StatelessWidget {
   const _TopVeil();
 
@@ -781,9 +804,12 @@ class _TopVeil extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        band(1, 1.5),
-        band(.72, 2.5),
-        band(.45, 4),
+        // a big screen has too many pixels to blur on every frame
+        if (!VibePanes.big(context)) ...[
+          band(1, 1.5),
+          band(.72, 2.5),
+          band(.45, 4),
+        ],
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
