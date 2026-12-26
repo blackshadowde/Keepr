@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- `keepr-rust`: Unlock your messages: with the recovery key the new engine reads older and new encrypted messages, and shows them in the list ([e1f234798](https://github.com/blackshadowde/keepr/commit/e1f234798fb9532837a07fc9172e5edde15c6274))
 - `keepr-rust`: the home on the new engine: filters, unread cards with a quick reply, pins, mute, archive, locked chats, search, invites, spaces and their channels, finding people, new groups and spaces, public places, invite links. It opens from the new engine's page; today's home is unchanged ([b518964cc](https://github.com/blackshadowde/keepr/commit/b518964cc664af6d535a758bae73ef7449143c81))
 - `keepr-rust`: the new engine's page shows how long finding the server, signing in and the first set-up each take, and today's engine always has its number ([22b34ebd7](https://github.com/blackshadowde/keepr/commit/22b34ebd7d7fb8bed0b2391ea80b2b1e3780552a))
 - `keepr-rust`: signing in on the new engine no longer says it can't find the server: good certificates were taken for revoked. Expired, self-signed and wrong ones are still refused ([bd7ef2f37](https://github.com/blackshadowde/keepr/commit/bd7ef2f3730e1aabcacdc3318557d76e1b0e0164))
