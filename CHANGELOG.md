@@ -5,7 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
-- Photos and videos, sent and received, sit in the message's own card with an even edge round them: joined with the words before and after, the caption and the time inside, your picture or theirs at its foot. A photo is as wide as the card. Photos sent together are in a card too. With low data mode on, a round button with the size under it loads a photo, instead of a label as wide as the picture ([HASH9](https://github.com/blackshadowde/keepr/commit/HASHF))
+- Photos and videos, sent and received, sit in the message's own card with an even edge round them: joined with the words before and after, the caption and the time inside, your picture or theirs at its foot. A photo is as wide as the card. Photos sent together are in a card too. With low data mode on, a round button with the size under it loads a photo, instead of a label as wide as the picture ([a0dfcd24d](https://github.com/blackshadowde/keepr/commit/a0dfcd24d461cbc1661a2085b9f1661b53dbe01a))
 - Quantum-safe (beta): the keys now reach the other side. Servers refused them because of how they were named, so the extra layer never turned on in any chat ([ed6cda9ad](https://github.com/blackshadowde/keepr/commit/ed6cda9ad2e29fc1962c67153555012c90540f56))
 - Hold menu: tapping a card does what it says; before, only sliding onto it worked ([826144b3d](https://github.com/blackshadowde/keepr/commit/826144b3d9f20c6a429744d5f2adbd70f9f0043d))
 - Picked files stay inside the text box when you slide through them ([6b4ad0c5a](https://github.com/blackshadowde/keepr/commit/6b4ad0c5a596fef3cd2182e6ce5201bc3d5e0232))

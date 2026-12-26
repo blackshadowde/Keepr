@@ -1000,15 +1000,28 @@ class VibeMessage extends StatelessWidget {
                   final boxMin = math.min(maxW, math.max(0.0, cardW - (last ? reach : 0)));
                   final inner = math.max(0.0, boxMin - padNear - 14);
                   const frame = 5.0;
-                  final mediaNear = last ? frame : frame + reach;
+                  // the last one's box starts after the round picture: the
+                  // photo goes back over that to the card's edge
+                  const back = reach - frame;
+                  final over = last ? back : 0.0;
+                  final mediaNear = last ? 0.0 : frame;
+                  // where words start, level with the card's other messages
+                  final wordsNear = last ? 14.0 : 14.0 + back;
+                  EdgeInsets wordsPad(double top, double bottom) =>
+                      EdgeInsets.fromLTRB(
+                        picLeft ? wordsNear : 9,
+                        top,
+                        picLeft ? 9 : wordsNear,
+                        bottom,
+                      );
                   // a photo is as wide as the card's other messages, or its
                   // own size when that's more
                   final photo = !media
                       ? null
                       : VibeCards.mediaSize(
                           displayEvent,
-                          least: boxMin - mediaNear - frame,
-                          most: maxW - mediaNear - frame,
+                          least: boxMin - mediaNear - frame + over,
+                          most: maxW - mediaNear - frame + over,
                         );
                   final caption = media ? displayEvent.fileDescription : null;
                   // marked, so the samurai knows where the card is
@@ -1042,7 +1055,15 @@ class VibeMessage extends StatelessWidget {
                               : bubbleInk.withValues(alpha: 0.12),
                           lineNear: padNear,
                         ),
-                        child: Padding(
+                        child: ClipPath(
+                          // the round picture cuts into the photo's corner
+                          clipper: media && last
+                              ? VibeFootCut(left: picLeft, reach: reach)
+                              : null,
+                          clipBehavior: media && last
+                              ? Clip.antiAlias
+                              : Clip.none,
+                          child: Padding(
                           padding: media
                               ? EdgeInsets.fromLTRB(
                                   picLeft ? mediaNear : frame,
@@ -1064,7 +1085,7 @@ class VibeMessage extends StatelessWidget {
                               if (first && !ownMessage && !event.room.isDirectChat)
                                 Padding(
                                   padding: media
-                                      ? const EdgeInsets.fromLTRB(9, 3, 9, 5)
+                                      ? wordsPad(3, 5)
                                       : EdgeInsets.zero,
                                   child: Wrap(
                                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -1087,22 +1108,33 @@ class VibeMessage extends StatelessWidget {
                                   ],
                                 )),
                               if (photo != null) ...[
-                                DefaultTextStyle.merge(
-                                  style: const TextStyle(shadows: []),
-                                  child: text(false, photo),
+                                SizedBox(
+                                  width: photo.width - over,
+                                  height: photo.height,
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Positioned(
+                                        top: 0,
+                                        left: picLeft ? -over : 0,
+                                        width: photo.width,
+                                        height: photo.height,
+                                        child: text(false, photo),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 if (caption != null || trailing.isNotEmpty)
                                   SizedBox(
-                                    width: photo.width,
+                                    width: photo.width - over,
                                     child: Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        9,
+                                      padding: wordsPad(
                                         caption == null ? 4 : 6,
-                                        9,
                                         caption == null ? 0 : 3,
                                       ),
                                       child: VibeTimeFlow(
-                                        minWidth: photo.width - 18,
+                                        minWidth:
+                                            photo.width - over - wordsNear - 9,
                                         content: caption == null
                                             ? const SizedBox.shrink()
                                             : _Caption(caption, bubbleInk),
@@ -1135,12 +1167,13 @@ class VibeMessage extends StatelessWidget {
                               if (hasReactions)
                                 Padding(
                                   padding: media
-                                      ? const EdgeInsets.fromLTRB(5, 5, 5, 2)
+                                      ? wordsPad(6, 3)
                                       : const EdgeInsets.only(top: 6),
                                   child: MessageReactions(event, timeline),
                                 ),
                             ],
                           ),
+                        ),
                         ),
                       ),
                     ),
@@ -1665,6 +1698,32 @@ class _Caption extends StatelessWidget {
   );
 }
 
+/// Cuts the round picture's place out of what lies on the card's foot.
+class VibeFootCut extends CustomClipper<Path> {
+  final bool left;
+  final double reach;
+  const VibeFootCut({required this.left, required this.reach});
+
+  @override
+  Path getClip(Size size) => Path.combine(
+    PathOperation.difference,
+    Path()..addRect((Offset.zero & size).inflate(reach)),
+    Path()..addOval(
+      Rect.fromCircle(
+        center: Offset(
+          left ? -reach : size.width + reach,
+          size.height - VibeBubblePainter.foot,
+        ),
+        radius: reach,
+      ),
+    ),
+  );
+
+  @override
+  bool shouldReclip(VibeFootCut old) =>
+      old.left != left || old.reach != reach;
+}
+
 /// A bubble's solid shape: one card per run, so its corners are round only
 /// at the card's top and bottom. It reaches [reach] past its box towards the
 /// picture, so every bubble of a run lines up; with [cut] (the last one) that
@@ -1715,7 +1774,8 @@ class VibeBubblePainter extends CustomPainter {
             left ? -reach : 0,
             0,
             size.width + (left ? 0 : reach),
-            size.height,
+            // a hair over the next one of the card, so no seam shows
+            size.height + (bottom == 0 && farBottom == 0 ? .6 : 0),
           ),
           topLeft: left ? t : ft,
           bottomLeft: left ? b : fb,
