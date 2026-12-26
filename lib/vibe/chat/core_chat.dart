@@ -86,6 +86,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   bool _atStart = false;
   bool _atEnd = true;
   bool _busy = false;
+  bool _joining = false;
   String? _readTo;
   Object? _problem;
 
@@ -168,7 +169,7 @@ class _CoreChatPageState extends State<CoreChatPage>
 
   void _moved() {
     final p = _scroll.position;
-    if (!p.hasContentDimensions) return;
+    if (!p.hasContentDimensions || _joining) return;
     // older messages are upwards
     if (p.extentAfter < 900) unawaited(_older());
     if (_old != null && p.extentBefore < 600) unawaited(_newer());
@@ -182,10 +183,15 @@ class _CoreChatPageState extends State<CoreChatPage>
       final below = _split;
       _from = null;
       if (below > 0) {
+        // until the list is laid out again its measures are the old ones
+        _joining = true;
         SchedulerBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() {});
           _scroll.jumpTo(0);
+          SchedulerBinding.instance.addPostFrameCallback(
+            (_) => _joining = false,
+          );
         });
       }
       _read();

@@ -444,7 +444,9 @@ void main() {
         final r = await http.openUrl(method, Uri.parse('$server$path'));
         if (token != null) r.headers.set('authorization', 'Bearer $token');
         r.headers.set('content-type', type);
-        r.add(body is List<int> ? body : utf8.encode(jsonEncode(body)));
+        final bytes = body is List<int> ? body : utf8.encode(jsonEncode(body));
+        r.contentLength = bytes.length;
+        r.add(bytes);
         final a = await r.close();
         final text = await utf8.decodeStream(a);
         expect(a.statusCode, 200, reason: '$method $path: $text');

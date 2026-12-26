@@ -252,6 +252,8 @@ class _Writer {
           ),
         );
       case 'ul' || 'ol':
+        // a list belongs to the words above it: no empty line between
+        if (_breaks > 1) _breaks = 1;
         lines(1, () => _list(e, s, depth));
       case 'blockquote':
         lines(

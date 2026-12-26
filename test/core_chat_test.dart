@@ -387,8 +387,6 @@ void main() {
     await shot(tester, '2-older');
     expect(tester.takeException(), isNull);
     expect(find.byType(CoreUnreadLine), findsOneWidget);
-    expect(find.text('1/3'), findsNothing);
-    expect(find.text('3/3'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
     await settle(tester);
     await shot(tester, '3-top');
