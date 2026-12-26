@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-26
 
+- `keepr-rust`: chats open in their real look on the new engine: cards, formatted text, replies, reactions, photos and stacks, video, voice messages, files, polls, threads, pinned messages, typing, seen by and the photo viewer. What you're reading stays still while new messages come ([2ca355841](https://github.com/blackshadowde/keepr/commit/2ca35584131c1297066e9f5cee4dd9b178bd654d))
 - `keepr-rust`: Unlock your messages: with the recovery key the new engine reads older and new encrypted messages, and shows them in the list ([e1f234798](https://github.com/blackshadowde/keepr/commit/e1f234798fb9532837a07fc9172e5edde15c6274))
 - `keepr-rust`: the home on the new engine: filters, unread cards with a quick reply, pins, mute, archive, locked chats, search, invites, spaces and their channels, finding people, new groups and spaces, public places, invite links. It opens from the new engine's page; today's home is unchanged ([b518964cc](https://github.com/blackshadowde/keepr/commit/b518964cc664af6d535a758bae73ef7449143c81))
 - `keepr-rust`: the new engine's page shows how long finding the server, signing in and the first set-up each take, and today's engine always has its number ([22b34ebd7](https://github.com/blackshadowde/keepr/commit/22b34ebd7d7fb8bed0b2391ea80b2b1e3780552a))

@@ -46,7 +46,8 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
 - [ ] **2. Home.** *Built 2026-12-26 beside today's home (see "Step 2, as
   built"); the owner tried it on his phone in 3.1.187: smooth.* Chats, filters, unread, search, spaces and communities,
   invites, add chat. FC about 700.
-- [ ] **3. Reading a chat.** Timeline, all message types, replies, reactions,
+- [ ] **3. Reading a chat.** *Part one built 2026-12-26 (see "Step 3, part
+  one, as built").* Timeline, all message types, replies, reactions,
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
   photo viewer, search in a chat, and opening quantum-safe messages.
   FC about 1,900.
@@ -193,6 +194,26 @@ every contributor and package checked first.
 - Before step 4 is done: the new engine gives its own messages' keys to all
   of a person's devices, today's Keepr only to verified ones. It has to be as
   strict (`roomKeyRecipientStrategy`), which only works once unlocked.
+
+## Step 3, part one, as built (2026-12-26)
+
+- `lib/core/`: `core_message.dart` (one message, every kind), `CoreMessages`
+  with `CoreView` (chat, one thread, around an old message, pinned),
+  `core_room.dart` (typing, pinned, who people are, threads),
+  `CoreAccount.media` / `mediaFile`. Tested against a real server.
+- `lib/vibe/chat/`: `core_chat.dart` (the page; also a thread),
+  `core_message_row.dart` (cards, replies, reactions, polls, photo stacks,
+  notes; `CorePlaced.place` works out the runs once per change),
+  `core_rich_text.dart`, `core_media.dart` (pictures, voice, files),
+  `core_viewer.dart`, `core_typing.dart`, `core_chat_top.dart` (island, pinned
+  bar, jump button, unread line), `core_chat_panes.dart`.
+- The list is two halves round a middle: what comes while you read older
+  messages goes below, so nothing moves; back at the newest they're one again.
+- Tests with pictures: `test/core_chat_test.dart`.
+- Part two: search in a chat, view once, hidden photos, quantum-safe
+  messages, link previews, map cards, the fanned hold menu, swiping, your
+  photo and the music as wallpaper, Bujji.
+- A plain text box stays until step 4.
 
 ## Moved and dropped (update this)
 
