@@ -133,6 +133,9 @@ If you can read the repo but can't edit, build or push:
 Last updated: 2026-12-26.
 
 - On `vibe-next` (2026-12-26), after 3.1.184:
+  - Quantum-safe never turned on for anyone before: servers refused the keys
+    (`chat.keepr.pq_key` had a state key beginning with "@"). It's
+    `device|user` now (`VibePq.stateKey`). Both sides need this version.
   - One page motion (`vibe_swipe.dart`): `vibeRiseT`, `VibeRising` (the page),
     `VibeSteppedBack` (the one under it), `vibeSinkTime`. Used by every route,
     the home's person / space / + pages and `VibeThreadLayer`. Closing:

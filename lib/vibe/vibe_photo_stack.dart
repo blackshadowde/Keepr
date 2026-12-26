@@ -9,7 +9,9 @@ import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/vibe_media_viewer.dart';
+import 'package:vibe/vibe/vibe_message.dart';
 import 'package:vibe/vibe/vibe_message_orbit.dart';
+import 'package:vibe/utils/string_color.dart';
 import 'package:vibe/vibe/screens/chat/events/message_reactions.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/mxc_image.dart';
@@ -73,7 +75,6 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final last = events.last;
     final name = last.senderFromMemoryOrFallback.calcDisplayname();
     final sender = last.senderFromMemoryOrFallback;
@@ -87,42 +88,61 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
     const w = 240.0, h = 170.0;
     final behind = events.length > 2 ? 2 : 1;
     final radius = BorderRadius.circular(12);
-    // laid out like a message: avatar on the left, name and time on top
+    final look = VibeCards.look(context, sender);
+    final left = side == ui.TextDirection.ltr;
+    const pic = 30.0, reach = pic / 2 + 3;
+    final quiet = look.ink.withValues(alpha: .62);
+    // in a card like any message, their picture at its foot
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
       child: Row(
         textDirection: side,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Avatar(
-            mxContent: sender.avatarUrl,
-            name: name,
-            size: 40,
-            client: last.room.client,
+          Padding(
+            padding: const EdgeInsets.only(
+              bottom: VibeBubblePainter.foot - pic / 2,
+            ),
+            child: Avatar(
+              mxContent: sender.avatarUrl,
+              name: name,
+              size: pic,
+              client: last.room.client,
+            ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+          const SizedBox(width: 3),
+          CustomPaint(
+            painter: VibeBubblePainter(
+              color: look.fill,
+              left: left,
+              top: 20,
+              bottom: 20,
+              reach: reach,
+              cut: true,
+              low: true,
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(left ? 8 : 10, 8, left ? 10 : 8, 8),
+              child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment:
             own ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            textDirection: side,
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$name  ',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+          if (!own && !last.room.isDirectChat)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                name,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? name.colorScheme.primaryContainer
+                      : name.colorScheme.primary,
                 ),
-                TextSpan(
-                  text: '${events.length} photos · '
-                      '${last.originServerTs.localizedTimeShort(context)}',
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
           Directionality(
             textDirection: side,
             child: SizedBox(
@@ -140,9 +160,11 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
                           width: w,
                           height: h,
                           decoration: BoxDecoration(
-                            color: k == 1
-                                ? cs.surfaceContainerHighest
-                                : cs.surfaceContainerHigh,
+                            // paler cards behind, in the card's own colour
+                            color: Color.alphaBlend(
+                              look.ink.withValues(alpha: k == 1 ? .26 : .15),
+                              look.fill,
+                            ),
                             borderRadius: radius,
                           ),
                         ),
@@ -202,7 +224,7 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
                             key: ValueKey(_i),
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
-                              color: cs.surface,
+                              color: look.fill,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Stack(
@@ -252,7 +274,16 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
             ),
           ),
           ..._reactions(context),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+            child: Text(
+              '${events.length} photos · '
+              '${last.originServerTs.localizedTimeShort(context)}',
+              style: TextStyle(fontSize: 11, height: 1.2, color: quiet),
+            ),
+          ),
         ],
+            ),
             ),
           ),
         ],

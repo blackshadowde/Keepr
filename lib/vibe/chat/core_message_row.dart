@@ -57,7 +57,7 @@ class CorePlaced {
   /// The first and last of a run (one person, close in time).
   final bool first, last;
 
-  /// The first and last of a card; photos and stickers sit between cards.
+  /// The first and last of a card; stickers and polls sit between cards.
   final bool cardFirst, cardLast;
 
   /// The card's width, shared by every message in it.
@@ -73,6 +73,9 @@ class CorePlaced {
 
   /// Photos sent together; this is the newest of them. Oldest first.
   final List<CoreMessage>? stack;
+
+  /// The message above it in the same card.
+  final CoreMessage? under;
   const CorePlaced(
     this.m, {
     required this.first,
@@ -84,6 +87,7 @@ class CorePlaced {
     required this.seen,
     required this.read,
     this.stack,
+    this.under,
   });
 
   static bool inCard(CoreMessage m) =>
@@ -97,8 +101,15 @@ class CorePlaced {
         CoreKind.locked ||
         CoreKind.other => true,
         CoreKind.location => !CoreMapCard.fits(m),
+        CoreKind.photo || CoreKind.video => m.media != null,
         _ => false,
       };
+
+  /// A photo or video: a narrow even edge of the card round it.
+  static bool isMedia(CoreMessage? m) =>
+      m != null &&
+      m.media != null &&
+      (m.words.kind == CoreKind.photo || m.words.kind == CoreKind.video);
 
   static bool _stacks(CoreMessage m) =>
       m.words.kind == CoreKind.photo &&
@@ -167,24 +178,31 @@ class CorePlaced {
         seen[i] = readers.toList();
       }
     }
+    bool joins(int i) =>
+        inCard(all[i]) && !inside.contains(i) && !stacks.containsKey(i);
     ValueNotifier<double>? card;
     for (var i = 0; i < all.length; i++) {
       if (inside.contains(i)) continue;
       final m = all[i];
-      final older = i > 0 ? all[i - 1] : null;
+      final stack = stacks[i];
+      final top = i - (stack == null ? 0 : stack.length - 1);
+      final older = top > 0 ? all[top - 1] : null;
       final newer = i + 1 < all.length ? all[i + 1] : null;
       final first = older == null || !run(older, m);
       final goesOn =
-          newer == null && typing == m.sender && m.note == null && inCard(m);
+          newer == null &&
+          typing == m.sender &&
+          m.note == null &&
+          stack == null &&
+          inCard(m);
       final last = !goesOn && (newer == null || !run(m, newer));
-      final carded = m.note == null && inCard(m);
-      final cardFirst = first || !inCard(older);
-      final cardLast = !goesOn && (last || !inCard(newer!));
+      // a stack has a card of its own, nothing joins it
+      final carded = m.note == null && stack == null && inCard(m);
+      final cardFirst = first || !carded || !joins(top - 1);
+      final cardLast = !goesOn && (last || !carded || !joins(i + 1));
       if (carded && cardFirst) {
         card = widths.putIfAbsent(m.key, () => ValueNotifier(0));
       }
-      final stack = stacks[i];
-      final top = i - (stack == null ? 0 : stack.length - 1);
       out.add(
         CorePlaced(
           m,
@@ -197,6 +215,7 @@ class CorePlaced {
           seen: seen[i] ?? const [],
           read: read.contains(i),
           stack: stack,
+          under: carded && !cardFirst ? older : null,
         ),
       );
     }
@@ -279,12 +298,12 @@ class CoreMessageRow extends StatelessWidget {
     final card = CorePlaced.inCard(m);
     final stack = at.stack;
     final look = _Look.of(context, m, dark, cs);
+    // beside something tall the picture is at its foot
+    final low = stack != null || CorePlaced.isMedia(m);
     final effect = coreEffect(m);
 
     Widget shown;
-    if (stack != null) {
-      shown = _Stack(host: host, photos: stack, left: left);
-    } else if (card) {
+    if (card) {
       final c = at.card;
       shown = c == null
           ? _card(context, look, left, 0)
@@ -327,16 +346,21 @@ class CoreMessageRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             textDirection: side,
-            crossAxisAlignment: card
+            crossAxisAlignment: card && !low
                 ? CrossAxisAlignment.center
                 : CrossAxisAlignment.end,
             children: [
-              CorePicture(
-                account: host.account,
-                url: m.picture,
-                name: coreWho(m),
-                size: _pic,
-                corner: _pic / 2,
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: low ? VibeBubblePainter.foot - _pic / 2 : 0,
+                ),
+                child: CorePicture(
+                  account: host.account,
+                  url: m.picture,
+                  name: coreWho(m),
+                  size: _pic,
+                  corner: _pic / 2,
+                ),
               ),
               const SizedBox(width: _gap),
               Flexible(child: VibeGrowOut(left: left, child: shown)),
@@ -529,7 +553,35 @@ class CoreMessageRow extends StatelessWidget {
         !m.edited &&
         !last &&
         (!m.mine || (_word() == null && m.send == CoreSend.sent));
-    final inside = _inside(context, look);
+    final pile = at.stack;
+    final media = pile == null && CorePlaced.isMedia(m);
+    // a photo runs from edge to edge of the card; the last one's box starts
+    // after the round picture, so there it goes back over that
+    const frame = 5.0, back = _reach - frame;
+    final over = last ? back : 0.0;
+    final mediaNear = last ? 0.0 : frame;
+    // where words start, level with the card's other messages
+    final wordsNear = last ? 14.0 : 14.0 + back;
+    EdgeInsets wordsPad(double top, double bottom) => EdgeInsets.fromLTRB(
+      left ? wordsNear : 9,
+      top,
+      left ? 9 : wordsNear,
+      bottom,
+    );
+    // as wide as the card's other messages, or its own size when that's more
+    final photo = !media
+        ? null
+        : VibeCards.fit(
+            m.media!.width?.toDouble() ?? 0,
+            m.media!.height?.toDouble() ?? 0,
+            least: minW - mediaNear - frame + over,
+            most: maxW - mediaNear - frame + over,
+          );
+    final inside = pile != null
+        ? _Stack(host: host, photos: pile, left: left, look: look)
+        : photo != null
+        ? _photo(context, look, photo)
+        : _inside(context, look);
     // marked, so the samurai knows where the card is
     return MetaData(
       metaData: const VibeSlashBubble(),
@@ -548,23 +600,46 @@ class CoreMessageRow extends StatelessWidget {
             farBottom: at.cardLast ? 20 : 0,
             reach: last ? _reach : 0,
             cut: last,
-            line: at.cardFirst ? null : look.ink.withValues(alpha: .12),
+            low: media || pile != null,
+            line: at.cardFirst || media || CorePlaced.isMedia(at.under)
+                ? null : look.ink.withValues(alpha: .12),
             lineNear: near,
           ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              left ? near : 14,
-              8,
-              left ? 14 : near,
-              8,
-            ),
+          child: ClipPath(
+            // the round picture cuts into the photo's corner
+            clipper: media && last
+                ? VibeFootCut(left: left, reach: _reach)
+                : null,
+            clipBehavior: media && last ? Clip.antiAlias : Clip.none,
+            child: Padding(
+            padding: media
+                ? EdgeInsets.fromLTRB(
+                    left ? mediaNear : frame,
+                    at.cardFirst ? frame : 2,
+                    left ? frame : mediaNear,
+                    frame,
+                  )
+                : pile != null
+                ? EdgeInsets.fromLTRB(left ? 8 : 10, 8, left ? 10 : 8, 8)
+                : EdgeInsets.fromLTRB(
+                    left ? near : 14,
+                    8,
+                    left ? 14 : near,
+                    8,
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 // groups: who it is, inside their first card
                 if (at.first && !m.mine && !host.direct)
-                  Text(
+                  Padding(
+                    padding: media
+                        ? wordsPad(3, 5)
+                        : pile != null
+                        ? const EdgeInsets.only(left: 6, bottom: 6)
+                        : EdgeInsets.zero,
+                    child: Text(
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -576,7 +651,66 @@ class CoreMessageRow extends StatelessWidget {
                           ? name.colorScheme.primaryContainer
                           : name.colorScheme.primary,
                     ),
+                  )),
+                if (pile != null) ...[
+                  inside,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 5,
+                      children: [
+                        Text(
+                          '${pile.length} photos',
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.2,
+                            color: meta,
+                          ),
+                        ),
+                        _meta(meta),
+                      ],
+                    ),
                   ),
+                ] else if (photo != null) ...[
+                  SizedBox(
+                    width: photo.width - over,
+                    height: photo.height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          top: 0,
+                          left: left ? -over : 0,
+                          width: photo.width,
+                          height: photo.height,
+                          child: inside,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (m.caption.isNotEmpty || !quiet)
+                    SizedBox(
+                      width: photo.width - over,
+                      child: Padding(
+                        padding: m.caption.isEmpty
+                            ? wordsPad(4, 0)
+                            : wordsPad(4, 1),
+                        child: VibeTimeFlow(
+                          minWidth: photo.width - over - wordsNear - 9,
+                          content: m.caption.isEmpty
+                              ? const SizedBox.shrink()
+                              : _text(context, look, m.caption, m.html),
+                          trailing: Padding(
+                            padding: EdgeInsets.only(
+                              bottom: m.caption.isEmpty ? 0 : 3,
+                            ),
+                            child: _meta(meta),
+                          ),
+                        ),
+                      ),
+                    ),
+                ] else
                 quiet
                     ? inside
                     : VibeTimeFlow(
@@ -587,13 +721,16 @@ class CoreMessageRow extends StatelessWidget {
                           child: _meta(meta),
                         ),
                       ),
-                if (m.reactions.isNotEmpty)
+                if (m.reactions.isNotEmpty && pile == null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: media
+                        ? wordsPad(6, 3)
+                        : const EdgeInsets.only(top: 6),
                     child: _Reactions(m: m, host: host),
                   ),
               ],
             ),
+          ),
           ),
         ),
       ),
@@ -726,7 +863,55 @@ class CoreMessageRow extends StatelessWidget {
     }
   }
 
-  /// Photos, stickers, big emoji and polls: no card round them.
+  /// A photo or a video's picture, this big.
+  Widget _photo(BuildContext context, _Look look, Size size) {
+    final media = m.media!;
+    return CoreHidden(
+      on: m.hidden,
+      id: m.id ?? m.key,
+      cover: CoreColours(media, width: size.width, height: size.height),
+      child: GestureDetector(
+        onTap: () => host.onMedia(m),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CoreMediaPicture(
+                account: host.account,
+                media: media,
+                width: size.width,
+                height: size.height,
+              ),
+              if (m.words.kind == CoreKind.video) ...[
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: const BoxDecoration(
+                    color: Color(0x88000000),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+                if (media.length != null)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: _Tag(coreLength(media.length!)),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Stickers, big emoji and polls: no card round them.
   Widget _bare(BuildContext context, ColorScheme cs, _Look look, bool mine) {
     final media = m.media;
     final kind = m.words.kind;
@@ -774,75 +959,14 @@ class CoreMessageRow extends StatelessWidget {
           color: look.fill,
           ink: look.ink,
         );
-      case CoreKind.photo || CoreKind.video || CoreKind.sticker
-          when media != null:
-        final sticker = kind == CoreKind.sticker;
-        final size = CoreMessageRow.fit(media, sticker ? 128 : 256);
-        final picture = CoreMediaPicture(
+      case CoreKind.sticker when media != null:
+        final size = CoreMessageRow.fit(media, 128);
+        return CoreMediaPicture(
           account: host.account,
           media: media,
           width: size.width,
           height: size.height,
-          fit: sticker ? BoxFit.contain : BoxFit.cover,
-        );
-        if (sticker) return picture;
-        final Widget photo = CoreHidden(
-          on: m.hidden,
-          id: m.id ?? m.key,
-          cover: CoreColours(media, width: size.width, height: size.height),
-          child: GestureDetector(
-          onTap: () => host.onMedia(m),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                picture,
-                if (kind == CoreKind.video) ...[
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: const BoxDecoration(
-                      color: Color(0x88000000),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-                  ),
-                  if (media.length != null)
-                    Positioned(
-                      right: 8,
-                      bottom: 8,
-                      child: _Tag(coreLength(media.length!)),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ));
-        if (m.caption.isEmpty) return photo;
-        return SizedBox(
-          width: size.width,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              photo,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                child: CoreRichText(
-                  account: host.account,
-                  text: m.caption,
-                  formatted: m.html,
-                  size: VibeTextSize.message,
-                  color: cs.onSurface,
-                  link: cs.primary,
-                ),
-              ),
-            ],
-          ),
+          fit: BoxFit.contain,
         );
       case CoreKind.text:
         final t = m.words.text.trim();
@@ -1367,7 +1491,13 @@ class _Stack extends StatefulWidget {
   final CoreRowHost host;
   final List<CoreMessage> photos;
   final bool left;
-  const _Stack({required this.host, required this.photos, required this.left});
+  final _Look look;
+  const _Stack({
+    required this.host,
+    required this.photos,
+    required this.left,
+    required this.look,
+  });
 
   @override
   State<_Stack> createState() => _StackState();
@@ -1388,7 +1518,6 @@ class _StackState extends State<_Stack> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final photos = widget.photos;
     final i = _i % photos.length;
     final behind = math.min(2, photos.length - 1);
@@ -1416,9 +1545,13 @@ class _StackState extends State<_Stack> {
                       width: _w,
                       height: _h,
                       decoration: BoxDecoration(
-                        color: k == 1
-                            ? cs.surfaceContainerHighest
-                            : cs.surfaceContainerHigh,
+                        // paler cards behind, in the card's own colour
+                        color: Color.alphaBlend(
+                          widget.look.ink.withValues(
+                            alpha: k == 1 ? .26 : .15,
+                          ),
+                          widget.look.fill,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
@@ -1452,7 +1585,7 @@ class _StackState extends State<_Stack> {
                           key: ValueKey(top.key),
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            color: cs.surface,
+                            color: widget.look.fill,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: ClipRRect(
