@@ -129,6 +129,33 @@ index 7212cc6..f0d419c 100644
      /// Either loads the event associated with the `event_id` from the event
      /// cache or fetches it from the homeserver, along with the events related
      /// to it (e.g. reactions and edits), fetched recursively.
+diff --git a/bindings/matrix-sdk-ffi/src/timeline/mod.rs b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
+index b453987..baef9a1 100644
+--- a/bindings/matrix-sdk-ffi/src/timeline/mod.rs
++++ b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
+@@ -697,6 +697,22 @@ impl Timeline {
+         Ok(Arc::new(SendHandle::new(handle)))
+     }
+ 
++    /// Keepr: like [`Self::send_reply`], with additional top-level fields (a
++    /// JSON object, encoded as a string) in the event's content.
++    pub async fn send_reply_with_extra_content(
++        &self,
++        msg: Arc<RoomMessageEventContentWithoutRelation>,
++        event_id: String,
++        extra_content_json: String,
++    ) -> Result<Arc<SendHandle>, ClientError> {
++        let event_id = EventId::parse(&event_id).map_err(|_| RoomError::InvalidRepliedToEventId)?;
++        let extra: serde_json::Map<String, serde_json::Value> =
++            serde_json::from_str(&extra_content_json)?;
++        let handle =
++            self.inner.send_reply_with_extra_content((*msg).clone(), event_id, extra).await?;
++        Ok(Arc::new(SendHandle::new(handle)))
++    }
++
+     /// Edits an event from the timeline.
+     ///
+     /// If it was a local event, this will _try_ to edit it, if it was not being
 diff --git a/crates/matrix-sdk-ui/src/room_list_service/mod.rs b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
 index 6335c78..60c7558 100644
 --- a/crates/matrix-sdk-ui/src/room_list_service/mod.rs
@@ -240,6 +267,34 @@ index 7f6ce98..5cca99a 100644
  
                  let profile =
                      TimelineDetails::from_initial_value(Profile::load(room, &sender).await);
+diff --git a/crates/matrix-sdk-ui/src/timeline/mod.rs b/crates/matrix-sdk-ui/src/timeline/mod.rs
+index 9b5722c..a4326bb 100644
+--- a/crates/matrix-sdk-ui/src/timeline/mod.rs
++++ b/crates/matrix-sdk-ui/src/timeline/mod.rs
+@@ -506,6 +506,23 @@ impl Timeline {
+         self.send(content.into()).await
+     }
+ 
++    /// Keepr: [`Self::send_reply`] with additional top-level fields, as in
++    /// [`Self::send_with_extra_content`].
++    #[instrument(skip(self, content, extra_content))]
++    pub async fn send_reply_with_extra_content(
++        &self,
++        content: RoomMessageEventContentWithoutRelation,
++        in_reply_to: OwnedEventId,
++        extra_content: serde_json::Map<String, serde_json::Value>,
++    ) -> Result<SendHandle, Error> {
++        let reply = self
++            .infer_reply(Some(in_reply_to))
++            .await
++            .expect("the reply will always be set because we provided a replied-to event id");
++        let content = self.room().make_reply_event(content, reply).await?;
++        self.send_with_extra_content(content.into(), Some(extra_content)).await
++    }
++
+     /// Send a location event to the room, with `body` as the plain-text
+     /// fallback and `geo_uri` its RFC 5870 representation. With `in_reply_to`,
+     /// the location is sent as a reply, with [`Self::send_reply`] semantics.
 diff --git a/crates/matrix-sdk/src/encryption/mod.rs b/crates/matrix-sdk/src/encryption/mod.rs
 index 41a6003..58f423c 100644
 --- a/crates/matrix-sdk/src/encryption/mod.rs
