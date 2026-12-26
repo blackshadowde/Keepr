@@ -50,7 +50,7 @@ index faf11d3..2bf7417 100644
      /// called the fingerprint of the device.
      pub async fn ed25519_key(&self) -> Option<String> {
 diff --git a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs b/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
-index e4e389f..abd030b 100644
+index e4e389f..ee0b655 100644
 --- a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
 +++ b/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
 @@ -26,7 +26,7 @@ use tokio::sync::mpsc;
@@ -62,7 +62,7 @@ index e4e389f..abd030b 100644
  
  /// A message-like room event, as exposed over FFI.
  #[derive(uniffi::Record)]
-@@ -149,6 +149,47 @@ impl Room {
+@@ -149,6 +149,51 @@ impl Room {
      }
  }
  
@@ -70,7 +70,7 @@ index e4e389f..abd030b 100644
 +/// [`Client::subscribe_to_new_events`].
 +#[matrix_sdk_ffi_macros::export(callback_interface)]
 +pub trait NewEventsListener: SyncOutsideWasm + SendOutsideWasm {
-+    fn on_event(&self, room_id: String, event: RoomMessageLikeEvent);
++    fn on_event(&self, room_id: String, event_type: String, event: RoomMessageLikeEvent);
 +}
 +
 +#[matrix_sdk_ffi_macros::export]
@@ -99,7 +99,11 @@ index e4e389f..abd030b 100644
 +                match RoomMessageLikeEvent::from_raw(&raw, encryption_info.as_ref()) {
 +                    // still locked: there's nothing in it to act on
 +                    Ok(event) if event.event_type == MessageLikeEventType::RoomEncrypted => {}
-+                    Ok(event) => listener.on_event(room_id, event),
++                    Ok(event) => {
++                        // readable: Dart can't look inside a custom type
++                        let event_type = event.event_type.to_string();
++                        listener.on_event(room_id, event_type, event)
++                    }
 +                    Err(error) => warn!("Skipping malformed message-like event: {error}"),
 +                }
 +            }
@@ -130,7 +134,7 @@ index 7212cc6..f0d419c 100644
      /// cache or fetches it from the homeserver, along with the events related
      /// to it (e.g. reactions and edits), fetched recursively.
 diff --git a/bindings/matrix-sdk-ffi/src/timeline/mod.rs b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
-index b453987..baef9a1 100644
+index b453987..fbf1cd7 100644
 --- a/bindings/matrix-sdk-ffi/src/timeline/mod.rs
 +++ b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
 @@ -697,6 +697,22 @@ impl Timeline {
@@ -156,6 +160,23 @@ index b453987..baef9a1 100644
      /// Edits an event from the timeline.
      ///
      /// If it was a local event, this will _try_ to edit it, if it was not being
+@@ -1701,7 +1717,15 @@ impl LazyTimelineItemProvider {
+     /// (including edits). Returns `None` for local echoes that haven't been
+     /// echoed back by the server yet.
+     fn latest_json(&self) -> Option<String> {
+-        Some(self.0.latest_json()?.json().get().to_owned())
++        if let Some(json) = self.0.latest_json() {
++            return Some(json.json().get().to_owned());
++        }
++        // Keepr: one that's still being sent has its marks too
++        if !self.0.is_local_echo() {
++            return None;
++        }
++        let content = self.0.local_echo_send_handle()?.keepr_content?;
++        Some(format!("{{\"content\":{content}}}"))
+     }
+ }
+ 
 diff --git a/crates/matrix-sdk-ui/src/room_list_service/mod.rs b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
 index 6335c78..60c7558 100644
 --- a/crates/matrix-sdk-ui/src/room_list_service/mod.rs
@@ -196,20 +217,20 @@ index 6335c78..60c7558 100644
          timeline_limit: UInt::from(DEFAULT_ROOM_SUBSCRIPTION_TIMELINE_LIMIT),
      })
 diff --git a/crates/matrix-sdk-ui/src/timeline/controller/mod.rs b/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
-index b1d6b2a..b0a95c8 100644
+index b1d6b2a..125f73b 100644
 --- a/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
 +++ b/crates/matrix-sdk-ui/src/timeline/controller/mod.rs
-@@ -357,7 +357,9 @@ pub fn default_event_filter(event: &AnySyncTimelineEvent, rules: &RoomVersionRul
-                         // event will be updated to reflect the decline.
-                         AnyMessageLikeEventContent::RtcDecline(_) => false,
- 
--                        _ => false,
-+                        // Keepr's own events (a chat key, "it was opened") are
-+                        // for the app to act on; it doesn't show them.
-+                        _ => msg.event_type().to_string().starts_with("chat.keepr."),
-                     }
-                 }
-             }
+@@ -1312,7 +1312,9 @@ impl<P: RoomDataProvider> TimelineController<P> {
+     /// Handle a room send update that's a new local echo.
+     pub(crate) async fn handle_local_echo(&self, echo: LocalEcho) {
+         match echo.content {
+-            LocalEchoContent::Event { serialized_event, send_handle, send_error } => {
++            LocalEchoContent::Event { serialized_event, mut send_handle, send_error } => {
++                send_handle.keepr_content =
++                    Some(serialized_event.raw().0.json().get().to_owned());
+                 let content = match serialized_event.deserialize() {
+                     Ok(d) => d,
+                     Err(err) => {
 diff --git a/crates/matrix-sdk-ui/src/timeline/latest_event.rs b/crates/matrix-sdk-ui/src/timeline/latest_event.rs
 index 7f6ce98..5cca99a 100644
 --- a/crates/matrix-sdk-ui/src/timeline/latest_event.rs
@@ -313,3 +334,110 @@ index 41a6003..58f423c 100644
      /// Get the public ed25519 key of our own device. This is usually what is
      /// called the fingerprint of the device.
      pub async fn ed25519_key(&self) -> Option<String> {
+diff --git a/crates/matrix-sdk/src/send_queue/mod.rs b/crates/matrix-sdk/src/send_queue/mod.rs
+index 1734100..c4ba736 100644
+--- a/crates/matrix-sdk/src/send_queue/mod.rs
++++ b/crates/matrix-sdk/src/send_queue/mod.rs
+@@ -637,6 +637,7 @@ impl RoomSendQueue {
+         self.inner.notifier.notify_one();
+ 
+         let send_handle = SendHandle {
++            keepr_content: None,
+             room: self.clone(),
+             transaction_id: transaction_id.clone(),
+             media_handles: vec![],
+@@ -717,6 +718,7 @@ impl RoomSendQueue {
+         self.inner.notifier.notify_one();
+ 
+         let send_handle = SendHandle {
++            keepr_content: None,
+             room: self.clone(),
+             transaction_id: transaction_id.clone(),
+             media_handles: vec![],
+@@ -2304,6 +2306,7 @@ impl QueueStorage {
+                             serialized_event: upload::merge_extra_content(content, extra_content)
+                                 .ok()?,
+                             send_handle: SendHandle {
++                                keepr_content: None,
+                                 room: room.clone(),
+                                 transaction_id: queued.transaction_id,
+                                 media_handles: vec![],
+@@ -2325,6 +2328,7 @@ impl QueueStorage {
+                             redacts,
+                             reason,
+                             send_handle: SendHandle {
++                                keepr_content: None,
+                                 room: room.clone(),
+                                 transaction_id: queued.transaction_id,
+                                 media_handles: vec![],
+@@ -2352,6 +2356,7 @@ impl QueueStorage {
+                     content: LocalEchoContent::React {
+                         key,
+                         send_handle: SendHandle {
++                            keepr_content: None,
+                             room: room.clone(),
+                             transaction_id: dep.own_transaction_id.into(),
+                             media_handles: vec![],
+@@ -2393,6 +2398,7 @@ impl QueueStorage {
+                             )
+                             .ok()?,
+                             send_handle: SendHandle {
++                                keepr_content: None,
+                                 room: room.clone(),
+                                 transaction_id: dep.own_transaction_id.into(),
+                                 media_handles: vec![MediaHandles {
+@@ -2460,6 +2466,7 @@ impl QueueStorage {
+                 )
+                 .ok()?,
+                 send_handle: SendHandle {
++                    keepr_content: None,
+                     room: room.clone(),
+                     transaction_id: transaction_id.into(),
+                     media_handles: item_infos
+@@ -3199,6 +3206,9 @@ pub struct SendHandle {
+ 
+     /// The time at which the event to be sent has been created.
+     pub created_at: MilliSecondsSinceUnixEpoch,
++
++    /// Keepr: the content being sent, as JSON, with its additional fields.
++    pub keepr_content: Option<String>,
+ }
+ 
+ impl SendHandle {
+@@ -3209,7 +3219,7 @@ impl SendHandle {
+         transaction_id: OwnedTransactionId,
+         created_at: MilliSecondsSinceUnixEpoch,
+     ) -> Self {
+-        Self { room, transaction_id, media_handles: vec![], created_at }
++        Self { room, transaction_id, media_handles: vec![], created_at, keepr_content: None }
+     }
+ 
+     /// Returns the [`TransactionId`] used for sending the associated event.
+@@ -3448,6 +3458,7 @@ impl SendHandle {
+ 
+             // Propagate a new local event.
+             let send_handle = SendHandle {
++                keepr_content: None,
+                 room: self.room.clone(),
+                 transaction_id: reaction_txn_id.clone().into(),
+                 media_handles: vec![],
+diff --git a/crates/matrix-sdk/src/send_queue/upload.rs b/crates/matrix-sdk/src/send_queue/upload.rs
+index a3c495d..fcd21e5 100644
+--- a/crates/matrix-sdk/src/send_queue/upload.rs
++++ b/crates/matrix-sdk/src/send_queue/upload.rs
+@@ -353,6 +353,7 @@ impl RoomSendQueue {
+         self.inner.notifier.notify_one();
+ 
+         let send_handle = SendHandle {
++            keepr_content: None,
+             room: self.clone(),
+             transaction_id: send_event_txn.clone().into(),
+             media_handles: vec![MediaHandles { upload_thumbnail_txn, upload_file_txn }],
+@@ -492,6 +493,7 @@ impl RoomSendQueue {
+         self.inner.notifier.notify_one();
+ 
+         let send_handle = SendHandle {
++            keepr_content: None,
+             room: self.clone(),
+             transaction_id: send_event_txn.clone().into(),
+             media_handles,
