@@ -137,7 +137,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   /// Lots at once: it carries them in a basket, then tips them out above
   /// the text box.
   bool _carrying = false, _tipped = false;
-  Timer? _giftTimer, _giftHop;
+  Timer? _giftTimer, _giftHop, _streakTimer;
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   String get _them => c.name(context);
@@ -195,6 +195,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     BujjiGifts.list.removeListener(_onGifts);
     _giftTimer?.cancel();
     _giftHop?.cancel();
+    _streakTimer?.cancel();
     // after this frame: the float above send is going away too
     scheduleMicrotask(BujjiGifts.clear);
     VibeConnections.playing.removeListener(_onMusic);
@@ -305,7 +306,8 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
       } catch (_) {}
     }
     // let the timeline load, then look for a streak
-    Future.delayed(const Duration(seconds: 2), _streak);
+    _streakTimer?.cancel();
+    _streakTimer = Timer(const Duration(seconds: 2), _streak);
     if (!mounted) return;
     _listenVoice();
     VibeConnections.playing.addListener(_onMusic);
@@ -456,7 +458,8 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         seconds: 6,
       );
     }
-    Future.delayed(const Duration(seconds: 2), _streak);
+    _streakTimer?.cancel();
+    _streakTimer = Timer(const Duration(seconds: 2), _streak);
   }
 
   /// Days in a row you both wrote; a little party at 3, 7, 14, 30, 60, 100

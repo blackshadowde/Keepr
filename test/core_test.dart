@@ -633,7 +633,7 @@ void main() {
       // his phone has only its own key: the chat key comes from the share
       VibePq.forget();
       const store = FlutterSecureStorage();
-      for (final k in (await store.readAll()).keys) {
+      for (final k in (await store.readAll()).keys.toList()) {
         if (k.startsWith('keepr_pq_s_')) await store.delete(key: k);
       }
       mj.opener = CorePq.opener(jon, jons);
