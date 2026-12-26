@@ -133,6 +133,11 @@ If you can read the repo but can't edit, build or push:
 Last updated: 2026-12-26.
 
 - On `vibe-next` (2026-12-26), after 3.1.184:
+  - Photos and videos sit in the message's card (`VibeCards.inCard`,
+    `mediaSize`; the round picture cuts into the photo's corner:
+    `VibeFootCut`, `VibeBubblePainter.low`). A photo stack has a card of its
+    own (`VibeCards.stacks` keeps its neighbours out).
+    `test/photo_card_test.dart` draws them.
   - Quantum-safe never turned on for anyone before: servers refused the keys
     (`chat.keepr.pq_key` had a state key beginning with "@"). It's
     `device|user` now (`VibePq.stateKey`). Both sides need this version.
