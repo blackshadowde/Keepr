@@ -12,7 +12,7 @@ import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
-import 'package:vibe/vibe/vibe_security_ui.dart';
+import 'package:vibe/vibe/vibe_security_ui.dart' show vibeFieldDecoration;
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// On top of the chats while this device can't read them.

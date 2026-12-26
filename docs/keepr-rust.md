@@ -44,7 +44,7 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   as a plain list. **Decision point:** start, scrolling, memory and battery
   against today's Keepr. Not better: we stop here and lose little.
 - [ ] **2. Home.** *Built 2026-12-26 beside today's home (see "Step 2, as
-  built"); not tried on a phone.* Chats, filters, unread, search, spaces and communities,
+  built"); the owner tried it on his phone in 3.1.187: smooth.* Chats, filters, unread, search, spaces and communities,
   invites, add chat. FC about 700.
 - [ ] **3. Reading a chat.** Timeline, all message types, replies, reactions,
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
@@ -145,7 +145,10 @@ every contributor and package checked first.
 - On the owner's phone (vivo X300, 2026-12-26, 3.1.186): ready in 87 ms,
   chats shown in 109 ms, 24 MB more memory. The first sign-in took 20 s; the
   page now shows how long each part of it takes.
-- Still open: today's engine's number beside it, a night's battery.
+- The same phone on 3.1.187 with the new home: today's engine ready in
+  194 ms, the new one in 172 ms, chats shown in 205 ms, 93 MB more memory
+  (both engines run at once; look at it again when the old one is gone).
+- Still open: a night's battery.
 
 ## Step 2, as built
 
@@ -174,6 +177,22 @@ every contributor and package checked first.
 - Checked by "Rust core" (two accounts, all of the above on a real server,
   more than 50 chats) and `test/core_home_test.dart` (the screens with
   made-up chats; its pictures are in the check's log as `SHOT` lines).
+
+## Unlocking, taken from step 5 (2026-12-26)
+
+- A device that isn't verified gets no message keys, not even for new
+  messages: today's Keepr only gives them to verified devices
+  (`shareKeysWith`, `crossVerified`). So nothing encrypted could be read on
+  the new engine, and step 3 couldn't be tried.
+- `lib/core/core_keys.dart`: `locked`, `unlock` (recovery key or passphrase;
+  it verifies this device and opens the backup), `create` (a new account's
+  key). `lib/vibe/home/core_unlock.dart`: the row on top of the chats and its
+  pane; a key kept on the phone is filled in.
+- Still step 5: confirming on the other device instead of the key, starting
+  over, the key file.
+- Before step 4 is done: the new engine gives its own messages' keys to all
+  of a person's devices, today's Keepr only to verified ones. It has to be as
+  strict (`roomKeyRecipientStrategy`), which only works once unlocked.
 
 ## Moved and dropped (update this)
 
