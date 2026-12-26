@@ -16,6 +16,9 @@ enum CoreKind {
   deleted,
   locked,
   notice,
+
+  /// Opens one time only. What's in it stays out of lists and previews.
+  once,
   other,
 }
 

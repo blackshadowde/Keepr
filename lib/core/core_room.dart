@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
+import 'package:keepr_matrix/ruma_events.dart' as events;
 
 import 'core_account.dart';
 import 'core_problem.dart';
@@ -51,6 +52,7 @@ class CoreRoom {
   List<String> _typing = const [];
   List<String> _pinned = const [];
   bool _encrypted = true;
+  rust.RoomPowerLevels? _may;
   bool _closed = false;
 
   CoreRoom(this._room) {
@@ -78,12 +80,21 @@ class CoreRoom {
   /// Assumed until it's known, so no warning flashes by.
   bool get encrypted => _encrypted;
 
+  /// Allowed until it's known otherwise: the server has the last word.
+  bool get mayWrite =>
+      _may?.canOwnUserSendMessage(message: events.RoomMessageMessageLikeEventType()) ?? true;
+  bool get mayPin => _may?.canOwnUserPinUnpin() ?? false;
+  bool mayDelete({required bool mine}) =>
+      (mine ? _may?.canOwnUserRedactOwn() : _may?.canOwnUserRedactOther()) ??
+      mine;
+
   void _tell() {
     if (!_closed) _changes.add(null);
   }
 
   void _info(rust.RoomInfo i) {
     _pinned = i.pinnedEventIds;
+    _may = i.powerLevels;
     _encrypted = i.encryptionState.name != 'notEncrypted';
     _tell();
   }

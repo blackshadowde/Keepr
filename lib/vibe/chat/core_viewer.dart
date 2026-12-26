@@ -254,7 +254,7 @@ class _CoreViewerState extends State<CoreViewer> {
                         widget.onShow!(m);
                       },
                 child: m.words.kind == CoreKind.video
-                    ? _Video(
+                    ? CoreVideo(
                         key: ValueKey(m.key),
                         account: widget.account,
                         media: m.media!,
@@ -405,13 +405,13 @@ class _ZoomState extends State<_Zoom> with SingleTickerProviderStateMixin {
   );
 }
 
-class _Video extends StatefulWidget {
+class CoreVideo extends StatefulWidget {
   final CoreAccount account;
   final CoreMedia media;
 
   /// It's the one on screen.
   final bool on;
-  const _Video({
+  const CoreVideo({
     required this.account,
     required this.media,
     required this.on,
@@ -419,10 +419,10 @@ class _Video extends StatefulWidget {
   });
 
   @override
-  State<_Video> createState() => _VideoState();
+  State<CoreVideo> createState() => _VideoState();
 }
 
-class _VideoState extends State<_Video> {
+class _VideoState extends State<CoreVideo> {
   CoreFile? _file;
   VideoPlayerController? _v;
   bool _failed = false;
@@ -435,7 +435,7 @@ class _VideoState extends State<_Video> {
   }
 
   @override
-  void didUpdateWidget(_Video old) {
+  void didUpdateWidget(CoreVideo old) {
     super.didUpdateWidget(old);
     // only the one you're looking at is loaded and plays
     if (widget.on && !_started) unawaited(_load());

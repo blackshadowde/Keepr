@@ -16,10 +16,19 @@ abstract class VibeQuotePicker {
     BuildContext context,
     Event event, {
     bool canQuote = true,
-  }) {
-    final text = event
+  }) => pickFrom(
+    context,
+    event
         .calcUnlocalizedBody(hideReply: true, hideEdit: true, plaintextBody: true)
-        .trim();
+        .trim(),
+    canQuote: canQuote,
+  );
+
+  static Future<String?> pickFrom(
+    BuildContext context,
+    String text, {
+    bool canQuote = true,
+  }) {
     return showVibeSheet<String>(
       context: context,
       sheetAnimationStyle: vibeSheetStyle,

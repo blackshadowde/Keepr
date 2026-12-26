@@ -13,19 +13,25 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/utils/string_color.dart';
+import 'package:vibe/vibe/chat/core_deck.dart';
+import 'package:vibe/vibe/chat/core_link_preview.dart';
+import 'package:vibe/vibe/chat/core_map_card.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
+import 'package:vibe/vibe/chat/core_once.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_link_preview.dart' show VibeLinkPreview;
 import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_message.dart'
     show VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
+import 'package:vibe/vibe/vibe_swipe_reply.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 
@@ -74,9 +80,9 @@ class CorePlaced {
         CoreKind.voice ||
         CoreKind.audio ||
         CoreKind.file ||
-        CoreKind.location ||
         CoreKind.locked ||
         CoreKind.other => true,
+        CoreKind.location => !CoreMapCard.fits(m),
         _ => false,
       };
 
@@ -85,6 +91,8 @@ class CorePlaced {
       m.media != null &&
       m.reply == null &&
       m.caption.isEmpty &&
+      // a covered one is opened on its own
+      !m.hidden &&
       m.threadReplies == 0 &&
       m.send != CoreSend.failed;
 
@@ -196,6 +204,13 @@ class CoreRowHost {
   final Future<void> Function(CoreMessage m, String key) onReact;
   final Future<void> Function(CoreMessage m, List<String> answers) onVote;
   final void Function(CoreMessage m) fetchReply;
+
+  /// Swiped left: answer it. Held there: answer some of its words.
+  final void Function(CoreMessage m, {bool quote})? Function() onReply;
+  final Future<void> Function(CoreMessage m) onViewed;
+
+  /// One was hidden on this device.
+  final VoidCallback onHidden;
   const CoreRowHost({
     required this.account,
     required this.direct,
@@ -209,6 +224,9 @@ class CoreRowHost {
     required this.onReact,
     required this.onVote,
     required this.fetchReply,
+    required this.onReply,
+    required this.onViewed,
+    required this.onHidden,
   });
 }
 
@@ -256,7 +274,7 @@ class CoreMessageRow extends StatelessWidget {
               builder: (context, w, _) => _card(context, look, left, w),
             );
     } else {
-      shown = _bare(context, cs, mine);
+      shown = _bare(context, cs, look, mine);
     }
 
     final column = Column(
@@ -330,7 +348,7 @@ class CoreMessageRow extends StatelessWidget {
         ),
         child: child,
       ),
-      child: GestureDetector(
+      child: _swipe(GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPressStart: (d) {
           // held on a link: Open, Copy link and Share for it
@@ -345,6 +363,9 @@ class CoreMessageRow extends StatelessWidget {
             host.onHold(m, box.localToGlobal(Offset.zero) & box.size);
           }
         },
+        // the finger can glide on, onto a card
+        onLongPressMoveUpdate: (d) => CoreDeck.move(d.globalPosition),
+        onLongPressEnd: (d) => CoreDeck.release(d.globalPosition),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             12,
@@ -357,7 +378,24 @@ class CoreMessageRow extends StatelessWidget {
             child: column,
           ),
         ),
-      ),
+      )),
+    );
+  }
+
+  Widget _swipe(Widget child) {
+    final reply = host.onReply();
+    if (reply == null ||
+        m.id == null ||
+        m.words.kind == CoreKind.deleted ||
+        m.words.kind == CoreKind.once) {
+      return child;
+    }
+    return VibeSwipeReply(
+      onReply: () => reply(m),
+      onQuote: m.words.kind == CoreKind.text
+          ? () => reply(m, quote: true)
+          : null,
+      child: child,
     );
   }
 
@@ -579,8 +617,46 @@ class CoreMessageRow extends StatelessWidget {
             ],
           ),
         );
+      case CoreKind.text when m.sealed == false:
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Icon(
+              Icons.lock_rounded,
+              size: VibeTextSize.message * 1.05,
+              color: look.ink.withValues(alpha: .7),
+            ),
+            Flexible(
+              child: Text(
+                "Quantum-safe message. Its key isn't on this device.",
+                style: TextStyle(
+                  fontSize: VibeTextSize.message,
+                  height: 1.4,
+                  color: look.ink.withValues(alpha: .8),
+                ),
+              ),
+            ),
+          ],
+        );
       case CoreKind.text:
-        return _text(context, look, m.words.text, m.html);
+        final url = CoreLinks.of(m, encrypted: host.encrypted());
+        if (url == null) return _text(context, look, m.words.text, m.html);
+        return CoreWithPreview(
+          account: host.account,
+          url: url,
+          at: m.time,
+          text: m.words.text,
+          words: (t) => _text(
+            context,
+            look,
+            t,
+            // the link left the words: it leaves the formatted ones too
+            m.html == null || t == m.words.text
+                ? m.html
+                : VibeLinkPreview.withoutEdge(m.html!, url),
+          ),
+        );
       default:
         final w = coreShow(m.words);
         return Row(
@@ -608,7 +684,7 @@ class CoreMessageRow extends StatelessWidget {
   }
 
   /// Photos, stickers, big emoji and polls: no card round them.
-  Widget _bare(BuildContext context, ColorScheme cs, bool mine) {
+  Widget _bare(BuildContext context, ColorScheme cs, _Look look, bool mine) {
     final media = m.media;
     final kind = m.words.kind;
     switch (kind) {
@@ -620,6 +696,21 @@ class CoreMessageRow extends StatelessWidget {
         );
       case CoreKind.poll:
         return _Poll(m: m, host: host);
+      case CoreKind.once:
+        return CoreOnceTile(
+          account: host.account,
+          message: m,
+          color: look.fill,
+          ink: look.ink,
+          onViewed: host.onViewed,
+        );
+      case CoreKind.location:
+        return CoreMapCard(
+          account: host.account,
+          message: m,
+          color: look.fill,
+          ink: look.ink,
+        );
       case CoreKind.photo || CoreKind.video || CoreKind.sticker
           when media != null:
         final sticker = kind == CoreKind.sticker;
@@ -632,7 +723,10 @@ class CoreMessageRow extends StatelessWidget {
           fit: sticker ? BoxFit.contain : BoxFit.cover,
         );
         if (sticker) return picture;
-        final photo = GestureDetector(
+        final Widget photo = CoreHidden(
+          on: m.hidden,
+          id: m.id ?? m.key,
+          child: GestureDetector(
           onTap: () => host.onMedia(m),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
@@ -664,7 +758,7 @@ class CoreMessageRow extends StatelessWidget {
               ],
             ),
           ),
-        );
+        ));
         if (m.caption.isEmpty) return photo;
         return SizedBox(
           width: size.width,

@@ -30,6 +30,7 @@ class CoreIsland extends StatelessWidget {
   final List<CorePerson> typing;
   final VoidCallback onThreads;
   final VoidCallback onMore;
+  final VoidCallback onSearch;
   const CoreIsland({
     required this.account,
     required this.chat,
@@ -39,6 +40,7 @@ class CoreIsland extends StatelessWidget {
     required this.typing,
     required this.onThreads,
     required this.onMore,
+    required this.onSearch,
     super.key,
   });
 
@@ -149,6 +151,7 @@ class CoreIsland extends StatelessWidget {
                         ),
                       ),
                       if (!small && !thread) ...[
+                        round(Icons.search_rounded, 'Search', onSearch),
                         round(VibeThreads.icon, 'Threads', onThreads),
                         round(Icons.more_horiz_rounded, 'More', onMore),
                       ],
@@ -159,6 +162,169 @@ class CoreIsland extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// The search, in the island's place: "3 of 12", older, newer and close.
+class CoreSearchIsland extends StatelessWidget {
+  final TextEditingController words;
+  final bool looking;
+  final bool short;
+  final int at;
+  final int count;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onOlder;
+  final VoidCallback onNewer;
+  final VoidCallback onClose;
+  const CoreSearchIsland({
+    required this.words,
+    required this.looking,
+    required this.short,
+    required this.at,
+    required this.count,
+    required this.onChanged,
+    required this.onOlder,
+    required this.onNewer,
+    required this.onClose,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Material(
+        color: cs.surfaceContainerHigh.withValues(alpha: .94),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        elevation: 3,
+        shadowColor: Colors.black38,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              const SizedBox(width: 14),
+              Icon(Icons.search_rounded, size: 20, color: cs.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: words,
+                  autofocus: true,
+                  onChanged: onChanged,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: const InputDecoration(
+                    hintText: 'Search this chat',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              if (looking)
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Text(
+                  count > 0
+                      ? '${at + 1} of $count'
+                      : short
+                      ? ''
+                      : 'No results',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: cs.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                tooltip: 'Older',
+                onPressed: count == 0 ? null : onOlder,
+              ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                tooltip: 'Newer',
+                onPressed: at == 0 ? null : onNewer,
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'Close search',
+                onPressed: onClose,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Above the text box: whose message the next one answers.
+class CoreAnswering extends StatelessWidget {
+  final CoreMessage to;
+  final String? quote;
+  final VoidCallback onClose;
+  const CoreAnswering({
+    required this.to,
+    required this.quote,
+    required this.onClose,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final who = to.mine ? 'yourself' : coreWho(to);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 8, 12, 2),
+      child: Row(
+        children: [
+          Icon(
+            quote == null ? Icons.reply_rounded : Icons.format_quote_rounded,
+            color: cs.primary,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  quote == null
+                      ? 'Replying to $who'
+                      : 'Reply to quote from $who',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: cs.primary,
+                  ),
+                ),
+                Text(
+                  (quote ?? coreShow(to.words).text).replaceAll('\n', ' '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13.5, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.close_rounded, size: 20),
+            onPressed: onClose,
+          ),
+        ],
       ),
     );
   }

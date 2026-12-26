@@ -58,6 +58,7 @@ Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
   CoreKind.sticker => (icon: Icons.emoji_emotions_rounded, text: 'Sticker'),
   CoreKind.poll => (icon: Icons.poll_rounded, text: w!.text),
   CoreKind.deleted => (icon: Icons.delete_rounded, text: 'Deleted message'),
+  CoreKind.once => (icon: Icons.looks_one_rounded, text: 'View once'),
   CoreKind.locked => (
     icon: Icons.lock_rounded,
     text: "Can't be read on this device yet",
@@ -254,10 +255,14 @@ class CoreMxcPicture extends StatefulWidget {
   final CoreAccount account;
   final String url;
   final double size;
+  final int px;
+  final BoxFit fit;
   const CoreMxcPicture({
     required this.account,
     required this.url,
     required this.size,
+    this.px = 160,
+    this.fit = BoxFit.contain,
     super.key,
   });
 
@@ -266,7 +271,7 @@ class CoreMxcPicture extends StatefulWidget {
 }
 
 class _CoreMxcPictureState extends State<CoreMxcPicture> {
-  late final _bytes = widget.account.picture(widget.url, 160);
+  late final _bytes = widget.account.picture(widget.url, widget.px);
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -277,7 +282,8 @@ class _CoreMxcPictureState extends State<CoreMxcPicture> {
           ? const SizedBox.shrink()
           : Image.memory(
               s.data!,
-              fit: BoxFit.contain,
+              fit: widget.fit,
+              gaplessPlayback: true,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
     ),

@@ -58,6 +58,20 @@ class _Messages extends Fake implements CoreMessages {
   @override
   Future<void> vote(CoreMessage poll, List<String> answers) async =>
       done.add('vote ${answers.join()}');
+  CoreOpener? open;
+  @override
+  set opener(CoreOpener? o) => open = o;
+  @override
+  void again() => heard.add(null);
+  @override
+  Future<void> reply(CoreMessage to, String text, {bool quote = false}) async =>
+      done.add('reply ${to.id} $text');
+  @override
+  Future<void> pin(CoreMessage m, bool on) async => done.add('pin ${m.id} $on');
+  @override
+  Future<void> delete(CoreMessage m) async => done.add('delete ${m.id}');
+  @override
+  Future<void> viewed(CoreMessage m) async => done.add('viewed ${m.id}');
   @override
   void fetchReply(CoreMessage m) => done.add('fetch ${m.id}');
   @override
@@ -76,6 +90,12 @@ class _Room extends Fake implements CoreRoom {
   List<String> pinned = const [];
   @override
   bool encrypted = true;
+  @override
+  bool mayWrite = true;
+  @override
+  bool get mayPin => true;
+  @override
+  bool mayDelete({required bool mine}) => mine;
   @override
   Stream<void> get changes => heard.stream;
   @override
@@ -107,6 +127,14 @@ class _Account extends Fake implements CoreAccount {
   Stream<CoreSync> get syncs => const Stream.empty();
   @override
   Future<Uint8List> picture(String url, int size) async => throw 'none';
+  @override
+  Future<Map<String, Object?>?> kept(String type) async => null;
+  @override
+  Future<Map<String, Object?>> linkPreview(String url, DateTime at) async =>
+      const {
+        'og:title': 'Sunday walks nearby',
+        'og:description': 'Ten easy paths, with maps and places to stop.',
+      };
   @override
   Future<Uint8List> media(CoreMedia m, {int? px}) async => photo;
   @override
@@ -145,6 +173,9 @@ CoreMessage _m(
   CoreNote? note,
   String? noteWho,
   bool edited = false,
+  bool hidden = false,
+  bool? sealed,
+  CoreMessage? secret,
   CoreSend send = CoreSend.sent,
 }) => CoreMessage(
   key: id,
@@ -165,6 +196,9 @@ CoreMessage _m(
   note: note,
   noteWho: noteWho,
   edited: edited,
+  hidden: hidden,
+  sealed: sealed,
+  secret: secret,
   time: _day.add(Duration(seconds: at * 20)),
   mine: who == _me,
   send: send,
@@ -499,15 +533,49 @@ void main() {
     await settle(tester);
     await shot(tester, '8-hold');
     expect(find.text('Copy'), findsOneWidget);
-    expect(find.text('Seen by'), findsOneWidget);
     await tester.tap(find.text('😂'));
     await settle(tester);
     expect(a.chat.done, contains('react z1 😂'));
+    expect(find.text('Copy'), findsNothing);
+
+    // slide from the held message onto a card and let go
+    final g = await tester.startGesture(
+      tester.getCenter(words('The hills then')),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    final pin = tester.getCenter(find.text('Pin'));
+    await g.moveTo(pin - const Offset(0, 10));
+    await tester.pump(const Duration(milliseconds: 100));
+    await g.moveTo(pin);
+    await tester.pump(const Duration(milliseconds: 100));
+    await g.up();
+    await settle(tester);
+    expect(a.chat.done, contains('pin z1 true'));
+
+    await tester.longPress(words('The hills then'));
+    await settle(tester);
+    await tester.tap(find.text('More'));
+    await settle(tester);
+    expect(find.text('Seen by'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 60));
+    await settle(tester);
 
     await tester.enterText(find.byType(TextField), ' See you ');
     await tester.tap(find.byTooltip('Send'));
     await settle(tester);
     expect(a.chat.done, contains('send See you'));
+
+    // swiping left answers it
+    await tester.drag(words('The hills then'), const Offset(-160, 0));
+    await settle(tester);
+    await shot(tester, 'a-reply');
+    expect(find.text('Replying to yourself'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Great');
+    await tester.tap(find.byTooltip('Send'));
+    await settle(tester);
+    expect(a.chat.done, contains('reply z1 Great'));
+    expect(find.text('Replying to yourself'), findsNothing);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 1600));
     await settle(tester);
@@ -520,6 +588,77 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
     expect(find.byType(CoreViewer), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('once, hidden, quantum-safe and links', (tester) async {
+    final a = await chat(
+      tester,
+      all: [
+        _m('l', _leo, text: 'Look https://keepr.example/walks', at: 1),
+        _m('s1', _mia, text: 'Opened words', sealed: true, at: 20),
+        _m('s2', _mia, text: 'Placeholder', sealed: false, at: 21),
+        _m(
+          'h',
+          _leo,
+          kind: CoreKind.photo,
+          media: _photo('h'),
+          hidden: true,
+          at: 40,
+        ),
+        _m(
+          'o',
+          _mia,
+          kind: CoreKind.once,
+          secret: _m('o', _mia, text: 'Only once'),
+          at: 60,
+        ),
+      ],
+    );
+    a.room.encrypted = false;
+    a.room.heard.add(null);
+    await settle(tester);
+    await shot(tester, 'b-special');
+    expect(find.text('Sunday walks nearby'), findsOneWidget);
+    expect(words('keepr.example/walks'), findsNothing);
+    expect(words('Opened words'), findsOneWidget);
+    expect(words('Placeholder'), findsNothing);
+    expect(words('Only once'), findsNothing);
+
+    // the first tap only uncovers it
+    await tester.tap(find.text('Tap to see'));
+    await settle(tester);
+    expect(find.byType(CoreViewer), findsNothing);
+    expect(find.text('Tap to see'), findsNothing);
+
+    await tester.tap(find.text('Message · tap to view once'));
+    await settle(tester);
+    expect(words('Only once'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(a.chat.done, contains('viewed o'));
+    expect(find.text('Message · tap to view once'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('search', (tester) async {
+    await chat(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Search'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'sunday');
+    await settle(tester);
+    await settle(tester);
+    await shot(tester, 'c-search');
+    expect(find.text('1 of 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Older'));
+    await settle(tester);
+    expect(find.text('2 of 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close search'));
+    await settle(tester);
+    expect(find.text('Sunday walk'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

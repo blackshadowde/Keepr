@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:convert';
+
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_words.dart';
@@ -154,6 +156,19 @@ class CoreMessage {
   final bool mine;
   final CoreSend send;
 
+  /// Keepr's own marks on it (a place's name, a live location, …).
+  final Map<String, Object?> extra;
+
+  /// A photo or video that stays covered until it's tapped.
+  final bool hidden;
+
+  /// The message itself, for one that opens only once ([CoreKind.once]).
+  final CoreMessage? secret;
+
+  /// It came with the quantum-safe layer: true once opened, false while it
+  /// can't be. Null without the layer.
+  final bool? sealed;
+
   /// Only for the library.
   final rust.EventOrTransactionId handle;
 
@@ -183,7 +198,109 @@ class CoreMessage {
     this.note,
     this.noteWho,
     this.noteText,
+    this.extra = const {},
+    this.hidden = false,
+    this.secret,
+    this.sealed,
   });
+
+  static const onceKey = 'chat.keepr.view_once';
+  static const sealKey = 'chat.keepr.pq';
+  static const _hiddenKey = 'page.codeberg.everypizza.msc4193.spoiler';
+
+  /// The same message with some of it changed.
+  CoreMessage _but({
+    CoreWords? words,
+    String? html,
+    bool plain = false,
+    CoreReply? reply,
+    CoreMessage? secret,
+    bool? sealed,
+  }) => CoreMessage(
+    key: key,
+    id: id,
+    sender: sender,
+    name: name,
+    picture: picture,
+    words: words ?? this.words,
+    html: plain ? html : this.html,
+    emote: emote && secret == null,
+    media: secret == null ? media : null,
+    caption: secret == null ? caption : '',
+    poll: poll,
+    place: place,
+    edited: edited,
+    reply: reply ?? this.reply,
+    threadReplies: threadReplies,
+    threadLast: threadLast,
+    reactions: reactions,
+    readers: readers,
+    note: note,
+    noteWho: noteWho,
+    noteText: noteText,
+    time: time,
+    mine: mine,
+    send: send,
+    handle: handle,
+    extra: extra,
+    hidden: hidden && secret == null,
+    secret: secret ?? this.secret,
+    sealed: sealed ?? this.sealed,
+  );
+
+  /// Opened with what was inside the quantum-safe layer (null: not yet).
+  CoreMessage opened(Map<String, Object?>? inside) {
+    final body = inside?['body'];
+    if (body is! String) return _but(sealed: false);
+    final html = inside!['formatted_body'];
+    return _but(
+      words: (kind: CoreKind.text, text: body),
+      html:
+          inside['format'] == 'org.matrix.custom.html' && html is String
+          ? html
+          : null,
+      plain: true,
+      sealed: true,
+    );
+  }
+
+  /// With the answered message as it's shown in the chat.
+  CoreMessage answering(CoreMessage m) => _but(
+    reply: CoreReply(
+      id: reply!.id,
+      sender: m.sender,
+      name: m.name,
+      picture: m.picture,
+      words: m.words,
+      media: m.hidden ? null : m.media,
+    ),
+  );
+
+  /// Keepr's own marks, from the message as it was sent.
+  static Map<String, Object?> _marks(rust.EventTimelineItem e) {
+    try {
+      final p = e.lazyProvider;
+      final raw = p.latestJson();
+      // reading it whole is only worth it when there's a mark in it
+      if (raw == null ||
+          !(raw.contains('"chat.keepr.') || raw.contains(_hiddenKey))) {
+        return const {};
+      }
+      final j = jsonDecode(raw);
+      final c = j is Map ? j['content'] : null;
+      if (c is! Map) return const {};
+      final edit = c['m.new_content'];
+      bool ours(Object? k) =>
+          k is String && (k.startsWith('chat.keepr.') || k == _hiddenKey);
+      return {
+        for (final from in [c, if (edit is Map) edit])
+          for (final x in from.entries)
+            if (ours(x.key)) x.key as String: x.value,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
 
   static CoreMessage? from(rust.TimelineItem item) {
     final e = item.asEvent();
@@ -203,7 +320,9 @@ class CoreMessage {
     final type = kind is rust.MessageMsgLikeKind ? kind.content.msgType : null;
     final thread = like?.threadSummary;
     final last = thread?.latestEvent();
-    return CoreMessage(
+    final extra = note == null ? _marks(e) : const <String, Object?>{};
+    final mark = extra[_hiddenKey];
+    final m = CoreMessage(
       key: item.uniqueId().id,
       id: id is rust.EventIdEventOrTransactionId ? id.eventId : null,
       handle: id,
@@ -245,7 +364,12 @@ class CoreMessage {
         rust.SendingFailedEventSendState() => CoreSend.failed,
         _ => CoreSend.sent,
       },
+      extra: extra,
+      hidden: mark != null && mark != false,
     );
+    return extra[onceKey] == true && m.words.kind != CoreKind.deleted
+        ? m._but(words: (kind: CoreKind.once, text: ''), plain: true, secret: m)
+        : m;
   }
 
   static CoreReply? _reply(rust.InReplyToDetails? r) {

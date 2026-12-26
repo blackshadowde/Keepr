@@ -667,6 +667,25 @@ class CoreAccount
 
   /// A photo or video as a picture, no larger than [px]. The whole photo
   /// when [px] is null.
+  /// A web page's title, words and picture, asked by your server (og:…).
+  Future<Map<String, Object?>> linkPreview(String url, DateTime at) => _do(
+    () async {
+      final raw = await _client.getUrlPreview(
+        url: url,
+        ts: at.millisecondsSinceEpoch,
+      );
+      final j = raw == null ? null : jsonDecode(raw);
+      return j is Map<String, Object?> ? j : const {};
+    },
+  );
+
+  /// Something kept with your account, for all your devices.
+  Future<Map<String, Object?>?> kept(String type) => _do(() async {
+    final raw = await _client.accountData(eventType: type);
+    final j = raw == null ? null : jsonDecode(raw);
+    return j is Map<String, Object?> ? j : null;
+  });
+
   Future<Uint8List> media(CoreMedia m, {int? px}) => _do(() {
     if (px == null) {
       return _client.getMediaContent(

@@ -601,6 +601,64 @@ void main() {
       expect(spoken.media!.length, const Duration(milliseconds: 4200));
       expect(spoken.media!.wave, isNotEmpty);
 
+      // Keepr's own marks: opens once, hidden, quantum-safe
+      final once = await send({
+        'msgtype': 'm.text',
+        'body': 'Only once',
+        'chat.keepr.view_once': true,
+      });
+      final secret = await shown('the one to open once', once);
+      expect(secret.words, (kind: CoreKind.once, text: ''));
+      expect(secret.secret!.words.text, 'Only once');
+      await m.viewed(secret);
+      final covered = await send({
+        'msgtype': 'm.image',
+        'body': 'a.png',
+        'url': up['content_uri'],
+        'page.codeberg.everypizza.msc4193.spoiler': true,
+      });
+      expect((await shown('the hidden photo', covered)).hidden, isTrue);
+      final sealedId = await send({
+        'msgtype': 'm.text',
+        'body': 'Post-quantum message.',
+        'chat.keepr.pq': {'v': 1, 'session': 's', 'n': 'n', 'c': 'c'},
+      });
+      expect((await shown('the sealed one', sealedId)).sealed, isFalse);
+      m.opener = (chatId, sender, w) => {'body': '$sender ${w['session']}'};
+      final open = await shown('opened', sealedId, (x) => x.sealed ?? false);
+      expect(open.words.text, '$hari s');
+      final toOnce = await send({
+        'msgtype': 'm.text',
+        'body': 'Got it',
+        'm.relates_to': {
+          'm.in_reply_to': {'event_id': once},
+        },
+      });
+      final got = await shown('an answer to it', toOnce, (x) => x.reply != null);
+      expect(got.reply!.words!.kind, CoreKind.once);
+
+      // answering, pinning, deleting
+      await m.reply(by(first)!, 'My answer');
+      final own = await until(
+        'my answer',
+        () => m.all
+            .where((x) => x.words.text == 'My answer' && x.id != null)
+            .firstOrNull,
+      );
+      expect(own.reply!.id, first);
+      await until('what I may do', () => chat.mayPin ? true : null);
+      await m.pin(own, true);
+      await until('pinned', () => chat.pinned.contains(own.id) ? true : null);
+      await m.pin(own, false);
+      await until('unpinned', () => chat.pinned.isEmpty ? true : null);
+      await m.delete(own);
+      await shown(
+        'deleted by me',
+        own.id!,
+        (x) => x.words.kind == CoreKind.deleted,
+      );
+      expect(await gita.kept('chat.keepr.nothing'), isNull);
+
       // a poll, answered
       final pollId = await send({
         'org.matrix.msc1767.text': 'Tea or coffee?',

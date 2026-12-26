@@ -1,17 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'package:keepr_matrix/matrix_sdk_ui.dart' as ui;
 
 import 'core_message.dart';
 import 'core_problem.dart';
+import 'core_words.dart';
 
 export 'core_message.dart';
 
 /// Which messages to show.
 enum CoreView { chat, thread, around, pinned }
+
+/// Opens the quantum-safe layer of a message, or null when its key isn't
+/// here (yet).
+typedef CoreOpener =
+    Map<String, Object?>? Function(
+      String chatId,
+      String sender,
+      Map<String, Object?> sealed,
+    );
 
 typedef _Item = ({CoreMessage? message, bool marker});
 
@@ -22,6 +33,7 @@ class CoreMessages implements rust.TimelineListener {
 
   /// The thread's first message, or the message to show the ones around.
   final String? at;
+  late final String _chat = _room.id();
   late final rust.Timeline _timeline;
   final _items = <_Item>[];
   final _changes = StreamController<void>.broadcast();
@@ -69,11 +81,41 @@ class CoreMessages implements rust.TimelineListener {
   Stream<void> get changes => _changes.stream;
 
   /// Oldest first. Kept until something changes: screens ask often.
-  List<CoreMessage> get all => _all ??= [
-    for (final i in _items)
-      if (i.message != null) i.message!,
-  ];
+  List<CoreMessage> get all => _all ??= _work();
   List<CoreMessage>? _all;
+
+  CoreOpener? _opener;
+  set opener(CoreOpener? o) {
+    _opener = o;
+    again();
+  }
+
+  /// A key came: what couldn't be opened may open now.
+  void again() {
+    if (_closed) return;
+    _all = null;
+    _changes.add(null);
+  }
+
+  List<CoreMessage> _work() {
+    final by = <String, CoreMessage>{};
+    final out = <CoreMessage>[];
+    for (final i in _items) {
+      var m = i.message;
+      if (m == null) continue;
+      final seal = m.extra[CoreMessage.sealKey];
+      if (seal is Map<String, Object?> && m.words.kind == CoreKind.text) {
+        m = m.opened(_opener?.call(_chat, m.sender, seal));
+      }
+      // an answer shows its message the way the chat does: opened, or only
+      // that it opens once
+      final to = by[m.reply?.id];
+      if (to != null) m = m.answering(to);
+      if (m.id != null) by[m.id!] = m;
+      out.add(m);
+    }
+    return out;
+  }
 
   /// The first message you haven't read, when others are above it.
   String? get unreadFrom {
@@ -154,12 +196,48 @@ class CoreMessages implements rust.TimelineListener {
     () => _timeline.paginateBackwards(numEvents: count),
   );
 
+  /// Answers a message. [quote] has formatting in it (the quoted words).
+  Future<void> reply(CoreMessage to, String text, {bool quote = false}) =>
+      _guard(
+        () => _timeline.sendReply(
+          msg: quote
+              ? rust.messageEventContentFromMarkdown(md: text)
+              : _plain(text),
+          eventId: to.id!,
+        ),
+      );
+
+  Future<void> pin(CoreMessage m, bool on) => _guard(
+    () => on
+        ? _timeline.pinEvent(eventId: m.id!)
+        : _timeline.unpinEvent(eventId: m.id!),
+  );
+
+  /// Deletes a message for everyone, or one that couldn't be sent.
+  Future<void> delete(CoreMessage m) => _guard(
+    () => _timeline.redactEvent(eventOrTransactionId: m.handle, reason: null),
+  );
+
+  /// Tells its sender that you opened a message that opens once; their app
+  /// then deletes it.
+  Future<void> viewed(CoreMessage m) => _guard(
+    () => _room.sendRaw(
+      eventType: 'chat.keepr.viewed',
+      content: jsonEncode({
+        'm.relates_to': {'rel_type': 'm.reference', 'event_id': m.id},
+      }),
+    ),
+  );
+
+  static rust.RoomMessageEventContentWithoutRelation _plain(String text) =>
+      rust.messageEventContentNew(
+        msgtype: rust.TextMessageType(rust.TextMessageContent(body: text)),
+      );
+
   /// Sends plain words. Without a connection they wait and go by themselves.
   Future<void> send(String text) => _guard(
     () => _timeline.send(
-      msg: rust.messageEventContentNew(
-        msgtype: rust.TextMessageType(rust.TextMessageContent(body: text)),
-      ),
+      msg: _plain(text),
     ),
   );
 

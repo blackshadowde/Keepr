@@ -137,7 +137,11 @@ class VibeWallpaperPhoto extends StatelessWidget {
 
   /// The full picture (the chat) or a smaller one (a preview).
   final bool full;
+
+  /// The picture itself, when the new engine loads it.
+  final Widget? picture;
   const VibeWallpaperPhoto({
+    this.picture,
     required this.uri,
     required this.opacity,
     this.blur = 3.0,
@@ -155,7 +159,7 @@ class VibeWallpaperPhoto extends StatelessWidget {
       children: [
         ImageFiltered(
           imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: MxcImage(
+          child: picture ?? MxcImage(
             cacheKey: uri.toString(),
             uri: uri,
             fit: BoxFit.cover,

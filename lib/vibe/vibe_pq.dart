@@ -508,6 +508,30 @@ abstract class VibePq {
     await _fetch(e.room, w);
   }
 
+  /// For the new engine: opens a message with a chat key already on this
+  /// phone. When it's still in storage it's read, and [changed] fires.
+  static Map<String, Object?>? openKept(
+    String roomId,
+    String sender,
+    Map<String, Object?> w,
+  ) {
+    final inner = _openContent(roomId, sender, w);
+    final session = w.tryGet<String>('session');
+    if (inner == null &&
+        session != null &&
+        !_keys.containsKey(session) &&
+        _looked.add(session)) {
+      _storage.read(key: 'keepr_pq_s_$session').then((saved) {
+        if (saved == null) return;
+        _keys[session] = base64Decode(saved);
+        changed.value++;
+      }, onError: (_) {});
+    }
+    return inner;
+  }
+
+  static final _looked = <String>{};
+
   static Map<String, Object?>? _openContent(
     String roomId,
     String sender,

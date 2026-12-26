@@ -26,18 +26,24 @@ abstract class VibeViewOnce {
   static Set<String> _viewed() =>
       (AppSettings.store.getStringList(_store) ?? const []).toSet();
 
-  static bool viewed(Event e) => _viewed().contains(e.eventId);
+  static bool viewed(Event e) => wasViewed(e.eventId);
+
+  static bool wasViewed(String eventId) => _viewed().contains(eventId);
 
   static Future<void> _markViewed(Event e) async {
-    final list = _viewed()..add(e.eventId);
-    // keep the list short
-    final keep = list.length > 500 ? list.skip(list.length - 500) : list;
-    await AppSettings.store.setStringList(_store, keep.toList());
+    await remember(e.eventId);
     try {
       await e.room.sendEvent({
         'm.relates_to': {'rel_type': 'm.reference', 'event_id': e.eventId},
       }, type: viewedType);
     } catch (_) {}
+  }
+
+  static Future<void> remember(String eventId) async {
+    final list = _viewed()..add(eventId);
+    // keep the list short
+    final keep = list.length > 500 ? list.skip(list.length - 500) : list;
+    await AppSettings.store.setStringList(_store, keep.toList());
   }
 
   /// A text message that can be opened once.

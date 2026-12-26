@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import 'package:vibe/config/app_config.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
@@ -17,14 +16,15 @@ import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 
-/// What you can do with a message for now. The fanned cards take this place
-/// once every one of their answers works on the new engine.
+/// The rest of what you can do with a message, and what's known about it.
 Future<void> showCoreMessagePane(
   BuildContext context,
   CoreRowHost host,
   CoreMessage m, {
+  required String chatId,
   List<String>? seen,
 }) async {
   final media = m.media;
@@ -32,6 +32,7 @@ Future<void> showCoreMessagePane(
   // sent, and not deleted
   final whole = m.id != null && kind != CoreKind.deleted;
   final words = m.media != null ? m.caption : m.words.text;
+  final starred = whole && VibeStarred.isStarred(chatId, m.id!);
   final gallery = kind == CoreKind.photo || kind == CoreKind.video;
   final pick = await showVibeSheet<String>(
     context: context,
@@ -41,52 +42,12 @@ Future<void> showCoreMessagePane(
     backgroundColor: VibeSettingsStyle.page(context),
     builder: (ctx) {
       void done(String s) => Navigator.of(ctx).pop(s);
-      final cs = Theme.of(ctx).colorScheme;
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (whole)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      for (final e in AppConfig.defaultReactions)
-                        Material(
-                          color: VibeSettingsStyle.card(ctx),
-                          shape: CircleBorder(
-                            side: BorderSide(
-                              color:
-                                  m.reactions.any(
-                                    (r) =>
-                                        r.key == e &&
-                                        r.people.contains(host.account.id),
-                                  )
-                                  ? cs.primary
-                                  : Colors.transparent,
-                              width: 2,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => done('react $e'),
-                            child: SizedBox.square(
-                              dimension: 50,
-                              child: Center(
-                                child: Text(
-                                  e,
-                                  style: const TextStyle(fontSize: 24),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
               VibeCard(
                 children: [
                   if (whole && words.isNotEmpty && kind != CoreKind.locked)
@@ -119,6 +80,29 @@ Future<void> showCoreMessagePane(
                       onTap: () => done('share'),
                     ),
                   ],
+                  if (whole)
+                    VibeSettingsRow(
+                      icon: starred
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      title: starred ? 'Unstar' : 'Star',
+                      chevron: false,
+                      onTap: () => done('star'),
+                    ),
+                  if (m.id != null)
+                    VibeSettingsRow(
+                      icon: Icons.visibility_off_rounded,
+                      title: 'Hide on this device',
+                      chevron: false,
+                      onTap: () => done('hide'),
+                    ),
+                  if (m.sealed != null)
+                    VibeSettingsRow(
+                      icon: Icons.shield_rounded,
+                      title: 'Quantum-safe (beta)',
+                      value: m.sealed! ? 'Yes' : 'Not opened',
+                      chevron: false,
+                    ),
                   if (seen != null && seen.isNotEmpty)
                     VibeSettingsRow(
                       icon: Icons.visibility_rounded,
@@ -158,12 +142,12 @@ Future<void> showCoreMessagePane(
         title: 'Seen by',
         people: [for (final id in seen!) host.person(id)],
       );
-    default:
+    case 'star':
+      await VibeStarred.toggle(chatId, m.id!);
       VibeHaptics.light();
-      await coreTry(
-        context,
-        () => host.onReact(m, pick.substring('react '.length)),
-      );
+    case 'hide':
+      await VibeHidden.hide(chatId, m.id!);
+      host.onHidden();
   }
 }
 

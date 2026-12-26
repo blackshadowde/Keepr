@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
 import 'package:vibe/config/setting_keys.dart';
@@ -17,16 +18,24 @@ import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/chat/core_chat_panes.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
+import 'package:vibe/vibe/chat/core_deck.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
 import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
+import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
+import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_message.dart' show VibeDateDivider;
-import 'package:vibe/vibe/vibe_wallpaper.dart';
+import 'package:vibe/vibe/vibe_pq.dart';
+import 'package:vibe/vibe/vibe_quote.dart';
+import 'package:vibe/vibe/vibe_starred.dart';
+import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
 
 class CoreChatPage extends StatefulWidget {
   final CoreAccount account;
@@ -90,6 +99,19 @@ class _CoreChatPageState extends State<CoreChatPage>
   String? _readTo;
   Object? _problem;
 
+  /// What the next message answers, and which of its words.
+  CoreMessage? _answer;
+  String? _quote;
+  final _focus = FocusNode();
+
+  final _seek = TextEditingController();
+  Timer? _soon;
+  bool _searching = false;
+  bool _looking = false;
+  String _query = '';
+  List<String> _hits = const [];
+  int _hitAt = 0;
+
   CoreAccount get _account => widget.account;
   CoreMessages? get _shown => _old ?? _live;
   bool get _inThread => widget.thread != null;
@@ -99,12 +121,18 @@ class _CoreChatPageState extends State<CoreChatPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_moved);
+    VibePq.changed.addListener(_newKey);
     _heard.add(
       _account.syncs.listen((_) {
         if (mounted) setState(() {});
       }),
     );
     unawaited(_open());
+  }
+
+  void _newKey() {
+    _live?.again();
+    _old?.again();
   }
 
   Future<void> _open() async {
@@ -127,7 +155,7 @@ class _CoreChatPageState extends State<CoreChatPage>
         at: widget.thread,
       );
       if (!mounted) return m.close();
-      _live = m;
+      _live = m..opener = VibePq.openKept;
       _liveHeard = m.changes.listen((_) => _refresh());
       _refresh();
       await _older();
@@ -146,7 +174,17 @@ class _CoreChatPageState extends State<CoreChatPage>
   void _refresh() {
     if (!mounted) return;
     final m = _shown;
-    final newest = m?.all.lastOrNull;
+    final gone = VibeHidden.ids(widget.chat.id);
+    final all = [
+      for (final x in m?.all ?? const <CoreMessage>[])
+        if (!gone.contains(x.id) &&
+            // opened once already
+            !(x.words.kind == CoreKind.once &&
+                !x.mine &&
+                VibeViewOnce.wasViewed(x.id ?? '')))
+          x,
+    ];
+    final newest = all.lastOrNull;
     // their message is here: the dots hand over to it
     if (newest != null && _settled && !_known.contains(newest.key)) {
       _typers.came(newest.sender);
@@ -156,7 +194,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       _rows = m == null
           ? const []
           : CorePlaced.place(
-              m.all,
+              all,
               me: _account.id,
               widths: _widths,
               typing: typing.length == 1 && _from == null ? typing.single : null,
@@ -282,7 +320,7 @@ class _CoreChatPageState extends State<CoreChatPage>
           );
           if (!mounted) return m.close();
           _leaveOld();
-          _old = m;
+          _old = m..opener = VibePq.openKept;
           _oldHeard = m.changes.listen((_) => _refresh());
           _atStart = false;
           _atEnd = false;
@@ -364,17 +402,236 @@ class _CoreChatPageState extends State<CoreChatPage>
     final text = _text.text.trim();
     final m = _live;
     if (text.isEmpty || m == null) return;
+    final to = _answer, quote = _quote;
     _text.clear();
+    setState(() => _answer = _quote = null);
     if (_far.value) _toNewest();
-    final ok = await coreTry(context, () => m.send(text));
+    final ok = await coreTry(
+      context,
+      () => to == null
+          ? m.send(text)
+          : m.reply(
+              to,
+              quote == null ? text : VibeQuotePicker.withQuote(quote, text),
+              quote: quote != null,
+            ),
+    );
     // the words come back rather than being lost
-    if (!ok && mounted && _text.text.isEmpty) _text.text = text;
+    if (!ok && mounted && _text.text.isEmpty) {
+      _text.text = text;
+      setState(() {
+        _answer = to;
+        _quote = quote;
+      });
+    }
+  }
+
+  bool get _mayWrite => _room?.mayWrite ?? true;
+
+  Future<void> _reply(CoreMessage m, {bool quote = false}) async {
+    String? words;
+    if (quote) {
+      words = await VibeQuotePicker.pickFrom(context, m.words.text.trim());
+      if (!mounted || words == null || words.isEmpty) return;
+    }
+    setState(() {
+      _answer = m;
+      _quote = words;
+    });
+    _focus.requestFocus();
+  }
+
+  Future<void> _delete(CoreMessage m) async {
+    final yes = await showVibeDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete message?'),
+        content: const Text('It goes for everyone in this chat.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDA373C),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await coreTry(context, () async => _shown?.delete(m));
+  }
+
+  void _more(CoreMessage m) => showCoreMessagePane(
+    context,
+    _host,
+    m,
+    chatId: widget.chat.id,
+    seen: _rows.where((r) => r.m.key == m.key).firstOrNull?.seen,
+  );
+
+  /// A held message: its cards fan out beside it.
+  void _hold(CoreMessage m, Rect at) {
+    final id = m.id;
+    final kind = m.words.kind;
+    if (id == null || kind == CoreKind.deleted) return _more(m);
+    final once = kind == CoreKind.once;
+    final text = kind == CoreKind.text && m.sealed != false;
+    final words = m.media != null ? m.caption : m.words.text;
+    final pinned = _room?.pinned.contains(id) ?? false;
+    final starred = VibeStarred.isStarred(widget.chat.id, id);
+    final shown = coreShow(m.words).text;
+    CoreDeck.show(
+      context,
+      anchor: at,
+      own: m.mine,
+      body: m.caption.isNotEmpty
+          ? m.caption
+          : m.sealed == false || shown.isEmpty
+          ? 'Message'
+          : shown,
+      onReact: _mayWrite
+          ? (e) => coreTry(context, () async => _shown?.react(m, e))
+          : null,
+      cards: [
+        if (_mayWrite && !once)
+          CoreDeckCard(VibeGlyph.reply, 'Reply', () => _reply(m)),
+        // pick some words to copy or quote
+        if (text)
+          CoreDeckCard(
+            VibeGlyph.select,
+            'Select',
+            () => _reply(m, quote: true),
+          ),
+        if ((text || m.caption.isNotEmpty) && !once)
+          CoreDeckCard(VibeGlyph.copy, 'Copy', () {
+            Clipboard.setData(ClipboardData(text: words));
+            VibeHaptics.light();
+          }),
+        if (!m.mine && !_inThread && !once)
+          CoreDeckCard(
+            VibeGlyph.thread,
+            m.threadReplies > 0 ? 'Open thread' : 'Thread',
+            () => _openThread(m),
+          ),
+        if (_room?.mayPin ?? false)
+          CoreDeckCard(
+            VibeGlyph.pin,
+            pinned ? 'Unpin' : 'Pin',
+            () => coreTry(context, () async => _shown?.pin(m, !pinned)),
+            off: pinned,
+          ),
+        if (!m.mine && !once)
+          CoreDeckCard(
+            starred ? VibeGlyph.starred : VibeGlyph.star,
+            starred ? 'Unstar' : 'Star',
+            () => VibeStarred.toggle(widget.chat.id, id),
+          ),
+        if (_room?.mayDelete(mine: m.mine) ?? m.mine)
+          CoreDeckCard(
+            VibeGlyph.delete,
+            'Delete',
+            () => _delete(m),
+            danger: true,
+          ),
+        CoreDeckCard(VibeGlyph.more, 'More', () => _more(m)),
+      ],
+    );
+  }
+
+  // ---- search ----
+
+  void _startSearch() => setState(() {
+    _searching = true;
+    _hits = const [];
+  });
+
+  void _stopSearch() {
+    _soon?.cancel();
+    _query = '';
+    _seek.clear();
+    setState(() {
+      _searching = false;
+      _hits = const [];
+    });
+  }
+
+  /// Live while typing, newest first.
+  void _onSearch(String q) {
+    _soon?.cancel();
+    _soon = Timer(const Duration(milliseconds: 300), () async {
+      _query = q.trim().toLowerCase();
+      _hitAt = 0;
+      if (_query.length < 2) return setState(() => _hits = const []);
+      await _look(1);
+      if (_hits.isNotEmpty && mounted) await _goTo(_hits.first);
+    });
+  }
+
+  /// Looks through the messages on this phone, loading further back until
+  /// there are [want] that fit, or up to a few thousand messages.
+  Future<void> _look(int want) async {
+    final q = _query;
+    final m = _live;
+    if (m == null || q.length < 2) return;
+    List<String> fits() => [
+      for (final x in m.all.reversed)
+        if (x.id != null &&
+            const {
+              CoreKind.text,
+              CoreKind.photo,
+              CoreKind.video,
+              CoreKind.file,
+              CoreKind.audio,
+              CoreKind.poll,
+            }.contains(x.words.kind) &&
+            x.sealed != false &&
+            (x.words.text.toLowerCase().contains(q) ||
+                x.caption.toLowerCase().contains(q)))
+          x.id!,
+    ];
+    setState(() => _looking = true);
+    var hits = fits();
+    try {
+      for (var i = 0; i < 40 && hits.length < want; i++) {
+        final start = await m.older(100);
+        if (!mounted || q != _query) return;
+        hits = fits();
+        if (start) break;
+      }
+    } catch (_) {
+      // no connection: what's on the phone counts
+    } finally {
+      if (mounted && q == _query) {
+        setState(() {
+          _hits = hits;
+          _looking = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _step(int by) async {
+    final to = _hitAt + by;
+    if (to < 0 || _looking) return;
+    if (to >= _hits.length) await _look(to + 1);
+    if (!mounted || to >= _hits.length) return;
+    setState(() => _hitAt = to);
+    await _goTo(_hits[to]);
   }
 
   void _media(CoreMessage m) {
     final all = [
       for (final x in _shown?.all ?? const <CoreMessage>[])
         if (x.media != null &&
+            // a covered one doesn't show by swiping to it
+            (x.key == m.key || !CoreHidden.covered(x)) &&
             (x.words.kind == CoreKind.photo || x.words.kind == CoreKind.video))
           x,
     ];
@@ -404,15 +661,13 @@ class _CoreChatPageState extends State<CoreChatPage>
     onReplyTap: (_, id) => unawaited(_goTo(id)),
     onMedia: _media,
     onThread: _inThread ? null : _openThread,
-    onHold: (m, _) => showCoreMessagePane(
-      context,
-      _host,
-      m,
-      seen: _rows
-          .where((r) => r.m.key == m.key)
-          .firstOrNull
-          ?.seen,
-    ),
+    onHold: _hold,
+    onReply: () => _mayWrite && _old == null ? _reply : null,
+    onViewed: (m) async {
+      await _shown?.viewed(m);
+      _refresh();
+    },
+    onHidden: _refresh,
     onReact: (m, key) async => _shown?.react(m, key),
     onVote: (m, answers) async => _shown?.vote(m, answers),
     fetchReply: (m) => _shown?.fetchReply(m),
@@ -433,6 +688,10 @@ class _CoreChatPageState extends State<CoreChatPage>
     CoreVoice.it.stop();
     _scroll.dispose();
     _text.dispose();
+    _focus.dispose();
+    _seek.dispose();
+    _soon?.cancel();
+    VibePq.changed.removeListener(_newKey);
     _far.dispose();
     _small.dispose();
     for (final w in _widths.values) {
@@ -490,15 +749,14 @@ class _CoreChatPageState extends State<CoreChatPage>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (VibeWallpaper.painted)
-            // as tall as the screen: it stays put when the keyboard opens
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: MediaQuery.sizeOf(context).height,
-              child: const RepaintBoundary(child: VibeWallpaperPaint()),
-            ),
+          // as tall as the screen: it stays put when the keyboard opens
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: MediaQuery.sizeOf(context).height,
+            child: CoreWall(_account),
+          ),
           Column(
             children: [
               Expanded(
@@ -599,6 +857,19 @@ class _CoreChatPageState extends State<CoreChatPage>
             right: 0,
             child: Column(
               children: [
+                if (_searching)
+                  CoreSearchIsland(
+                    words: _seek,
+                    looking: _looking,
+                    short: _query.length < 2,
+                    at: _hitAt,
+                    count: _hits.length,
+                    onChanged: _onSearch,
+                    onOlder: () => _step(1),
+                    onNewer: () => _step(-1),
+                    onClose: _stopSearch,
+                  )
+                else
                 ValueListenableBuilder<bool>(
                   valueListenable: _small,
                   builder: (context, small, _) => CoreIsland(
@@ -616,6 +887,7 @@ class _CoreChatPageState extends State<CoreChatPage>
                         openCoreThread(context, _account, widget.chat, id);
                       }
                     },
+                    onSearch: _startSearch,
                     onMore: () => CoreChatSheet.show(
                       context,
                       _account,
@@ -653,9 +925,39 @@ class _CoreChatPageState extends State<CoreChatPage>
   /// Plain words for now: the full text box comes with the next step.
   Widget _box(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (!_mayWrite) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Text(
+            "You can't write in this chat.",
+            style: TextStyle(color: cs.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
+    final to = _answer;
     return SafeArea(
       top: false,
-      child: Padding(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSize(
+            // opens smoothly, closes at once: the sent message lands then
+            duration: to == null
+                ? Duration.zero
+                : const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            child: to == null
+                ? const SizedBox(width: double.infinity)
+                : CoreAnswering(
+                    to: to,
+                    quote: _quote,
+                    onClose: () => setState(() => _answer = _quote = null),
+                  ),
+          ),
+          Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -664,6 +966,7 @@ class _CoreChatPageState extends State<CoreChatPage>
             Expanded(
               child: TextField(
                 controller: _text,
+                focusNode: _focus,
                 minLines: 1,
                 maxLines: 6,
                 textCapitalization: TextCapitalization.sentences,
@@ -690,6 +993,8 @@ class _CoreChatPageState extends State<CoreChatPage>
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }
