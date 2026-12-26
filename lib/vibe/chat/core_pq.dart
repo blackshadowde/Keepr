@@ -172,6 +172,22 @@ abstract class CorePq {
     );
   }
 
+  /// A quick answer from the list, with the layer when it's on.
+  static Future<void> say(
+    CoreAccount account,
+    CoreChat chat,
+    String text,
+  ) async {
+    if (!await on(account, chat)) return account.say(chat.id, text);
+    final m = await account.messages(chat.id);
+    try {
+      await send(account, chat, m, text);
+      await m.read(openly: account.openly);
+    } finally {
+      m.close();
+    }
+  }
+
   /// Changes a message's words the same way.
   static Future<void> edit(
     CoreAccount account,

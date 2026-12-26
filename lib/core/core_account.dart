@@ -744,6 +744,27 @@ class CoreAccount
 
   int? _biggest;
 
+  /// Whether someone else is writing in a chat, for as long as it's listened
+  /// to.
+  Stream<bool> typing(String chatId) {
+    rust.TaskHandle? ear;
+    late final StreamController<bool> c;
+    c = StreamController<bool>(
+      onListen: () => ear = _client
+          .getRoom(roomId: chatId)
+          ?.subscribeToTypingNotifications(
+            listener: CoreTypingEar((ids) {
+              if (!c.isClosed) c.add(ids.isNotEmpty);
+            }),
+          ),
+      onCancel: () {
+        ear?.cancel();
+        unawaited(c.close());
+      },
+    );
+    return c.stream;
+  }
+
   /// Sends something of Keepr's own at once (it doesn't wait for a
   /// connection). Gives back its id.
   Future<String> post(

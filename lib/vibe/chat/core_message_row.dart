@@ -35,7 +35,7 @@ import 'package:vibe/vibe/vibe_live_location.dart'
 import 'package:vibe/vibe/vibe_message.dart'
     show VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
-import 'package:vibe/vibe/vibe_slash.dart' show VibeSwordField;
+import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
@@ -526,7 +526,10 @@ class CoreMessageRow extends StatelessWidget {
         !last &&
         (!m.mine || (_word() == null && m.send == CoreSend.sent));
     final inside = _inside(context, look);
-    return ConstrainedBox(
+    // marked, so the samurai knows where the card is
+    return MetaData(
+      metaData: const VibeSlashBubble(),
+      child: ConstrainedBox(
       constraints: BoxConstraints(minWidth: minW, maxWidth: maxW),
       child: CoreCardWidth(
         card: at.card,
@@ -590,7 +593,7 @@ class CoreMessageRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _text(BuildContext context, _Look look, String text, String? html) =>

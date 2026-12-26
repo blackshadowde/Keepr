@@ -29,9 +29,10 @@ class CoreThread {
   });
 }
 
-class _Typing implements rust.TypingNotificationsListener {
+/// Only for the library: hears who's writing in a chat.
+class CoreTypingEar implements rust.TypingNotificationsListener {
   final void Function(List<String>) heard;
-  _Typing(this.heard);
+  CoreTypingEar(this.heard);
   @override
   void call(List<String> typingUserIds) => heard(typingUserIds);
 }
@@ -68,7 +69,7 @@ class CoreRoom {
     _handles
       ..add(
         _room.subscribeToTypingNotifications(
-          listener: _Typing((ids) {
+          listener: CoreTypingEar((ids) {
             _typing = ids;
             _tell();
           }),

@@ -8,13 +8,17 @@ import 'package:matrix/matrix.dart';
 /// Puts a tiny "pen writing" badge on the bottom-left of [child] (an avatar)
 /// while someone in [room] is typing.
 class VibeTypingOverlay extends StatefulWidget {
-  final Room room;
+  final Room? room;
+
+  /// The new engine says itself whether someone is.
+  final bool? on;
   final Widget child;
   final double badgeSize;
   final Color? ringColor;
 
   const VibeTypingOverlay({
-    required this.room,
+    this.room,
+    this.on,
     required this.child,
     this.badgeSize = 22,
     this.ringColor,
@@ -32,16 +36,20 @@ class _VibeTypingOverlayState extends State<VibeTypingOverlay>
   bool _typing = false;
 
   bool _compute() {
-    final me = widget.room.client.userID;
-    return widget.room.typingUsers.any((u) => u.id != me);
+    final room = widget.room;
+    if (room == null) return widget.on ?? false;
+    final me = room.client.userID;
+    return room.typingUsers.any((u) => u.id != me);
   }
 
   void _listen() {
     _sub?.cancel();
     _typing = _compute();
     _sync();
-    final id = widget.room.id;
-    _sub = widget.room.client.onSync.stream
+    final room = widget.room;
+    if (room == null) return;
+    final id = room.id;
+    _sub = room.client.onSync.stream
         .where(
           (u) =>
               u.rooms?.join?[id]?.ephemeral?.any(
@@ -79,7 +87,7 @@ class _VibeTypingOverlayState extends State<VibeTypingOverlay>
   @override
   void didUpdateWidget(covariant VibeTypingOverlay old) {
     super.didUpdateWidget(old);
-    if (old.room.id != widget.room.id) _listen();
+    if (old.room?.id != widget.room?.id || old.on != widget.on) _listen();
   }
 
   @override

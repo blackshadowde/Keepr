@@ -102,6 +102,9 @@ class _Account extends Fake implements CoreAccount {
   @override
   Future<Uint8List> picture(String url, int size) async => throw 'none';
   @override
+  Stream<bool> typing(String chatId) =>
+      chatId == '!b' ? Stream.value(true) : const Stream.empty();
+  @override
   Future<void> say(String chatId, String text) async =>
       done.add('say $chatId $text');
   @override

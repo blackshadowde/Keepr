@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/utils/date_time_extension.dart';
+import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_typing_pen.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 
 /// A chat: picture, name, newest message, time.
@@ -32,7 +34,10 @@ class CoreChatRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final time = chat.time;
     final small = TextStyle(fontSize: 13, color: cs.onSurfaceVariant);
-    return Padding(
+    return CoreTypingIn(
+      account: account,
+      chatId: chat.id,
+      builder: (context, typing) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Material(
         color: Colors.transparent,
@@ -45,12 +50,15 @@ class CoreChatRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
             child: Row(
               children: [
-                CoreMuteMark(
-                  muted: chat.muted,
-                  child: CorePicture(
-                    account: account,
-                    url: chat.picture,
-                    name: chat.name,
+                VibeTypingOverlay(
+                  on: typing,
+                  child: CoreMuteMark(
+                    muted: chat.muted,
+                    child: CorePicture(
+                      account: account,
+                      url: chat.picture,
+                      name: chat.name,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -117,8 +125,42 @@ class CoreChatRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
+}
+
+/// Knows whether someone is writing in a chat while its row shows.
+class CoreTypingIn extends StatefulWidget {
+  final CoreAccount account;
+  final String chatId;
+  final Widget Function(BuildContext context, bool on) builder;
+  const CoreTypingIn({
+    required this.account,
+    required this.chatId,
+    required this.builder,
+    super.key,
+  });
+
+  @override
+  State<CoreTypingIn> createState() => _CoreTypingInState();
+}
+
+class _CoreTypingInState extends State<CoreTypingIn> {
+  late Stream<bool> _on = widget.account.typing(widget.chatId);
+
+  @override
+  void didUpdateWidget(CoreTypingIn old) {
+    super.didUpdateWidget(old);
+    if (old.chatId != widget.chatId || old.account != widget.account) {
+      _on = widget.account.typing(widget.chatId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<bool>(
+    stream: _on,
+    builder: (context, s) => widget.builder(context, s.data ?? false),
+  );
 }
 
 /// A small bell on a muted chat's picture.
@@ -308,7 +350,7 @@ class _CoreFreshCardState extends State<CoreFreshCard> {
     _text.clear();
     final ok = await coreTry(
       context,
-      () => widget.account.say(widget.chat.id, words),
+      () => CorePq.say(widget.account, widget.chat, words),
     );
     if (!mounted) return;
     // not sent: the words come back
@@ -441,10 +483,27 @@ class _CoreFreshCardState extends State<CoreFreshCard> {
             bottomRight: Radius.circular(18),
           ),
         ),
-        child: CorePreview(
-          widget.chat,
-          maxLines: 3,
-          style: TextStyle(fontSize: 14.5, height: 1.35, color: cs.onSurface),
+        child: CoreTypingIn(
+          account: widget.account,
+          chatId: widget.chat.id,
+          builder: (context, typing) => typing
+              ? Text(
+                  '••• typing',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.35,
+                    color: cs.primary,
+                  ),
+                )
+              : CorePreview(
+                  widget.chat,
+                  maxLines: 3,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.35,
+                    color: cs.onSurface,
+                  ),
+                ),
         ),
       ),
       const SizedBox(height: 10),

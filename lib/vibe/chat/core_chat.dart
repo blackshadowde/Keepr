@@ -48,6 +48,7 @@ import 'package:vibe/vibe/vibe_message.dart' show VibeDateDivider;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
+import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/vibe/vibe_sounds.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
 import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
@@ -149,6 +150,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     VibePq.changed.addListener(_newKey);
     // Bujji picks up a pen or a letter
     _draft.addListener(_drafted);
+    VibeSlash.active.addListener(_refresh);
     VibeBuddy.changed.addListener(_drafted);
     _heard.add(
       _account.syncs.listen((_) {
@@ -231,6 +233,9 @@ class _CoreChatPageState extends State<CoreChatPage>
       _typers.came(newest.sender);
     }
     if (_settled) all.reversed.take(20).forEach(_heardOf);
+    for (var i = 0; i < all.length; i++) {
+      all[i] = _uncut(all[i]);
+    }
     final typing = _typers.all;
     setState(() {
       _rows = m == null
@@ -259,6 +264,32 @@ class _CoreChatPageState extends State<CoreChatPage>
       if (set != null) return VibeDisappearing.read(set.content);
     }
     return null;
+  }
+
+  /// Messages as they were, for the samurai to cut when they're deleted.
+  final _whole = <String, CoreMessage>{};
+  final _cut = <String>{};
+
+  /// A deleted message is still whole while the samurai is at it. One that
+  /// someone else just deleted calls him.
+  CoreMessage _uncut(CoreMessage m) {
+    final id = m.id;
+    if (m.note != null || id == null) return m;
+    if (m.words.kind != CoreKind.deleted) return _whole[id] = m;
+    final was = _whole[id];
+    if (was == null) return m;
+    if (!m.mine && _settled && _cut.add(id)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await VibeSlash.play(context, [id]);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        VibeSlash.clear([id]);
+      });
+      return was;
+    }
+    if (VibeSlash.active.value.contains(id)) return was;
+    _whole.remove(id);
+    return m;
   }
 
   final _chimed = <String>{};
@@ -514,8 +545,20 @@ class _CoreChatPageState extends State<CoreChatPage>
     if (yes != true || !mounted) return;
     BujjiLife.use('delete');
     BujjiLife.begin('delete', max: const Duration(minutes: 1));
+    final id = m.id;
+    if (id != null) await VibeSlash.play(context, [id]);
+    if (!mounted) return;
     await coreTry(context, () async => _shown?.delete(m));
     BujjiLife.end('delete');
+    // the sword stands there now; let it settle
+    if (id != null) {
+      unawaited(
+        Future<void>.delayed(
+          const Duration(milliseconds: 1500),
+          () => VibeSlash.clear([id]),
+        ),
+      );
+    }
   }
 
   void _more(CoreMessage m) => showCoreMessagePane(
@@ -849,6 +892,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       ..removeListener(_drafted)
       ..dispose();
     VibeBuddy.changed.removeListener(_drafted);
+    VibeSlash.active.removeListener(_refresh);
     _seek.dispose();
     _soon?.cancel();
     VibePq.changed.removeListener(_newKey);
@@ -884,7 +928,9 @@ class _CoreChatPageState extends State<CoreChatPage>
           VibeEntrance(
             animate: fresh,
             fromRight: m.mine,
-            child: RepaintBoundary(child: body),
+            child: RepaintBoundary(
+              child: VibeSlashRow(eventId: m.id ?? m.key, child: body),
+            ),
           ),
           // the newest rests above Bujji (without newer ones below you, the
           // space is with the typing dots)
