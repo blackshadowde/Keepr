@@ -46,8 +46,8 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
 - [ ] **2. Home.** *Built 2026-12-26 beside today's home (see "Step 2, as
   built"); the owner tried it on his phone in 3.1.187: smooth.* Chats, filters, unread, search, spaces and communities,
   invites, add chat. FC about 700.
-- [ ] **3. Reading a chat.** *Part one built 2026-12-26 (see "Step 3, part
-  one, as built").* Timeline, all message types, replies, reactions,
+- [ ] **3. Reading a chat.** *Built 2026-12-26 (see "Step 3, part
+  one, as built"); to be tried on the owner's phone.* Timeline, all message types, replies, reactions,
   threads, pinned, seen by, typing, view once, hidden photos, stacks, the
   photo viewer, search in a chat, and opening quantum-safe messages.
   FC about 1,900.
@@ -210,17 +210,38 @@ every contributor and package checked first.
 - The list is two halves round a middle: what comes while you read older
   messages goes below, so nothing moves; back at the newest they're one again.
 - Tests with pictures: `test/core_chat_test.dart`.
-- Part two: search in a chat, view once, hidden photos, quantum-safe
-  messages, link previews, map cards, the fanned hold menu, swiping, your
-  photo and the music as wallpaper, Bujji.
-- A plain text box stays until step 4.
+- A plain text box stays until step 4; it can answer a message and quote.
+
+### Part two (2026-12-26)
+
+- `core_deck.dart`: the hold menu, the same fanned cards as
+  `vibe_message_orbit.dart`, with no ties to an engine. Edit and Forward
+  join in step 4.
+- Search (`CoreSearchIsland`, `_look` in `core_chat.dart`): on this phone,
+  loading further back until something fits.
+- `core_once.dart`: view once and hidden photos. A view-once message is
+  `CoreKind.once` everywhere; only the page that opens it reads `secret`. A
+  hidden photo isn't loaded until it's tapped.
+- Quantum-safe: `CoreMessages.opener` (`VibePq.openKept`) opens messages
+  whose chat key today's Keepr has saved on this phone. Getting new chat keys
+  and sending come in step 4: this device needs its own signed key first.
+- `core_link_preview.dart`, `core_map_card.dart`, `core_wall.dart` (drawn,
+  your photo, music), swiping to answer (`VibeSwipeReply`).
+- The library has a second small patch (`tool/sdk-room-list.patch`): the
+  chat list gets a mark instead of the words of a view-once or quantum-safe
+  message.
 
 ## Moved and dropped (update this)
 
-Nothing dropped. From the home, moved to a later step:
+Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 3: typing on a chat's picture and card, a space's Threads tab, swiping
-  left to open the last chat, sent-hidden and view once in the preview.
+- Step 4, from the chat: Bujji (it lives above the text box), Edit and
+  Forward, deleting your view-once messages once they're opened, the sword
+  that deletes a message, message effects and hot words, message sounds,
+  big files sent in parts, check-in cards, the day shown while scrolling.
+- Step 4, from the home: typing on a chat's picture and card, a space's
+  Threads tab, swiping left to open the last chat.
+- Step 7: call cards.
 - Step 4: the live location bar, what Bujji has for today, Nearby on the
   empty home, strict encryption for new chats.
 - Step 5: your profile behind the three dots, online dots.

@@ -103,7 +103,11 @@ void main() {
       final id = await anna.newChat(name: 'Core', people: [ben.id]);
       final invite = await until('the invite', () => row(ben, id));
       expect(invite.invited, isTrue);
-      expect(invite.name, 'Core');
+      // the name comes a moment after the invite
+      await until(
+        'its name',
+        () => row(ben, id)?.name == 'Core' ? true : null,
+      );
 
       final a = await anna.messages(id);
       final b = await ben.messages(id);
@@ -226,7 +230,7 @@ void main() {
       expect((await anna.person(ben.id)).id, ben.id);
       final id = await anna.chatWith(ben.id);
       await becomes('the invite', ben, id, (c) => c.invited);
-      expect(row(ben, id)!.from, 'cara');
+      await becomes('who invites', ben, id, (c) => c.from == 'cara');
       await ben.accept(id);
       await becomes('in', ben, id, (c) => !c.invited);
       await becomes('direct', anna, id, (c) => c.direct);
