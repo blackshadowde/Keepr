@@ -107,7 +107,7 @@ jobs:
           Y
           docker run -d --name syn -v /tmp/syn:/data -p 8008:8008 matrixdotorg/synapse:latest
           for i in $(seq 60); do curl -sf localhost:8008/health && break; sleep 1; done
-          for u in anna ben cara dan; do
+          for u in anna ben cara dan eve finn; do
             docker exec syn register_new_matrix_user -c /data/homeserver.yaml -u $u -p pass --no-admin http://localhost:8008
           done
       - name: Two accounts talk

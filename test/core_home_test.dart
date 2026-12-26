@@ -18,6 +18,8 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_directory.dart';
 import 'package:vibe/core/core_inside.dart';
+import 'package:vibe/core/core_keys.dart';
+import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/home/core_home.dart';
@@ -32,6 +34,21 @@ class _Chats extends Fake implements CoreChats {
   _Chats(this.all);
   @override
   Stream<void> get changes => heard.stream;
+}
+
+class _Keys extends Fake implements CoreKeys {
+  final heard = StreamController<void>.broadcast();
+  bool open = false;
+  @override
+  bool get locked => !open;
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  Future<void> unlock(String key) async {
+    if (key != 'right') throw const CoreProblem(CoreTrouble.wrongKey, '');
+    open = true;
+    heard.add(null);
+  }
 }
 
 class _Inside extends Fake implements CoreInside {
@@ -65,6 +82,8 @@ class _Directory extends Fake implements CoreDirectory {
 
 class _Account extends Fake implements CoreAccount {
   final done = <String>[];
+  @override
+  final _Keys keys = _Keys();
   @override
   final _Chats chats;
   @override
@@ -352,6 +371,22 @@ void main() {
     expect(find.text('book-club'), findsOneWidget);
     expect(find.text('Meera'), findsOneWidget);
     await shot(tester, '7-create');
+  });
+
+  testWidgets('unlocking with the recovery key', (tester) async {
+    await home(tester);
+    await settle(tester);
+    await tester.tap(find.text('Unlock your messages'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'wrong');
+    await tester.tap(find.text('Unlock'));
+    await settle(tester);
+    expect(find.text("That isn't this account's recovery key."), findsOneWidget);
+    await shot(tester, '9-unlock');
+    await tester.enterText(find.byType(TextField).last, 'right');
+    await tester.tap(find.text('Unlock'));
+    await settle(tester);
+    expect(find.text('Unlock your messages'), findsNothing);
   });
 
   testWidgets('nobody yet', (tester) async {

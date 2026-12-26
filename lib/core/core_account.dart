@@ -12,6 +12,7 @@ import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'core_chats.dart';
 import 'core_directory.dart';
 import 'core_inside.dart';
+import 'core_keys.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
 import 'core_problem.dart';
@@ -76,6 +77,7 @@ class CoreAccount
   CoreChats? _chats;
   CoreChats? _spaces;
   CoreInside? _inside;
+  CoreKeys? _keys;
   rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
 
@@ -88,6 +90,9 @@ class CoreAccount
 
   /// The spaces you're in or invited to.
   CoreChats get spaces => _spaces!;
+
+  /// What this device may read.
+  CoreKeys get keys => _keys!;
 
   /// Which chats live in which space.
   CoreInside get inside => _inside!;
@@ -105,6 +110,8 @@ class CoreAccount
     required String password,
     required String device,
     void Function(CoreStep step)? onStep,
+    // for a brand new account: it gets its keys while signing in
+    bool makeKeys = false,
   }) async {
     if (await any(place)) throw StateError('Someone is signed in already');
     final slot = List.generate(
@@ -118,7 +125,9 @@ class CoreAccount
         place,
         slot,
         key,
-        (b) => b.serverNameOrHomeserverUrl(serverNameOrUrl: server),
+        (b) => b
+            .serverNameOrHomeserverUrl(serverNameOrUrl: server)
+            .autoEnableCrossSigning(autoEnableCrossSigning: makeKeys),
       );
       onStep?.call(CoreStep.serverFound);
       await client.login(
@@ -254,9 +263,14 @@ class CoreAccount
         .slidingSyncVersionBuilder(
           versionBuilder: rust.SlidingSyncVersionBuilder.discover,
         )
-        // keys and backup are step 5: nothing on the account changes before
+        // an account's keys are only made when asked for, never by the way
         .autoEnableCrossSigning(autoEnableCrossSigning: false)
         .autoEnableBackups(autoEnableBackups: false)
+        // a message that can't be read asks the backup for its key
+        .backupDownloadStrategy(
+          backupDownloadStrategy:
+              base.BackupDownloadStrategy.afterDecryptionFailure,
+        )
         .httpSettings(settings: rust.HttpSettings(proxy: place.proxy));
     return server(builder).build();
   }
@@ -274,6 +288,7 @@ class CoreAccount
         .finish();
     _state = service.state(listener: this);
     _sendErrors = _client.subscribeToSendQueueStatus(listener: this);
+    _keys = CoreKeys(_client);
     final chats = _chats = CoreChats(service.roomListService());
     final spaces = _spaces = CoreChats(service.roomListService(), spaces: true);
     _inside = CoreInside();
@@ -636,6 +651,7 @@ class CoreAccount
     _chats?.close();
     _spaces?.close();
     _inside?.close();
+    _keys?.close();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();

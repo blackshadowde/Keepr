@@ -7,6 +7,7 @@ enum CoreTrouble {
   noServer,
   oldServer,
   wrongPassword,
+  wrongKey,
   tooMany,
   signedOut,
   offline,

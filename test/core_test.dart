@@ -333,4 +333,89 @@ void main() {
     skip: server == null ? 'needs a server' : false,
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  test(
+    'a second device reads everything once unlocked',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_keys');
+      Future<CoreAccount> signIn(
+        String who,
+        String device, {
+        bool makeKeys = false,
+      }) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$device', vault: _Vault()),
+        server: server!,
+        name: who,
+        password: 'pass',
+        device: device,
+        makeKeys: makeKeys,
+      );
+      CoreMessage? find(CoreMessages m, String text) =>
+          m.all.where((x) => x.words.text == text).firstOrNull;
+      CoreChat? row(CoreAccount a, String id) =>
+          a.chats.all.where((c) => c.id == id).firstOrNull;
+
+      final one = await signIn('eve', 'one', makeKeys: true);
+      final finn = await signIn('finn', 'finn');
+      final id = await one.chatWith(finn.id);
+      await until(
+        'the invite',
+        () => (row(finn, id)?.invited ?? false) ? true : null,
+      );
+      await finn.accept(id);
+      final m1 = await one.messages(id);
+      await m1.send('Before');
+      final mf = await finn.messages(id);
+      await until('Finn reads it', () => find(mf, 'Before'));
+      await mf.send('Answer');
+      await until('Eve reads it', () => find(m1, 'Answer'));
+      final key = await one.keys.create();
+      expect(key.length, greaterThan(20));
+
+      final two = await signIn('eve', 'two');
+      await until('locked', () => two.keys.locked ? true : null);
+      await until('the chat', () => row(two, id));
+      final m2 = await two.messages(id);
+      await m2.older();
+      await until(
+        'locked messages',
+        () => m2.all.any((x) => x.words.kind == CoreKind.locked) ? true : null,
+      );
+      expect(find(m2, 'Before'), isNull);
+
+      await expectLater(
+        two.keys.unlock('not the key'),
+        throwsA(
+          isA<CoreProblem>().having(
+            (p) => p.kind,
+            'kind',
+            CoreTrouble.wrongKey,
+          ),
+        ),
+      );
+      expect(two.keys.locked, isTrue);
+
+      await two.keys.unlock(key);
+      await until('unlocked', () => two.keys.locked ? null : true);
+      // in the chat that's already open, and in the list
+      await until('an older one', () => find(m2, 'Before'));
+      await until('their answer', () => find(m2, 'Answer'));
+      await until(
+        'the preview',
+        () => row(two, id)?.last?.text == 'Answer' ? true : null,
+      );
+      await mf.send('After');
+      await until('a new one', () => find(m2, 'After'));
+
+      m1.close();
+      m2.close();
+      mf.close();
+      await two.signOut();
+      await one.signOut();
+      await finn.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
 }

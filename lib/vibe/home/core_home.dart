@@ -13,6 +13,7 @@ import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
+import 'package:vibe/vibe/home/core_unlock.dart';
 import 'package:vibe/vibe/vibe_core_trial.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart' show VibeHomeFilter;
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -96,6 +97,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       _account.chats.changes.listen((_) => _redraw()),
       _account.spaces.changes.listen((_) => _redraw()),
       _account.inside.changes.listen((_) => _redraw()),
+      _account.keys.changes.listen((_) => _redraw()),
       _account.syncs.listen((_) => _redraw()),
     ]);
     VibeLock.changes.addListener(_redraw);
@@ -393,6 +395,8 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         : mine.toList();
     final folded = cards.length > 5;
     final rows = <(String, Widget Function())>[
+      if (_account.keys.locked && q.isEmpty)
+        ('unlock', () => CoreUnlockRow(_account)),
       if (invites.isNotEmpty)
         ('invites', () => const VibeSectionLabel('Invites')),
       for (final c in invites)

@@ -21,6 +21,7 @@ String coreSay(Object e, {bool chat = false}) {
       "This server doesn't have the newer sync that the new engine needs.",
     CoreTrouble.wrongPassword =>
       chat ? "You're not allowed to do that." : 'Wrong name or password.',
+    CoreTrouble.wrongKey => "That isn't this account's recovery key.",
     CoreTrouble.tooMany => 'Too many tries. Wait a little.',
     CoreTrouble.signedOut => 'This sign-in ended. Sign out and in again.',
     CoreTrouble.offline => 'No connection.',
