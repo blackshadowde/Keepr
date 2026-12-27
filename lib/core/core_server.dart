@@ -72,7 +72,10 @@ class CoreServer {
       try {
         j = jsonDecode(text);
       } catch (_) {}
-      return (a.statusCode, j is Map<String, Object?> ? j : const {});
+      return (
+        a.statusCode,
+        j is Map<String, Object?> ? j : const <String, Object?>{},
+      );
     } on IOException catch (e) {
       // the kind only: the text could hold the address and more
       throw CoreProblem(CoreTrouble.offline, '${e.runtimeType}');
