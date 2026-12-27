@@ -5,6 +5,8 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-27
 
+- A chat's header fills the top from edge to edge in the theme's colour, blurred; the messages are a sheet with round corners that slides beneath it. Pinned messages and search sit on it ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))
+- A voice note's length no longer breaks onto two lines ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))
 - Holding a message: a drop leaves it and opens into the menu, a second one into the reactions; closing, they flow back. Slide onto an action or tap it. Replaces the deck of cards. ([3f44e31b8](https://github.com/blackshadowde/keepr/commit/3f44e31b8d05cc3601de017b752bad423751d4cd))
 - Every notice is one capsule under the chat's bar: copied, photos being saved (small pictures and a ring) with View, no connection and back online, a device that isn't verified. Flick it up to send it away. Replaces the bars at the bottom, the line in the chat and Bujji's hint about unverified devices. ([3f44e31b8](https://github.com/blackshadowde/keepr/commit/3f44e31b8d05cc3601de017b752bad423751d4cd))
 - Photos sent together: Save all under the stack puts them in your gallery one after another, says how far it is, and offers the rest again if some didn't work. Opened full screen, Save asks for this photo or all of them. Saved photos and videos go in an album called Keepr ([1789e2e4a](https://github.com/blackshadowde/keepr/commit/1789e2e4aae251fa8cbbe372d85c36c9ab47afee))

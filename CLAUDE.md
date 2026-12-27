@@ -152,6 +152,11 @@ Last updated: 2026-12-27.
     stacks, the viewer asks (`together`).
   - `ChatController.withOne`: the hold menu's actions on one message, without
     `selectMode`.
+  - Chat header (the owner's ask, 2026-12-27): `VibeChatHeader`
+    (`vibe_chat_header.dart`) replaces the floating island and its veil in
+    both engines: full width, one blur (also on tablets), theme tint, foot
+    curved round the messages; buttons are `VibeHeaderTiles`. It no longer
+    shrinks while reading older messages. Not in 3.1.189.
   - Hold menu: `VibeDropMenu` (`vibe_drop_menu.dart`, shared by both engines;
     `shaders/drop.frag`, springs in `vibe_springs.dart`, plain shapes when the
     shader can't load). `VibeMessageOrbit` only lists the actions now.

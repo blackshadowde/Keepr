@@ -28,7 +28,7 @@ class VibeChatHeader extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tint = Color.alphaBlend(
-      cs.primary.withValues(alpha: dark ? .10 : .12),
+      cs.primary.withValues(alpha: dark ? .17 : .20),
       cs.surfaceContainer,
     );
     return IgnorePointer(
