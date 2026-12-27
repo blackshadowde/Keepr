@@ -995,7 +995,11 @@ class VibeMessage extends StatelessWidget {
               final ticks = ownMessage && !_statusBelow(event);
               final Widget shown;
               if (!bubble) {
-                shown = content;
+                // marked too: the hold menu lifts just this, not the row
+                shown = MetaData(
+                  metaData: const VibeSlashBubble(),
+                  child: content,
+                );
               } else {
                 final meta = bubbleInk.withValues(alpha: 0.62);
                 final name = sender.calcDisplayname();
