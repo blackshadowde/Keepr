@@ -1,5 +1,5 @@
 diff --git a/bindings/matrix-sdk-ffi/src/encryption.rs b/bindings/matrix-sdk-ffi/src/encryption.rs
-index faf11d3..97e11bf 100644
+index faf11d3..e724743 100644
 --- a/bindings/matrix-sdk-ffi/src/encryption.rs
 +++ b/bindings/matrix-sdk-ffi/src/encryption.rs
 @@ -674,8 +674,55 @@ pub struct RoomKeyImportSummary {
@@ -58,6 +58,22 @@ index faf11d3..97e11bf 100644
      /// Get the public ed25519 key of our own device. This is usually what is
      /// called the fingerprint of the device.
      pub async fn ed25519_key(&self) -> Option<String> {
+@@ -954,6 +1001,15 @@ impl Encryption {
+         user_id: String,
+         fallback_to_server: bool,
+     ) -> Result<Option<Arc<UserIdentity>>, ClientError> {
++        // Keepr: the server first. What this device knows of someone doesn't
++        // change by itself right after they were confirmed.
++        if fallback_to_server {
++            let asked = self.inner.request_user_identity(user_id.as_str().try_into()?).await;
++            if let Ok(Some(identity)) = asked {
++                return Ok(Some(Arc::new(UserIdentity { inner: identity })));
++            }
++        }
++
+         match self.inner.get_user_identity(user_id.as_str().try_into()?).await {
+             Ok(Some(identity)) => {
+                 return Ok(Some(Arc::new(UserIdentity { inner: identity })));
 diff --git a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs b/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
 index e4e389f..ee0b655 100644
 --- a/bindings/matrix-sdk-ffi/src/room/message_like_events.rs
