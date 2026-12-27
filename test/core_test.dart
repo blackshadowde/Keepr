@@ -863,6 +863,89 @@ void main() {
   );
 
   test(
+    'your profile and status',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_me');
+      final vault = _Vault();
+      Future<CoreAccount> signIn(String who, {CoreVault? keep}) =>
+          CoreAccount.signIn(
+            place: CorePlace(
+              folder: '${folder.path}/$who',
+              vault: keep ?? _Vault(),
+            ),
+            server: server!,
+            name: who,
+            password: 'pass',
+            device: 'Test $who',
+          );
+      final lea = await signIn('lea', keep: vault);
+      final max = await signIn('max');
+
+      await lea.rename('Lea');
+      expect((await lea.me()).name, 'Lea');
+      await lea.setPicture(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwAD'
+          'hgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+        type: 'image/png',
+      );
+      expect((await lea.me()).picture, startsWith('mxc://'));
+      await lea.setPicture(null);
+      expect((await lea.me()).picture, anyOf(isNull, isEmpty));
+
+      // set before they know each other: it comes with the chat
+      await lea.statuses.set(text: 'On a walk', emoji: '🌿');
+      final chat = await lea.chatWith(max.id);
+      await until(
+        'the invite',
+        () => max.chats.all.any((c) => c.id == chat) ? true : null,
+      );
+      await max.accept(chat);
+      final seen = await until('the status', () {
+        final s = max.statuses.of(lea.id);
+        return s != null && s.active ? s : null;
+      });
+      expect(seen.text, 'On a walk');
+      expect(seen.emoji, '🌿');
+      expect(seen.zone, DateTime.now().timeZoneOffset.inMinutes);
+
+      // changed, then gone
+      await lea.statuses.set(
+        text: 'Back at 8',
+        until: DateTime.now().add(const Duration(hours: 1)),
+      );
+      await until(
+        'the new one',
+        () => max.statuses.of(lea.id)?.text == 'Back at 8' ? true : null,
+      );
+      expect(max.statuses.of(lea.id)!.until, isNotNull);
+
+      // someone who may no longer see it gets nothing, not even the time
+      lea.statuses.mayShow = (_) => false;
+      lea.statuses.soon(Duration.zero);
+      await until(
+        'hidden',
+        () => max.statuses.of(lea.id)?.hidden == true ? true : null,
+      );
+      expect(max.statuses.of(lea.id)!.zone, isNull);
+
+      // kept for the next start
+      await Future<void>.delayed(const Duration(seconds: 1));
+      await lea.close();
+      final again = await CoreAccount.reopen(
+        CorePlace(folder: '${folder.path}/lea', vault: vault),
+      );
+      expect(again!.statuses.mine?.text, 'Back at 8');
+      await again.signOut();
+      await max.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
     'reading a chat: every kind of message',
     () async {
       final folder = Directory.systemTemp.createTempSync('keepr_read');

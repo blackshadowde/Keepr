@@ -84,7 +84,21 @@ class CoreIsland extends StatelessWidget {
     super.key,
   });
 
-  String get _line {
+  /// Their status, else the time where they are, when it isn't yours.
+  String? _theirs(BuildContext context) {
+    final who = chat.person;
+    if (!chat.direct || who == null) return null;
+    final s = account.statuses.of(who);
+    if (s == null || s.hidden) return null;
+    if (s.active) return '${s.emoji} ${s.text}'.trim();
+    final t = s.clock;
+    if (t == null || s.zone == DateTime.now().timeZoneOffset.inMinutes) {
+      return null;
+    }
+    return '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t))} there';
+  }
+
+  String _line(BuildContext context) {
     if (typing.length == 1) {
       final p = typing.first;
       return chat.direct
@@ -94,6 +108,7 @@ class CoreIsland extends StatelessWidget {
     if (typing.isNotEmpty) return '${typing.length} people are typing';
     if (thread) return chat.name;
     if (!encrypted) return 'not encrypted';
+    if (_theirs(context) case final t?) return t;
     return chat.direct ? 'encrypted' : coreMembers(chat.members);
   }
 
@@ -164,17 +179,20 @@ class CoreIsland extends StatelessWidget {
                             VibeConnectBar(
                               syncing: !connected,
                               label: 'Connecting',
-                              idle: Text(
-                                _line,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: typing.isNotEmpty
-                                      ? cs.primary
-                                      : encrypted
-                                      ? cs.onSurfaceVariant
-                                      : cs.error,
+                              idle: StreamBuilder<void>(
+                                stream: account.statuses.changes,
+                                builder: (context, _) => Text(
+                                  _line(context),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: typing.isNotEmpty
+                                        ? cs.primary
+                                        : encrypted
+                                        ? cs.onSurfaceVariant
+                                        : cs.error,
+                                  ),
                                 ),
                               ),
                             ),

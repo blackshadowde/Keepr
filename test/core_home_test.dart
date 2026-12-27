@@ -22,6 +22,7 @@ import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
+import 'package:vibe/core/core_status.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/home/core_home.dart';
@@ -120,7 +121,41 @@ class _Confirm extends Fake implements CoreConfirm {
   Future<void> stop() async => to(CoreConfirmStep.none);
 }
 
+class _Statuses extends Fake implements CoreStatuses {
+  final heard = StreamController<void>.broadcast();
+  final all = <String, CoreStatus>{};
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreStatus? of(String person) => all[person];
+  @override
+  CoreStatus? get mine => all['me'];
+  @override
+  Future<void> set({
+    required String text,
+    String emoji = '',
+    DateTime? until,
+  }) async {
+    all['me'] = CoreStatus({
+      'text': text,
+      'emoji': emoji,
+      'until': ?until?.millisecondsSinceEpoch,
+    });
+    heard.add(null);
+  }
+}
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  final _Statuses statuses = _Statuses();
+  CorePerson mine = const CorePerson(id: '@ash:x.org', name: 'Ash');
+  @override
+  Future<CorePerson> me() async => mine;
+  @override
+  Future<void> rename(String name) async {
+    done.add('rename $name');
+    mine = CorePerson(id: mine.id, name: name);
+  }
   final done = <String>[];
   @override
   final _Confirm confirm = _Confirm();
@@ -497,6 +532,40 @@ void main() {
     await settle(tester);
     expect(account.done, ['end PAD']);
     expect(find.text('MatePad'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('your name and status', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+    expect(find.text('Ash'), findsWidgets);
+    expect(find.text('Save status'), findsNothing);
+    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Ashish');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(account.done, ['rename Ashish']);
+    expect(find.text('Ashish'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField).last, 'On a walk');
+    await settle(tester);
+    await tester.ensureVisible(find.text('Save status'));
+    await tester.tap(find.text('1 hour'));
+    await settle(tester);
+    await shot(tester, 'd-profile');
+    await tester.tap(find.text('Save status'));
+    await settle(tester);
+    expect(account.statuses.mine!.text, 'On a walk');
+    expect(account.statuses.mine!.until, isNotNull);
+    await tester.ensureVisible(find.text('Clear status'));
+    await tester.tap(find.text('Clear status'));
+    await settle(tester);
+    expect(account.statuses.mine!.active, isFalse);
     expect(tester.takeException(), isNull);
   });
 

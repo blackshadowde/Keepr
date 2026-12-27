@@ -111,6 +111,15 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _syncs = account.syncs.listen(onSync);
       onSync(account.sync);
       unawaited(_hear(account));
+      // who may see your status, as set in Security
+      account.statuses.mayShow = (p) =>
+          switch (AppSettings.vibeStatusAudience.value) {
+            'nobody' => false,
+            'picked' => AppSettings.vibeStatusAllowed.value
+                .split(',')
+                .contains(p),
+            _ => true,
+          };
       if (!account.strict) {
         _keys = account.keys.changes.listen((_) => unawaited(_turnStrict()));
         unawaited(_turnStrict());

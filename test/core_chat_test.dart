@@ -23,6 +23,7 @@ import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
+import 'package:vibe/core/core_status.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -159,7 +160,33 @@ class _Keys extends Fake implements CoreKeys {
   Stream<void> get changes => const Stream.empty();
 }
 
+class _Statuses extends Fake implements CoreStatuses {
+  final heard = StreamController<void>.broadcast();
+  final all = <String, CoreStatus>{};
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreStatus? of(String person) => all[person];
+  @override
+  CoreStatus? get mine => all['me'];
+  @override
+  Future<void> set({
+    required String text,
+    String emoji = '',
+    DateTime? until,
+  }) async {
+    all['me'] = CoreStatus({
+      'text': text,
+      'emoji': emoji,
+      'until': ?until?.millisecondsSinceEpoch,
+    });
+    heard.add(null);
+  }
+}
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  final _Statuses statuses = _Statuses();
   @override
   final CoreKeys keys = _Keys();
   @override

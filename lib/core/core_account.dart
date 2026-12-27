@@ -22,6 +22,7 @@ import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
 import 'core_server.dart';
+import 'core_status.dart';
 
 /// Where secrets are kept (the phone's secure storage).
 abstract class CoreVault {
@@ -85,6 +86,8 @@ class CoreAccount
   CoreInside? _inside;
   CoreKeys? _keys;
   CoreConfirm? _confirm;
+  CoreStatuses? _statuses;
+  StreamSubscription<void>? _people;
   rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
 
@@ -120,6 +123,9 @@ class CoreAccount
 
   /// Two devices making sure of each other.
   CoreConfirm get confirm => _confirm!;
+
+  /// Yours and other people's.
+  CoreStatuses get statuses => _statuses!;
 
   /// Which chats live in which space.
   CoreInside get inside => _inside!;
@@ -344,6 +350,19 @@ class CoreAccount
     _inside = CoreInside();
     await chats.open();
     await spaces.open();
+    final statuses = _statuses = CoreStatuses(
+      _client,
+      id,
+      () => {
+        for (final c in chats.all)
+          if (c.direct && !c.invited) ?c.person,
+      },
+      load: () => _place.vault.read('$_key.statuses'),
+      save: (s) => _place.vault.write('$_key.statuses', s),
+    );
+    await statuses.open();
+    // someone new to share it with
+    _people = chats.changes.listen((_) => statuses.soon());
     await service.start();
     unawaited(_rest());
   }
@@ -950,6 +969,8 @@ class CoreAccount
     _inside?.close();
     _keys?.close();
     _confirm?.close();
+    _people?.cancel();
+    _statuses?.close();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
@@ -957,6 +978,21 @@ class CoreAccount
     _news.close();
     _retry?.cancel();
   }
+
+  /// Your name and picture, as the server has them.
+  Future<CorePerson> me() =>
+      _do(() async => CorePerson._(await _client.getProfile(userId: id)));
+
+  Future<void> rename(String name) =>
+      _do(() => _client.setDisplayName(name: name));
+
+  /// Your new picture, or none.
+  Future<void> setPicture(Uint8List? data, {String type = 'image/jpeg'}) =>
+      _do(
+        () => data == null
+            ? _client.removeAvatar()
+            : _client.uploadAvatar(mimeType: type, data: data),
+      );
 
   CoreServer get _server {
     final s = _client.session();
@@ -1033,6 +1069,7 @@ class CoreAccount
       await _syncs.close();
       _client.dispose();
       await _place.vault.delete(_key);
+      await _place.vault.delete('$_key.statuses');
       await _clear(_place, _slot);
     }
   }

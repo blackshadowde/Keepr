@@ -12,6 +12,7 @@ import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_space.dart';
@@ -172,6 +173,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
           widget.numbers,
           VibeCard(
             children: [
+              VibeSettingsRow(
+                icon: Icons.person_rounded,
+                title: 'Profile',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  CoreMePage.open(context, _account);
+                },
+              ),
               VibeSettingsRow(
                 icon: Icons.devices_rounded,
                 title: 'Devices',
