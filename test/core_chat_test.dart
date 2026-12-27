@@ -38,6 +38,7 @@ import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
+import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 
@@ -922,7 +923,14 @@ void main() {
     });
     await settle(tester);
     // the round picture by their message
-    await tester.tap(find.text('L').last);
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (w) => w is CorePicture && w.size == 30 && w.name == 'Leo',
+          )
+          .hitTestable()
+          .first,
+    );
     await settle(tester);
     expect(find.text('Message'), findsOneWidget);
     expect(find.text('Blue Hour'), findsOneWidget);
