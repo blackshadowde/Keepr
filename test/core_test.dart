@@ -927,10 +927,16 @@ void main() {
           () => a.confirm.step == CoreConfirmStep.done ? true : null,
         );
       }
-      for (var i = 0; !(await oli.trust(nia.id)).confirmed; i++) {
-        expect(i, lessThan(100), reason: 'never confirmed');
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+      // at once, and a little later the server says so too
+      expect((await oli.trust(nia.id)).confirmed, isTrue);
+      oli.confirm.fresh.clear();
+      final clock = Stopwatch()..start();
+      while (!(await oli.trust(nia.id)).confirmed) {
+        expect(clock.elapsed.inSeconds, lessThan(75), reason: 'never confirmed');
+        await Future<void>.delayed(const Duration(milliseconds: 500));
       }
+      // ignore: avoid_print
+      print('confirmed by the server after ${clock.elapsed.inSeconds} s');
 
       // what the comparing left in the chat
       final all = await oli.messages(chat);

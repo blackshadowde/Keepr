@@ -1029,7 +1029,10 @@ class CoreAccount
       fallbackToServer: true,
     );
     final trust = CoreTrust(
-      confirmed: it?.isVerified() ?? false,
+      confirmed:
+          (it?.isVerified() ?? false) ||
+          (confirm.fresh.contains(person) &&
+              !(it?.hasVerificationViolation() ?? false)),
       changed: it?.hasVerificationViolation() ?? false,
       unsure: await _unsure(person),
     );

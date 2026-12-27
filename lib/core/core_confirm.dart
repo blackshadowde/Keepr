@@ -53,6 +53,10 @@ class CoreConfirm implements rust.SessionVerificationControllerDelegate {
   /// For apps without pictures.
   List<int> numbers = const [];
 
+  /// People compared with since the start. It can take the server half a
+  /// minute to say so too.
+  final fresh = <String>{};
+
   /// This side sent the request, so it also starts the comparison.
   bool _mine = false;
 
@@ -218,7 +222,9 @@ class CoreConfirm implements rust.SessionVerificationControllerDelegate {
 
   @override
   void didFinish() {
-    if (step != CoreConfirmStep.none) _to(CoreConfirmStep.done);
+    if (step == CoreConfirmStep.none) return;
+    if (!own) fresh.add(person!);
+    _to(CoreConfirmStep.done);
   }
 
   void close() {
