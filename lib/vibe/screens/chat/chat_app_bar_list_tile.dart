@@ -5,6 +5,7 @@
 
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 
 class ChatAppBarListTile extends StatelessWidget {
@@ -29,16 +30,13 @@ class ChatAppBarListTile extends StatelessWidget {
     final theme = Theme.of(context);
     final leading = this.leading;
     final trailing = this.trailing;
-    // its own card, like the name pill, so it reads over the messages
-    // scrolling under the see-through bar
+    // a tile on the chat's header, like its buttons
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
       child: Material(
-      color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.96),
+      color: VibeChatHeader.tile(context),
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      elevation: 2,
-      shadowColor: Colors.black26,
       child: SizedBox(
       height: fixedHeight - 6,
       child: InkWell(

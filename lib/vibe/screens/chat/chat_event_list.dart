@@ -190,7 +190,7 @@ class ChatEventList extends StatelessWidget {
           ),
           child: ListView.custom(
           padding: EdgeInsets.only(
-            top: 8 + MediaQuery.paddingOf(context).top,
+            top: 14 + MediaQuery.paddingOf(context).top,
             bottom: 8,
             left: horizontalPadding,
             right: horizontalPadding,
@@ -419,7 +419,7 @@ class ChatEventList extends StatelessWidget {
       ),
         // the day of the messages at the top, while scrolling (like Vibe X)
         Positioned(
-          top: 8 + MediaQuery.paddingOf(context).top,
+          top: 14 + MediaQuery.paddingOf(context).top,
           left: 0,
           right: 0,
           child: Center(

@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
@@ -15,6 +14,7 @@ import 'package:vibe/vibe/screens/chat/chat.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:vibe/utils/sync_status_localization.dart';
 import 'package:vibe/utils/verified_room_extension.dart';
+import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_device_notice.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
@@ -198,7 +198,7 @@ class ChatAppBarTitle extends StatelessWidget {
   }
 }
 
-/// The chat's bar as one floating island: back, their picture (a ring fills
+/// What stands on the chat's header: back, their picture (a ring fills
 /// as their song plays), the name with a live second line, and call, video
 /// and more. Tap the picture or name for their profile or the chat's
 /// details; more swaps the calls for search, the lock shield and the menu,
@@ -222,32 +222,16 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
   bool _open = false;
   Timer? _fold;
 
-  // reading older messages: the island steps aside to picture and name
-  bool _small = false;
-
   @override
   void initState() {
     super.initState();
-    widget.controller.mainScroll.addListener(_onScroll);
     // notices come out from under the bar
     VibeNotices.bar(context);
     VibeDropMenu.warm();
   }
 
-  void _onScroll() {
-    final c = widget.controller.mainScroll;
-    if (!c.hasClients) return;
-    final small = c.position.pixels > 320;
-    if (small == _small) return;
-    setState(() {
-      _small = small;
-      if (small) _open = false;
-    });
-  }
-
   @override
   void dispose() {
-    widget.controller.mainScroll.removeListener(_onScroll);
     VibeNotices.unbar(context);
     _fold?.cancel();
     super.dispose();
@@ -292,39 +276,16 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
     final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
     final dm = room.directChatMatrixID;
     final calls = !widget.controller.isArchived && !room.isArchived;
-    // plain buttons, nothing round behind them: the island stays quiet
     Widget round(IconData icon, String tip, VoidCallback onTap) => IconButton(
       tooltip: tip,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 48),
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
       icon: Icon(icon, size: 21),
       onPressed: onTap,
     );
-    const nameStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          // small: back, picture and the name, just as wide as they need
-          final tp = TextPainter(
-            text: TextSpan(text: name, style: nameStyle),
-            maxLines: 1,
-            textDirection: Directionality.of(context),
-          )..layout(maxWidth: 170);
-          final narrow =
-              (widget.leading != null ? 54 : 0) + 4 + 44 + 10 + tp.width + 22;
-          tp.dispose();
-          return Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 420),
-              curve: const Cubic(0.2, 0, 0, 1),
-              width: _small ? math.min(narrow, box.maxWidth) : box.maxWidth,
-              child: _island(context, cs, room, name, dm, calls, round),
-            ),
-          );
-        },
-      ),
+      child: _island(context, cs, room, name, dm, calls, round),
     );
   }
 
@@ -340,23 +301,15 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
     return BujjiSpot(
         id: 'tour.pill',
         child: Material(
-          color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
-          shape: StadiumBorder(
-            side: BorderSide(
-              color: cs.outlineVariant.withValues(alpha: .35),
-              width: .6,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          elevation: 1.5,
-          shadowColor: Colors.black26,
-          // 4 + 48 + 4: as tall as the bar
-          child: Padding(
-            padding: const EdgeInsets.all(4),
+          type: MaterialType.transparency,
+          child: SizedBox(
+            height: 56,
             child: Row(
               children: [
-                ?widget.leading,
-                const SizedBox(width: 6),
+                if (widget.leading case final back?) ...[
+                  VibeHeaderTiles([back]),
+                  const SizedBox(width: 10),
+                ],
                 // the person: picture and name, tap for their profile
                 Expanded(
                   child: GestureDetector(
@@ -391,9 +344,8 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                     ),
                   ),
                 ),
-                if (!_small) VibeDeviceShield(room: room),
+                VibeDeviceShield(room: room),
                 // the chat's threads, one tap away
-                if (!_small)
                 ValueListenableBuilder<int>(
                   valueListenable: VibeThreads.revision,
                   builder: (context, _, _) => FutureBuilder<bool>(
@@ -402,14 +354,19 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                         ? const SizedBox.shrink()
                         : BujjiSpot(
                             id: 'tour.threads',
-                            child: round(
-                              VibeThreads.icon,
-                              'Threads',
-                              () => VibeThreads.showList(
-                                context,
-                                room,
-                                onOpen: widget.controller.enterThread,
-                              ),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 6),
+                              child: VibeHeaderTiles([
+                                round(
+                                  VibeThreads.icon,
+                                  'Threads',
+                                  () => VibeThreads.showList(
+                                    context,
+                                    room,
+                                    onOpen: widget.controller.enterThread,
+                                  ),
+                                ),
+                              ]),
                             ),
                           ),
                   ),
@@ -418,12 +375,9 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                 AnimatedSize(
                   duration: vibePillSpring.duration,
                   curve: vibePillSpring,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: _small
-                        ? const []
-                        // more: video, search, the shield and the menu
-                        : _open
+                  child: VibeHeaderTiles(
+                    // more: video, search, the shield and the menu
+                    _open
                         ? [
                             if (calls)
                               round(
@@ -483,7 +437,6 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
             ],
           ),
           // connecting: •-•-• with a running light; then the live line
-          if (!_small)
           StreamBuilder(
             stream: room.client.onSyncStatus.stream,
             builder: (context, _) {
