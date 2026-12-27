@@ -14,6 +14,7 @@ import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
+import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -856,6 +857,83 @@ void main() {
 
       await pad.close();
       await phone.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'the recovery key: a new one, and starting over',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_recovery');
+      Future<CoreAccount> signIn(String at, {bool keys = false}) =>
+          CoreAccount.signIn(
+            place: CorePlace(folder: '${folder.path}/$at', vault: _Vault()),
+            server: server!,
+            name: 'pia',
+            password: 'pass',
+            device: at,
+            makeKeys: keys,
+          );
+      Matcher trouble(CoreTrouble t) =>
+          throwsA(isA<CoreProblem>().having((p) => p.kind, 'kind', t));
+      final one = await signIn('one', keys: true);
+      await until(
+        'nothing made yet',
+        () => one.keys.recovery == CoreRecovery.none ? true : null,
+      );
+      final first = await one.keys.create();
+      await until(
+        'made',
+        () => one.keys.recovery == CoreRecovery.ready ? true : null,
+      );
+      final second = await one.keys.change();
+      expect(second, isNot(first));
+
+      final two = await signIn('two');
+      await until(
+        'locked',
+        () => two.keys.recovery == CoreRecovery.locked ? true : null,
+      );
+      await expectLater(
+        two.keys.unlock(first),
+        trouble(CoreTrouble.wrongKey),
+      );
+      await two.keys.unlock(second);
+      await until('unlocked', () => two.keys.confirmed ? true : null);
+
+      // lost: from a device that never had it
+      final three = await signIn('three');
+      await until('locked too', () => three.keys.locked ? true : null);
+      String third;
+      try {
+        third = await three.keys.startOver();
+      } on CoreProblem catch (e) {
+        expect(e.kind, CoreTrouble.needsPassword);
+        await expectLater(
+          three.keys.startOver(password: 'no'),
+          trouble(CoreTrouble.wrongPassword),
+        );
+        // nothing happened yet
+        expect(three.keys.locked, isTrue);
+        third = await three.keys.startOver(password: 'pass');
+      }
+      expect(third, isNot(second));
+      await until('its own keys', () => three.keys.confirmed ? true : null);
+      expect(three.keys.recovery, CoreRecovery.ready);
+
+      final four = await signIn('four');
+      await until('locked again', () => four.keys.locked ? true : null);
+      await expectLater(
+        four.keys.unlock(second),
+        trouble(CoreTrouble.wrongKey),
+      );
+      await four.keys.unlock(third);
+      await until('the new one works', () => four.keys.confirmed ? true : null);
+      for (final a in [one, two, three, four]) {
+        await a.signOut();
+      }
       folder.deleteSync(recursive: true);
     },
     skip: server == null ? 'needs a server' : false,

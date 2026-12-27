@@ -15,6 +15,7 @@ import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/home/core_unlock.dart';
@@ -187,6 +188,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 onTap: () {
                   Navigator.pop(ctx);
                   CoreDevicesPage.open(context, _account);
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.key_rounded,
+                title: 'Recovery key',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(CoreRecoveryPane.show(context, _account));
                 },
               ),
               VibeSettingsRow(

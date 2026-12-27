@@ -55,6 +55,36 @@ class _Keys extends Fake implements CoreKeys {
     open = true;
     heard.add(null);
   }
+
+  CoreRecovery at = CoreRecovery.ready;
+  @override
+  CoreRecovery get recovery => open ? at : CoreRecovery.locked;
+  static const words = 'EsTc 9aQ1 bbLm 77xK pQr2 Zz8N hT4v kk3D m1Wq Uy6B e5Rs 2fGg';
+  final done = <String>[];
+  @override
+  Future<String> create() async {
+    done.add('create');
+    return words;
+  }
+
+  @override
+  Future<String> change() async {
+    done.add('change');
+    return words;
+  }
+
+  @override
+  Future<String> startOver({String? password}) async {
+    if (password == null) {
+      throw const CoreProblem(CoreTrouble.needsPassword, '');
+    }
+    if (password != 'right') {
+      throw const CoreProblem(CoreTrouble.wrongPassword, '');
+    }
+    done.add('over');
+    open = true;
+    return words;
+  }
 }
 
 class _Inside extends Fake implements CoreInside {
@@ -679,6 +709,53 @@ void main() {
     await tester.tap(find.text('Unlock'));
     await settle(tester);
     expect(find.text('Unlock your messages'), findsNothing);
+  });
+
+  testWidgets('a new recovery key', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Recovery key'));
+    await settle(tester);
+    await shot(tester, 'h-recovery');
+    await tester.tap(find.text('Make a new key'));
+    await settle(tester);
+    expect(account.keys.done, ['change']);
+    await shot(tester, 'i-key');
+    // not away before it's saved
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(find.text('Save your recovery key'), findsOneWidget);
+    await tester.tap(find.text("I've saved it somewhere safe"));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Continue'));
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(find.text('Save your recovery key'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('starting over without the key', (tester) async {
+    final account = await home(tester, open: false);
+    await settle(tester);
+    await tester.tap(find.text('Unlock your messages'));
+    await settle(tester);
+    await tester.tap(find.text('I lost my key: start over'));
+    await settle(tester);
+    await tester.tap(find.text('Start over'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'wrong');
+    await tester.tap(find.text('Start over'));
+    await settle(tester);
+    expect(find.text("That isn't your password."), findsOneWidget);
+    await shot(tester, 'j-over');
+    await tester.enterText(find.byType(TextField).last, 'right');
+    await tester.tap(find.text('Start over'));
+    await settle(tester);
+    expect(account.keys.done, ['over']);
+    expect(find.text('Save your recovery key'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('nobody yet', (tester) async {

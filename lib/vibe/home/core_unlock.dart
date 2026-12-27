@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_security_ui.dart' show vibeFieldDecoration;
@@ -183,6 +184,18 @@ class _CoreUnlockState extends State<CoreUnlock> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Unlock'),
+          ),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    final under = Navigator.of(context).context;
+                    Navigator.of(context).pop();
+                    unawaited(
+                      CoreRecoveryPane.startOver(under, widget.account),
+                    );
+                  },
+            child: const Text('I lost my key: start over'),
           ),
         ],
       ),

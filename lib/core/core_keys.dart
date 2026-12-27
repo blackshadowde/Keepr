@@ -6,6 +6,21 @@ import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
 import 'core_problem.dart';
 
+enum CoreRecovery {
+  unknown,
+
+  /// There's no recovery key yet: one can be made here.
+  none,
+
+  /// This device waits for the recovery key.
+  locked,
+
+  /// There's none, and this device isn't confirmed either: only starting
+  /// over, or another device, helps.
+  lost,
+  ready,
+}
+
 /// This device's keys. A new sign-in is a stranger until it's unlocked with
 /// the recovery key: your other devices and the people you write with give it
 /// no keys, so it can't read anything encrypted.
@@ -16,7 +31,11 @@ class CoreKeys
   late final List<rust.TaskHandle> _handles;
   bool _closed = false;
 
-  CoreKeys(rust.Client client) : _keys = client.encryption() {
+  final String _me;
+
+  CoreKeys(rust.Client client)
+    : _keys = client.encryption(),
+      _me = client.userId() {
     _handles = [
       _keys.verificationStateListener(listener: this),
       _keys.recoveryStateListener(listener: this),
@@ -34,6 +53,19 @@ class CoreKeys
         rust.RecoveryState.incomplete || rust.RecoveryState.enabled => true,
         _ => false,
       };
+
+  /// How far this device is with the recovery key.
+  CoreRecovery get recovery {
+    if (_closed) return CoreRecovery.unknown;
+    if (locked) return CoreRecovery.locked;
+    return switch (_keys.recoveryState()) {
+      rust.RecoveryState.enabled => CoreRecovery.ready,
+      rust.RecoveryState.incomplete => CoreRecovery.locked,
+      rust.RecoveryState.disabled =>
+        confirmed ? CoreRecovery.none : CoreRecovery.lost,
+      rust.RecoveryState.unknown => CoreRecovery.unknown,
+    };
+  }
 
   /// Its owner has confirmed this device: people's apps give it keys.
   bool get confirmed =>
@@ -79,8 +111,59 @@ class CoreKeys
     }
   }
 
+  /// A new recovery key; the old one stops working. Older messages stay
+  /// readable with the new one.
+  Future<String> change() async {
+    try {
+      return await _keys.resetRecoveryKey();
+    } catch (e) {
+      throw CoreProblem.from(e);
+    }
+  }
+
+  rust.IdentityResetHandle? _over;
+
+  /// New keys for the whole account and a new recovery key, when the old one
+  /// is lost: older messages that aren't on a device stay locked, and people
+  /// see that the keys changed. The server may want the [password]
+  /// ([CoreTrouble.needsPassword]); nothing has changed before it was right.
+  Future<String> startOver({String? password}) async {
+    try {
+      final asks = _over ??= await _keys.resetIdentity();
+      if (asks != null) {
+        switch (asks.authType()) {
+          case rust.UiaaCrossSigningResetAuthType(:final info):
+            if (password == null) {
+              throw const CoreProblem(CoreTrouble.needsPassword, '');
+            }
+            await asks.reset(
+              auth: rust.PasswordAuthData(
+                rust.AuthDataPasswordDetails(
+                  identifier: _me,
+                  password: password,
+                  session: info.session,
+                ),
+              ),
+            );
+          default:
+            // approved on the server's own page
+            throw const CoreProblem(CoreTrouble.elsewhere, '');
+        }
+        asks.dispose();
+        _over = null;
+      }
+    } catch (e) {
+      final p = CoreProblem.from(e);
+      // asked afresh next time
+      if (p.kind != CoreTrouble.needsPassword) _over = null;
+      throw p;
+    }
+    return create();
+  }
+
   void close() {
     _closed = true;
+    _over = null;
     for (final h in _handles) {
       h.cancel();
     }
