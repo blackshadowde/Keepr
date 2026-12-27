@@ -202,6 +202,22 @@ index b453987..fbf1cd7 100644
      }
  }
  
+diff --git a/crates/matrix-sdk-crypto/src/machine/mod.rs b/crates/matrix-sdk-crypto/src/machine/mod.rs
+index f655428..be2d65b 100644
+--- a/crates/matrix-sdk-crypto/src/machine/mod.rs
++++ b/crates/matrix-sdk-crypto/src/machine/mod.rs
+@@ -690,6 +690,11 @@ impl OlmMachine {
+         Ok(requests)
+     }
+ 
++    /// Keepr: only the requests that verifications wait for.
++    pub fn outgoing_verifications(&self) -> Vec<OutgoingRequest> {
++        self.inner.verification_machine.outgoing_messages()
++    }
++
+     /// Generate an "out-of-band" key query request for the given set of users.
+     ///
+     /// This can be useful if we need the results from [`get_identity`] or
 diff --git a/crates/matrix-sdk-ui/src/room_list_service/mod.rs b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
 index 6335c78..60c7558 100644
 --- a/crates/matrix-sdk-ui/src/room_list_service/mod.rs
@@ -342,10 +358,30 @@ index 9b5722c..a4326bb 100644
      /// fallback and `geo_uri` its RFC 5870 representation. With `in_reply_to`,
      /// the location is sent as a reply, with [`Self::send_reply`] semantics.
 diff --git a/crates/matrix-sdk/src/encryption/mod.rs b/crates/matrix-sdk/src/encryption/mod.rs
-index 41a6003..58f423c 100644
+index 41a6003..d9541c5 100644
 --- a/crates/matrix-sdk/src/encryption/mod.rs
 +++ b/crates/matrix-sdk/src/encryption/mod.rs
-@@ -1186,6 +1186,13 @@ impl Encryption {
+@@ -989,6 +989,19 @@ impl Client {
+         Ok(())
+     }
+ 
++    /// Keepr: only what comparing pictures with someone waits for. Sending the
++    /// same one twice does no harm.
++    pub(crate) async fn send_outgoing_verifications(&self) -> Result<()> {
++        let waiting = match self.olm_machine().await.as_ref() {
++            Some(machine) => machine.outgoing_verifications(),
++            None => return Ok(()),
++        };
++        for r in waiting {
++            self.send_outgoing_request(r).await?;
++        }
++        Ok(())
++    }
++
+     #[instrument(skip_all)]
+     pub(crate) async fn send_outgoing_requests(&self) -> Result<()> {
+         const MAX_CONCURRENT_REQUESTS: usize = 20;
+@@ -1186,6 +1199,13 @@ impl Encryption {
          self.client.inner.e2ee.encryption_settings
      }
  
@@ -466,3 +502,24 @@ index a3c495d..fcd21e5 100644
              room: self.clone(),
              transaction_id: send_event_txn.clone().into(),
              media_handles,
+diff --git a/crates/matrix-sdk/src/sliding_sync/mod.rs b/crates/matrix-sdk/src/sliding_sync/mod.rs
+index 888bbcf..91c0adc 100644
+--- a/crates/matrix-sdk/src/sliding_sync/mod.rs
++++ b/crates/matrix-sdk/src/sliding_sync/mod.rs
+@@ -721,6 +721,16 @@ impl SlidingSync {
+                 error!(?error, "Error while sending outgoing E2EE requests");
+             }
+ 
++            // Keepr: comparing pictures with a person goes through a chat, so
++            // its messages come with this kind of sync too. The answers must
++            // not wait for the other one's long poll.
++            #[cfg(feature = "e2e-encryption")]
++            if !this.is_e2ee_enabled()
++                && let Err(error) = this.inner.client.send_outgoing_verifications().await
++            {
++                error!(?error, "Error while sending verification answers");
++            }
++
+             debug!("Done handling response");
+ 
+             Ok(updates)
