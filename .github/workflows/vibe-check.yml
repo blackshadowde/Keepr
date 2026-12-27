@@ -41,7 +41,7 @@ jobs:
       - name: Page motion tests
         run: flutter test test/page_motion_test.dart
       - name: Picked files tests
-        run: flutter test test/picked_files_test.dart
+        run: flutter test test/picked_files_test.dart test/save_all_test.dart
       - name: New home tests
         run: |
           mkdir -p /tmp/shots
