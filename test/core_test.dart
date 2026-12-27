@@ -18,6 +18,7 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
+import 'package:vibe/core/core_server.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
@@ -811,12 +812,16 @@ void main() {
 
       // where it's signed in
       final all = await phone.signIns();
-      expect(all, hasLength(2));
+      // making the account may have left one of its own behind
+      final some = all.length;
+      CoreSignIn its(List<CoreSignIn> l) =>
+          l.singleWhere((d) => d.id == pad.device);
       expect(all.first.here, isTrue);
       expect(all.first.confirmed, isTrue);
-      expect(all.last.name, 'Tablet');
+      expect(its(all).name, 'Tablet');
+      expect(its(all).confirmed, isTrue);
       await phone.renameSignIn(pad.device, 'Big one');
-      expect((await phone.signIns()).last.name, 'Big one');
+      expect(its(await phone.signIns()).name, 'Big one');
 
       // another password, on this device only
       await expectLater(
@@ -828,7 +833,7 @@ void main() {
         next: 'new one',
         signOutOthers: false,
       );
-      expect(await phone.signIns(), hasLength(2));
+      expect(await phone.signIns(), hasLength(some));
       await expectLater(
         signIn('Third', 'pass'),
         trouble(CoreTrouble.wrongPassword),
@@ -844,7 +849,10 @@ void main() {
         trouble(CoreTrouble.wrongPassword),
       );
       await phone.endSignIns([pad.device], password: 'new one');
-      expect(await phone.signIns(), hasLength(1));
+      expect(
+        (await phone.signIns()).where((d) => d.id == pad.device),
+        isEmpty,
+      );
 
       await pad.close();
       await phone.signOut();

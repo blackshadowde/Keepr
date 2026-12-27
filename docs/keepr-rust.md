@@ -55,7 +55,7 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   Text box, sending and waiting for a connection, edits,
   photos, files, voice, polls, stickers, location, disappearing messages,
   Bujji. FC about 2,000. *From here test builds are usable every day.*
-- [ ] **5. Account and keys.** Sign in, create account, QR sign-in, older
+- [ ] **5. Account and keys.** *Begun 2026-12-27 (see "Step 5, so far").* Sign in, create account, QR sign-in, older
   messages, verifying, devices, password, encrypted status and group tags.
   FC about 950.
 - [ ] **6. Notifications.** Push, replies from the notification, sounds,
@@ -282,6 +282,27 @@ every contributor and package checked first.
   forwarding into a quantum-safe chat goes out without the layer; a new chat
   key needs a connection (without one the message goes out as before); a
   place that isn't live opens in the phone's map app.
+
+## Step 5, so far (2026-12-27)
+
+- `lib/core/core_server.dart`: what the library can't do (sign-ins, their
+  names, signing them out, the password), asked from the server directly.
+  Servers with their own account page answer `CoreTrouble.elsewhere`; Keepr
+  then opens that page.
+- `lib/core/core_confirm.dart`: two devices make sure of each other. The
+  question from another device comes up by itself (`_hear` in
+  `vibe_core_trial.dart`). The pictures are drawn by the phone, not fetched.
+- `lib/vibe/home/core_devices.dart`, `core_confirm_pane.dart`: in the home's
+  three dots.
+- Checked by "Rust core" with two sign-ins of one account on a real server,
+  and `test/core_home_test.dart`. Not tried on a phone.
+- Still to do, in this order: your profile (name, picture, status, local
+  time, group tag, music), encrypted status and tags from other people,
+  confirming a person, the recovery key (make, change, start over), key
+  files, create account, QR sign-in, the sign-in page itself, settings pages
+  that belong to the account, OAuth sign-ins that renew themselves.
+- The new engine doesn't say yet when someone's device isn't confirmed (the
+  red shield in the header).
 
 ## Tablets, as built (2026-12-26)
 

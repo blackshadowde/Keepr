@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-27
 
+- New engine: Devices shows where the account is signed in, to rename, confirm by comparing pictures, or sign out; and the password can be changed ([ae6d4d515](https://github.com/blackshadowde/keepr/commit/ae6d4d515d6c9b8db8a150444a3db83207647034))
 - A chat's header fills the top from edge to edge in the theme's colour, blurred; the messages are a sheet with round corners that slides beneath it. Pinned messages and search sit on it ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))
 - A voice note's length no longer breaks onto two lines ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))
 - Holding a message: a drop leaves it and opens into the menu, a second one into the reactions; closing, they flow back. Slide onto an action or tap it. Replaces the deck of cards. ([3f44e31b8](https://github.com/blackshadowde/keepr/commit/3f44e31b8d05cc3601de017b752bad423751d4cd))
