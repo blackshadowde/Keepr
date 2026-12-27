@@ -5,6 +5,7 @@
 
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_theme_set.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
@@ -21,11 +22,17 @@ abstract class VibeThemes {
   static bool isColumnModeByWidth(double width) =>
       width > columnWidth * 2 + navRailWidth;
 
-  static bool isColumnMode(BuildContext context) =>
-      isColumnModeByWidth(MediaQuery.sizeOf(context).width);
+  /// The chats stay on the left (tablets, both ways up).
+  static bool isColumnMode(BuildContext context) {
+    if (VibePanes.of(context) != null) return true;
+    final size = MediaQuery.sizeOf(context);
+    return isColumnModeByWidth(size.width) ||
+        (size.width >= 700 && size.height >= 700);
+  }
 
+  /// A chat's details fit beside it.
   static bool isThreeColumnMode(BuildContext context) =>
-      MediaQuery.sizeOf(context).width > VibeThemes.columnWidth * 3.5;
+      (VibePanes.of(context) ?? 0) >= 840;
 
   static LinearGradient backgroundGradient(BuildContext context, int alpha) {
     final colorScheme = Theme.of(context).colorScheme;

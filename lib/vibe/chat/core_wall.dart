@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/account_config.dart';
-import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_baked_photo.dart';
 import 'package:vibe/vibe/vibe_wallpaper.dart';
 
 class CoreWall extends StatefulWidget {
@@ -51,18 +51,14 @@ class _CoreWallState extends State<CoreWall> {
     super.dispose();
   }
 
-  Widget _photo(ApplicationAccountConfig c) => VibeWallpaperPhoto(
-    uri: c.wallpaperUrl!,
-    opacity: c.wallpaperOpacity ?? .5,
-    blur: c.wallpaperBlur ?? 3,
-    picture: CoreMxcPicture(
-      account: widget.account,
-      url: c.wallpaperUrl.toString(),
-      size: double.infinity,
-      px: 1280,
-      fit: BoxFit.cover,
-    ),
-  );
+  Widget _photo(BuildContext context, ApplicationAccountConfig c) =>
+      VibeBakedPhoto(
+        id: 'core ${c.wallpaperUrl}',
+        load: () => widget.account.picture('${c.wallpaperUrl}', 1280),
+        opacity: c.wallpaperOpacity ?? .5,
+        blur: c.wallpaperBlur ?? 3,
+        tint: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
+      );
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -79,7 +75,7 @@ class _CoreWallState extends State<CoreWall> {
         );
       }
       final c = _mine;
-      final photo = c?.wallpaperUrl == null ? null : _photo(c!);
+      final photo = c?.wallpaperUrl == null ? null : _photo(context, c!);
       if (VibeWallpaper.music) {
         return VibeParallax(
           child: RepaintBoundary(

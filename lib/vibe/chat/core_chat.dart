@@ -50,6 +50,7 @@ import 'package:vibe/vibe/vibe_message.dart' show VibeDateDivider;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
+import 'package:vibe/vibe/vibe_panes.dart' show VibePanes;
 import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/vibe/vibe_sounds.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
@@ -371,6 +372,8 @@ class _CoreChatPageState extends State<CoreChatPage>
               me: _account.id,
               widths: _widths,
               typing: typing.length == 1 && _from == null ? typing.single : null,
+              bubbles: AppSettings.vibeBubbles.value,
+              going: VibeSlash.active.value,
             );
       if (!_settled && m != null) _known.addAll(m.all.map((e) => e.key));
       if (_from != null && !_rows.any((r) => r.m.key == _from)) _from = null;
@@ -1264,7 +1267,8 @@ class _CoreChatPageState extends State<CoreChatPage>
                                     ],
                                     handing: _typers.handing,
                                     joins:
-                                        newest?.card != null &&
+                                        !AppSettings.vibeBubbles.value &&
+                                            newest?.card != null &&
                                             typing.length == 1 &&
                                             typing.single == newest!.m.sender
                                         ? (
@@ -1492,9 +1496,12 @@ class CoreTopVeil extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        band(1, 1.5),
-        band(.72, 2.5),
-        band(.45, 4),
+        // a big screen has too many pixels to blur on every frame
+        if (!VibePanes.big(context)) ...[
+          band(1, 1.5),
+          band(.72, 2.5),
+          band(.45, 4),
+        ],
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

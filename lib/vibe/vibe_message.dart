@@ -483,18 +483,27 @@ class VibeMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // a message on its way out, and the ones beside it, change their corners
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: VibeSlash.active,
+      builder: (context, going, _) => _seated(context, going),
+    );
+  }
+
+  Widget _seated(BuildContext context, Set<String> going) {
     // the newest message: when its sender is writing again, their dots join
     // its card below, so it hands them its picture and time
     if (previousEvent == null && !threadView) {
       return ValueListenableBuilder<String?>(
         valueListenable: VibeCards.continuing,
-        builder: (context, id, _) => _build(context, id == event.eventId),
+        builder: (context, id, _) =>
+            _build(context, id == event.eventId, going),
       );
     }
-    return _build(context, false);
+    return _build(context, false, going);
   }
 
-  Widget _build(BuildContext context, bool writingOn) {
+  Widget _build(BuildContext context, bool writingOn, Set<String> going) {
     if (VibeDisappearing.isExpired(event)) return const SizedBox.shrink();
     final once = VibeViewOnce.of(event) && !event.redacted;
     final theme = Theme.of(context);
@@ -577,11 +586,30 @@ class VibeMessage extends StatelessWidget {
     final last = runLast && !(writingOn && bubble && !ownMessage);
     // one card per run: their text messages in a row share one card with a
     // hairline between them; photos, stickers and cards sit between cards
-    final cardFirst = first || !VibeCards.inCard(nextEvent, timeline);
+    // (or, as picked in Customisation, each in a bubble of its own; so is a
+    // message being deleted, and its card closes above and below it)
+    final alone =
+        AppSettings.vibeBubbles.value || going.contains(event.eventId);
+    final cardFirst =
+        first ||
+        alone ||
+        going.contains(nextEvent?.eventId) ||
+        !VibeCards.inCard(nextEvent, timeline);
     final cardLast =
-        (last || !VibeCards.inCard(previousEvent, timeline)) && runLast == last;
-    final card = bubble && !threadView
+        (last ||
+            alone ||
+            going.contains(previousEvent?.eventId) ||
+            !VibeCards.inCard(previousEvent, timeline)) &&
+        (alone || runLast == last);
+    // bubbles of one run: tighter corners on the picture's side
+    final stacked = AppSettings.vibeBubbles.value;
+    final card = !bubble || threadView
+        ? null
+        : !stacked
         ? VibeCards.width(VibeCards.keyOf(event, timeline))
+        // wide enough to cover the message it answers
+        : replying
+        ? VibeCards.width('one ${event.eventId}')
         : null;
     // how far a bubble reaches past its box towards the picture
     const reach = avatarSize / 2 + nestGap;
@@ -966,7 +994,8 @@ class VibeMessage extends StatelessWidget {
               } else {
                 final meta = bubbleInk.withValues(alpha: 0.62);
                 final name = sender.calcDisplayname();
-                final maxW = MediaQuery.sizeOf(context).width * 0.76 +
+                final maxW =
+                    math.min(MediaQuery.sizeOf(context).width, 640.0) * 0.76 +
                     (last ? 0 : reach);
                 // text clears the picture: the last one's box starts after
                 // it, the others reach there themselves
@@ -1036,8 +1065,16 @@ class VibeMessage extends StatelessWidget {
                         painter: VibeBubblePainter(
                           color: bubbleColor,
                           left: picLeft,
-                          top: cardFirst ? 20 : 0,
-                          bottom: cardLast ? 20 : 0,
+                          top: !cardFirst
+                              ? 0
+                              : stacked && !first
+                              ? 6
+                              : 20,
+                          bottom: !cardLast
+                              ? 0
+                              : stacked && !last
+                              ? 6
+                              : 20,
                           farTop: cardFirst ? 20 : 0,
                           farBottom: cardLast ? 20 : 0,
                           // every bubble of a run ends at the picture's
@@ -1461,6 +1498,18 @@ class VibeMessage extends StatelessWidget {
                           } else {
                             onSelect(event);
                           }
+                        },
+                  // a mouse: the same menu, open until you pick
+                  onSecondaryTapUp: longPressSelect
+                      ? null
+                      : (_) {
+                          final box = context.findRenderObject();
+                          if (box is RenderBox && box.hasSize) {
+                            VibeMessageOrbit.hold(
+                              box.localToGlobal(Offset.zero) & box.size,
+                            );
+                          }
+                          (onLongPress ?? onSelect)(event);
                         },
                   // keep following the finger after the menu opens, so it
                   // can glide onto an action and let go

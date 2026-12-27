@@ -80,14 +80,7 @@ class _Menu extends StatelessWidget {
   /// Runs a controller action that works on the current selection.
   Future<void> _withSelection(Future<void> Function() action) async {
     _close();
-    controller.selectedEvents
-      ..clear()
-      ..add(event);
-    try {
-      await action();
-    } finally {
-      controller.selectedEvents.clear();
-    }
+    await controller.withOne(event, action);
   }
 
   /// Puts the message into the input box in "editing" mode.
@@ -363,11 +356,7 @@ class _Menu extends StatelessWidget {
             ),
             item(Icons.copy_rounded, 'Copy Text', () {
               _close();
-              controller.selectedEvents
-                ..clear()
-                ..add(event);
-              controller.copyEventsAction();
-              controller.selectedEvents.clear();
+              controller.withOne(event, controller.copyEventsAction);
             }),
             item(
               starred ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
@@ -391,7 +380,10 @@ class _Menu extends StatelessWidget {
               item(
                 Icons.block_rounded,
                 'Delete for Everyone',
-                () => _withSelection(controller.redactEventsAction),
+                () {
+                  _close();
+                  controller.redactEventsAction(only: event);
+                },
                 color: _red,
               ),
             if (event.senderId != event.room.client.userID)

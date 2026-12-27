@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:vibe/vibe/screens/chat/chat.dart';
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:flutter/material.dart';
@@ -140,6 +141,7 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
             timeline != null &&
             shown != null &&
             shown.senderId == typingUsers.single.id &&
+            !AppSettings.vibeBubbles.value &&
             VibeCards.inCard(shown, timeline);
         final id = joins ? shown.eventId : null;
         if (VibeCards.continuing.value != id) {
@@ -148,7 +150,11 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
           );
         }
         return AnimatedSize(
-          duration: duration,
+          // never none: a pane changing its width with it set to nothing is
+          // an error while it's being laid out
+          duration: duration == Duration.zero
+              ? const Duration(milliseconds: 1)
+              : duration,
           curve: handing ? Curves.easeOutCubic : Curves.easeOut,
           alignment: Alignment.topCenter,
           child: AnimatedOpacity(

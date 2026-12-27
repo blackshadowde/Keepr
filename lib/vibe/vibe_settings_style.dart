@@ -622,6 +622,9 @@ class VibeSettingsRow extends StatelessWidget {
   final bool wrap;
   final VoidCallback? onTap;
 
+  /// Its page is open beside the list (tablets).
+  final bool open;
+
   /// Kept for older callers; rows no longer draw lines between them.
   final bool last;
 
@@ -639,6 +642,7 @@ class VibeSettingsRow extends StatelessWidget {
     this.chevron = true,
     this.wrap = false,
     this.last = false,
+    this.open = false,
     super.key,
   });
 
@@ -677,7 +681,9 @@ class VibeSettingsRow extends StatelessWidget {
     return VibePressable(
       child: InkWell(
         onTap: onTap,
-        child: ConstrainedBox(
+        child: Ink(
+          color: open ? Theme.of(context).colorScheme.primaryContainer : null,
+          child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
             padding: EdgeInsets.fromLTRB(lead == null ? 16 : 14, 11, 14, 11),
@@ -723,6 +729,7 @@ class VibeSettingsRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

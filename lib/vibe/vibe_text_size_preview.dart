@@ -17,7 +17,10 @@ class VibeTextSizePreview extends StatelessWidget {
   /// The size being previewed (passing it makes the preview redraw while
   /// the slider moves).
   final int size;
-  const VibeTextSizePreview({required this.size, super.key});
+
+  /// No page colour behind it (it lies on the wallpaper).
+  final bool bare;
+  const VibeTextSizePreview({required this.size, this.bare = false, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +49,7 @@ class VibeTextSizePreview extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
         decoration: BoxDecoration(
-          color: cs.surface,
+          color: bare ? null : cs.surface,
           borderRadius: BorderRadius.circular(20),
         ),
         child: VibeOwnProfileBuilder(

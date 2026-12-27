@@ -82,6 +82,9 @@ class CorePlaced {
 
   /// The message above it in the same card.
   final CoreMessage? under;
+
+  /// In a bubble of its own: tighter corners between those of one run.
+  final bool bubbles;
   const CorePlaced(
     this.m, {
     required this.first,
@@ -94,6 +97,7 @@ class CorePlaced {
     required this.read,
     this.stack,
     this.under,
+    this.bubbles = false,
   });
 
   static bool inCard(CoreMessage m) =>
@@ -136,7 +140,15 @@ class CorePlaced {
     /// The one person writing right now: their dots go on with the card of
     /// the newest message when that's theirs.
     String? typing,
+
+    /// Each message in a bubble of its own (Customisation).
+    bool bubbles = false,
+
+    /// On their way out: the card closes above and below them.
+    Set<String> going = const {},
   }) {
+    bool apart(CoreMessage? m) =>
+        bubbles || (m != null && going.contains(m.id));
     // photos in a row from one person, within two minutes of each other
     final stacks = <int, List<CoreMessage>>{};
     final inside = <int>{};
@@ -197,6 +209,7 @@ class CorePlaced {
       final first = older == null || !run(older, m);
       final goesOn =
           newer == null &&
+          !bubbles &&
           typing == m.sender &&
           m.note == null &&
           stack == null &&
@@ -204,8 +217,11 @@ class CorePlaced {
       final last = !goesOn && (newer == null || !run(m, newer));
       // a stack has a card of its own, nothing joins it
       final carded = m.note == null && stack == null && inCard(m);
-      final cardFirst = first || !carded || !joins(top - 1);
-      final cardLast = !goesOn && (last || !carded || !joins(i + 1));
+      final cardFirst =
+          first || !carded || apart(m) || apart(older) || !joins(top - 1);
+      final cardLast =
+          !goesOn &&
+          (last || !carded || apart(m) || apart(newer) || !joins(i + 1));
       if (carded && cardFirst) {
         card = widths.putIfAbsent(m.key, () => ValueNotifier(0));
       }
@@ -216,7 +232,10 @@ class CorePlaced {
           last: last,
           cardFirst: cardFirst,
           cardLast: cardLast,
-          card: carded ? card : null,
+          // on its own it's as wide as its words, but it covers the message
+          // it answers
+          card: carded && (!bubbles || m.reply != null) ? card : null,
+          bubbles: bubbles,
           day: top == 0 || !all[top].time.sameDay(all[top - 1].time),
           seen: seen[i] ?? const [],
           read: read.contains(i),
@@ -601,8 +620,8 @@ class CoreMessageRow extends StatelessWidget {
           painter: VibeBubblePainter(
             color: look.fill,
             left: left,
-            top: at.cardFirst ? 20 : 0,
-            bottom: at.cardLast ? 20 : 0,
+            top: !at.cardFirst ? 0 : (at.bubbles && !at.first ? 6 : 20),
+            bottom: !at.cardLast ? 0 : (at.bubbles && !last ? 6 : 20),
             farTop: at.cardFirst ? 20 : 0,
             farBottom: at.cardLast ? 20 : 0,
             reach: last ? _reach : 0,

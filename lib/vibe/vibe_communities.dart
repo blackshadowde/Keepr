@@ -16,6 +16,7 @@ import 'package:vibe/vibe/vibe_tree.dart';
 import 'package:vibe/vibe/vibe_user_sheet.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart' hide VibeGroups;
 import 'package:vibe/widgets/avatar.dart';
 import 'package:flutter/material.dart';
@@ -638,7 +639,13 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _page(context, box.maxWidth),
+  );
+
+  Widget _page(BuildContext context, double width) {
+    // room for a big picture and two columns
+    final wide = width >= VibePanes.wide;
     final cs = Theme.of(context).colorScheme;
     final sub = cs.onSurfaceVariant;
     final name = space.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
@@ -649,14 +656,51 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
     final text = channels.where((c) => !c.voice).toList();
     final voice = channels.where((c) => c.voice).toList();
     final topic = space.topic;
+    final rooms = VibeTreeSection(
+                title: 'Channels',
+                onAdd: canAdd
+                    ? () => VibeCommunities.newChannel(context, space)
+                    : null,
+                children: [
+                  if (_remote == null && channels.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator.adaptive()),
+                    )
+                  else if (channels.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Text(
+                        canAdd
+                            ? 'No channels yet. Tap + to add one.'
+                            : 'No channels yet.',
+                        style: TextStyle(color: sub),
+                      ),
+                    ),
+                  for (final c in text) ..._rows(context, c),
+                  if (canAdd)
+                    VibeTreeRow(
+                      icon: Icons.add_rounded,
+                      label: 'Add existing group',
+                      onTap: () => VibeCommunities.addExisting(context, space),
+                    ),
+                ],
+              );
+    final voices = VibeTreeSection(
+                  title: 'Voice',
+                  children: [for (final c in voice) ..._rows(context, c)],
+                );
 
     return Material(
       color: VibeSettingsStyle.page(context),
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.only(
-            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          padding: EdgeInsets.fromLTRB(
+            VibePanes.margin(width),
+            0,
+            VibePanes.margin(width),
+            24 + MediaQuery.paddingOf(context).bottom,
           ),
           children: vibeCascadeAll([
             VibeTreeTop(
@@ -675,9 +719,9 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                     child: Avatar(
                       mxContent: space.avatar,
                       name: name,
-                      size: 68,
+                      size: wide ? 124 : 68,
                       client: space.client,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(wide ? 32 : 20),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -689,8 +733,8 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                           name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 26,
+                          style: TextStyle(
+                            fontSize: wide ? 38 : 26,
                             height: 1.15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.24,
@@ -759,42 +803,14 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: _InviteBanner(name: name, onAnswer: _accept),
               )
+            else if (_tab == 0 && wide)
+              VibeColumns(
+                left: [rooms],
+                right: [if (voice.isNotEmpty) voices, _people(context)],
+              )
             else if (_tab == 0) ...[
-              VibeTreeSection(
-                title: 'Channels',
-                onAdd: canAdd
-                    ? () => VibeCommunities.newChannel(context, space)
-                    : null,
-                children: [
-                  if (_remote == null && channels.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
-                    )
-                  else if (channels.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Text(
-                        canAdd
-                            ? 'No channels yet. Tap + to add one.'
-                            : 'No channels yet.',
-                        style: TextStyle(color: sub),
-                      ),
-                    ),
-                  for (final c in text) ..._rows(context, c),
-                  if (canAdd)
-                    VibeTreeRow(
-                      icon: Icons.add_rounded,
-                      label: 'Add existing group',
-                      onTap: () => VibeCommunities.addExisting(context, space),
-                    ),
-                ],
-              ),
-              if (voice.isNotEmpty)
-                VibeTreeSection(
-                  title: 'Voice',
-                  children: [for (final c in voice) ..._rows(context, c)],
-                ),
+              rooms,
+              if (voice.isNotEmpty) voices,
             ] else if (_tab == 1)
               ..._threads(context, channels)
             else if (_tab == 2)

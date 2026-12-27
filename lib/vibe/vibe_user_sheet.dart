@@ -203,6 +203,26 @@ class _SheetState extends State<_Sheet> {
     Room? room,
     VibePortraitInfo portrait,
     bool living,
+  ) => LayoutBuilder(
+    builder: (context, box) {
+      final page = _column(context, room, portrait, living);
+      // on a big screen a column in the middle: the picture stays a picture
+      if (box.maxWidth < 520) return page;
+      return ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: Center(
+          heightFactor: 1,
+          child: SizedBox(width: 380, child: page),
+        ),
+      );
+    },
+  );
+
+  Widget _column(
+    BuildContext context,
+    Room? room,
+    VibePortraitInfo portrait,
+    bool living,
   ) {
     final cs = Theme.of(context).colorScheme;
     final isMe = userId == client.userID;

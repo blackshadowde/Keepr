@@ -43,7 +43,8 @@ import 'package:vibe/vibe/screens/chat/event_info_dialog.dart';
 import 'package:vibe/vibe/screens/chat/start_poll_bottom_sheet.dart';
 import 'package:vibe/vibe/screens/chat/trust_user_key_dialog.dart';
 import 'package:vibe/vibe/screens/chat/utils/web_file_to_x_file.dart';
-import 'package:vibe/vibe/screens/chat_details/chat_details.dart';
+import 'package:vibe/vibe/vibe_dm_detail.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/utils/adaptive_bottom_sheet.dart';
 import 'package:vibe/utils/error_reporter.dart';
 import 'package:vibe/utils/file_selector.dart';
@@ -279,7 +280,22 @@ class ChatController extends State<ChatPageWithRoom>
   bool get showScrollDownButton =>
       _scrolledUp || timeline?.allowNewEvent == false;
 
-  bool get selectMode => selectedEvents.isNotEmpty;
+  bool get selectMode => selectedEvents.isNotEmpty && !_oneOff;
+
+  /// The hold menu works on one message for a moment: no selection bar.
+  bool _oneOff = false;
+
+  /// Runs a selection's action on just [event].
+  Future<void> withOne(Event event, FutureOr<void> Function() action) async {
+    _oneOff = true;
+    selectedEvents = [event];
+    try {
+      await action();
+    } finally {
+      _oneOff = false;
+      selectedEvents = [];
+    }
+  }
 
   final int _loadHistoryCount = 100;
 
@@ -609,9 +625,22 @@ class ChatController extends State<ChatPageWithRoom>
       return KeyEventResult.handled;
     }
 
+    if (evt is KeyDownEvent &&
+        evt.logicalKey == LogicalKeyboardKey.escape &&
+        activeThreadId != null) {
+      closeThread();
+      return KeyEventResult.handled;
+    }
+
+    // a real keyboard's own key (the one on the screen has none) sends too
+    final realEnter =
+        PlatformInfos.isMobile &&
+        (evt.physicalKey == PhysicalKeyboardKey.enter ||
+            evt.physicalKey == PhysicalKeyboardKey.numpadEnter);
+
     if (!HardwareKeyboard.instance.isShiftPressed &&
         evt.logicalKey.keyLabel == 'Enter' &&
-        AppSettings.sendOnEnter.value) {
+        (AppSettings.sendOnEnter.value || realEnter)) {
       if (evt is KeyDownEvent) {
         send();
       }
@@ -1499,8 +1528,10 @@ class ChatController extends State<ChatPageWithRoom>
     }
   }
 
-  Future<void> redactEventsAction() async {
-    final reasonInput = selectedEvents.any((event) => event.status.isSent)
+  Future<void> redactEventsAction({Event? only}) async {
+    // these ones, whatever is picked while they're on their way out
+    final going = only != null ? [only] : [...selectedEvents];
+    final reasonInput = going.any((event) => event.status.isSent)
         ? await showTextInputDialog(
             context: context,
             title: L10n.of(context).redactMessage,
@@ -1517,7 +1548,9 @@ class ChatController extends State<ChatPageWithRoom>
     if (reasonInput == null) return;
     final reason = reasonInput.isEmpty ? null : reasonInput;
     if (!mounted) return;
-    final slashed = selectedEvents.map((e) => e.eventId).toList();
+    final slashed = going.map((e) => e.eventId).toList();
+    // the bar and the circles go before the message does
+    if (only == null) setState(selectedEvents.clear);
     // Bujji sweeps it away, broom in hand until it's gone
     BujjiLife.use('delete');
     BujjiLife.begin('delete', max: const Duration(minutes: 1));
@@ -1526,15 +1559,15 @@ class ChatController extends State<ChatPageWithRoom>
     await showFutureLoadingDialog(
       context: context,
       futureWithProgress: (onProgress) async {
-        final count = selectedEvents.length;
-        for (final (i, event) in selectedEvents.indexed) {
+        final count = going.length;
+        for (final (i, event) in going.indexed) {
           onProgress(i / count);
           if (event.status.isSent) {
             if (event.canRedact) {
               await event.redactEvent(reason: reason);
             } else {
               final client = currentRoomBundle.firstWhere(
-                (cl) => selectedEvents.first.senderId == cl!.userID,
+                (cl) => going.first.senderId == cl!.userID,
                 orElse: () => null,
               );
               if (client == null) {
@@ -1555,10 +1588,8 @@ class ChatController extends State<ChatPageWithRoom>
     BujjiLife.end('delete');
     // the deleted rows now show the planted sword; let them settle first
     Future.delayed(const Duration(milliseconds: 1500), () => VibeSlash.clear(slashed));
-    setState(() {
-      showEmojiPicker = false;
-      selectedEvents.clear();
-    });
+    if (!mounted) return;
+    setState(() => showEmojiPicker = false);
   }
 
   List<Client?> get currentRoomBundle {
@@ -2207,7 +2238,24 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final ValueNotifier<bool> _displayChatDetailsColumn;
 
+  /// Open over the chat, on a tablet held upright.
+  bool _detailsOver = false;
+
+  /// The chat's details: beside it or over it on a tablet (the same button
+  /// closes them), a page of their own on a phone.
+  void openDetails() {
+    if (VibePanes.of(context) == null) {
+      VibeDmDetail.openFromChat(context, room);
+    } else {
+      toggleDisplayChatDetailsColumn();
+    }
+  }
+
   Future<void> toggleDisplayChatDetailsColumn() async {
+    if (!VibeThemes.isThreeColumnMode(context)) {
+      setState(() => _detailsOver = !_detailsOver);
+      return;
+    }
     await AppSettings.displayChatDetailsColumn.setItem(
       !_displayChatDetailsColumn.value,
     );
@@ -2216,7 +2264,6 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Actions(
       actions: kIsWeb
           ? {}
@@ -2226,36 +2273,25 @@ class ChatController extends State<ChatPageWithRoom>
                     _handleClipboardImagePaste(),
               ),
             },
-      child: Row(
-        children: [
-          Expanded(
-            child: VibeLockGate(roomId: roomId, child: ChatView(this)),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _displayChatDetailsColumn,
+        child: VibeLockGate(roomId: roomId, child: ChatView(this)),
+        builder: (context, column, chat) => VibeSide(
+          open:
+              VibePanes.of(context) != null &&
+              room.membership == Membership.join &&
+              (VibeThemes.isThreeColumnMode(context) ? column : _detailsOver),
+          chat: chat!,
+          onClose: toggleDisplayChatDetailsColumn,
+          side: (_) => Scaffold(
+            body: VibeDmDetail(
+              room: room,
+              settings: true,
+              onBack: toggleDisplayChatDetailsColumn,
+              onOpenChat: toggleDisplayChatDetailsColumn,
+            ),
           ),
-          ValueListenableBuilder(
-            valueListenable: _displayChatDetailsColumn,
-            builder: (context, displayChatDetailsColumn, _) =>
-                !VibeThemes.isThreeColumnMode(context) ||
-                    room.membership != Membership.join ||
-                    !displayChatDetailsColumn
-                ? const SizedBox(height: double.infinity, width: 0)
-                : Container(
-                    width: VibeThemes.columnWidth,
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(width: 1, color: theme.dividerColor),
-                      ),
-                    ),
-                    child: ChatDetails(
-                      roomId: roomId,
-                      embeddedCloseButton: IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: toggleDisplayChatDetailsColumn,
-                      ),
-                    ),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }

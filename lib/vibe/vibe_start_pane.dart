@@ -9,6 +9,7 @@ import 'package:vibe/vibe/vibe_dm_finder.dart';
 import 'package:vibe/vibe/vibe_groups.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_public_rooms.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -87,9 +88,19 @@ class _VibeStartPaneState extends State<VibeStartPane> {
     }
   }
 
-  void _start() {
+  Widget _place(List<PublishedRoomsChunk> rooms, int i) => VibeStagger(
+    key: ValueKey('pub_${rooms[i].roomId}'),
+    index: i,
+    child: _PlaceCard(
+      room: rooms[i],
+      busy: _joining == rooms[i].roomId,
+      onJoin: () => _join(rooms[i]),
+    ),
+  );
+
+  void _start([int? kind]) {
     VibeHaptics.selection();
-    switch (_kind) {
+    switch (kind ?? _kind) {
       case 0:
         VibeAddContact.show(context);
       case 1:
@@ -277,7 +288,13 @@ class _VibeStartPaneState extends State<VibeStartPane> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _page(context, box.maxWidth),
+  );
+
+  Widget _page(BuildContext context, double width) {
+    // room for all three side by side
+    final wide = width >= VibePanes.wide;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final rooms = _rooms;
@@ -286,7 +303,12 @@ class _VibeStartPaneState extends State<VibeStartPane> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 110),
+          padding: EdgeInsets.fromLTRB(
+            VibePanes.margin(width),
+            0,
+            VibePanes.margin(width),
+            110,
+          ),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
@@ -317,6 +339,29 @@ class _VibeStartPaneState extends State<VibeStartPane> {
                 style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
               ),
             ),
+            if (wide)
+              // each one starts with a tap
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                child: SizedBox(
+                  height: 236,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      for (var i = 0; i < _kinds.length; i++)
+                        Expanded(
+                          child: _KindCard(
+                            kind: _kinds[i],
+                            selected: false,
+                            onTap: () => _start(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
             SizedBox(
               height: 236,
               child: PageView.builder(
@@ -364,6 +409,7 @@ class _VibeStartPaneState extends State<VibeStartPane> {
                 ),
               ),
             ),
+            ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: FilledButton.tonal(
@@ -420,16 +466,22 @@ class _VibeStartPaneState extends State<VibeStartPane> {
                 ),
               )
             else
-              for (var i = 0; i < rooms.length; i++)
-                VibeStagger(
-                  key: ValueKey('pub_${rooms[i].roomId}'),
-                  index: i,
-                  child: _PlaceCard(
-                    room: rooms[i],
-                    busy: _joining == rooms[i].roomId,
-                    onJoin: () => _join(rooms[i]),
-                  ),
-                ),
+              ...(wide
+                  ? [
+                      VibeColumns(
+                        left: [
+                          for (var i = 0; i < rooms.length; i += 2)
+                            _place(rooms, i),
+                        ],
+                        right: [
+                          for (var i = 1; i < rooms.length; i += 2)
+                            _place(rooms, i),
+                        ],
+                      ),
+                    ]
+                  : [
+                      for (var i = 0; i < rooms.length; i++) _place(rooms, i),
+                    ]),
           ],
         ),
       ),

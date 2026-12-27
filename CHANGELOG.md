@@ -3,6 +3,15 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-27
+
+- Customisation > Messages: messages in a row show as one card, or each in a bubble of its own, with a small picture of both to pick from ([abea2d9bd](https://github.com/blackshadowde/keepr/commit/abea2d9bd6e882915e4dd4eab9eeb4c7839646dd))
+- Deleting a message no longer puts the chat in selection mode while it goes, and the messages above and below it close their corners round the gap. Picking another message meanwhile can't change which one is deleted ([abea2d9bd](https://github.com/blackshadowde/keepr/commit/abea2d9bd6e882915e4dd4eab9eeb4c7839646dd))
+- Tablets: the chats stay on the left and the open chat has a rounded pane of its own; a chat's details open beside it, or slide over it when the tablet is upright ([9af1ab721](https://github.com/blackshadowde/keepr/commit/9af1ab721137c825f54cbfa99553c9d8a2be3d41))
+- Tablets: your profile, a person, a group, a space and the + page use the room: the picture keeps to a sensible size with the words beside it, and the rest is in two columns. Settings opens with your profile and marks the page you're on; Customisation keeps a preview of the chat in sight; + in a chat opens a small pane by the button ([abea2d9bd](https://github.com/blackshadowde/keepr/commit/abea2d9bd6e882915e4dd4eab9eeb4c7839646dd))
+- Smoother chats, most of all on tablets: your photo behind a chat is blurred and tinted once instead of on every frame, the blur under the top bar and the dimming while Bujji sleeps are left out on very big screens, and those run at up to 120 frames a second ([9af1ab721](https://github.com/blackshadowde/keepr/commit/9af1ab721137c825f54cbfa99553c9d8a2be3d41))
+- With a keyboard and mouse: Enter sends, Shift and Enter starts a new line, Escape closes a thread, a right click opens a message's or a chat's menu ([9af1ab721](https://github.com/blackshadowde/keepr/commit/9af1ab721137c825f54cbfa99553c9d8a2be3d41))
+
 ## 2026-12-26
 
 - `keepr-rust`: tablets on the new engine: the chats stay on the left and the open chat is on the right. Details, threads and search open beside the chat, or slide over it when the tablet is upright; new chats, groups and spaces open on the right too. On a real keyboard Enter sends, Shift and Enter starts a new line and Escape goes back; a right click opens the message menu ([6c3ee9f0d](https://github.com/blackshadowde/keepr/commit/6c3ee9f0dfb40cc9fdb37e5fc3f23370ed8cb872))

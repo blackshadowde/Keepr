@@ -24,6 +24,8 @@ import 'package:vibe/vibe/vibe_start_pane.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_own_profile.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
+import 'package:vibe/config/themes.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/vibe/vibe_live_map.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
@@ -63,6 +65,15 @@ class _VibeHomeViewState extends State<VibeHomeView> {
 
   String? _lastOpenedId;
 
+  /// Opens a chat; on a tablet it takes the place of a page beside the list.
+  void _openChat(Room room) {
+    _lastOpenedId = room.id;
+    if (VibeThemes.isColumnMode(context) && selectedId != null) {
+      setState(() => selectedId = null);
+    }
+    widget.controller.onChatTap(room);
+  }
+
   bool _dragging = false;
   double _progress = 0;
   double _width = 400;
@@ -93,12 +104,18 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     setState(() => selectedId = id);
   }
 
+  /// New chat, asked for on the empty side of a tablet.
+  void _onStart() {
+    if (mounted) setState(() => selectedId = _startId);
+  }
+
   @override
   void initState() {
     super.initState();
     VibeLock.changes.addListener(_onLockChange);
     VibeHomeFilters.changes.addListener(_onFilters);
     VibeCommunities.select.addListener(_onSelectCommunity);
+    VibeNoChat.start.addListener(_onStart);
   }
 
   @override
@@ -106,7 +123,9 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     VibeLock.changes.removeListener(_onLockChange);
     VibeHomeFilters.changes.removeListener(_onFilters);
     VibeCommunities.select.removeListener(_onSelectCommunity);
+    VibeNoChat.start.removeListener(_onStart);
     VibeSwipe.reset();
+    VibePanes.put(null);
     super.dispose();
   }
 
@@ -137,6 +156,8 @@ class _VibeHomeViewState extends State<VibeHomeView> {
     }
     if (!_dragging) {
       if (_busy || d.delta.dx >= 0) return;
+      // the chat is already beside the list
+      if (VibeThemes.isColumnMode(context)) return;
       final id = _targetId();
       if (id == null) return;
       _dragging = true;
@@ -275,6 +296,45 @@ class _VibeHomeViewState extends State<VibeHomeView> {
           for (final r in [...rooms, ...spaces]) {
             if (r.id == selectedId) selected = r;
           }
+          // a person's or space's page, or the + page: over the home, moving
+          // like every other page; on a tablet beside it
+          final wide = VibeThemes.isColumnMode(context);
+          final over = AnimatedSwitcher(
+                    duration: _paneTime,
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, a) =>
+                        child.key == const ValueKey('none')
+                        ? child
+                        : _pageOver(child, a),
+                    child: selectedId == _startId
+                        ? VibeStartPane(
+                            key: const ValueKey(_startId),
+                            onBack: () => setState(() => selectedId = null),
+                          )
+                        : selected == null
+                        ? const IgnorePointer(
+                            key: ValueKey('none'),
+                            child: SizedBox.expand(),
+                          )
+                        : selected.isSpace
+                        ? VibeCommunityPane(
+                            key: ValueKey(selected.id),
+                            space: selected,
+                            activeRoomId: controller.activeChat,
+                            onBack: () => setState(() => selectedId = null),
+                            onOpenRoom: _openChat,
+                          )
+                        : VibeDmDetail(
+                            key: ValueKey(selected.id),
+                            room: selected,
+                            onBack: () => setState(() => selectedId = null),
+                            onOpenChat: () => _openChat(selected!),
+                          ),
+                  );
+          VibePanes.put(wide ? over : null);
           final theme = Theme.of(context);
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -292,7 +352,8 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                 // is under a person's or space's page, and steps back and
                 // dims while that page rises over it.
                 _HomeUnder(
-                  covered: selectedId == _startId || selected != null,
+                  covered:
+                      !wide && (selectedId == _startId || selected != null),
                   child: Column(
                     children: [
                       _HomeTop(
@@ -302,10 +363,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                         spacesUnread: spacesUnread,
                         filter: _filter,
                         onFilter: _setFilter,
-                        onOpenChat: (room) {
-                          _lastOpenedId = room.id;
-                          controller.onChatTap(room);
-                        },
+                        onOpenChat: _openChat,
                         onSearch: () => setState(() => _search = !_search),
                         onAdd: () => setState(() => selectedId = _startId),
                         onLongPress: (room) => VibeChatActions.show(
@@ -362,10 +420,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                                           onTap: (room) => setState(
                                             () => selectedId = room.id,
                                           ),
-                                          onOpen: (room) {
-                                            _lastOpenedId = room.id;
-                                            controller.onChatTap(room);
-                                          },
+                                          onOpen: _openChat,
                                         ),
                                 ),
                               ),
@@ -409,51 +464,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                     ],
                   ),
                 ),
-                // a person's or space's page, or the + page: over the home,
-                // moving like every other page
-                Positioned.fill(
-                  child: AnimatedSwitcher(
-                    duration: _paneTime,
-                    layoutBuilder: (current, previous) => Stack(
-                      fit: StackFit.expand,
-                      children: [...previous, ?current],
-                    ),
-                    transitionBuilder: (child, a) =>
-                        child.key == const ValueKey('none')
-                        ? child
-                        : _pageOver(child, a),
-                    child: selectedId == _startId
-                        ? VibeStartPane(
-                            key: const ValueKey(_startId),
-                            onBack: () => setState(() => selectedId = null),
-                          )
-                        : selected == null
-                        ? const IgnorePointer(
-                            key: ValueKey('none'),
-                            child: SizedBox.expand(),
-                          )
-                        : selected.isSpace
-                        ? VibeCommunityPane(
-                            key: ValueKey(selected.id),
-                            space: selected,
-                            activeRoomId: controller.activeChat,
-                            onBack: () => setState(() => selectedId = null),
-                            onOpenRoom: (room) {
-                              _lastOpenedId = room.id;
-                              controller.onChatTap(room);
-                            },
-                          )
-                        : VibeDmDetail(
-                            key: ValueKey(selected.id),
-                            room: selected,
-                            onBack: () => setState(() => selectedId = null),
-                            onOpenChat: () {
-                              _lastOpenedId = selected!.id;
-                              controller.onChatTap(selected);
-                            },
-                          ),
-                  ),
-                ),
+                if (!wide) Positioned.fill(child: over),
               ],
             ),
             ),

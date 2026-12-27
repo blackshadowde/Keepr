@@ -56,7 +56,10 @@ void main() {
     }
   });
 
-  testWidgets('photos, a video and a pile in their cards', (tester) async {
+  for (final bubbles in [false, true])
+  testWidgets('photos and words, bubbles: $bubbles', (tester) async {
+    await AppSettings.vibeBubbles.setItem(bubbles);
+    addTearDown(() => AppSettings.vibeBubbles.setItem(false));
     tester.view.physicalSize = const Size(1236, 3600);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -103,6 +106,7 @@ void main() {
       make(true, text('Look at the light')),
       make(false, media(1600, 900, film: true)),
       make(false, text('Going up now, will call you from the top')),
+      make(false, text('Old')),
     ];
     final pile = [
       for (var i = 0; i < 3; i++) make(false, media(900, 1200), gap: 200),
@@ -173,7 +177,7 @@ void main() {
         final image = await box.toImage(pixelRatio: 1.3);
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         File(
-          '$shots/chatp-photos.png',
+          '$shots/chatp-photos${bubbles ? '-bubbles' : ''}.png',
         ).writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
