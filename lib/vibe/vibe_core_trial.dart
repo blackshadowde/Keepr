@@ -16,7 +16,9 @@ import 'package:vibe/vibe/home/core_confirm_pane.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_status.dart' show VibeStatus;
 
 /// The new engine to try: sign in, then the real screens as they move
 /// over one by one (docs/keepr-rust.md).
@@ -52,6 +54,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   StreamSubscription<void>? _asks;
   bool _turning = false;
   CoreUpkeep? _upkeep;
+  String _voice = '';
   var _clock = Stopwatch();
   bool _busy = true;
   Object? _problem;
@@ -80,6 +83,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _keys?.cancel();
     _asks?.cancel();
     _upkeep?.close();
+    VibeConnections.leave(_voice);
     unawaited(_account?.close());
     _server.dispose();
     _name.dispose();
@@ -120,6 +124,14 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
                 .contains(p),
             _ => true,
           };
+      // the song you're playing goes out with this account too
+      VibeConnections.join(_voice = account.id, (
+        mine: () {
+          final s = account.statuses.mine;
+          return s == null ? null : VibeStatus.fromContent(s.raw);
+        },
+        publish: (s) => account.statuses.put(s.toContent()),
+      ));
       if (!account.strict) {
         _keys = account.keys.changes.listen((_) => unawaited(_turnStrict()));
         unawaited(_turnStrict());
@@ -178,6 +190,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _busy = true;
     });
     _upkeep?.close();
+    VibeConnections.leave(_voice);
     await account.close();
     if (mounted) await _run((place) => CoreAccount.reopen(place));
     _turning = false;
@@ -203,6 +216,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     final account = _account;
     if (account == null) return;
     _upkeep?.close();
+    VibeConnections.leave(_voice);
     await _syncs?.cancel();
     setState(() {
       _account = null;

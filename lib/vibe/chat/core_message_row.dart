@@ -23,6 +23,7 @@ import 'package:vibe/vibe/chat/core_once.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/chat/core_tag_chips.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
@@ -388,12 +389,20 @@ class CoreMessageRow extends StatelessWidget {
             children: [
               _seat(
                 low,
-                CorePicture(
-                  account: host.account,
-                  url: m.picture,
-                  name: coreWho(m),
-                  size: _pic,
-                  corner: _pic / 2,
+                GestureDetector(
+                  onTap: () => CorePersonPane.show(
+                    context,
+                    host.account,
+                    CorePerson(id: m.sender, name: m.name, picture: m.picture),
+                    chat: host.chat.id,
+                  ),
+                  child: CorePicture(
+                    account: host.account,
+                    url: m.picture,
+                    name: coreWho(m),
+                    size: _pic,
+                    corner: _pic / 2,
+                  ),
                 ),
               ),
               const SizedBox(width: _gap),

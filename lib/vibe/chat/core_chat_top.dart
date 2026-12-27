@@ -90,7 +90,7 @@ class CoreIsland extends StatelessWidget {
     if (!chat.direct || who == null) return null;
     final s = account.statuses.of(who);
     if (s == null || s.hidden) return null;
-    if (s.active) return '${s.emoji} ${s.text}'.trim();
+    if (s.shows) return '${s.emoji} ${s.text}'.trim();
     final t = s.clock;
     if (t == null || s.zone == DateTime.now().timeZoneOffset.inMinutes) {
       return null;

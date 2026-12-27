@@ -38,6 +38,8 @@ import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
+import 'package:vibe/vibe/home/core_person.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -204,6 +206,14 @@ class _Account extends Fake implements CoreAccount {
   @override
   final _Tags tags = _Tags()..all[_leo] = const CoreTag('WAVE');
   @override
+  Future<Set<String>> blocked() async => {...bad};
+  final bad = <String>{};
+  @override
+  Future<void> block(String person, bool on) async =>
+      on ? bad.add(person) : bad.remove(person);
+  @override
+  Future<int> groupsWith(String person) async => 2;
+  @override
   final _Statuses statuses = _Statuses();
   @override
   final CoreKeys keys = _Keys();
@@ -257,7 +267,8 @@ class _Account extends Fake implements CoreAccount {
   @override
   Stream<CoreSync> get syncs => const Stream.empty();
   @override
-  Future<Uint8List> picture(String url, int size) async => throw 'none';
+  Future<Uint8List> picture(String url, int size) async =>
+      url == 'mxc://x/leo' ? photo : throw 'none';
   @override
   Future<List<CorePerson>> members(String chatId) async => [
     for (final e in _names.entries) CorePerson(id: e.key, name: e.value),
@@ -894,6 +905,60 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Jump to present'));
     await settle(tester);
     expect(words('yes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("someone's page", (tester) async {
+    final a = await chat(tester);
+    a.statuses.all[_leo] = CoreStatus({
+      'text': 'Blue Hour · The Lanterns',
+      'activity': {
+        'kind': 'listening',
+        'app': 'ListenBrainz',
+        'title': 'Blue Hour',
+        'artist': 'The Lanterns',
+        'album': 'Evenings',
+      },
+    });
+    await settle(tester);
+    // the round picture by their message
+    await tester.tap(find.text('L').last);
+    await settle(tester);
+    expect(find.text('Message'), findsOneWidget);
+    expect(find.text('Blue Hour'), findsOneWidget);
+    expect(find.text('2 mutual groups'), findsOneWidget);
+    await shot(tester, 'h-person');
+    await tester.tap(find.text('Block'));
+    await settle(tester);
+    await tester.tap(find.text('Block').last);
+    await settle(tester);
+    expect(a.bad, {_leo});
+    expect(find.text('Unblock'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await settle(tester);
+    expect(find.text('Unblock'), findsNothing);
+
+    // a living portrait makes the page black
+    a.statuses.all[_leo] = CoreStatus({
+      'emoji': '🌿',
+      'text': 'On a walk',
+      'portrait': {'on': true},
+    });
+    unawaited(
+      CorePersonPane.show(
+        tester.element(find.byType(CoreChatPage)),
+        a,
+        const CorePerson(id: _leo, name: 'Leo', picture: 'mxc://x/leo'),
+        chat: '!c',
+      ),
+    );
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(VibeLivingPortrait), findsOneWidget);
+    expect(find.text('🌿 On a walk'), findsOneWidget);
+    await shot(tester, 'i-portrait');
+    await tester.tap(find.byTooltip('Back').last);
+    await settle(tester);
     expect(tester.takeException(), isNull);
   });
 

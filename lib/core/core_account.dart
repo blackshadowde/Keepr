@@ -1006,6 +1006,39 @@ class CoreAccount
     _retry?.cancel();
   }
 
+  /// People whose messages and invites don't reach you.
+  Future<Set<String>> blocked() =>
+      _do(() async => {...await _client.ignoredUsers()});
+
+  Future<void> block(String person, bool on) => _do(
+    () => on
+        ? _client.ignoreUser(userId: person)
+        : _client.unignoreUser(userId: person),
+  );
+
+  /// How many groups you're both in, from what this phone knows.
+  Future<int> groupsWith(String person) => _do(() async {
+    var n = 0;
+    for (final c in chats.all) {
+      if (c.direct || c.invited) continue;
+      final all = await _client.getRoom(roomId: c.id)?.membersNoSync();
+      if (all == null) continue;
+      for (;;) {
+        final some = all.nextChunk(chunkSize: 500);
+        if (some == null || some.isEmpty) break;
+        if (some.any(
+          (m) =>
+              m.userId == person && m.membership is rust.JoinMembershipState,
+        )) {
+          n++;
+          break;
+        }
+      }
+      all.dispose();
+    }
+    return n;
+  });
+
   /// Your name and picture, as the server has them.
   Future<CorePerson> me() =>
       _do(() async => CorePerson._(await _client.getProfile(userId: id)));

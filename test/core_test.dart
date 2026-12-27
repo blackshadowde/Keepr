@@ -921,6 +921,26 @@ void main() {
       );
       expect(max.statuses.of(lea.id)!.until, isNotNull);
 
+      // a song in its place, and a living portrait that stays with it
+      await lea.statuses.setPortrait({'on': true});
+      await lea.statuses.put({
+        'text': 'Blue · Someone',
+        'activity': {'kind': 'listening', 'title': 'Blue', 'pill': false},
+      });
+      final playing = await until('the song', () {
+        final s = max.statuses.of(lea.id);
+        return s?.song == null ? null : s;
+      });
+      expect(playing.song!['title'], 'Blue');
+      expect(playing.shows, isFalse);
+      expect(playing.portrait, {'on': true});
+      await lea.statuses.set(
+        text: 'Back at 8',
+        until: DateTime.now().add(const Duration(hours: 1)),
+      );
+      expect(lea.statuses.mine!.song, isNull);
+      expect(lea.statuses.mine!.portrait, {'on': true});
+
       // someone who may no longer see it gets nothing, not even the time
       lea.statuses.mayShow = (_) => false;
       lea.statuses.soon(Duration.zero);
@@ -934,7 +954,10 @@ void main() {
       final group = await lea.newGroup(name: 'Wave Lovers', people: [max.id]);
       final wave = await until(
         'the group',
-        () => lea.tags.groups.where((g) => g.id == group).firstOrNull,
+        // its name comes a moment after the group
+        () => lea.tags.groups
+            .where((g) => g.id == group && g.name == 'Wave Lovers')
+            .firstOrNull,
       );
       await lea.tags.pick(wave);
       expect(lea.tags.mine!.tag, 'WAVE');
@@ -952,6 +975,19 @@ void main() {
       );
       expect(room.person(max.id).role, CoreRole.member);
       room.close();
+      expect(await max.groupsWith(lea.id), 1);
+      Future<void> hears(bool on) async {
+        for (var i = 0; i < 100; i++) {
+          if ((await max.blocked()).contains(lea.id) == on) return;
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        fail('blocked never became $on');
+      }
+
+      await max.block(lea.id, true);
+      await hears(true);
+      await max.block(lea.id, false);
+      await hears(false);
       // and none again
       await lea.tags.pick(null);
       await until(

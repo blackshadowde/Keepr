@@ -40,6 +40,21 @@ class CoreStatus {
   bool get active =>
       text.isNotEmpty && (until == null || DateTime.now().isBefore(until!));
 
+  /// The song they're listening to, while it plays.
+  Map<String, Object?>? get song {
+    final a = raw['activity'];
+    return active && a is Map<String, Object?> && a['kind'] == 'listening'
+        ? a
+        : null;
+  }
+
+  /// There's something to show by their name: a song only when they want it
+  /// there.
+  bool get shows => active && song?['pill'] != false;
+
+  /// Whether their picture is a living portrait, and where its eyes are.
+  Object? get portrait => raw['portrait'];
+
   /// The time where they are.
   DateTime? get clock {
     final z = zone;
@@ -210,20 +225,34 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
     required String text,
     String emoji = '',
     DateTime? until,
-  }) async {
+  }) {
     final words = text.trim();
-    _all[_me] = {
-      ...?_all[_me],
+    return put({
       'emoji': words.isEmpty ? '' : emoji,
       'text': words,
+      if (words.isNotEmpty) 'until': ?until?.millisecondsSinceEpoch,
+    });
+  }
+
+  /// A whole status in place of yours: words, or the song you're playing.
+  /// Your living portrait stays.
+  Future<void> put(Map<String, Object?> content) async {
+    _all[_me] = {
+      'portrait': ?_all[_me]?['portrait'],
+      ...content,
       'updated': DateTime.now().millisecondsSinceEpoch,
-    }..remove('until');
-    if (words.isNotEmpty && until != null) {
-      _all[_me]!['until'] = until.millisecondsSinceEpoch;
-    }
+    };
     _changed();
     await _spread();
   }
+
+  /// How your picture shows on your page: a living portrait, or the photo.
+  Future<void> setPortrait(Map<String, Object?> portrait) => put({
+    'emoji': '',
+    'text': '',
+    ...?_all[_me],
+    'portrait': portrait,
+  });
 
   /// A moment later: new people get your status, and missing ones are asked
   /// for. Cheap when there's nothing to do.

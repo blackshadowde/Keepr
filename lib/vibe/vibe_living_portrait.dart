@@ -631,25 +631,31 @@ class _PortraitPainter extends CustomPainter {
 /// After cropping a new picture: Photo or Living portrait, with a preview.
 /// Returns the choice (on: false for Photo), or null when cancelled.
 abstract class VibePortraitPick {
-  static Future<VibePortraitInfo?> show(BuildContext context, Uint8List bytes) =>
+  /// [living] is what it is now (today's account when left out).
+  static Future<VibePortraitInfo?> show(
+    BuildContext context,
+    Uint8List bytes, {
+    bool? living,
+  }) =>
       Navigator.of(context).push<VibePortraitInfo>(
         MaterialPageRoute(
           fullscreenDialog: true,
-          builder: (_) => _Pick(bytes),
+          builder: (_) => _Pick(bytes, living ?? VibePortrait.mine.on),
         ),
       );
 }
 
 class _Pick extends StatefulWidget {
   final Uint8List bytes;
-  const _Pick(this.bytes);
+  final bool living;
+  const _Pick(this.bytes, this.living);
 
   @override
   State<_Pick> createState() => _PickState();
 }
 
 class _PickState extends State<_Pick> {
-  bool _living = VibePortrait.mine.on;
+  late bool _living = widget.living;
   VibePortraitInfo _eyes = const VibePortraitInfo(on: true);
 
   @override

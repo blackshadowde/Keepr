@@ -10,6 +10,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -360,6 +361,12 @@ Future<void> showCorePeople(
               ),
               title: p.name ?? formatDisplayHandle(p.id),
               chevron: false,
+              onTap: () {
+                Navigator.pop(ctx);
+                if (context.mounted) {
+                  unawaited(CorePersonPane.show(context, account, p));
+                }
+              },
             ),
         ],
       ),

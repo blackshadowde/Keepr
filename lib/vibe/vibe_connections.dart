@@ -90,6 +90,13 @@ enum VibeService {
 /// service what you're playing every 30 seconds while Keepr is running and
 /// shares it with the people you chat with, like your status (the profile
 /// card and the line by your name). No notification access is needed.
+/// How an account tells its people what you play: the status it has now, and
+/// a new one in its place.
+typedef VibeSongVoice = ({
+  VibeStatus? Function() mine,
+  Future<void> Function(VibeStatus) publish,
+});
+
 abstract class VibeConnections {
   /// Set when the app is built (a repository secret), never in the code.
   static const _lastfmKey = String.fromEnvironment('LASTFM_API_KEY');
@@ -155,20 +162,37 @@ abstract class VibeConnections {
   static bool get onProfile => AppSettings.store.getBool(_kProfile) ?? true;
   static bool get inPill => AppSettings.store.getBool(_kPill) ?? true;
 
-  static Client? _client;
+  /// The accounts that say what you play. Each keeps the status you had.
+  static final _voices = <String, VibeSongVoice>{};
   static Timer? _timer;
   static bool _busy = false;
 
   /// Called once per account; follows the first one.
   static void start(Client client) {
-    _client ??= client;
+    _voices.putIfAbsent(
+      '',
+      () => (
+        mine: () => VibeStatus.mine(client),
+        publish: (s) => VibeStatus.publish(client, s),
+      ),
+    );
     _restart();
   }
+
+  /// An account on the new engine says it too.
+  static void join(String id, VibeSongVoice voice) {
+    _voices['.$id'] = voice;
+    final now = playing.value;
+    if (now != null) unawaited(_share(now));
+    if (_timer == null) _restart();
+  }
+
+  static void leave(String id) => _voices.remove('.$id');
 
   static void _restart() {
     _timer?.cancel();
     _timer = null;
-    if (_client == null || connected.isEmpty || !sharing) return;
+    if (_voices.isEmpty || connected.isEmpty || !sharing) return;
     poke();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => poke());
   }
@@ -482,7 +506,7 @@ abstract class VibeConnections {
 
   /// Ask now (also every 30 s).
   static Future<void> poke() async {
-    if (_client == null || !sharing || _busy) return;
+    if (_voices.isEmpty || !sharing || _busy) return;
     final on = connected;
     if (on.isEmpty) return;
     _busy = true;
@@ -565,14 +589,20 @@ abstract class VibeConnections {
       while (_next != null) {
         final track = _next!.track;
         _next = null;
-        final client = _client;
-        if (client == null) return;
-        try {
-          await (track == null ? _restore() : _publish(client, track))
-              .timeout(const Duration(minutes: 2));
-        } catch (e, st) {
-          Logs().w('Connections: sharing what you play failed', e, st);
-        }
+        await Future.wait([
+          for (final v in _voices.entries)
+            () async {
+              final prev = '$_kPrev${v.key}';
+              try {
+                await (track == null
+                        ? _restore(v.value, prev)
+                        : _publish(v.value, prev, track))
+                    .timeout(const Duration(minutes: 2));
+              } catch (e, st) {
+                Logs().w('Connections: sharing what you play failed', e, st);
+              }
+            }(),
+        ]);
       }
     } finally {
       _sharing = false;
@@ -581,20 +611,23 @@ abstract class VibeConnections {
 
   static bool _ours(VibeStatus? s) => s?.activity?['by'] == 'connection';
 
-  static Future<void> _publish(Client client, VibeTrack t) async {
+  static Future<void> _publish(
+    VibeSongVoice voice,
+    String prev,
+    VibeTrack t,
+  ) async {
     final text = t.artist.isEmpty ? t.title : '${t.title} · ${t.artist}';
     final now = DateTime.now().millisecondsSinceEpoch;
-    final mine = VibeStatus.mine(client);
+    final mine = voice.mine();
     final ours = mine != null && _ours(mine) && mine.active;
     final left = (mine?.untilMs ?? 0) - now;
     // same song and not about to run out: nothing to send
     if (ours && mine.text == text && left > 3 * 60 * 1000) return;
     if (!ours) {
       // the status you had, to put back afterwards
-      await AppSettings.store.setString(_kPrev, jsonEncode(mine?.toContent() ?? const {}));
+      await AppSettings.store.setString(prev, jsonEncode(mine?.toContent() ?? const {}));
     }
-    await VibeStatus.publish(
-      client,
+    await voice.publish(
       VibeStatus(
         text: text,
         // runs out by itself if Keepr is closed mid-song
@@ -618,12 +651,11 @@ abstract class VibeConnections {
     );
   }
 
-  static Future<void> _restore() async {
-    final client = _client;
-    final raw = AppSettings.store.getString(_kPrev);
-    if (client == null || raw == null) return;
-    await AppSettings.store.remove(_kPrev);
-    final mine = VibeStatus.mine(client);
+  static Future<void> _restore(VibeSongVoice voice, String key) async {
+    final raw = AppSettings.store.getString(key);
+    if (raw == null) return;
+    await AppSettings.store.remove(key);
+    final mine = voice.mine();
     // you changed it yourself meanwhile: keep yours
     if (mine != null && mine.active && !_ours(mine)) return;
     var prev = const VibeStatus();
@@ -631,7 +663,7 @@ abstract class VibeConnections {
       prev = VibeStatus.fromContent(Map<String, Object?>.from(jsonDecode(raw) as Map));
     } catch (_) {}
     if (!prev.active) prev = const VibeStatus();
-    await VibeStatus.publish(client, prev);
+    await voice.publish(prev);
   }
 }
 

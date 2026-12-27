@@ -17,6 +17,7 @@ import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
@@ -210,12 +211,27 @@ class _CoreDetailsState extends State<CoreDetails> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
             child: Row(
               children: [
-                CorePicture(
-                  account: widget.account,
-                  url: chat.picture,
-                  name: chat.name,
-                  size: 72,
-                  corner: 20,
+                GestureDetector(
+                  // a direct chat's picture opens their page
+                  onTap: !chat.direct || person == null
+                      ? null
+                      : () => CorePersonPane.show(
+                          context,
+                          widget.account,
+                          CorePerson(
+                            id: person,
+                            name: chat.name,
+                            picture: chat.picture,
+                          ),
+                          chat: chat.id,
+                        ),
+                  child: CorePicture(
+                    account: widget.account,
+                    url: chat.picture,
+                    name: chat.name,
+                    size: 72,
+                    corner: 20,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

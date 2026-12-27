@@ -14,9 +14,12 @@ import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/vibe/chat/core_tag_chips.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_portrait.dart';
+import 'package:vibe/vibe/vibe_connections.dart' show VibeScrobblersPage;
 import 'package:vibe/vibe/vibe_emoji_sheet.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_photo_crop.dart';
@@ -89,7 +92,8 @@ class _CoreMePageState extends State<CoreMePage> {
   String _shown = '';
   void _show() {
     final s = _account.statuses.mine;
-    final on = s != null && s.active;
+    // a song from a connection isn't words of yours
+    final on = s != null && s.active && s.song == null;
     _emoji = on ? s.emoji : '';
     _shown = on ? s.text : '';
     // when it goes stays as it was until you pick another
@@ -267,6 +271,7 @@ class _CoreMePageState extends State<CoreMePage> {
     );
     if (pick == null || !mounted) return;
     Uint8List? data;
+    var look = const VibePortraitInfo();
     var type = 'image/jpeg';
     if (pick != 'remove') {
       // as it is, so a moving picture goes on moving
@@ -281,14 +286,35 @@ class _CoreMePageState extends State<CoreMePage> {
       if (!mounted) return;
       final square = await VibePhotoCrop.square(context, bytes, file.name);
       if (square == null || !mounted) return;
+      // Photo or Living portrait
+      final to = await VibePortraitPick.show(
+        context,
+        square.$1,
+        living: _look.on,
+      );
+      if (to == null || !mounted) return;
+      look = to;
       data = square.$1;
       type = _kind(data);
     }
     setState(() => _photo = true);
-    await coreTry(context, () => _account.setPicture(data, type: type));
+    if (await coreTry(
+          context,
+          () => _account.setPicture(data, type: type),
+        ) &&
+        mounted &&
+        (look.on || _look.on)) {
+      await coreTry(
+        context,
+        () => _account.statuses.setPortrait(look.toJson()),
+      );
+    }
     await _load();
     if (mounted) setState(() => _photo = false);
   }
+
+  VibePortraitInfo get _look =>
+      VibePortraitInfo.fromJson(_account.statuses.mine?.portrait);
 
   /// What a picture is, from its first bytes.
   static String _kind(Uint8List b) => switch (b) {
@@ -323,7 +349,13 @@ class _CoreMePageState extends State<CoreMePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => VibePortraitTheme(
+    // a living portrait keeps your page black
+    on: _look.on && (_me?.picture?.isNotEmpty ?? false),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return VibeTitledPage(
       title: 'Profile',
@@ -340,14 +372,11 @@ class _CoreMePageState extends State<CoreMePage> {
                   children: [
                     GestureDetector(
                       onTap: _photo ? null : _picture,
-                      child: LayoutBuilder(
-                        builder: (context, box) => CorePicture(
-                          account: _account,
-                          url: _me?.picture,
-                          name: _name,
-                          size: box.maxWidth,
-                          corner: 36,
-                        ),
+                      child: CorePortrait(
+                        account: _account,
+                        url: _me?.picture,
+                        name: _name,
+                        info: _look,
                       ),
                     ),
                     Positioned(
@@ -531,6 +560,11 @@ class _CoreMePageState extends State<CoreMePage> {
                   onTap: () => CoreTagPane.show(context, _account),
                 );
               },
+            ),
+            VibeSettingsRow(
+              icon: Icons.graphic_eq_rounded,
+              title: 'Connections',
+              onTap: () => VibeScrobblersPage.open(context),
             ),
           ],
         ),
