@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -167,14 +166,13 @@ abstract class VibeFont {
     }
   }
 
-  /// How thick a font file is (400 is regular), or null when it has every
-  /// thickness in it.
-  static int? _weight(Uint8List b) {
+  /// How thick a font file is (400 is regular). A file with every thickness
+  /// in it counts as the one it starts with: only that one gets drawn.
+  static int _weight(Uint8List b) {
     final d = ByteData.sublistView(b);
     var weight = 400;
     for (var i = 0, n = d.getUint16(4); i < n; i++) {
       final tag = d.getUint32(12 + i * 16);
-      if (tag == 0x66766172) return null; // 'fvar'
       if (tag == 0x4F532F32) {
         weight = d.getUint16(d.getUint32(12 + i * 16 + 8) + 4);
       }
@@ -183,18 +181,7 @@ abstract class VibeFont {
   }
 
   /// [f] has only one thickness: bold words are only drawn fatter then.
-  static Future<bool> thin(VibeFontChoice f) async {
-    if (f.files.length != 1) return false;
-    try {
-      final folder = await _folder();
-      return _weight(
-            await File('${folder.path}/${f.files.single}').readAsBytes(),
-          ) !=
-          null;
-    } catch (_) {
-      return false;
-    }
-  }
+  static bool thin(VibeFontChoice? f) => f?.files.length == 1;
 
   /// Adds one font from [files] (pick a family's Regular and Bold together
   /// and both are used). More files of a font that's already here join it.
@@ -321,19 +308,10 @@ class _FontSheet extends StatefulWidget {
 class _FontSheetState extends State<_FontSheet> {
   bool _busy = false;
   String? _problem;
-  bool _thin = false;
-
-  /// Says so when the font in use would look better with its bold file.
-  Future<void> _look() async {
-    final f = VibeFont.picked;
-    final thin = f != null && await VibeFont.thin(f);
-    if (mounted && thin != _thin) setState(() => _thin = thin);
-  }
 
   @override
   void initState() {
     super.initState();
-    unawaited(_look());
     // each one written in itself
     Future.wait([for (final f in VibeFont.added) VibeFont.load(f)]).then((_) {
       if (mounted) setState(() {});
@@ -365,7 +343,6 @@ class _FontSheetState extends State<_FontSheet> {
       _busy = false;
       _problem = problem;
     });
-    unawaited(_look());
   }
 
   @override
@@ -383,7 +360,6 @@ class _FontSheetState extends State<_FontSheet> {
           setState(
             () => _problem = ok ? null : 'The file for that font is gone.',
           );
-          unawaited(_look());
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
@@ -477,10 +453,11 @@ class _FontSheetState extends State<_FontSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
               child: Text(
-                _thin
+                // it would look better with its bold file
+                VibeFont.thin(VibeFont.picked)
                     ? '${VibeFont.picked?.name} has one thickness. Add its '
-                          'Medium and Bold files too: they join it, and titles '
-                          'look right.'
+                          'Medium and Bold files too (one file each): they '
+                          'join it, and titles look right.'
                     : '.ttf or .otf. Pick the Regular, Medium and Bold files '
                           'together.',
                 textAlign: TextAlign.center,

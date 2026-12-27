@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Fonts: an added one gets the height of Keepr's own, and every thickness in
-// it is used. With KEEPR_SHOTS set to a folder it also saves a picture.
+// Fonts: an added one gets the height of Keepr's own, and each thickness is
+// drawn as made. With KEEPR_SHOTS set to a folder it also saves a picture.
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -62,12 +62,13 @@ void main() {
   });
 
   test('bold is a thickness of its own', () {
-    for (final f in [VibeFont.round.id, 'even']) {
-      expect(
-        _size(f, 'Hamburg', weight: FontWeight.w700).width,
-        greaterThan(_size(f, 'Hamburg', weight: FontWeight.w400).width + 2),
-        reason: f,
-      );
+    final f = VibeFont.round.id;
+    final all = [
+      for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700])
+        _size(f, 'Hamburg', weight: w).width,
+    ];
+    for (var i = 1; i < all.length; i++) {
+      expect(all[i], greaterThan(all[i - 1]));
     }
   });
 

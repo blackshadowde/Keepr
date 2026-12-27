@@ -152,6 +152,18 @@ Last updated: 2026-12-27.
     stacks, the viewer asks (`together`).
   - `ChatController.withOne`: the hold menu's actions on one message, without
     `selectMode`.
+  - Separate bubbles follow the version just before 00e135dee (the owner's
+    word, 2026-12-27; "2 · Picture as the tail" is out): picture in the last
+    one's curve on both sides, time, reactions and preview under the bubble
+    (`apart` in `vibe_message.dart`), padding 13 x 5, line height 1.32.
+  - `VibeTrust` (`vibe_trust.dart`): who isn't verified, for the notice, the
+    lock and the encryption page. Your own devices don't count for a chat.
+  - Fonts: `VibeFont.round` (Open Runde: subset, scaled by .965, Keepr's line
+    height, `tnum` added). `VibeFont.even` patches an added font's head, hhea
+    and OS/2. A variable font only draws its first thickness (seen in
+    `test/font_test.dart`), so the page asks for one file per thickness.
+  - Emojis: `VibeEmojiFiles` keeps the animations in the app's `emoji` folder;
+    `VibeBigEmoji` for messages of only emojis.
   - Chat header (the owner's ask, 2026-12-27): `VibeChatHeader`
     (`vibe_chat_header.dart`) replaces the floating island and its veil in
     both engines: full width, one blur (also on tablets), theme tint, foot
