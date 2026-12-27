@@ -73,9 +73,6 @@ abstract class BuddyChat {
   /// Lets the other side see your Bujji.
   void share(Color color) {}
 
-  /// Someone's device here isn't confirmed: where to look at that.
-  Future<VoidCallback?> unverified(BuildContext context) async => null;
-
   /// The voice message that's playing or paused, and whether it plays.
   ValueNotifier<String?>? voice(BuildContext context);
   Stream<bool>? playing(BuildContext context);

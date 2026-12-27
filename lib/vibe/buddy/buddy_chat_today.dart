@@ -141,15 +141,6 @@ class BuddyChatToday extends BuddyChat {
   void share(Color color) => VibeBuddy.shareIn(room, color);
 
   @override
-  Future<VoidCallback?> unverified(BuildContext context) async {
-    if (!room.encrypted) return null;
-    final h = await room.calcEncryptionHealthState();
-    return h != EncryptionHealthState.unverifiedDevices || !context.mounted
-        ? null
-        : () => context.go('/rooms/${room.id}/encryption');
-  }
-
-  @override
   ValueNotifier<String?>? voice(BuildContext context) =>
       Matrix.of(context).voiceMessageEventId;
 

@@ -16,7 +16,6 @@ import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/utils/string_color.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart' show BujjiSpot;
 import 'package:vibe/vibe/chat/core_big_files.dart';
-import 'package:vibe/vibe/chat/core_deck.dart';
 import 'package:vibe/vibe/chat/core_link_preview.dart';
 import 'package:vibe/vibe/chat/core_map_card.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
@@ -42,6 +41,7 @@ import 'package:vibe/vibe/vibe_message.dart'
         vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
+import 'package:vibe/vibe/vibe_drop_menu.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
@@ -260,7 +260,7 @@ class CoreRowHost {
   final void Function(CoreMessage m, String id) onReplyTap;
   final void Function(CoreMessage m) onMedia;
   final void Function(CoreMessage m)? onThread;
-  final void Function(CoreMessage m, Rect at) onHold;
+  final void Function(CoreMessage m) onHold;
   final Future<void> Function(CoreMessage m, String key) onReact;
   final Future<void> Function(CoreMessage m, List<String> answers) onVote;
   final void Function(CoreMessage m) fetchReply;
@@ -344,7 +344,11 @@ class CoreMessageRow extends StatelessWidget {
               builder: (context, w, _) => _card(context, look, left, w),
             );
     } else {
-      shown = _bare(context, cs, look, mine);
+      // marked too: the hold menu lifts just this, not the row
+      shown = MetaData(
+        metaData: const VibeSlashBubble(),
+        child: _bare(context, cs, look, mine),
+      );
     }
 
     // Bujji can find it on screen and come and sit on it
@@ -443,9 +447,9 @@ class CoreMessageRow extends StatelessWidget {
         // a mouse: the same menu
         onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
         onLongPressStart: (d) => _menu(context, d.globalPosition),
-        // the finger can glide on, onto a card
-        onLongPressMoveUpdate: (d) => CoreDeck.move(d.globalPosition),
-        onLongPressEnd: (d) => CoreDeck.release(d.globalPosition),
+        // the finger can glide on, onto an action
+        onLongPressMoveUpdate: (d) => VibeDropMenu.move(d.globalPosition),
+        onLongPressEnd: (d) => VibeDropMenu.release(d.globalPosition),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             12,
@@ -473,7 +477,8 @@ class CoreMessageRow extends StatelessWidget {
     VibeHaptics.heavy();
     final box = context.findRenderObject();
     if (box is RenderBox && box.hasSize) {
-      host.onHold(m, box.localToGlobal(Offset.zero) & box.size);
+      VibeDropMenu.hold(box);
+      host.onHold(m);
     }
   }
 
@@ -618,7 +623,7 @@ class CoreMessageRow extends StatelessWidget {
         : _inside(context, look);
     // marked, so the samurai knows where the card is
     return MetaData(
-      metaData: const VibeSlashBubble(),
+      metaData: VibeSlashBubble(look.fill),
       child: ConstrainedBox(
       constraints: BoxConstraints(minWidth: minW, maxWidth: maxW),
       child: CoreCardWidth(

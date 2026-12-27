@@ -24,7 +24,6 @@ import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
 import 'package:vibe/vibe/chat/core_buddy.dart';
 import 'package:vibe/vibe/chat/core_chat_panes.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
-import 'package:vibe/vibe/chat/core_deck.dart';
 import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
@@ -51,6 +50,8 @@ import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_panes.dart' show VibePanes;
+import 'package:vibe/vibe/vibe_drop_menu.dart';
+import 'package:vibe/vibe/vibe_emoji_sheet.dart';
 import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/vibe/vibe_sounds.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
@@ -704,8 +705,8 @@ class _CoreChatPageState extends State<CoreChatPage>
     seen: _rows.where((r) => r.m.key == m.key).firstOrNull?.seen,
   );
 
-  /// A held message: its cards fan out beside it.
-  void _hold(CoreMessage m, Rect at) {
+  /// A held message: a drop leaves it and becomes the menu.
+  void _hold(CoreMessage m) {
     final id = m.id;
     final kind = m.words.kind;
     if (id == null || kind == CoreKind.deleted) return _more(m);
@@ -714,57 +715,59 @@ class _CoreChatPageState extends State<CoreChatPage>
     final words = m.media != null ? m.caption : m.words.text;
     final pinned = _room?.pinned.contains(id) ?? false;
     final starred = VibeStarred.isStarred(widget.chat.id, id);
-    final shown = coreShow(m.words).text;
-    CoreDeck.show(
+    final held = VibeDropMenu.take();
+    if (held == null) return _more(m);
+    VibeDropMenu.show(
       context,
-      anchor: at,
+      held: held,
       own: m.mine,
-      body: m.caption.isNotEmpty
-          ? m.caption
-          : m.sealed == false || shown.isEmpty
-          ? 'Message'
-          : shown,
       onReact: _mayWrite
           ? (e) => coreTry(context, () async => _shown?.react(m, e))
           : null,
-      cards: [
+      onAllEmoji: () async {
+        if (!mounted) return;
+        final e = await VibeEmojiSheet.pick(context);
+        if (e == null || !mounted) return;
+        await coreTry(context, () async => _shown?.react(m, e));
+      },
+      actions: [
         if (_mayWrite && !once)
-          CoreDeckCard(VibeGlyph.reply, 'Reply', () => _reply(m)),
+          VibeDropAction(VibeGlyph.reply, 'Reply', () => _reply(m)),
         // pick some words to copy or quote
         if (_mayWrite &&
             m.mine &&
             _old == null &&
             (text && m.sealed == null || m.caption.isNotEmpty))
-          CoreDeckCard(VibeGlyph.edit, 'Edit', () {
+          VibeDropAction(VibeGlyph.edit, 'Edit', () {
             BujjiLife.use('edit', id);
             _draft.change(m);
           }),
         if (text)
-          CoreDeckCard(
+          VibeDropAction(
             VibeGlyph.select,
             'Select',
             () => _reply(m, quote: true),
           ),
         if ((text || m.caption.isNotEmpty) && !once)
-          CoreDeckCard(VibeGlyph.copy, 'Copy', () {
+          VibeDropAction(VibeGlyph.copy, 'Copy', () {
             Clipboard.setData(ClipboardData(text: words));
             BujjiLife.use('copy');
             VibeHaptics.light();
           }),
         if (!once && m.sealed != false && kind != CoreKind.poll)
-          CoreDeckCard(
+          VibeDropAction(
             VibeGlyph.forward,
             'Forward',
             () => showCoreForward(context, _account, m),
           ),
         if (!m.mine && !_inThread && !once)
-          CoreDeckCard(
+          VibeDropAction(
             VibeGlyph.thread,
             m.threadReplies > 0 ? 'Open thread' : 'Thread',
             () => _openThread(m),
           ),
         if (_room?.mayPin ?? false)
-          CoreDeckCard(
+          VibeDropAction(
             VibeGlyph.pin,
             pinned ? 'Unpin' : 'Pin',
             () {
@@ -774,19 +777,19 @@ class _CoreChatPageState extends State<CoreChatPage>
             off: pinned,
           ),
         if (!m.mine && !once)
-          CoreDeckCard(
+          VibeDropAction(
             starred ? VibeGlyph.starred : VibeGlyph.star,
             starred ? 'Unstar' : 'Star',
             () => VibeStarred.toggle(widget.chat.id, id),
           ),
         if (_room?.mayDelete(mine: m.mine) ?? m.mine)
-          CoreDeckCard(
+          VibeDropAction(
             VibeGlyph.delete,
             'Delete',
             () => _delete(m),
             danger: true,
           ),
-        CoreDeckCard(VibeGlyph.more, 'More', () => _more(m)),
+        VibeDropAction(VibeGlyph.more, 'More', () => _more(m)),
       ],
     );
   }

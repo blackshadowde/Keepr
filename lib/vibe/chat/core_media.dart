@@ -198,19 +198,22 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
 abstract class CoreMediaDo {
   static Future<void> _keep(String path, CoreMedia m) async {
     if ((m.mime ?? '').startsWith('video')) {
-      await PhotoManager.editor.saveVideo(
+      VibeMediaSaver.saved(await PhotoManager.editor.saveVideo(
         File(path),
         title: m.name,
         relativePath: VibeMediaSaver.album,
-      );
+      ));
     } else {
-      await PhotoManager.editor.saveImageWithPath(
+      VibeMediaSaver.saved(await PhotoManager.editor.saveImageWithPath(
         path,
         title: m.name,
         relativePath: VibeMediaSaver.album,
-      );
+      ));
     }
   }
+
+  static Widget _look(CoreAccount account, CoreMedia m) =>
+      CoreMediaPicture(account: account, media: m, width: 44, height: 44);
 
   /// The photos of a stack, for Save all.
   static List<VibeSaveJob> jobs(CoreAccount account, List<CoreMessage> all) => [
@@ -226,6 +229,7 @@ abstract class CoreMediaDo {
               file.close();
             }
           },
+          look: () => _look(account, m),
         ),
   ];
 
@@ -236,35 +240,39 @@ abstract class CoreMediaDo {
     CoreMedia m, {
     required bool gallery,
   }) async {
+    if (gallery) {
+      await VibeMediaSaver.one(
+        (m.mime ?? '').startsWith('video') ? 'video' : 'photo',
+        _look(account, m),
+        () => VibeMediaSaver.inTurn(() async {
+          final file = await account.mediaFile(m);
+          try {
+            await _keep(file.path, m);
+          } finally {
+            file.close();
+          }
+        }),
+      );
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     void say(String t) => messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(t)));
-    if (gallery && !await VibeMediaSaver.requestPermission()) {
-      return say(
-        'Allow Keepr to add photos in your phone settings, then try again',
-      );
-    }
-    if (!context.mounted) return;
     say('Saving…');
     String? where;
     final ok = await coreTry(context, () async {
       final file = await account.mediaFile(m);
       try {
-        if (!gallery) {
-          where = await FilePicker.saveFile(
-            fileName: m.name,
-            bytes: await File(file.path).readAsBytes(),
-          );
-        } else {
-          await VibeMediaSaver.inTurn(() => _keep(file.path, m));
-        }
+        where = await FilePicker.saveFile(
+          fileName: m.name,
+          bytes: await File(file.path).readAsBytes(),
+        );
       } finally {
         file.close();
       }
     });
     if (!ok) return;
-    if (gallery) return say('Saved to your gallery');
     where == null ? messenger.hideCurrentSnackBar() : say('Saved');
   }
 

@@ -14,6 +14,8 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_drop_menu.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -22,6 +24,33 @@ import 'package:vibe/vibe/vibe_threads.dart';
 
 /// Back, the picture, the name with a live line, threads and more. Reading
 /// older messages makes it small.
+/// Tells the notices where the bar is: they come out from under it.
+class _NoticeSpot extends StatefulWidget {
+  final Widget child;
+  const _NoticeSpot({required this.child});
+
+  @override
+  State<_NoticeSpot> createState() => _NoticeSpotState();
+}
+
+class _NoticeSpotState extends State<_NoticeSpot> {
+  @override
+  void initState() {
+    super.initState();
+    VibeNotices.bar(context);
+    VibeDropMenu.warm();
+  }
+
+  @override
+  void dispose() {
+    VibeNotices.unbar(context);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class CoreIsland extends StatelessWidget {
   final CoreAccount account;
   final CoreChat chat;
@@ -96,7 +125,8 @@ class CoreIsland extends StatelessWidget {
     );
     final connected =
         account.sync == CoreSync.online || account.sync == CoreSync.starting;
-    return Padding(
+    return _NoticeSpot(
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -207,6 +237,7 @@ class CoreIsland extends StatelessWidget {
             ),
           );
         },
+      ),
       ),
     );
   }

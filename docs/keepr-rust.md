@@ -215,9 +215,10 @@ every contributor and package checked first.
 
 ### Part two (2026-12-26)
 
-- `core_deck.dart`: the hold menu, the same fanned cards as
-  `vibe_message_orbit.dart`, with no ties to an engine. Edit and Forward
-  join in step 4.
+- The hold menu is `VibeDropMenu` (`lib/vibe/vibe_drop_menu.dart`), shared
+  with today's chat; `_hold` in `core_chat.dart` lists the actions. Notices
+  are the shared `VibeNotices`. The new engine doesn't say yet when someone's
+  device isn't verified.
 - Search (`CoreSearchIsland`, `_look` in `core_chat.dart`): on this phone,
   loading further back until something fits.
 - `core_once.dart`: view once and hidden photos. A view-once message is
