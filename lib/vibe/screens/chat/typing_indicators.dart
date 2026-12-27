@@ -150,7 +150,11 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
           );
         }
         return AnimatedSize(
-          duration: duration,
+          // never none: a pane changing its width with it set to nothing is
+          // an error while it's being laid out
+          duration: duration == Duration.zero
+              ? const Duration(milliseconds: 1)
+              : duration,
           curve: handing ? Curves.easeOutCubic : Curves.easeOut,
           alignment: Alignment.topCenter,
           child: AnimatedOpacity(

@@ -23,9 +23,12 @@ import 'package:vibe/config/themes.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
 import 'package:vibe/vibe/vibe_baked_photo.dart';
 import 'package:vibe/vibe/vibe_bubble_pick.dart';
+import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_dm_detail.dart';
 import 'package:vibe/vibe/vibe_set_status.dart';
+import 'package:vibe/vibe/vibe_message.dart';
 import 'package:vibe/vibe/vibe_panes.dart';
+import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/widgets/matrix.dart';
 
 import 'utils/test_client.dart';
@@ -42,6 +45,15 @@ void main() {
     await AppSettings.vibeBootIntro.setItem(false);
     final base = await prepareTestClient();
     client = _Me(base.database);
+    // it checks the connection on its own timer
+    VibeConnWatch.of(client);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler(
+          'dev.flutter.pigeon.wakelock_plus_platform_interface'
+          '.WakelockPlusApi.toggle',
+          (_) async =>
+              const StandardMessageCodec().encodeMessage(<Object?>[null]),
+        );
     // the wallpaper's drift asks for the sensors
     const sensors = 'dev.fluttercommunity.plus/sensors';
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -227,7 +239,11 @@ void main() {
     await shot(tester, 'chatt-6');
     expect([problem, other], everyElement(isNull));
     await tester.pumpWidget(
-      app(const Scaffold(body: Center(child: VibeBubblePick()))),
+      app(
+        const Scaffold(
+          body: Center(child: SizedBox(width: 412, height: 190, child: VibeBubblePick())),
+        ),
+      ),
     );
     await settle(tester);
     await shot(tester, 'chatt-7');
@@ -237,6 +253,58 @@ void main() {
     await tester.tap(find.text('One card'));
     await settle(tester);
     expect(AppSettings.vibeBubbles.value, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('a message on its way out closes the card round it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => VibeSlash.active.value = {});
+    final room = Room(
+      id: RoomId('!d:x.org'),
+      client: client,
+      membership: Membership.join,
+    );
+    final start = DateTime(2026, 12, 26, 20, 5);
+    final events = [
+      for (var i = 0; i < 3; i++)
+        Event(
+          type: EventTypes.Message,
+          eventId: EventId('\$d$i'),
+          senderId: UserId('@me:x.org'),
+          originServerTs: start.add(Duration(minutes: i)),
+          status: EventStatus.synced,
+          room: room,
+          content: {'msgtype': MessageTypes.Text, 'body': 'Message $i'},
+        ),
+    ].reversed.toList();
+    await tester.pumpWidget(
+      app(
+        ChatPage(
+          roomId: '!d:x.org',
+          timeline: Timeline(room: room, chunk: TimelineChunk(events: events)),
+        ),
+      ),
+    );
+    await settle(tester);
+    Iterable<VibeBubblePainter> cards() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p) => p.painter)
+        .whereType<VibeBubblePainter>();
+    expect(cards().where((p) => p.farTop == 0).length, 2);
+    VibeSlash.active.value = {r'$d1'};
+    await tester.pump();
+    expect(cards().where((p) => p.farTop == 0), isEmpty);
+    // picking one message for the menu shows no selection bar
+    final chat = tester.state<ChatController>(find.byType(ChatPageWithRoom));
+    chat.withOne(events.first, () {
+      expect(chat.selectedEvents, hasLength(1));
+      expect(chat.selectMode, isFalse);
+    });
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });

@@ -240,9 +240,14 @@ class VibeDmDetail extends StatelessWidget {
         icon: Icon(icon, size: 20),
         label: Text(
           label,
+          maxLines: 1,
+          softWrap: false,
           style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
         ),
-        style: FilledButton.styleFrom(shape: const StadiumBorder()),
+        style: FilledButton.styleFrom(
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
       ),
     );
 
