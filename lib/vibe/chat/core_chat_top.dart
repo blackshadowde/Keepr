@@ -3,7 +3,6 @@
 // What floats over a chat on the new engine: the island, the pinned
 // message, the way back down; and the lines between its messages.
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -14,6 +13,7 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
@@ -49,12 +49,11 @@ class _NoticeSpotState extends State<_NoticeSpot> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Back, the picture, the name with a live line, threads and more. Reading
-/// older messages makes it small.
+/// What stands on the chat's header: back, the picture, the name with a live
+/// line, search, threads and more.
 class CoreIsland extends StatelessWidget {
   final CoreAccount account;
   final CoreChat chat;
-  final bool small;
   final bool thread;
   final bool encrypted;
   final List<CorePerson> typing;
@@ -73,7 +72,6 @@ class CoreIsland extends StatelessWidget {
   const CoreIsland({
     required this.account,
     required this.chat,
-    required this.small,
     required this.thread,
     required this.encrypted,
     required this.typing,
@@ -119,7 +117,7 @@ class CoreIsland extends StatelessWidget {
             )
           : null,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 48),
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
       icon: Icon(icon, size: 21),
       onPressed: tap,
     );
@@ -128,47 +126,22 @@ class CoreIsland extends StatelessWidget {
     return _NoticeSpot(
       child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final tp = TextPainter(
-            text: TextSpan(text: name, style: style),
-            maxLines: 1,
-            textScaler: MediaQuery.textScalerOf(context),
-            textDirection: Directionality.of(context),
-          )..layout(maxWidth: 170);
-          // back, picture and name, just as wide as they need
-          final narrow = (back ? 44 : 8) + 6 + 38 + 10 + tp.width + 26;
-          tp.dispose();
-          return Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 420),
-              curve: const Cubic(.2, 0, 0, 1),
-              width: small ? math.min(narrow, box.maxWidth) : box.maxWidth,
-              child: Material(
-                color: cs.surfaceContainerHigh.withValues(alpha: .94),
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: cs.outlineVariant.withValues(alpha: .35),
-                    width: .6,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                elevation: 1.5,
-                shadowColor: Colors.black26,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          height: 56,
                   child: Row(
                     children: [
-                      if (back)
-                        round(
-                          Icons.arrow_back_rounded,
-                          'Back',
-                          () => Navigator.of(context).maybePop(),
-                        )
-                      else
-                        const SizedBox(width: 8),
-                      const SizedBox(width: 6),
+                      if (back) ...[
+                        VibeHeaderTiles([
+                          round(
+                            Icons.arrow_back_rounded,
+                            'Back',
+                            () => Navigator.of(context).maybePop(),
+                          ),
+                        ]),
+                        const SizedBox(width: 10),
+                      ],
                       CorePicture(
                         account: account,
                         url: chat.picture,
@@ -208,7 +181,8 @@ class CoreIsland extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (!small && !thread) ...[
+                      if (!thread)
+                        VibeHeaderTiles([
                         round(
                           Icons.search_rounded,
                           'Search',
@@ -227,16 +201,16 @@ class CoreIsland extends StatelessWidget {
                           onMore,
                           lit: on == CoreSide.details,
                         ),
+                      ]),
+                      if (onClose != null) ...[
+                        const SizedBox(width: 6),
+                        VibeHeaderTiles([
+                          round(Icons.close_rounded, 'Close', onClose!),
+                        ]),
                       ],
-                      if (onClose != null)
-                        round(Icons.close_rounded, 'Close', onClose!),
                     ],
                   ),
-                ),
-              ),
-            ),
-          );
-        },
+        ),
       ),
       ),
     );
@@ -273,11 +247,9 @@ class CoreSearchIsland extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
-        color: cs.surfaceContainerHigh.withValues(alpha: .94),
+        color: VibeChatHeader.tile(context),
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
-        elevation: 3,
-        shadowColor: Colors.black38,
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Row(
@@ -537,11 +509,9 @@ class _CorePinnedBarState extends State<CorePinnedBar> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Material(
-        color: cs.surfaceContainerHigh.withValues(alpha: .96),
+        color: VibeChatHeader.tile(context),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        elevation: 2,
-        shadowColor: Colors.black26,
         child: InkWell(
           onTap: _tap,
           child: SizedBox(

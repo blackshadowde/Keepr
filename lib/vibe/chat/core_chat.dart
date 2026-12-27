@@ -3,7 +3,6 @@
 // A chat (or one thread of it) on the new engine.
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -38,6 +37,7 @@ import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
 import 'package:vibe/vibe/vibe_effects.dart';
@@ -89,7 +89,6 @@ class _CoreChatPageState extends State<CoreChatPage>
   final _far = ValueNotifier<bool>(false);
 
   /// Past a screen or so: the island makes itself small.
-  final _small = ValueNotifier<bool>(false);
 
   CoreMessages? _live;
   StreamSubscription<void>? _liveHeard;
@@ -457,7 +456,6 @@ class _CoreChatPageState extends State<CoreChatPage>
     // older messages are upwards
     if (p.extentAfter < 900) unawaited(_older());
     if (_old != null && p.extentBefore < 600) unawaited(_newer());
-    _small.value = p.extentBefore > 320;
     _far.value = p.extentBefore > 240 || _old != null;
     if (_old != null) return;
     if (p.extentBefore > 60) {
@@ -627,7 +625,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       _atEnd = true;
       _refresh();
       _scroll.jumpTo(0);
-      _far.value = _small.value = false;
+      _far.value = false;
       return _read();
     }
     final p = _scroll.position;
@@ -1084,7 +1082,6 @@ class _CoreChatPageState extends State<CoreChatPage>
     _sideAt.dispose();
     _sideMove.dispose();
     _far.dispose();
-    _small.dispose();
     for (final w in _widths.values) {
       w.dispose();
     }
@@ -1213,7 +1210,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     );
     final top = MediaQuery.paddingOf(context).top;
     final pinned = _inThread ? const <String>[] : _room?.pinned ?? const [];
-    final under = top + 64 + (pinned.isEmpty ? 0 : 48);
+    final under = top + 70 + (pinned.isEmpty ? 0 : 50);
     final split = _split;
     final typing = _typers.all;
     final newest = _rows.firstOrNull;
@@ -1359,8 +1356,9 @@ class _CoreChatPageState extends State<CoreChatPage>
             top: 0,
             left: 0,
             right: 0,
-            height: top + 64 + 6,
-            child: const IgnorePointer(child: CoreTopVeil()),
+            child: VibeChatHeader(
+              height: top + 64 + (pinned.isEmpty ? 0 : 50),
+            ),
           ),
           Positioned(
             top: top + 4,
@@ -1381,12 +1379,9 @@ class _CoreChatPageState extends State<CoreChatPage>
                     onClose: _stopSearch,
                   )
                 else
-                ValueListenableBuilder<bool>(
-                  valueListenable: _small,
-                  builder: (context, small, _) => CoreIsland(
+                CoreIsland(
                     account: _account,
                     chat: widget.chat,
-                    small: small,
                     thread: _inThread,
                     encrypted: _room?.encrypted ?? true,
                     typing: [for (final id in typing) _host.person(id)],
@@ -1409,7 +1404,6 @@ class _CoreChatPageState extends State<CoreChatPage>
                         !(_panes?.first(context) ?? false),
                     onClose: widget.onClose,
                     on: _wide && _sideOpen ? _side : null,
-                  ),
                 ),
                 if (pinned.isNotEmpty)
                   CorePinnedBar(
@@ -1475,51 +1469,3 @@ void openCoreThread(
     builder: (_) => CoreChatPage(account: account, chat: chat, thread: id),
   ),
 );
-
-/// The band under the island: messages passing under it blur and fade.
-class CoreTopVeil extends StatelessWidget {
-  const CoreTopVeil({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    Widget band(double share, double sigma) => Align(
-      alignment: Alignment.topCenter,
-      child: FractionallySizedBox(
-        heightFactor: share,
-        widthFactor: 1,
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
-    );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // a big screen has too many pixels to blur on every frame
-        if (!VibePanes.big(context)) ...[
-          band(1, 1.5),
-          band(.72, 2.5),
-          band(.45, 4),
-        ],
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                surface.withValues(alpha: .82),
-                surface.withValues(alpha: .5),
-                surface.withValues(alpha: 0),
-              ],
-              stops: const [0, .55, 1],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
