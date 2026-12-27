@@ -1069,7 +1069,7 @@ class VibeMessage extends StatelessWidget {
                   final caption = media ? displayEvent.fileDescription : null;
                   // marked, so the samurai knows where the card is
                   return MetaData(
-                    metaData: const VibeSlashBubble(),
+                    metaData: VibeSlashBubble(bubbleColor),
                     child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: boxMin, maxWidth: maxW),
                     child: _ReportWidth(
@@ -1504,9 +1504,7 @@ class VibeMessage extends StatelessWidget {
                           // where the message is, for the menu round it
                           final box = context.findRenderObject();
                           if (box is RenderBox && box.hasSize) {
-                            VibeMessageOrbit.hold(
-                              box.localToGlobal(Offset.zero) & box.size,
-                            );
+                            VibeMessageOrbit.hold(box);
                           }
                           final cb = onLongPress;
                           if (cb != null) {
@@ -1521,9 +1519,7 @@ class VibeMessage extends StatelessWidget {
                       : (_) {
                           final box = context.findRenderObject();
                           if (box is RenderBox && box.hasSize) {
-                            VibeMessageOrbit.hold(
-                              box.localToGlobal(Offset.zero) & box.size,
-                            );
+                            VibeMessageOrbit.hold(box);
                           }
                           (onLongPress ?? onSelect)(event);
                         },

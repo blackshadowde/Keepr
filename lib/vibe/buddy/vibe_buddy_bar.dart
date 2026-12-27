@@ -7,7 +7,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -138,7 +137,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   bool _toldRare = false, _toldSecret = false;
   final _toldEffects = <String>{};
 
-  static final _shownUnverified = <String>{};
 
   // ---- reactions it brings you ----
   /// Lots at once: it carries them in a basket, then tips them out above
@@ -312,24 +310,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (c.sendController.text.trim().isNotEmpty) {
       _say(const _Hint('Your draft is still here', Icons.edit_note_rounded),
           mood: BuddyMood.happy, prop: BuddyProp.paper);
-    }
-    // a device in this chat that isn't verified (once per chat a session)
-    if (room.encrypted && !_shownUnverified.contains(room.id)) {
-      try {
-        final h = await room.calcEncryptionHealthState();
-        if (mounted && h == EncryptionHealthState.unverifiedDevices) {
-          _shownUnverified.add(room.id);
-          _say(
-            _Hint(
-              "A device here isn't verified",
-              Icons.gpp_maybe_rounded,
-              () => context.go('/rooms/${room.id}/encryption'),
-            ),
-            mood: BuddyMood.worried,
-            seconds: 7,
-          );
-        }
-      } catch (_) {}
     }
     // let the timeline load, then look for a streak
     Future.delayed(const Duration(seconds: 2), _streak);

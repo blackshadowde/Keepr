@@ -251,7 +251,7 @@ abstract class VibeSendLater {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('🕓 Scheduled for ${when(context, at)}'),
+        content: Text('Scheduled for ${when(context, at)}'),
         action: SnackBarAction(
           label: 'View',
           onPressed: () => showList(context, room),

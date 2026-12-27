@@ -8,8 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:url_launcher/url_launcher_string.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
+import 'package:vibe/widgets/mxc_image.dart';
 
 /// Settings > Chat > "Save media to gallery": photos and videos you RECEIVE
 /// are saved to the phone's gallery automatically, so they survive the
@@ -30,8 +33,40 @@ abstract class VibeMediaSaver {
 
   /// The photos of a stack, for [VibeSaveAll].
   static List<VibeSaveJob> jobs(List<Event> events) => [
-    for (final e in events) (id: e.eventId, save: () => _save(e)),
+    for (final e in events)
+      (id: e.eventId, save: () => _save(e), look: () => _look(e)),
   ];
+
+  static Widget _look(Event e) => MxcImage(
+    event: e,
+    width: 44,
+    height: 44,
+    fit: BoxFit.cover,
+    placeholder: (_) => const SizedBox.shrink(),
+  );
+
+  /// The newest thing saved, to open in the phone's gallery.
+  static String? _newest;
+  static bool get canView => Platform.isAndroid && _newest != null;
+  static void saved(AssetEntity a) => _newest =
+      'content://media/external/${a.type == AssetType.video ? 'video' : 'images'}'
+      '/media/${a.id}';
+
+  static Future<void> view() async {
+    final at = _newest;
+    if (at == null) return;
+    try {
+      if (await launchUrlString(at, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } catch (_) {}
+    VibeNotices.show(
+      const VibeNotice(
+        "It's in your gallery, in the album Keepr",
+        face: VibeNoticeMark(VibeNoticeKind.tick),
+      ),
+    );
+  }
 
   /// Skip anything bigger than this (keeps memory and data use sane).
   static const _maxBytes = 60 * 1000 * 1000;
@@ -73,27 +108,53 @@ abstract class VibeMediaSaver {
       await e.saveFile(context);
       return;
     }
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    void say(String text) {
-      messenger
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(text)));
-    }
+    final what = t == MessageTypes.Image ? 'photo' : 'video';
+    final ok = await one(what, _look(e), () => inTurn(() => _save(e)));
+    if (ok) _done.add(e.eventId);
+  }
 
+  /// Saves one photo or video and says so.
+  static Future<bool> one(
+    String what,
+    Widget look,
+    Future<void> Function() save,
+  ) async {
     if (!await requestPermission()) {
-      say('Allow Keepr to add photos in your phone settings, then try again');
-      return;
+      VibeNotices.show(
+        const VibeNotice(
+          'Allow Keepr to add photos in your phone settings, then try again',
+          face: VibeNoticeMark(VibeNoticeKind.alert),
+        ),
+      );
+      return false;
     }
-    say(t == MessageTypes.Image ? 'Saving photo…' : 'Saving video…');
+    VibeNotices.show(
+      VibeNotice(
+        'Saving $what',
+        face: const VibeNoticeMark(VibeNoticeKind.busy),
+        stay: VibeNotice.forever,
+      ),
+    );
     try {
-      await inTurn(() => _save(e));
-      _done.add(e.eventId);
-      say(t == MessageTypes.Image
-          ? 'Photo saved to your gallery'
-          : 'Video saved to your gallery');
+      await save();
+      VibeNotices.show(
+        VibeNotice(
+          what == 'photo' ? 'Photo saved' : 'Video saved',
+          face: VibeNoticePile([look]),
+          action: canView ? 'View' : null,
+          onAction: view,
+        ),
+      );
+      return true;
     } catch (err, s) {
       Logs().w('Keepr: could not save to gallery', err, s);
-      say('Couldn\'t save: $err');
+      VibeNotices.show(
+        VibeNotice(
+          "Couldn't save the $what",
+          face: const VibeNoticeMark(VibeNoticeKind.alert),
+        ),
+      );
+      return false;
     }
   }
 
@@ -103,22 +164,22 @@ abstract class VibeMediaSaver {
     var name = file.name;
     if (name.isEmpty) name = 'vibe_${e.originServerTs.millisecondsSinceEpoch}';
     if (e.messageType == MessageTypes.Image) {
-      await PhotoManager.editor.saveImage(
+      saved(await PhotoManager.editor.saveImage(
         file.bytes,
         filename: name,
         title: name,
         relativePath: album,
-      );
+      ));
     } else {
       final dir = await getTemporaryDirectory();
       final tmp = File('${dir.path}/$name');
       await tmp.writeAsBytes(file.bytes, flush: true);
       try {
-        await PhotoManager.editor.saveVideo(
+        saved(await PhotoManager.editor.saveVideo(
           tmp,
           title: name,
           relativePath: album,
-        );
+        ));
       } finally {
         if (await tmp.exists()) await tmp.delete();
       }

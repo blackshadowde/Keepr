@@ -287,7 +287,7 @@ abstract class VibeUpdater {
       messenger.hideCurrentSnackBar();
       if (r == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('✅ You have the latest version')),
+          const SnackBar(content: Text('You have the latest version')),
         );
         return;
       }
