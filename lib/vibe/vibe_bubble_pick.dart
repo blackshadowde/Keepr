@@ -90,6 +90,7 @@ class _VibeBubblePickState extends State<VibeBubblePick> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: Container(
+                          margin: const EdgeInsets.only(right: 9),
                           width: box.maxWidth * .5,
                           height: 22,
                           decoration: BoxDecoration(
@@ -143,7 +144,6 @@ class _VibeBubblePickState extends State<VibeBubblePick> {
                 bottom: last ? 11 : (bubbles ? 4 : 0),
                 farTop: at == 0 || bubbles ? 11 : 0,
                 farBottom: last || bubbles ? 11 : 0,
-                low: bubbles,
                 line: at > 0 && !bubbles
                     ? cs.onSurface.withValues(alpha: .12)
                     : null,
@@ -151,7 +151,7 @@ class _VibeBubblePickState extends State<VibeBubblePick> {
             ),
           ),
           Positioned(
-            left: bubbles && !last ? 10 : 16,
+            left: 16,
             top: 9,
             child: Container(
               width: words < 10 ? 10 : words,
@@ -166,7 +166,7 @@ class _VibeBubblePickState extends State<VibeBubblePick> {
           if (last)
             Positioned(
               left: -9,
-              top: bubbles ? 7 : 2,
+              top: 2,
               child: Container(
                 width: 18,
                 height: 18,

@@ -171,7 +171,7 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
                         12,
                         joins ? 0 : 6,
                         12,
-                        AppSettings.vibeBubbles.value ? 9 : 4,
+                        4,
                       ),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
@@ -277,8 +277,6 @@ class _TypingCard extends StatelessWidget {
             ],
           );
     final j = joins;
-    // a bubble for each message: the picture at its bottom corner
-    final apart = AppSettings.vibeBubbles.value;
     Widget cardOf(double cardW) {
       final boxMin = math.max(0.0, cardW - _reach);
       return ConstrainedBox(
@@ -293,12 +291,10 @@ class _TypingCard extends StatelessWidget {
             farBottom: 20,
             reach: _reach,
             cut: true,
-            low: apart,
-            sits: VibeBubblePainter.feet,
             line: j == null ? null : cs.onSurface.withValues(alpha: 0.12),
           ),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(apart ? 6 : 14, 8, 14, 8),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -340,16 +336,8 @@ class _TypingCard extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: apart
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.center,
       children: [
-        apart
-            ? VibeBubblePainter.seat(
-                Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
-                _pic,
-              )
-            : Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
+        Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
         const SizedBox(width: _gap),
         Flexible(
           child: j == null

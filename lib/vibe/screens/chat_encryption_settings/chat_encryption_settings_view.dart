@@ -9,6 +9,7 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat_encryption_settings/chat_encryption_settings.dart';
 import 'package:vibe/utils/beautify_string_extension.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_trust.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_pq.dart';
@@ -216,7 +217,7 @@ class _Summary extends StatelessWidget {
         .toList();
     final allVerified =
         others.isNotEmpty &&
-        others.every((u) => keys[u.id]?.masterKey?.verified == true);
+        others.every((u) => VibeTrust.sure(keys[u.id]));
     final Color color;
     final IconData icon;
     final String title;
@@ -365,11 +366,14 @@ class _Person extends StatelessWidget {
     final keys = room.client.userDeviceKeys[user.id];
     final master = keys?.masterKey;
     final devices = keys?.deviceKeys.values.toList() ?? const <DeviceKeys>[];
+    final unsure = VibeTrust.unsure(keys).length;
     final open = controller.uncollapsedUserId == user.id;
     final (String trust, Color trustColor, IconData trustIcon) = master == null
         ? ('No keys yet', VibeSettingsStyle.text2(context), Icons.help_outline_rounded)
-        : master.verified
+        : master.verified && unsure == 0
         ? ('Verified', _green, Icons.verified_user_rounded)
+        : master.verified
+        ? ('$unsure not verified', _amber, Icons.gpp_maybe_rounded)
         : ('Not verified', _amber, Icons.gpp_maybe_rounded);
     final me = user.id == room.client.userID;
     return Column(

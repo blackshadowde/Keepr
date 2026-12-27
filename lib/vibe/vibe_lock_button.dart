@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:vibe/vibe/vibe_tap_icon.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
+import 'package:vibe/vibe/vibe_trust.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +25,7 @@ class VibeLockButton extends StatefulWidget {
 }
 
 class _VibeLockButtonState extends State<VibeLockButton> {
-  EncryptionHealthState? _health;
+  bool? _unsure;
   StreamSubscription? _keys;
 
   @override
@@ -46,8 +47,8 @@ class _VibeLockButtonState extends State<VibeLockButton> {
   Future<void> _check() async {
     if (!widget.room.encrypted) return;
     try {
-      final h = await widget.room.calcEncryptionHealthState();
-      if (mounted && h != _health) setState(() => _health = h);
+      final u = (await VibeTrust.strangers(widget.room)).isNotEmpty;
+      if (mounted && u != _unsure) setState(() => _unsure = u);
     } catch (_) {}
   }
 
@@ -66,7 +67,7 @@ class _VibeLockButtonState extends State<VibeLockButton> {
     if (!encrypted) {
       color = const Color(0xFFDA373C);
       tip = 'Not encrypted';
-    } else if (_health == EncryptionHealthState.unverifiedDevices) {
+    } else if (_unsure == true) {
       color = const Color(0xFFF0B232);
       tip = 'Encrypted · some devices aren\'t verified';
     } else {
@@ -89,7 +90,7 @@ class _VibeLockButtonState extends State<VibeLockButton> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: Container(
-                  key: ValueKey('$encrypted$_health'),
+                  key: ValueKey('$encrypted$_unsure'),
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
