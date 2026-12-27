@@ -794,9 +794,10 @@ class VibeNoticePile extends StatelessWidget {
         // the ones behind lean out to the right
         for (var k = n - 1; k >= 0; k--)
           Transform.translate(
-            offset: Offset(k * 3.0 - (n - 1) * 1.5, k * -.5),
+            offset: Offset(k * 3.6 - (n - 1) * 2.4, k * -.5),
             child: Transform.rotate(
-              angle: k * .145,
+              angle: k * .15,
+              alignment: const Alignment(0, .8),
               child: Container(
                 width: 22 - k * 1.3,
                 height: 22 - k * 1.3,

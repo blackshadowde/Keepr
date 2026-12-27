@@ -48,12 +48,15 @@ float neck(vec2 p, vec4 n, float r) {
   return max((abs(p.x - n.x) - w) * 0.8, e);
 }
 
-// x: everything, y: the message, z: the drops
+// x: everything, y: the message, z: the drops without their threads
 vec3 liquid(vec2 p) {
   float m = rbox(p, uMsg, uRad.x);
-  float a = join2(rbox(p, uA, uRad.y), neck(p, uNeckA, uEnd.x), 4.0);
-  float b = join2(rbox(p, uB, uRad.z), neck(p, uNeckB, uEnd.y), 4.0);
-  return vec3(join2(join2(m, a, uCling.x), b, uCling.y), m, min(a, b));
+  float ba = rbox(p, uA, uRad.y);
+  float bb = rbox(p, uB, uRad.z);
+  float a = join2(ba, neck(p, uNeckA, uEnd.x), 4.0);
+  float b = join2(bb, neck(p, uNeckB, uEnd.y), 4.0);
+  // the thread takes its colour from whichever end it's nearer
+  return vec3(join2(join2(m, a, uCling.x), b, uCling.y), m, min(ba, bb));
 }
 
 void main() {

@@ -286,6 +286,9 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
   double _shift = 0, _tall = 0;
   double _x = 0, _row = 48;
 
+  /// Side by side on a screen too short for one column.
+  int _cols = 1;
+
   final _hot = ValueNotifier<int?>(null);
   Offset? _down, _start;
   bool _slid = false, _glided = false, _following = true;
@@ -330,14 +333,22 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
     final pad = MediaQuery.paddingOf(context);
     final at = widget.held.rect;
     final top = pad.top + 8, bottom = size.height - pad.bottom - 10;
-    final apart = widget.actions.any((a) => a.danger) && _n > 1 ? 9.0 : 0.0;
+    var apart = widget.actions.any((a) => a.danger) && _n > 1 ? 9.0 : 0.0;
     final rx = _reacts ? _rxH + _gap : 0.0;
     // a long message is cut short, so the menu has room beside it
     _row = 48;
-    var menu = _n * _row + 13 + apart;
+    _cols = 1;
+    var lines = _n;
+    final room = bottom - top - rx - _gap - 37;
+    if (_n * 40 + apart > room && size.width > _width * 2 + 24) {
+      _cols = 2;
+      lines = (_n + 1) ~/ 2;
+      apart = 0;
+    }
+    var menu = lines * _row + 13 + apart;
     if (menu + rx + _gap + 60 > bottom - top) {
-      _row = math.max(38, (bottom - top - rx - _gap - 73 - apart) / _n);
-      menu = _n * _row + 13 + apart;
+      _row = ((room - apart) / lines).clamp(36.0, 48.0);
+      menu = lines * _row + 13 + apart;
     }
     _tall = math.max(
       24.0,
@@ -364,9 +375,9 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
     _menu
       ..way = below ? 1 : -1
       ..pane = Rect.fromLTWH(
-        left(_width),
+        left(_width * _cols),
         below ? y + _tall + _gap : y - _gap - menu,
-        _width,
+        _width * _cols,
         menu,
       );
     _react
@@ -489,10 +500,15 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
     _follow?.cancel();
   }
 
-  double _rowTop(int i) {
-    final a = widget.actions[i];
-    return 6.5 + i * _row + (a.danger && _n > 1 ? 9 : 0);
-  }
+  /// The row of action [i], inside the menu.
+  Rect _rowAt(int i) => Rect.fromLTWH(
+    _width * (i % _cols) + 7,
+    6.5 +
+        (i ~/ _cols) * _row +
+        (_cols == 1 && _n > 1 && widget.actions[i].danger ? 9 : 0),
+    _width - 14,
+    _row - 2,
+  );
 
   /// The action under [p] (0 and up), a reaction (-1 - i), or none.
   int? _near(Offset p) {
@@ -503,10 +519,11 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
       return null;
     }
     if (!_menu.pane.inflate(14).contains(p)) return null;
-    final y = p.dy - _menu.pane.top;
+    final q = p - _menu.pane.topLeft;
     for (var i = 0; i < _n; i++) {
-      final t = _rowTop(i);
-      if (y >= t - 2 && y < t + _row) return i;
+      final r = _rowAt(i);
+      if (q.dy < r.top - 2 || q.dy >= r.bottom + 2) continue;
+      if (_cols == 1 || (q.dx < _width) == (i % 2 == 0)) return i;
     }
     return null;
   }
@@ -662,19 +679,16 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
     builder: (context, hot, _) => Stack(
       children: [
         for (final (i, a) in widget.actions.indexed) ...[
-          if (a.danger && i > 0 && !widget.actions[i - 1].danger)
+          if (_cols == 1 && a.danger && i > 0 && !widget.actions[i - 1].danger)
             Positioned(
               left: 20,
               right: 20,
-              top: _rowTop(i) - 6,
+              top: _rowAt(i).top - 6,
               height: 1,
               child: ColoredBox(color: cs.onSurface.withValues(alpha: .09)),
             ),
-          Positioned(
-            left: 7,
-            right: 7,
-            top: _rowTop(i),
-            height: _row - 2,
+          Positioned.fromRect(
+            rect: _rowAt(i),
             child: Semantics(
               button: true,
               label: a.label,

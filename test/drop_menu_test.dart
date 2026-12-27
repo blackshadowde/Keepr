@@ -279,6 +279,7 @@ void main() {
     await run(tester, 900);
     final copy = tester.getCenter(find.text('Copy'));
     expect(copy.dy, lessThan(low.dy));
+    await g.moveTo(low.translate(2, -30));
     await g.moveTo(copy);
     await run(tester, 200);
     await _shoot(tester, 'drop_slide');
