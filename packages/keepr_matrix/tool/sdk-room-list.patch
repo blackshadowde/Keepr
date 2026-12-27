@@ -1,5 +1,5 @@
 diff --git a/bindings/matrix-sdk-ffi/src/encryption.rs b/bindings/matrix-sdk-ffi/src/encryption.rs
-index faf11d3..e724743 100644
+index faf11d3..12b32d0 100644
 --- a/bindings/matrix-sdk-ffi/src/encryption.rs
 +++ b/bindings/matrix-sdk-ffi/src/encryption.rs
 @@ -674,8 +674,55 @@ pub struct RoomKeyImportSummary {
@@ -58,7 +58,37 @@ index faf11d3..e724743 100644
      /// Get the public ed25519 key of our own device. This is usually what is
      /// called the fingerprint of the device.
      pub async fn ed25519_key(&self) -> Option<String> {
-@@ -954,6 +1001,15 @@ impl Encryption {
+@@ -881,6 +928,29 @@ impl Encryption {
+         Ok(None)
+     }
+ 
++    /// Keepr: writes the keys of all messages this device can read to a file,
++    /// locked with the passphrase.
++    pub async fn export_room_keys(
++        &self,
++        path: String,
++        mut passphrase: String,
++    ) -> Result<(), ClientError> {
++        let result = self.inner.export_room_keys(path.into(), &passphrase, |_| true).await;
++        passphrase.zeroize();
++        result.map_err(ClientError::from_err)
++    }
++
++    /// Keepr: reads such a file. Gives how many keys were new here.
++    pub async fn import_room_keys(
++        &self,
++        path: String,
++        mut passphrase: String,
++    ) -> Result<u64, ClientError> {
++        let result = self.inner.import_room_keys(path.into(), &passphrase).await;
++        passphrase.zeroize();
++        Ok(result.map_err(ClientError::from_err)?.imported_count as u64)
++    }
++
+     /// Download identity and key backup information from Recovery
+     pub async fn recover(&self, mut recovery_key: String) -> Result<()> {
+         let result = self.inner.recovery().recover(&recovery_key).await;
+@@ -954,6 +1024,15 @@ impl Encryption {
          user_id: String,
          fallback_to_server: bool,
      ) -> Result<Option<Arc<UserIdentity>>, ClientError> {
