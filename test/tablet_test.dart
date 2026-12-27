@@ -180,8 +180,15 @@ void main() {
     await shot(tester, 'chatt-1');
     final chat = tester.state<ChatController>(find.byType(ChatPageWithRoom));
     expect(VibeThemes.isThreeColumnMode(chat.context), isTrue);
+    final was = FlutterError.onError;
+    FlutterError.onError = (d) {
+      debugPrint('WHY ${d.toString()}');
+      debugPrint('WHY ${d.stack.toString().split('\n').take(45).join('\n')}');
+      was?.call(d);
+    };
     chat.openDetails();
     await settle(tester);
+    FlutterError.onError = was;
     problems.add(tester.takeException());
     await shot(tester, 'chatt-2');
     expect(tester.getSize(find.byType(VibeDmDetail)).width, VibePanes.side);
