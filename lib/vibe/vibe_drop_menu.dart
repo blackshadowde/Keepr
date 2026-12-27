@@ -625,13 +625,18 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
     final fill = light ? cs.surfaceContainerLowest : cs.surfaceContainerHigh;
     final held = widget.held;
     // Back closes it; once closing, touches go through to the chat
-    return BackButtonListener(
-      onBackButtonPressed: () async {
-        if (!_open) return false;
-        _close();
-        return true;
-      },
-      child: IgnorePointer(
+    Widget back(Widget child) => Router.maybeOf(context) == null
+        ? child
+        : BackButtonListener(
+            onBackButtonPressed: () async {
+              if (!_open) return false;
+              _close();
+              return true;
+            },
+            child: child,
+          );
+    return back(
+      IgnorePointer(
         ignoring: !_open,
         child: Listener(
           behavior: HitTestBehavior.opaque,
