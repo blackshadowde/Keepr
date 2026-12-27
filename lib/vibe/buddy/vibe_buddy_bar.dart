@@ -131,7 +131,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
   bool _toldRare = false, _toldSecret = false;
   final _toldEffects = <String>{};
 
-  static final _shownUnverified = <String>{};
 
   // ---- reactions it brings you ----
   /// Lots at once: it carries them in a basket, then tips them out above
@@ -286,24 +285,6 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (c.words.text.trim().isNotEmpty) {
       _say(const _Hint('Your draft is still here', Icons.edit_note_rounded),
           mood: BuddyMood.happy, prop: BuddyProp.paper);
-    }
-    // a device in this chat that isn't verified (once per chat a session)
-    if (!_shownUnverified.contains(c.id)) {
-      try {
-        final look = await c.unverified(context);
-        if (mounted && look != null) {
-          _shownUnverified.add(c.id);
-          _say(
-            _Hint(
-              "A device here isn't verified",
-              Icons.gpp_maybe_rounded,
-              look,
-            ),
-            mood: BuddyMood.worried,
-            seconds: 7,
-          );
-        }
-      } catch (_) {}
     }
     // let the timeline load, then look for a streak
     _streakTimer?.cancel();

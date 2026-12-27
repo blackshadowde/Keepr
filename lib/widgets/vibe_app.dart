@@ -12,6 +12,7 @@ import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/app_lock.dart';
 import 'package:vibe/vibe/vibe_launch.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_activity_pill.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_web_scale.dart';
@@ -127,8 +128,12 @@ class VibeApp extends StatelessWidget {
             child: VibeTapHaptics(
               child: VibeActivityHost(
                 child: VibeLaunch(
+                  child: VibeNoticeHost(
+                  child: VibeMessenger(
                   child: CallOverlay(
                     child: VibeFrameGraph(child: testWidget ?? child!),
+                  ),
+                  ),
                   ),
                 ),
               ),

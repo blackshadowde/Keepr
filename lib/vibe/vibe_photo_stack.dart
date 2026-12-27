@@ -193,9 +193,7 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
                             VibeHaptics.heavy();
                             final box = _top.currentContext?.findRenderObject();
                             if (box is RenderBox && box.hasSize) {
-                              VibeMessageOrbit.hold(
-                                box.localToGlobal(Offset.zero) & box.size,
-                              );
+                              VibeMessageOrbit.hold(box);
                             }
                             onLongPress!(events[_i]);
                           },

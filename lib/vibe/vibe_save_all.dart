@@ -3,15 +3,23 @@
 // Photos sent together are saved together: one button, one after another,
 // with how far it is. What's saved already isn't saved again.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart' show Logs;
 
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 
 /// One photo to save: which one it is, and how.
-typedef VibeSaveJob = ({String id, Future<void> Function() save});
+typedef VibeSaveJob = ({
+  String id,
+  Future<void> Function() save,
+
+  /// A small look at it, for the notice.
+  Widget Function() look,
+});
 
 enum VibeSaveStep { ready, saving, saved, some }
 
@@ -42,29 +50,26 @@ abstract class VibeSaveAll {
   static Future<void> run(BuildContext context, List<VibeSaveJob> jobs) async {
     final at = of(jobs);
     if (at.value.step == VibeSaveStep.saving) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    void say(String words, {bool again = false}) => messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(words),
-          action: !again
-              ? null
-              : SnackBarAction(
-                  label: 'Try again',
-                  onPressed: () {
-                    if (context.mounted) run(context, jobs);
-                  },
-                ),
-        ),
-      );
+    final looks = [for (final j in jobs.take(3)) j.look()];
     at.value = VibeSaveState(VibeSaveStep.saving, 0, jobs.length);
     if (!await VibeMediaSaver.requestPermission()) {
       at.value = const VibeSaveState(VibeSaveStep.ready);
-      say('Allow Keepr to add photos in your phone settings, then try again');
+      VibeNotices.show(
+        const VibeNotice(
+          'Allow Keepr to add photos in your phone settings, then try again',
+          face: VibeNoticeMark(VibeNoticeKind.alert),
+        ),
+      );
       return;
     }
     var done = 0, missed = 0;
+    // one capsule for all of them, with a ring that fills
+    VibeNotice going() => VibeNotice(
+      'Saving ${math.min(done + missed + 1, jobs.length)} of ${jobs.length}',
+      face: VibeNoticePile(looks, done: done / jobs.length),
+      stay: VibeNotice.forever,
+    );
+    final notice = VibeNotices.show(going());
     for (final j in jobs) {
       if (!_saved.contains(j.id)) {
         try {
@@ -78,18 +83,30 @@ abstract class VibeSaveAll {
       }
       if (_saved.contains(j.id)) done++;
       at.value = VibeSaveState(VibeSaveStep.saving, done, jobs.length);
+      VibeNotices.change(notice, going());
     }
     if (missed == 0) {
       at.value = VibeSaveState(VibeSaveStep.saved, done, jobs.length);
       VibeHaptics.light();
-      say('$done photos saved to your gallery');
+      VibeNotices.show(
+        VibeNotice(
+          done == 1 ? 'Photo saved' : '$done photos saved',
+          face: VibeNoticePile(looks),
+          action: VibeMediaSaver.canView ? 'View' : null,
+          onAction: VibeMediaSaver.view,
+        ),
+      );
     } else {
       at.value = VibeSaveState(VibeSaveStep.some, done, jobs.length);
-      say(
-        done == 0
-            ? "The photos couldn't be saved"
-            : '$done saved, $missed not',
-        again: true,
+      VibeNotices.show(
+        VibeNotice(
+          done == 0 ? "Photos couldn't be saved" : '$done saved, $missed not',
+          face: const VibeNoticeMark(VibeNoticeKind.alert),
+          action: 'Try again',
+          onAction: () {
+            if (context.mounted) run(context, jobs);
+          },
+        ),
       );
     }
   }

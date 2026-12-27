@@ -6,6 +6,7 @@
 import 'package:vibe/vibe/vibe_now_playing.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_call.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -297,7 +298,17 @@ class MatrixState extends State<Matrix> {
     VibeNowPlaying.start(c);
     VibeConnections.start(c);
     // follow the connection from the start, so Online is right everywhere
-    VibeConnWatch.of(c);
+    final watch = VibeConnWatch.of(c);
+    watch.addListener(() {
+      if (widget.clients.length > 1 && c != client) return;
+      switch (watch.value) {
+        case VibeConn.online:
+          VibeNotices.line(online: true);
+        case VibeConn.offline when c.isLogged():
+          VibeNotices.line(online: false);
+        default:
+      }
+    });
     onRoomKeyRequestSub[name] ??= c.onRoomKeyRequest.stream.listen((
       RoomKeyRequest request,
     ) async {

@@ -152,10 +152,16 @@ Last updated: 2026-12-27.
     stacks, the viewer asks (`together`).
   - `ChatController.withOne`: the hold menu's actions on one message, without
     `selectMode`.
-  - Waiting for the owner's yes: the drop menu (instead of the deck of cards)
-    and one capsule for every notice (instead of SnackBars, and for a device
-    that isn't verified). Working preview: private artifact "Drop menu and
-    notices"; its fragment shader and springs are what to port.
+  - Hold menu: `VibeDropMenu` (`vibe_drop_menu.dart`, shared by both engines;
+    `shaders/drop.frag`, springs in `vibe_springs.dart`, plain shapes when the
+    shader can't load). `VibeMessageOrbit` only lists the actions now.
+    `VibeSlashBubble(color)` marks the bubble the drop leaves from.
+  - Notices: `VibeNotices.show(VibeNotice(…))` (`vibe_notice.dart`), one
+    capsule under the chat's bar (`VibeNotices.bar`) or at the top.
+    `VibeMessenger` turns every `showSnackBar` into it, so screens can go on
+    calling ScaffoldMessenger. `VibeNotices.line` is the connection,
+    `VibeDeviceShield` (`vibe_device_notice.dart`) the unverified device and
+    the red shield in the bar. `test/drop_menu_test.dart` draws both.
 - On `vibe-next` (2026-12-26), after 3.1.184:
   - Photos and videos sit in the message's card (`VibeCards.inCard`,
     `mediaSize`; the round picture cuts into the photo's corner:

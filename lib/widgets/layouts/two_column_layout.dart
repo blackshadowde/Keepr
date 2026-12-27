@@ -19,12 +19,10 @@ class TwoColumnLayout extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    return ScaffoldMessenger(
-      child: Scaffold(
-        // each side keeps clear of the keyboard by itself
-        resizeToAvoidBottomInset: false,
-        body: VibePanes(list: mainView, page: sideView),
-      ),
+    return Scaffold(
+      // each side keeps clear of the keyboard by itself
+      resizeToAvoidBottomInset: false,
+      body: VibePanes(list: mainView, page: sideView),
     );
   }
 }

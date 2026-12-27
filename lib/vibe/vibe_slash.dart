@@ -245,7 +245,9 @@ class _VibeSlashRowState extends State<VibeSlashRow>
 
 /// Marks the message's card, so the samurai knows where to stand and cut.
 class VibeSlashBubble {
-  const VibeSlashBubble();
+  /// Its colour: the hold menu's drop leaves in it.
+  final Color? color;
+  const VibeSlashBubble([this.color]);
 }
 
 double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);

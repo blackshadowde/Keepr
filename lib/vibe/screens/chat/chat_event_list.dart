@@ -8,7 +8,6 @@ import 'package:collection/collection.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
-import 'package:vibe/vibe/screens/chat/encrpytion_info.dart';
 import 'package:vibe/vibe/screens/chat/events/message.dart';
 import 'package:vibe/vibe/screens/chat/seen_by_row.dart';
 import 'package:vibe/vibe/screens/chat/typing_indicators.dart';
@@ -252,7 +251,6 @@ class ChatEventList extends StatelessWidget {
                     TypingIndicators(controller),
                     if (events.isNotEmpty)
                       SeenByRow(event: events.first, timeline: timeline),
-                    EncryptionInfo(room: controller.room),
                     room,
                   ],
                 );

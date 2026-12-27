@@ -16,6 +16,9 @@ import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:vibe/utils/sync_status_localization.dart';
 import 'package:vibe/utils/verified_room_extension.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
+import 'package:vibe/vibe/vibe_device_notice.dart';
+import 'package:vibe/vibe/vibe_drop_menu.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_typing_pen.dart';
@@ -226,6 +229,9 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
   void initState() {
     super.initState();
     widget.controller.mainScroll.addListener(_onScroll);
+    // notices come out from under the bar
+    VibeNotices.bar(context);
+    VibeDropMenu.warm();
   }
 
   void _onScroll() {
@@ -242,6 +248,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
   @override
   void dispose() {
     widget.controller.mainScroll.removeListener(_onScroll);
+    VibeNotices.unbar(context);
     _fold?.cancel();
     super.dispose();
   }
@@ -384,6 +391,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                     ),
                   ),
                 ),
+                if (!_small) VibeDeviceShield(room: room),
                 // the chat's threads, one tap away
                 if (!_small)
                 ValueListenableBuilder<int>(

@@ -25,6 +25,7 @@ import 'package:vibe/vibe/vibe_call.dart';
 import 'package:vibe/widgets/vibe_app.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/vibe_notice.dart' show VibeMessenger;
 
 class CallPage extends StatelessWidget {
   final String roomId;
@@ -74,7 +75,7 @@ class CallPage extends StatelessWidget {
           context: context,
           removeBottom: mini,
           removeTop: mini,
-          child: ScaffoldMessenger(
+          child: VibeMessenger(
             child: Scaffold(
               extendBodyBehindAppBar: true,
               appBar: AppBar(
