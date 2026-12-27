@@ -93,6 +93,50 @@ class CorePerson {
     : this(id: p.userId, name: p.displayName, picture: p.avatarUrl);
 }
 
+/// What a server's own sign-in page says about the app.
+class CoreAppCard {
+  final String name, site;
+
+  /// Where the page goes back to: an address only this app opens.
+  final String back;
+  final String? logo, terms, privacy;
+  const CoreAppCard({
+    required this.name,
+    required this.site,
+    required this.back,
+    this.logo,
+    this.terms,
+    this.privacy,
+  });
+}
+
+/// An access that ran out was renewed: the next start needs the new one.
+class _Renewed implements rust.ClientSessionDelegate {
+  final CorePlace _place;
+  _Renewed(this._place);
+
+  // only asked for when two programs share an account
+  @override
+  rust.Session retrieveSessionFromKeychain(String userId) =>
+      throw StateError('Not kept here');
+
+  @override
+  void saveSessionInKeychain(rust.Session session) => unawaited(
+    CoreAccount._change(
+      _place,
+      (kept) =>
+          kept['user'] == session.userId && kept['device'] == session.deviceId
+          ? {
+              ...kept,
+              'token': session.accessToken,
+              'refresh': session.refreshToken,
+              'oauth': session.oauthData,
+            }
+          : kept,
+    ),
+  );
+}
+
 /// A signed-in account.
 class CoreAccount
     implements
@@ -177,6 +221,122 @@ class CoreAccount
     void Function(CoreStep step)? onStep,
     // for a brand new account: it gets its keys while signing in
     bool makeKeys = false,
+  }) => _enter(
+    place: place,
+    server: server,
+    onStep: onStep,
+    makeKeys: makeKeys,
+    how: (client) => client.login(
+      username: name,
+      password: password,
+      initialDeviceName: device,
+      deviceId: null,
+    ),
+  );
+
+  /// Signs in with the one-time code another device showed ([loginCode]).
+  static Future<CoreAccount> signInWithCode({
+    required CorePlace place,
+    required String server,
+    required String code,
+    required String device,
+    void Function(CoreStep step)? onStep,
+  }) async {
+    final account = await _enter(
+      place: place,
+      server: server,
+      onStep: onStep,
+      how: (client) async {
+        final way = await client.startSsoLogin(
+          redirectUrl: 'keepr://login',
+          idpId: null,
+        );
+        await way.finish(
+          callbackUrl: Uri(
+            scheme: 'keepr',
+            host: 'login',
+            queryParameters: {'loginToken': code},
+          ).toString(),
+        );
+      },
+    );
+    unawaited(account._name(device));
+    return account;
+  }
+
+  /// Signs in, or makes an account ([create]), on the server's own page.
+  /// [open] shows it and gives back the address it ended at, which starts
+  /// with [app]'s own scheme.
+  static Future<CoreAccount> throughBrowser({
+    required CorePlace place,
+    required String server,
+    required CoreAppCard app,
+    required bool create,
+    required String device,
+    required Future<String> Function(Uri page) open,
+    void Function(CoreStep step)? onStep,
+  }) async {
+    final account = await _enter(
+      place: place,
+      server: server,
+      onStep: onStep,
+      makeKeys: create,
+      how: (client) async {
+        final can = await client.homeserverLoginDetails();
+        if (can.supportsOauthLogin()) {
+          final at = await client.urlForOauth(
+            oauthConfiguration: rust.OAuthConfiguration(
+              clientName: app.name,
+              redirectUri: app.back,
+              clientUri: app.site,
+              logoUri: app.logo,
+              tosUri: app.terms,
+              policyUri: app.privacy,
+              staticRegistrations: const {},
+            ),
+            prompt: create ? rust.CreateOAuthPrompt() : null,
+            loginHint: null,
+            deviceId: null,
+            additionalScopes: null,
+          );
+          final String back;
+          try {
+            back = await open(Uri.parse(at.loginUrl()));
+          } catch (_) {
+            await client.abortOauthAuth(authorizationData: at);
+            rethrow;
+          }
+          await client.loginWithOauthCallback(callbackUrl: back);
+        } else if (can.supportsSsoLogin()) {
+          final way = await client.startSsoLogin(
+            redirectUrl: app.back,
+            idpId: null,
+          );
+          await way.finish(callbackUrl: await open(Uri.parse(way.url())));
+        } else {
+          throw const CoreProblem(CoreTrouble.closed, 'No page to sign in');
+        }
+      },
+    );
+    unawaited(account._name(device));
+    return account;
+  }
+
+  /// What the other devices are called in the list of sign-ins.
+  Future<void> _name(String name) async {
+    try {
+      await _server.rename(device, name);
+    } catch (_) {
+      // it keeps the name the server gave it
+    }
+  }
+
+  static Future<CoreAccount> _enter({
+    required CorePlace place,
+    required String server,
+    required Future<void> Function(rust.Client client) how,
+    void Function(CoreStep step)? onStep,
+    bool makeKeys = false,
   }) async {
     if (await any(place)) throw StateError('Someone is signed in already');
     final slot = List.generate(
@@ -195,12 +355,7 @@ class CoreAccount
             .autoEnableCrossSigning(autoEnableCrossSigning: makeKeys),
       );
       onStep?.call(CoreStep.serverFound);
-      await client.login(
-        username: name,
-        password: password,
-        initialDeviceName: device,
-        deviceId: null,
-      );
+      await how(client);
       onStep?.call(CoreStep.signedIn);
       final s = client.session();
       await place.vault.write(
@@ -209,6 +364,8 @@ class CoreAccount
           'slot': slot,
           'key': base64Encode(key),
           'token': s.accessToken,
+          'refresh': ?s.refreshToken,
+          'oauth': ?s.oauthData,
           'user': s.userId,
           'device': s.deviceId,
           'server': s.homeserverUrl,
@@ -268,6 +425,8 @@ class CoreAccount
       await client.restoreSession(
         session: rust.Session(
           accessToken: j['token'] as String,
+          refreshToken: j['refresh'] as String?,
+          oauthData: j['oauth'] as String?,
           userId: j['user'] as String,
           deviceId: j['device'] as String,
           homeserverUrl: server,
@@ -285,8 +444,12 @@ class CoreAccount
   }
 
   /// Can this phone use [server]? Throws a [CoreProblem] when not. Nobody
-  /// signs in.
-  static Future<void> reach(CorePlace place, String server) async {
+  /// signs in. Gives its real address, and whether it knows passwords or has
+  /// a page of its own to sign in.
+  static Future<({String address, bool password, bool page})> reach(
+    CorePlace place,
+    String server,
+  ) async {
     const slot = 'reach';
     rust.Client? client;
     try {
@@ -295,6 +458,12 @@ class CoreAccount
         slot,
         _newKey(),
         (b) => b.serverNameOrHomeserverUrl(serverNameOrUrl: server),
+      );
+      final can = await client.homeserverLoginDetails();
+      return (
+        address: can.url(),
+        password: can.supportsPasswordLogin(),
+        page: can.supportsOauthLogin() || can.supportsSsoLogin(),
       );
     } catch (e, s) {
       Error.throwWithStackTrace(CoreProblem.from(e), s);
@@ -331,6 +500,8 @@ class CoreAccount
         .slidingSyncVersionBuilder(
           versionBuilder: rust.SlidingSyncVersionBuilder.discover,
         )
+        // an access that runs out is renewed; the new one is kept
+        .setSessionDelegate(sessionDelegate: _Renewed(place))
         // an account's keys are only made when asked for, never by the way
         .autoEnableCrossSigning(autoEnableCrossSigning: false)
         .autoEnableBackups(autoEnableBackups: false)
@@ -417,13 +588,26 @@ class CoreAccount
   Future<void> _keepStrict() async {
     if (!turnsStrict) return;
     unawaited(_watch?.cancel());
-    final kept = await _place.vault.read(_key);
-    if (kept == null) return;
-    await _place.vault.write(
-      _key,
-      jsonEncode({...jsonDecode(kept) as Map<String, Object?>, 'strict': true}),
-    );
+    await _change(_place, (kept) => {...kept, 'strict': true});
   }
+
+  /// One change after the other, so that none undoes another.
+  static Future<void> _line = Future.value();
+  static Future<void> _change(
+    CorePlace place,
+    Map<String, Object?>? Function(Map<String, Object?> kept) to,
+  ) => _line = _line.then((_) async {
+    try {
+      final kept = await place.vault.read(_key);
+      if (kept == null) return;
+      final next = to(jsonDecode(kept) as Map<String, Object?>);
+      next == null
+          ? await place.vault.delete(_key)
+          : await place.vault.write(_key, jsonEncode(next));
+    } catch (_) {
+      // the next change tries again
+    }
+  });
 
   /// What the first list doesn't need: mutes, and what's in the spaces.
   Future<void> _rest() async {
@@ -1131,10 +1315,32 @@ class CoreAccount
     final s = _client.session();
     return CoreServer(
       address: s.homeserverUrl,
-      token: s.accessToken,
+      token: () => _client.session().accessToken,
+      // anything the library has to ask the server for renews it
+      renew: () async {
+        await _client.searchUsers(searchTerm: s.userId, limit: 1);
+      },
       user: s.userId,
     );
   }
+
+  /// A one-time code to sign in another device with. The server may want the
+  /// [password] first, or not allow it at all ([CoreTrouble.elsewhere]).
+  Future<({Uri link, Duration time})> loginCode({String? password}) =>
+      _do(() async {
+        final got = await _server.code(password: password);
+        return (
+          link: Uri(
+            scheme: 'keepr',
+            host: 'login',
+            queryParameters: {
+              'hs': _client.session().homeserverUrl,
+              'token': got.code,
+            },
+          ),
+          time: got.time,
+        );
+      });
 
   /// Everywhere this account is signed in: this device, then the last used.
   Future<List<CoreSignIn>> signIns() => _do(() async {
@@ -1201,6 +1407,7 @@ class CoreAccount
     } finally {
       await _syncs.close();
       _client.dispose();
+      await _change(_place, (_) => null);
       await _place.vault.delete(_key);
       await _place.vault.delete('$_key.statuses');
       await _place.vault.delete('$_key.tags');

@@ -127,7 +127,12 @@ class CoreKeys
   /// is lost: older messages that aren't on a device stay locked, and people
   /// see that the keys changed. The server may want the [password]
   /// ([CoreTrouble.needsPassword]); nothing has changed before it was right.
-  Future<String> startOver({String? password}) async {
+  /// Some want it approved on their own page: [open] shows it, and this waits
+  /// up to two minutes for it.
+  Future<String> startOver({
+    String? password,
+    Future<void> Function(Uri page)? open,
+  }) async {
     try {
       final asks = _over ??= await _keys.resetIdentity();
       if (asks != null) {
@@ -145,9 +150,13 @@ class CoreKeys
                 ),
               ),
             );
-          default:
-            // approved on the server's own page
-            throw const CoreProblem(CoreTrouble.elsewhere, '');
+          case rust.OAuthCrossSigningResetAuthType(:final info):
+            final page = Uri.parse(info.approvalUrl);
+            if (open == null || !page.isScheme('https')) {
+              throw const CoreProblem(CoreTrouble.elsewhere, '');
+            }
+            await open(page);
+            await asks.reset(auth: rust.OAuthAuthData(info.session));
         }
         asks.dispose();
         _over = null;
@@ -163,6 +172,26 @@ class CoreKeys
       throw p;
     }
     return create();
+  }
+
+  /// Writes the keys of every message this device can read to [path], locked
+  /// with [password]. Other apps can read the file too.
+  Future<void> save(String path, String password) async {
+    try {
+      await _keys.exportRoomKeys(path: path, passphrase: password);
+    } catch (e) {
+      throw CoreProblem.from(e);
+    }
+  }
+
+  /// Reads such a file. Gives how many keys were new here.
+  Future<int> read(String path, String password) async {
+    try {
+      final got = await _keys.importRoomKeys(path: path, passphrase: password);
+      return got.importedCount;
+    } catch (e) {
+      throw CoreProblem(CoreTrouble.badFile, '$e');
+    }
   }
 
   void close() {

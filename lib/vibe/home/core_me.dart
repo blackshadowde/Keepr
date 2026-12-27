@@ -10,9 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/vibe/chat/core_tag_chips.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
+import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_portrait.dart';
 import 'package:vibe/vibe/vibe_connections.dart' show VibeScrobblersPage;
@@ -22,6 +24,7 @@ import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
+import 'package:vibe/vibe/vibe_qr_sign_in.dart';
 import 'package:vibe/vibe/vibe_photo_crop.dart';
 import 'package:vibe/vibe/vibe_security_ui.dart'
     show VibeButton, vibeFieldDecoration;
@@ -313,6 +316,22 @@ class _CoreMePageState extends State<CoreMePage> {
     if (mounted) setState(() => _photo = false);
   }
 
+  /// A one-time code for another device; the server wants the password first.
+  Future<({Uri link, Duration time})?> _code() async {
+    try {
+      return await _account.loginCode();
+    } on CoreProblem catch (e) {
+      if (e.kind != CoreTrouble.needsPassword || !mounted) rethrow;
+    }
+    ({Uri link, Duration time})? got;
+    await CorePasswordPane.ask(
+      context,
+      button: 'Make a code',
+      work: (p) async => got = await _account.loginCode(password: p),
+    );
+    return got;
+  }
+
   VibePortraitInfo get _look =>
       VibePortraitInfo.fromJson(_account.statuses.mine?.portrait);
 
@@ -560,6 +579,15 @@ class _CoreMePageState extends State<CoreMePage> {
                   onTap: () => CoreTagPane.show(context, _account),
                 );
               },
+            ),
+            VibeSettingsRow(
+              icon: Icons.qr_code_2_rounded,
+              title: 'Sign in on another device',
+              onTap: () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => VibeQrShowPage(make: _code),
+                ),
+              ),
             ),
             VibeSettingsRow(
               icon: Icons.graphic_eq_rounded,

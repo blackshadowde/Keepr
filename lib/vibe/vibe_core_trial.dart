@@ -8,14 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_confirm.dart';
+import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/home/core_confirm_pane.dart';
+import 'package:vibe/vibe/home/core_first.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_status.dart' show VibeStatus;
@@ -40,11 +43,7 @@ class VibeCoreTrialPage extends StatefulWidget {
 int _memory() => ProcessInfo.currentRss ~/ (1024 * 1024);
 
 class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
-  final _server = TextEditingController(
-    text: AppSettings.defaultHomeserver.value,
-  );
-  final _name = TextEditingController();
-  final _password = TextEditingController();
+  CoreDoors? _doors;
   late final AppLifecycleListener _life;
 
   final _panes = GlobalKey<CorePanesState>();
@@ -85,9 +84,6 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _upkeep?.close();
     VibeConnections.leave(_voice);
     unawaited(_account?.close());
-    _server.dispose();
-    _name.dispose();
-    _password.dispose();
     super.dispose();
   }
 
@@ -100,7 +96,9 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     final clock = _clock = Stopwatch()..start();
     _steps.clear();
     try {
-      final account = await work(await CorePhone.place());
+      final place = await CorePhone.place();
+      _doors = CoreDoors(place);
+      final account = await work(place);
       if (account == null) return;
       if (!mounted) return await account.close();
       _opened = clock.elapsedMilliseconds;
@@ -196,19 +194,20 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _turning = false;
   }
 
-  void _signIn() {
-    FocusScope.of(context).unfocus();
+  /// Someone came in through the first page.
+  void _in(CoreAccount account, {required bool fresh}) {
     unawaited(
-      _run(
-        (place) => CoreAccount.signIn(
-          place: place,
-          server: _server.text.trim(),
-          name: _name.text.trim(),
-          password: _password.text,
-          device: 'Keepr (new engine)',
-          onStep: (s) => _steps[s] = _clock.elapsedMilliseconds,
-        ),
-      ),
+      _run((_) async => account).then((_) async {
+        if (!fresh) return;
+        // a new account: the way back to its messages, while it's fresh
+        for (var i = 0; i < 40; i++) {
+          if (!mounted || !identical(account, _account)) return;
+          if (account.keys.recovery == CoreRecovery.none) {
+            return CoreRecoveryPane.show(context, account);
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }),
     );
   }
 
@@ -252,76 +251,41 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
         ),
       );
     }
-    final theme = Theme.of(context);
-    return VibeTitledPage(
-      title: 'New engine',
-      children: [
-        if (_busy)
-          const Padding(
-            padding: EdgeInsets.all(48),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else ...[
+    final doors = _doors;
+    if (_busy || (doors == null && _problem == null)) {
+      return Scaffold(
+        backgroundColor: VibeSettingsStyle.page(context),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_problem case final problem?) {
+      return VibeTitledPage(
+        title: 'New engine',
+        children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-            child: Text(
-              'Try the new engine with a test account. It keeps its own data '
-              "and doesn't touch the account you use now.",
-              style: theme.textTheme.bodyMedium,
+            padding: const EdgeInsets.all(24),
+            child: SelectableText(
+              '${coreSay(problem)}\n\n${CoreProblem.from(problem).detail}',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: AutofillGroup(
-              child: Column(
-                children: [
-                  TextField(
-                    controller: _server,
-                    autocorrect: false,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(labelText: 'Server'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _name,
-                    autocorrect: false,
-                    autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(labelText: 'Name'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _password,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _signIn(),
-                    decoration: const InputDecoration(labelText: 'Password'),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _signIn,
-                      child: const Text('Sign in'),
-                    ),
-                  ),
-                ],
-              ),
+            child: FilledButton(
+              onPressed: () =>
+                  unawaited(_run((place) => CoreAccount.reopen(place))),
+              child: const Text('Try again'),
             ),
           ),
         ],
-        if (_problem != null)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: SelectableText(
-              '${coreSay(_problem!)}\n\n${CoreProblem.from(_problem!).detail}',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-          ),
-      ],
+      );
+    }
+    return CoreFirstPage(
+      doors: doors!,
+      onIn: _in,
+      note:
+          'Try the new engine with a test account. It keeps its own data and '
+          "doesn't touch the account you use now.",
     );
   }
 }

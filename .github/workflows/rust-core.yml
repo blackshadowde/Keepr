@@ -101,6 +101,7 @@ jobs:
             per_room: {per_second: 1000, burst_count: 1000}
             per_user: {per_second: 1000, burst_count: 1000}
             per_issuer: {per_second: 1000, burst_count: 1000}
+          login_via_existing_session: {enabled: true, require_ui_auth: true, token_timeout: 2m}
           user_directory: {enabled: true, search_all_users: true}
           room_list_publication_rules: [{action: allow}]
           rc_login:

@@ -27,18 +27,24 @@ class CoreSignIn {
 }
 
 /// What the library has no words for: the account's sign-ins and its
-/// password. Asks the server directly, with the account's own access.
+/// password. Asks the server directly, with the account's own access (none
+/// for a new account).
 class CoreServer {
   final Uri _base;
-  final String _token;
+  final String Function()? _token;
+
+  /// Has the library renew an access that ran out.
+  final Future<void> Function()? _renew;
   final String _user;
 
   CoreServer({
     required String address,
-    required String token,
-    required String user,
+    String Function()? token,
+    Future<void> Function()? renew,
+    String user = '',
   }) : _base = Uri.parse(address),
        _token = token,
+       _renew = renew,
        _user = user;
 
   Future<(int, Map<String, Object?>)> _ask(
@@ -46,6 +52,19 @@ class CoreServer {
     List<String> path, [
     Map<String, Object?>? body,
   ]) async {
+    final got = await ask(method, path, body: body);
+    if (got.$1 != 401 || got.$2['errcode'] != 'M_UNKNOWN_TOKEN') return got;
+    final before = _token?.call();
+    await _renew?.call();
+    return before == _token?.call() ? got : ask(method, path, body: body);
+  }
+
+  Future<(int, Map<String, Object?>)> ask(
+    String method,
+    List<String> path, {
+    Map<String, Object?>? body,
+    Map<String, String>? query,
+  }) async {
     final web = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final q = await web.openUrl(
@@ -57,11 +76,15 @@ class CoreServer {
             'client',
             ...path,
           ],
+          queryParameters: query,
         ),
       );
       // the access goes to this server only
       q.followRedirects = false;
-      q.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
+      final token = _token?.call();
+      if (token != null) {
+        q.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
       if (body != null) {
         q.headers.contentType = ContentType.json;
         q.add(utf8.encode(jsonEncode(body)));
@@ -86,7 +109,7 @@ class CoreServer {
     }
   }
 
-  static CoreProblem _problem(int status, Map<String, Object?> j) {
+  static CoreProblem problem(int status, Map<String, Object?> j) {
     final code = '${j['errcode'] ?? ''}';
     return CoreProblem(switch (code) {
       'M_FORBIDDEN' => CoreTrouble.wrongPassword,
@@ -106,13 +129,13 @@ class CoreServer {
 
   Future<Map<String, Object?>> _get(List<String> path) async {
     final (status, j) = await _ask('GET', path);
-    if (status != 200) throw _problem(status, j);
+    if (status != 200) throw problem(status, j);
     return j;
   }
 
   /// Something the server wants the password for. Without one it says so
   /// ([CoreTrouble.needsPassword]).
-  Future<void> _proven(
+  Future<Map<String, Object?>> _proven(
     List<String> path,
     Map<String, Object?> body,
     String? password,
@@ -141,7 +164,17 @@ class CoreServer {
         },
       });
     }
-    if (status != 200) throw _problem(status, j);
+    if (status != 200) throw problem(status, j);
+    return j;
+  }
+
+  /// A one-time code that signs in another device, and how long it works.
+  Future<({String code, Duration time})> code({String? password}) async {
+    final j = await _proven(['v1', 'login', 'get_token'], const {}, password);
+    return (
+      code: '${j['login_token']}',
+      time: Duration(milliseconds: (j['expires_in_ms'] as num?)?.toInt() ?? 0),
+    );
   }
 
   /// Everywhere the account is signed in, the last used first.
@@ -167,7 +200,7 @@ class CoreServer {
     final (status, j) = await _ask('PUT', ['v3', 'devices', device], {
       'display_name': name,
     });
-    if (status != 200) throw _problem(status, j);
+    if (status != 200) throw problem(status, j);
   }
 
   /// Signs those devices out.

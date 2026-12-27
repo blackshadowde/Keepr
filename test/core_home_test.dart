@@ -22,15 +22,65 @@ import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
+import 'package:vibe/core/core_sign_up.dart';
 import 'package:vibe/core/core_status.dart';
 import 'package:vibe/core/core_tags.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/home/core_first.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
+
+class _NoVault extends Fake implements CoreVault {}
+
+/// A server that wants an invite code, and knows one password.
+class _Doors extends CoreDoors {
+  final CoreAccount account;
+  final said = <String>[];
+  _Doors(this.account)
+    : super(CorePlace(folder: '/none', vault: _NoVault()));
+
+  @override
+  Future<({String address, bool password, bool page})> reach(
+    String server,
+  ) async => (address: 'https://$server', password: true, page: false);
+
+  @override
+  Future<void> make({
+    required String address,
+    required String name,
+    required String password,
+    required String email,
+    required CoreSignUpAsks asks,
+  }) async {
+    if (name == 'taken') {
+      throw const CoreProblem(CoreTrouble.nameTaken, '');
+    }
+    final code = await asks.code(again: false);
+    if (code == null) throw const CoreProblem(CoreTrouble.cancelled, '');
+    said.add('$name with $code at $address');
+  }
+
+  @override
+  Future<CoreAccount> signIn({
+    required String server,
+    required String name,
+    required String password,
+    required bool fresh,
+    void Function(CoreStep)? onStep,
+  }) async {
+    onStep?.call(CoreStep.serverFound);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (password == 'wrong') {
+      throw const CoreProblem(CoreTrouble.wrongPassword, '');
+    }
+    said.add('$name in at $server${fresh ? ', new' : ''}');
+    return account;
+  }
+}
 
 class _Chats extends Fake implements CoreChats {
   final heard = StreamController<void>.broadcast();
@@ -74,7 +124,10 @@ class _Keys extends Fake implements CoreKeys {
   }
 
   @override
-  Future<String> startOver({String? password}) async {
+  Future<String> startOver({
+    String? password,
+    Future<void> Function(Uri page)? open,
+  }) async {
     if (password == null) {
       throw const CoreProblem(CoreTrouble.needsPassword, '');
     }
@@ -709,6 +762,133 @@ void main() {
     await tester.tap(find.text('Unlock'));
     await settle(tester);
     expect(find.text('Unlock your messages'), findsNothing);
+  });
+
+  /// The first page alone.
+  Future<(_Doors, List<bool>)> first(WidgetTester tester) async {
+    final account = await home(tester);
+    final doors = _Doors(account);
+    final came = <bool>[];
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('all'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          theme: ThemeData(
+            fontFamily: 'GoogleSansFlex',
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF7A5CC0),
+              brightness: Brightness.dark,
+            ),
+          ),
+          home: CoreFirstPage(
+            key: UniqueKey(),
+            doors: doors,
+            onIn: (_, {required fresh}) => came.add(fresh),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    return (doors, came);
+  }
+
+  testWidgets('creating an account', (tester) async {
+    final (doors, came) = await first(tester);
+    await shot(tester, 'k-create');
+    Future<void> go() async {
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create account'),
+      );
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+      await settle(tester);
+    }
+
+    await go();
+    expect(find.text('Tick the box to accept the terms first'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await settle(tester);
+    final boxes = find.byType(TextField);
+    await tester.enterText(boxes.at(0), 'taken');
+    await tester.enterText(boxes.at(1), 'a long pass');
+    await tester.enterText(boxes.at(2), 'another one');
+    await go();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    await tester.enterText(boxes.at(2), 'a long pass');
+    await go();
+    expect(find.text('That username is taken.'), findsOneWidget);
+    await tester.enterText(boxes.at(0), '@Quin');
+    await go();
+    expect(find.text('Invite code'), findsOneWidget);
+    await shot(tester, 'l-code');
+    await tester.enterText(find.byType(TextField).last, 'abc');
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(doors.said, [
+      'quin with abc at https://matrix.unredacted.org',
+      'quin in at matrix.unredacted.org, new',
+    ]);
+    expect(came, [true]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signing in', (tester) async {
+    final (doors, came) = await first(tester);
+    await tester.ensureVisible(
+      find.textContaining('Log in', findRichText: true).last,
+    );
+    await settle(tester);
+    await tester.tap(find.textContaining('Log in', findRichText: true).last);
+    await settle(tester);
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '@ash:example.org');
+    await tester.enterText(find.byType(TextField).at(1), 'wrong');
+    // ticked in the test before, and it stays ticked
+    if (tester.widget<Checkbox>(find.byType(Checkbox)).value != true) {
+      await tester.tap(find.byType(Checkbox));
+    }
+    await settle(tester);
+    await shot(tester, 'm-login');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Wrong name or password.'), findsOneWidget);
+    expect(came, isEmpty);
+    await tester.enterText(find.byType(TextField).at(1), 'right');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pump(const Duration(milliseconds: 600));
+    await shot(tester, 'n-signing-in');
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(doors.said, ['@ash:example.org in at example.org']);
+    expect(came, [false]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a key file', (tester) async {
+    await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Key file'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), 'long enough');
+    await tester.enterText(find.byType(TextField).at(1), 'not the same');
+    await tester.tap(find.text('Save a key file'));
+    await settle(tester);
+    expect(find.text("The two passwords aren't the same."), findsOneWidget);
+    await shot(tester, 'o-key-file');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a new recovery key', (tester) async {

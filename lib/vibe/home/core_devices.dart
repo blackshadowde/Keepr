@@ -413,6 +413,19 @@ class _PasswordState extends State<_Password> {
 
 /// A new password for the account.
 class CorePasswordPane extends StatefulWidget {
+  /// Does [work] with the password, once it's right. False when it was
+  /// called off.
+  static Future<bool> ask(
+    BuildContext context, {
+    required String button,
+    required Future<void> Function(String password) work,
+  }) async =>
+      await _pane<bool>(
+        context,
+        (_) => _Password(title: 'Your password', button: button, work: work),
+      ) ??
+      false;
+
   final CoreAccount account;
   const CorePasswordPane({required this.account, super.key});
 

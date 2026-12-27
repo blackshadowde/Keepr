@@ -29,6 +29,14 @@ String coreSay(Object e, {bool chat = false}) {
     CoreTrouble.needsPassword => 'Your password is needed for this.',
     CoreTrouble.weakPassword =>
       'The server wants a stronger password: longer, with numbers and signs.',
+    CoreTrouble.nameTaken => 'That username is taken.',
+    CoreTrouble.badName => "The server doesn't allow that username.",
+    CoreTrouble.emailTaken => 'There is an account with that email already.',
+    CoreTrouble.closed =>
+      "This server doesn't make accounts from apps. Use its website, then "
+          'sign in here.',
+    CoreTrouble.badFile => "That isn't a key file, or not its password.",
+    CoreTrouble.cancelled => 'Stopped.',
     CoreTrouble.elsewhere =>
       "Your server does this on its own page, not in Keepr.",
     CoreTrouble.tooMany => 'Too many tries. Wait a little.',

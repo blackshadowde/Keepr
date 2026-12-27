@@ -20,6 +20,7 @@ import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_server.dart';
+import 'package:vibe/core/core_sign_up.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
@@ -28,6 +29,20 @@ import 'package:vibe/vibe/vibe_disappearing.dart';
 import 'package:vibe/vibe/vibe_live_location.dart' show VibeLive;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
+
+/// Nothing that this server asks for.
+class _Asks extends CoreSignUpAsks {
+  @override
+  Future<bool> rules(List<({String name, Uri url})> all) async => false;
+  @override
+  Future<String?> code({required bool again}) async => null;
+  @override
+  Future<String?> email() async => null;
+  @override
+  Future<bool> confirmed(String email, {required bool again}) async => false;
+  @override
+  Future<bool> page(Uri url, {required bool robot}) async => false;
+}
 
 class _Vault implements CoreVault {
   final kept = <String, String>{};
@@ -862,6 +877,116 @@ void main() {
     skip: server == null ? 'needs a server' : false,
     timeout: const Timeout(Duration(minutes: 4)),
   );
+
+  test(
+    'a new account, a code for another device, a key file',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_new');
+      CorePlace place(String at) =>
+          CorePlace(folder: '${folder.path}/$at', vault: _Vault());
+      final way = await CoreAccount.reach(place('look'), server!);
+      expect(way.password, isTrue);
+      final up = CoreSignUp(way.address);
+      Matcher trouble(CoreTrouble t) =>
+          throwsA(isA<CoreProblem>().having((p) => p.kind, 'kind', t));
+      await expectLater(up.free('anna'), trouble(CoreTrouble.nameTaken));
+      await up.free('quin');
+      final asks = _Asks();
+      await up.make(name: 'quin', password: 'a long pass 7', asks: asks);
+      await expectLater(
+        up.make(name: 'quin', password: 'a long pass 7', asks: asks),
+        trouble(CoreTrouble.nameTaken),
+      );
+      final one = await CoreAccount.signIn(
+        place: place('one'),
+        server: server,
+        name: 'quin',
+        password: 'a long pass 7',
+        device: 'One',
+        makeKeys: true,
+      );
+      await until('its keys', () => one.keys.confirmed ? true : null);
+
+      // something to read
+      final chat = await one.newGroup(name: 'Notes', people: const []);
+      await one.say(chat, 'a line to keep');
+      await until(
+        'sent',
+        () => one.chats.all.any(
+              (c) => c.id == chat && c.last?.text == 'a line to keep',
+            )
+            ? true
+            : null,
+      );
+      final file = '${folder.path}/keys.txt';
+      await one.keys.save(file, 'open sesame');
+      expect(File(file).readAsStringSync(), contains('MEGOLM SESSION DATA'));
+
+      // the other device, with a code instead of the password
+      await expectLater(one.loginCode(), trouble(CoreTrouble.needsPassword));
+      final code = await one.loginCode(password: 'a long pass 7');
+      expect(code.time.inSeconds, greaterThan(10));
+      final two = await CoreAccount.signInWithCode(
+        place: place('two'),
+        server: code.link.queryParameters['hs']!,
+        code: code.link.queryParameters['token']!,
+        device: 'Two',
+      );
+      expect(two.id, one.id);
+      expect(two.device, isNot(one.device));
+      // once only
+      await expectLater(
+        CoreAccount.signInWithCode(
+          place: place('three'),
+          server: server,
+          code: code.link.queryParameters['token']!,
+          device: 'Three',
+        ),
+        throwsA(isA<CoreProblem>()),
+      );
+      await expectLater(
+        two.keys.read(file, 'wrong'),
+        trouble(CoreTrouble.badFile),
+      );
+      expect(await two.keys.read(file, 'open sesame'), greaterThan(0));
+      await until(
+        'readable there',
+        () => two.chats.all.any(
+              (c) => c.id == chat && c.last?.text == 'a line to keep',
+            )
+            ? true
+            : null,
+      );
+      await two.signOut();
+      await one.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test('the next step of making an account', () {
+    const email = {
+      'stages': ['m.login.recaptcha', 'm.login.email.identity'],
+    };
+    const code = {
+      'stages': ['m.login.registration_token', 'm.login.dummy'],
+    };
+    // the way without web pages first
+    expect(
+      CoreSignUp.next([email, code], null),
+      'm.login.registration_token',
+    );
+    expect(
+      CoreSignUp.next([email, code], ['m.login.registration_token']),
+      'm.login.dummy',
+    );
+    expect(
+      CoreSignUp.next([email], ['m.login.recaptcha']),
+      'm.login.email.identity',
+    );
+    expect(CoreSignUp.next([], null), isNull);
+  });
 
   test(
     'the recovery key: a new one, and starting over',

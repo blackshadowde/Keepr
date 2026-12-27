@@ -12,6 +12,7 @@ import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_key_file.dart';
 import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -196,6 +197,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 onTap: () {
                   Navigator.pop(ctx);
                   unawaited(CoreRecoveryPane.show(context, _account));
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.description_rounded,
+                title: 'Key file',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(CoreKeyFilePane.show(context, _account));
                 },
               ),
               VibeSettingsRow(

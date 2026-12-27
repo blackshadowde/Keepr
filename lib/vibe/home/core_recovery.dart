@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_keys.dart';
@@ -88,7 +89,14 @@ class _PaneState extends State<_Pane> {
     });
     try {
       final key = _over
-          ? await _keys.startOver(password: _asks ? _password.text : null)
+          ? await _keys.startOver(
+              password: _asks ? _password.text : null,
+              // some servers want it approved on their own page
+              open: (page) => launchUrl(
+                page,
+                mode: LaunchMode.externalApplication,
+              ),
+            )
           : _keys.recovery == CoreRecovery.ready
           ? await _keys.change()
           : await _keys.create();

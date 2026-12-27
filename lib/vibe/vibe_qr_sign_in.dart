@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
+import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -61,8 +62,12 @@ abstract class VibeQrSignIn {
 /// On the phone that's signed in: the code, how long it works, and how to
 /// use it.
 class VibeQrShowPage extends StatefulWidget {
-  final Client client;
-  const VibeQrShowPage({required this.client, super.key});
+  final Client? client;
+
+  /// The new engine's way to make a code; null when it was called off.
+  final Future<({Uri link, Duration time})?> Function()? make;
+  const VibeQrShowPage({this.client, this.make, super.key})
+    : assert(client != null || make != null);
 
   @override
   State<VibeQrShowPage> createState() => _VibeQrShowPageState();
@@ -91,13 +96,23 @@ class _VibeQrShowPageState extends State<VibeQrShowPage> {
   }
 
   Future<void> _make() async {
-    final client = widget.client;
+    final client = widget.client, make = widget.make;
     setState(() {
       _loading = true;
       _error = null;
       _code = null;
     });
     try {
+      if (make != null || client == null) {
+        final got = await make?.call();
+        if (got == null) {
+          _error = 'Your password is needed to make a code.';
+          return;
+        }
+        _code = got.link;
+        _until = DateTime.now().add(got.time);
+        return;
+      }
       // the server has to allow signing in with another device
       final caps = await client.getCapabilities();
       final allowed = caps.additionalProperties['m.get_login_token'];
@@ -113,6 +128,11 @@ class _VibeQrShowPageState extends State<VibeQrShowPage> {
       );
       _code = VibeQrSignIn.link(client.homeserver!, r.loginToken);
       _until = DateTime.now().add(Duration(milliseconds: r.expiresInMs));
+    } on CoreProblem catch (e) {
+      _error = e.kind == CoreTrouble.elsewhere
+          ? "Your server doesn't allow signing in with another device. Sign "
+                'in with your password there instead.'
+          : "Couldn't make a code. Check your connection and try again.";
     } catch (e) {
       _error = "Couldn't make a code. Check your connection and try again.";
       Logs().w('Keepr: no sign-in code', e);

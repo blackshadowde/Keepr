@@ -13,6 +13,20 @@ enum CoreTrouble {
   needsPassword,
   weakPassword,
 
+  /// For a new account.
+  nameTaken,
+  badName,
+  emailTaken,
+
+  /// The server takes no new accounts from apps.
+  closed,
+
+  /// Not a key file, or not its password.
+  badFile,
+
+  /// The person stopped it.
+  cancelled,
+
   /// Only possible on the server's own page.
   elsewhere,
   tooMany,

@@ -24,6 +24,9 @@ class VibeSigningIn extends ChangeNotifier {
   String name = '';
   Client? client;
 
+  /// Your picture from the new engine.
+  Widget Function(double size)? face;
+
   /// Opens the screen over the sign-in page.
   static VibeSigningIn show(BuildContext context) {
     final s = VibeSigningIn();
@@ -62,6 +65,17 @@ class VibeSigningIn extends ChangeNotifier {
       name = p.displayName ?? '';
     } catch (_) {}
     if (name.isEmpty) name = client.userID?.localpart ?? '';
+    await Future.delayed(const Duration(milliseconds: 450));
+    say(2, 'Welcome back, $name', 'Signed in on this phone');
+    await Future.delayed(const Duration(milliseconds: 1500));
+  }
+
+  /// The same for an account on the new engine.
+  Future<void> greet(String name, Widget Function(double size) face) async {
+    this.name = name;
+    this.face = face;
+    open = true;
+    say(2, 'Signed in', '');
     await Future.delayed(const Duration(milliseconds: 450));
     say(2, 'Welcome back, $name', 'Signed in on this phone');
     await Future.delayed(const Duration(milliseconds: 1500));
@@ -217,7 +231,9 @@ class _SigningInPageState extends State<_SigningInPage>
                               scale: you ? 1 : .7,
                               duration: const Duration(milliseconds: 550),
                               curve: _emph,
-                              child: s.client == null
+                              child: s.face != null
+                                  ? s.face!(stage * .82)
+                                  : s.client == null
                                   ? const SizedBox.shrink()
                                   : Avatar(
                                       mxContent: s.picture,
