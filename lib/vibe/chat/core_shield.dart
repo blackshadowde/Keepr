@@ -27,7 +27,7 @@ class CoreShield extends StatefulWidget {
 class _CoreShieldState extends State<CoreShield> {
   static final _told = <String>{};
   List<CorePerson> _who = const [];
-  bool _up = false, _looking = false;
+  bool _up = false, _looking = false, _once = false;
   int? _id;
   Timer? _again;
   StreamSubscription<void>? _heard;
@@ -56,7 +56,10 @@ class _CoreShieldState extends State<CoreShield> {
   }
 
   Future<void> _look() async {
-    if (_looking) return;
+    if (_looking) {
+      _once = true;
+      return;
+    }
     _looking = true;
     try {
       final who = await widget.account.strangers(widget.chat.id);
@@ -68,6 +71,11 @@ class _CoreShieldState extends State<CoreShield> {
       // no connection: asked again in a while
     } finally {
       _looking = false;
+      // something changed meanwhile
+      if (_once && mounted) {
+        _once = false;
+        unawaited(_look());
+      }
     }
   }
 

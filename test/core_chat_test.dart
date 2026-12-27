@@ -42,6 +42,7 @@ import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
+import 'package:vibe/vibe/vibe_notice.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -205,6 +206,8 @@ class _Confirm extends Fake implements CoreConfirm {
   String? get device => null;
   @override
   bool get own => false;
+  @override
+  List<({String picture, String name})> get pictures => const [];
   @override
   Future<void> askPerson(String id) async {
     person = id;
@@ -559,6 +562,7 @@ void main() {
               brightness: light ? Brightness.light : Brightness.dark,
             ),
           ),
+          builder: (_, child) => VibeNoticeHost(child: child!),
           home: CoreChatPage(
             account: account,
             chat: const CoreChat(id: '!c', name: 'Sunday walk', members: 3),
@@ -945,9 +949,12 @@ void main() {
     final a = await chat(tester);
     a.odd = const [CorePerson(id: _leo, name: 'Leo')];
     a.sure = const CoreTrust(confirmed: true, unsure: 1);
+    await settle(tester);
     // looked at again when something was compared
     a.confirm.heard.add(null);
     await settle(tester);
+    await shot(tester, 'k-notice');
+    expect(find.text("Leo's device isn't confirmed"), findsOneWidget);
     await tester.pump(const Duration(seconds: 8));
     await settle(tester);
     await shot(tester, 'j-shield');
