@@ -153,7 +153,11 @@ class CoreKeys
         _over = null;
       }
     } catch (e) {
-      final p = CoreProblem.from(e);
+      var p = CoreProblem.from(e);
+      // asked for the password once more: it was the wrong one
+      if (password != null && p.detail.contains('User-Interactive')) {
+        p = CoreProblem(CoreTrouble.wrongPassword, p.detail);
+      }
       // asked afresh next time
       if (p.kind != CoreTrouble.needsPassword) _over = null;
       throw p;

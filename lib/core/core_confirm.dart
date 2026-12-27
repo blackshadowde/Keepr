@@ -32,12 +32,16 @@ enum CoreConfirmStep {
 class CoreConfirm implements rust.SessionVerificationControllerDelegate {
   final Future<rust.SessionVerificationController> Function() _open;
   final String _me;
+
+  /// Keeps the chat with someone fully up to date: comparing goes through it.
+  /// With [make] it's made when there's none.
+  final Future<void> Function(String person, {required bool make}) _near;
   final _changes = StreamController<void>.broadcast();
   rust.SessionVerificationController? _c;
   Future<rust.SessionVerificationController>? _opening;
   bool _closed = false;
 
-  CoreConfirm(this._open, this._me);
+  CoreConfirm(this._open, this._me, this._near);
 
   Stream<void> get changes => _changes.stream;
 
@@ -122,7 +126,10 @@ class CoreConfirm implements rust.SessionVerificationControllerDelegate {
     person = id;
     _mine = true;
     _to(CoreConfirmStep.waiting);
-    await _do((c) => c.requestUserVerification(userId: id));
+    await _do((c) async {
+      await _near(id, make: true);
+      await c.requestUserVerification(userId: id);
+    });
   }
 
   Future<void> accept() async {
@@ -178,6 +185,11 @@ class CoreConfirm implements rust.SessionVerificationControllerDelegate {
     _mine = false;
     person = d.senderProfile.userId;
     device = d.deviceDisplayName ?? d.deviceId;
+    if (!own) {
+      unawaited(
+        _near(person!, make: false).then((_) {}, onError: (_) {}),
+      );
+    }
     _to(CoreConfirmStep.asked);
   }
 

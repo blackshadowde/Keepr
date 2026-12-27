@@ -369,7 +369,11 @@ class CoreAccount
       }),
     );
     final keys = _keys = CoreKeys(_client);
-    _confirm = CoreConfirm(_client.getSessionVerificationController, id);
+    _confirm = CoreConfirm(
+      _client.getSessionVerificationController,
+      id,
+      _near,
+    );
     if (!strict) _watch = keys.changes.listen((_) => unawaited(_keepStrict()));
     // opened files a crash may have left behind
     unawaited(
@@ -771,14 +775,24 @@ class CoreAccount
 
   /// A chat being looked at: it's kept fully up to date meanwhile.
   CoreRoom open(String chatId) {
-    final list = _service?.roomListService();
-    unawaited(
-      list?.setRoomSubscriptions(roomIds: [chatId]).then(
-        (_) {},
-        onError: (_) {},
-      ),
-    );
+    _looked = chatId;
+    unawaited(_follow().then((_) {}, onError: (_) {}));
     return CoreRoom(_room(chatId));
+  }
+
+  /// The chat being looked at, and the one a comparison goes through. The
+  /// others only get their newest message.
+  String? _looked, _compared;
+
+  Future<void> _follow() async => _service
+      ?.roomListService()
+      .setRoomSubscriptions(roomIds: {?_looked, ?_compared}.toList());
+
+  Future<void> _near(String person, {required bool make}) async {
+    _compared = make
+        ? await chatWith(person)
+        : _client.getDmRoom(userId: person)?.id();
+    await _follow();
   }
 
   /// A photo or video as a picture, no larger than [px]. The whole photo
