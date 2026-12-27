@@ -38,6 +38,10 @@ CoreWords coreListWords(rust.TimelineItemContent content) {
   };
 }
 
+/// "Compare pictures with me": it opens a pane, it isn't a message.
+bool coreComparing(rust.MessageType type) =>
+    type is rust.OtherMessageType && type.msgtype.startsWith('m.key.');
+
 /// Reads a message's kind and text.
 CoreWords coreWords(rust.TimelineItemContent content) {
   if (content is! rust.MsgLikeTimelineItemContent) {
@@ -47,6 +51,7 @@ CoreWords coreWords(rust.TimelineItemContent content) {
   if (kind is rust.MessageMsgLikeKind) {
     final m = kind.content;
     final type = m.msgType;
+    if (coreComparing(type)) return (kind: CoreKind.other, text: '');
     return (
       kind: switch (type) {
         rust.ImageMessageType() || rust.GalleryMessageType() => CoreKind.photo,

@@ -3,6 +3,13 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-28
+
+- New engine: the recovery key can be made, changed, and replaced by starting over when it's lost; it's shown once, to copy, save to files or keep on the phone ([8c2cfc75f](https://github.com/blackshadowde/keepr/commit/8c2cfc75f757e02d4c9781f59952cb273632fede))
+- New engine: you can make sure someone is who they say by comparing seven pictures, from their page. A red shield in the chat says when someone has a device they haven't confirmed as theirs ([f74308892](https://github.com/blackshadowde/keepr/commit/f74308892377c028165feeecd39a4419039414d7))
+- New engine: tapping someone's picture opens their page: status, what they're listening to, their living portrait, Message, Block and the groups you share. Your own profile has the living portrait and Connections ([ef3007595](https://github.com/blackshadowde/keepr/commit/ef30075951035e4cd44d256eba148736e46c8c5f))
+- New engine: groups show who is Owner, Admin or Mod, and people's group tags, which go encrypted to the people in your encrypted groups. Names show in their colours, and yours can have colours and a pill ([b2d77badf](https://github.com/blackshadowde/keepr/commit/b2d77badf92dca8cb2d147edbf4da029e7b529f6))
+
 ## 2026-12-27
 
 - New engine: your profile (picture, name, Keepr ID) and your status with a time to clear it. Statuses go encrypted to the people in your direct chats, in the form today's Keepr understands; theirs, or the time where they are, shows under their name in a chat ([772fdac51](https://github.com/blackshadowde/keepr/commit/772fdac51a79e408f76948ee795f5d6c661eb1af))

@@ -302,13 +302,29 @@ every contributor and package checked first.
   Who may see it follows today's setting (`mayShow`). "Rust core" checks it
   between two accounts.
 - `lib/vibe/home/core_me.dart`: the profile, laid out like today's page.
-- Still to do, in this order: group tags, the song and the living portrait on
-  the profile, name colours, a person's status on their page, confirming a
-  person, the recovery key (make, change, start over), key
-  files, create account, QR sign-in, the sign-in page itself, settings pages
-  that belong to the account, OAuth sign-ins that renew themselves.
-- The new engine doesn't say yet when someone's device isn't confirmed (the
-  red shield in the header).
+- 2026-12-28, all checked by "Rust core" and the picture tests, none of it
+  tried on a phone:
+  - `core_tags.dart` (`CoreTags`), `core_quiet.dart`: group tags, the same
+    messages as `VibeMemberTags`. A tag is asked for when its person is first
+    seen. Not taken over: tags that very old versions left readable in the
+    member event.
+  - `CorePerson.role`; `core_tag_chips.dart` draws roles and tags by names.
+  - `core_me.dart`: name colours, the pill, group tag, living portrait,
+    Connections. `VibeConnections.join` / `leave`: an account on the new
+    engine says what you play, beside today's.
+  - `core_person.dart` (`CorePersonPane`): someone's page. Not there yet:
+    "Member since" (step 8).
+  - Confirming a person: `CoreConfirmPane.ask`, `CoreAccount.trust` and
+    `strangers`, `core_shield.dart` in the header. Two things had to change:
+    the library's answers waited for the other sync's long poll (our patch,
+    `send_outgoing_verifications`), and the chat it goes through has to be
+    followed (`_near`), since the list only gets each chat's newest message.
+  - `core_recovery.dart`, `CoreKeys.recovery` / `create` / `change` /
+    `startOver`. On servers with their own account page starting over isn't
+    possible from Keepr yet (`CoreTrouble.elsewhere`).
+- Still to do, in this order: key files, create account, QR sign-in, the
+  sign-in page itself, settings pages that belong to the account, OAuth
+  sign-ins that renew themselves (and starting over there).
 
 ## Tablets, as built (2026-12-26)
 

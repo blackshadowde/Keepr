@@ -336,6 +336,8 @@ class CoreMessage {
         : null;
     final kind = like?.kind;
     final type = kind is rust.MessageMsgLikeKind ? kind.content.msgType : null;
+    // someone wants to compare pictures: that opens a pane of its own
+    if (type != null && coreComparing(type)) return null;
     final thread = like?.threadSummary;
     final last = thread?.latestEvent();
     final extra = note == null ? _marks(e) : const <String, Object?>{};
