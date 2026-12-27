@@ -977,9 +977,17 @@ void main() {
       room.close();
       expect(await max.groupsWith(lea.id), 1);
       Future<void> hears(bool on) async {
-        for (var i = 0; i < 100; i++) {
-          if ((await max.blocked()).contains(lea.id) == on) return;
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect((await max.blocked()).contains(lea.id), on);
+        // and the server knows: it comes back from there
+        for (var i = 0; i < 120; i++) {
+          final kept = await max.kept('m.ignored_user_list');
+          final all = kept?['ignored_users'];
+          if ((all is Map && all.containsKey(lea.id)) == on) {
+            // ignore: avoid_print
+            print('blocked $on after ${i / 2} s');
+            return;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
         }
         fail('blocked never became $on');
       }

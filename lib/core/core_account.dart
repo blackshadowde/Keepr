@@ -1007,14 +1007,22 @@ class CoreAccount
   }
 
   /// People whose messages and invites don't reach you.
-  Future<Set<String>> blocked() =>
-      _do(() async => {...await _client.ignoredUsers()});
+  Future<Set<String>> blocked() => _do(() async {
+    final known = {...await _client.ignoredUsers()};
+    // the server's word on a change made here can take a while
+    for (final e in _blocks.entries) {
+      e.value ? known.add(e.key) : known.remove(e.key);
+    }
+    return known;
+  });
+  final _blocks = <String, bool>{};
 
-  Future<void> block(String person, bool on) => _do(
-    () => on
+  Future<void> block(String person, bool on) => _do(() async {
+    await (on
         ? _client.ignoreUser(userId: person)
-        : _client.unignoreUser(userId: person),
-  );
+        : _client.unignoreUser(userId: person));
+    _blocks[person] = on;
+  });
 
   /// How many groups you're both in, from what this phone knows.
   Future<int> groupsWith(String person) => _do(() async {
