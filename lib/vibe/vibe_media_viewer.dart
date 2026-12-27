@@ -11,6 +11,8 @@ import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart' show VibeSettingsRow;
 import 'package:vibe/vibe/vibe_stable_id.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:flutter/material.dart';
@@ -23,24 +25,33 @@ import 'package:matrix/matrix.dart';
 class VibeMediaViewer extends StatefulWidget {
   final List<Event> events;
   final int initial;
+
+  /// Photos sent together: Save offers all of them.
+  final bool together;
   const VibeMediaViewer({
     required this.events,
     required this.initial,
+    this.together = false,
     super.key,
   });
 
   static Future<void> open(
     BuildContext context,
     List<Event> events,
-    int index,
-  ) => Navigator.of(context, rootNavigator: true).push(
+    int index, {
+    bool together = false,
+  }) => Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder(
       opaque: false,
       barrierColor: Colors.black,
       transitionDuration: const Duration(milliseconds: 260),
       reverseTransitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (_, _, _) =>
-          VibeMediaViewer(events: events, initial: index),
+          VibeMediaViewer(
+            events: events,
+            initial: index,
+            together: together,
+          ),
       transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(
@@ -112,6 +123,40 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
     super.dispose();
   }
 
+  /// This one, or all that came with it.
+  Future<void> _save(Event event) async {
+    final events = widget.events;
+    if (!widget.together || events.length < 2) {
+      return VibeMediaSaver.save(context, event);
+    }
+    final all = await showVibeSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VibeSettingsRow(
+              icon: Icons.photo_rounded,
+              title: 'Save this photo',
+              onTap: () => Navigator.of(ctx).pop(false),
+            ),
+            VibeSettingsRow(
+              icon: Icons.photo_library_rounded,
+              title: 'Save all ${events.length}',
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (all == null || !mounted) return;
+    all
+        ? await VibeSaveAll.run(context, VibeMediaSaver.jobs(events))
+        : await VibeMediaSaver.save(context, event);
+  }
+
   void _centerStrip() {
     if (!_strip.hasClients) return;
     final w = MediaQuery.sizeOf(context).width;
@@ -172,7 +217,7 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
                       color: Colors.white,
                     ),
                     tooltip: 'Save to gallery',
-                    onPressed: () => VibeMediaSaver.save(context, event),
+                    onPressed: () => _save(event),
                   ),
                   IconButton(
                     icon: const Icon(Icons.share_rounded, color: Colors.white),

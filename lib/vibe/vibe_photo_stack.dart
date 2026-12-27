@@ -9,7 +9,9 @@ import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/utils/date_time_extension.dart';
+import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_media_viewer.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_message.dart';
 import 'package:vibe/vibe/vibe_message_orbit.dart';
 import 'package:vibe/utils/string_color.dart';
@@ -177,7 +179,12 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
                   // swipe the top photo away to flip to the next (or back)
                   VibeNoBackSwipe(
                     child: GestureDetector(
-                    onTap: () => VibeMediaViewer.open(context, events, _i),
+                    onTap: () => VibeMediaViewer.open(
+                      context,
+                      events,
+                      _i,
+                      together: true,
+                    ),
                     // hold: the same menu round the photo as for a message,
                     // and slide onto an action without lifting
                     onLongPressStart: onLongPress == null
@@ -280,10 +287,21 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
           ..._reactions(context),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-            child: Text(
-              '${events.length} photos · '
-              '${last.originServerTs.localizedTimeShort(context)}',
-              style: TextStyle(fontSize: 11, height: 1.2, color: quiet),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                // theirs: all of them into the gallery at once
+                if (!own) VibeSaveAllButton(
+                  jobs: VibeMediaSaver.jobs(events),
+                  ink: look.ink,
+                ),
+                Text(
+                  '${events.length} photos · '
+                  '${last.originServerTs.localizedTimeShort(context)}',
+                  style: TextStyle(fontSize: 11, height: 1.2, color: quiet),
+                ),
+              ],
             ),
           ),
         ],
