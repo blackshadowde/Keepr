@@ -130,8 +130,27 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-27.
 
+- On `vibe-next` (2026-12-27), not built yet:
+  - Tablets in the normal app: `vibe_panes.dart` (`VibePanes` the frame, used
+    by `TwoColumnLayout`; `VibePanes.of` the right pane's width; `over` the
+    home's person / space / + page shown in the right pane; `VibeSide` a chat
+    and its details; `VibeColumns` two columns; `VibeNoChat`). Pages switch to
+    two columns by their own width (`VibePanes.wide`), not the screen's.
+    Settings' right side starts with `VibeSetStatusPage(beside: true)`.
+    The owner picked profile A ("Every page on a big screen" on the canvas).
+    Not built from those boards yet: search results beside the chat, a call
+    with its chat, the photo page's strip.
+  - `VibeBakedPhoto` (`vibe_baked_photo.dart`): the chat's photo wallpaper,
+    worked out once. `VibePanes.big` turns heavy effects off.
+  - `AppSettings.vibeBubbles`: a bubble per message instead of `VibeCards`.
+  - `ChatController.withOne`: the hold menu's actions on one message, without
+    `selectMode`.
+  - Waiting for the owner: the drop menu (a drop leaves the message and turns
+    into the menu, instead of the deck of cards) and the black and red ribbon
+    for a device that isn't verified. Working preview: private artifact "Drop
+    menu and warning ribbon"; its `drop()` is the shape to port.
 - On `vibe-next` (2026-12-26), after 3.1.184:
   - Photos and videos sit in the message's card (`VibeCards.inCard`,
     `mediaSize`; the round picture cuts into the photo's corner:
