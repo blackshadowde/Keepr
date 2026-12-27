@@ -5,6 +5,8 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-27
 
+- Photos sent together: Save all under the stack puts them in your gallery one after another, says how far it is, and offers the rest again if some didn't work. Opened full screen, Save asks for this photo or all of them. Saved photos and videos go in an album called Keepr ([1789e2e4a](https://github.com/blackshadowde/keepr/commit/1789e2e4aae251fa8cbbe372d85c36c9ab47afee))
+- Separate bubbles: the sender's picture sits at the bottom corner of their last bubble like a tail, each bubble is as wide as its words, and yours go without your picture ([1d04c7e6a](https://github.com/blackshadowde/keepr/commit/1d04c7e6af4b5b66e94bf508d1fa491fa9693731))
 - Customisation > Messages: messages in a row show as one card, or each in a bubble of its own, with a small picture of both to pick from ([abea2d9bd](https://github.com/blackshadowde/keepr/commit/abea2d9bd6e882915e4dd4eab9eeb4c7839646dd))
 - Deleting a message no longer puts the chat in selection mode while it goes, and the messages above and below it close their corners round the gap. Picking another message meanwhile can't change which one is deleted ([abea2d9bd](https://github.com/blackshadowde/keepr/commit/abea2d9bd6e882915e4dd4eab9eeb4c7839646dd))
 - Tablets: the chats stay on the left and the open chat has a rounded pane of its own; a chat's details open beside it, or slide over it when the tablet is upright ([9af1ab721](https://github.com/blackshadowde/keepr/commit/9af1ab721137c825f54cbfa99553c9d8a2be3d41))
