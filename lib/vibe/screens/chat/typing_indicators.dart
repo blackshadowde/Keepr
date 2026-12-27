@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:vibe/vibe/screens/chat/chat.dart';
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:flutter/material.dart';
@@ -140,6 +141,7 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
             timeline != null &&
             shown != null &&
             shown.senderId == typingUsers.single.id &&
+            !AppSettings.vibeBubbles.value &&
             VibeCards.inCard(shown, timeline);
         final id = joins ? shown.eventId : null;
         if (VibeCards.continuing.value != id) {

@@ -14,6 +14,7 @@ import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_updates_page.dart';
 import 'package:async/async.dart';
 import 'package:vibe/config/setting_keys.dart';
+import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -112,6 +113,11 @@ class SettingsView extends StatelessWidget {
     final client = Matrix.of(context).client;
     final sub = VibeSettingsStyle.text2(context);
     final font = Theme.of(context).textTheme.bodyLarge ?? const TextStyle();
+    // on a tablet the open page is marked in the list
+    final beside = VibeThemes.isColumnMode(context);
+    final at = beside ? GoRouterState.of(context).uri.path : '';
+    bool open(String page) => at.startsWith('/rooms/settings/$page');
+    final you = at == '/rooms/settings';
 
     return VibeSettingsTheme(
       child: Builder(
@@ -132,7 +138,9 @@ class SettingsView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: VibePressable(
                     child: Material(
-                      color: VibeSettingsStyle.card(context),
+                      color: you
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : VibeSettingsStyle.card(context),
                       borderRadius: BorderRadius.circular(24),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -236,6 +244,7 @@ class SettingsView extends StatelessWidget {
                 VibeSettingsRow(
                   icon: Icons.shield_rounded,
                   title: 'Security & sign-in',
+                  open: open('security'),
                   onTap: () => context.go('/rooms/settings/security'),
                 ),
                 VibeSettingsRow(
@@ -245,6 +254,7 @@ class SettingsView extends StatelessWidget {
                   dot: backupOk
                       ? VibeSettingsStyle.ok(context)
                       : Theme.of(context).colorScheme.error,
+                  open: open('vibe-encryption'),
                   onTap: () => context.go('/rooms/settings/vibe-encryption'),
                 ),
                 VibeSettingsRow(
@@ -260,11 +270,13 @@ class SettingsView extends StatelessWidget {
                 VibeSettingsRow(
                   icon: Icons.notifications_none_rounded,
                   title: 'Notifications',
+                  open: open('notifications'),
                   onTap: () => context.go('/rooms/settings/notifications'),
                 ),
                 VibeSettingsRow(
                   icon: Icons.palette_rounded,
                   title: 'Customisation',
+                  open: open('style'),
                   onTap: () => context.go('/rooms/settings/style'),
                 ),
                 if (VibeNearby.supported)
@@ -281,6 +293,7 @@ class SettingsView extends StatelessWidget {
                 VibeSettingsRow(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Chats & storage',
+                  open: open('chat'),
                   onTap: () => context.go('/rooms/settings/chat'),
                 ),
                 VibeSettingsRow(
@@ -323,7 +336,8 @@ class SettingsView extends StatelessWidget {
                   VibeSettingsRow(
                     icon: Icons.info_outline_rounded,
                     title: 'About Keepr',
-                    onTap: () => context.go('/rooms/settings/vibe-about'),
+                    open: open('vibe-about'),
+                  onTap: () => context.go('/rooms/settings/vibe-about'),
                   ),
                 ],
               ),

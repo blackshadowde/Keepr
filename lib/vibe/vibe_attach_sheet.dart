@@ -3,11 +3,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_contact_share.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
@@ -21,6 +23,7 @@ import 'package:vibe/vibe/vibe_updater.dart';
 abstract class VibeAttachSheet {
   static Future<void> show(BuildContext context, ChatController controller) {
     controller.inputFocus.unfocus();
+    if (VibePanes.of(context) != null) return _byTheButton(context, controller);
     return showVibeSheet<void>(
       sheetAnimationStyle: vibeSheetStyle,
       context: context,
@@ -35,6 +38,78 @@ abstract class VibeAttachSheet {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => _AttachSheet(controller: controller),
+    );
+  }
+
+  /// On a tablet: a small pane that grows out of the + button, instead of
+  /// one across the screen.
+  static Future<void> _byTheButton(
+    BuildContext context,
+    ChatController controller,
+  ) {
+    VibeHaptics.light();
+    final screen = MediaQuery.sizeOf(
+      Navigator.of(context, rootNavigator: true).context,
+    );
+    final box = controller.attachKey.currentContext?.findRenderObject();
+    final at = box is RenderBox && box.hasSize
+        ? box.localToGlobal(box.size.topCenter(Offset.zero))
+        : Offset(screen.width - 100, screen.height - 80);
+    const width = 440.0;
+    final right = (screen.width - at.dx - 60).clamp(
+      12.0,
+      math.max(12.0, screen.width - width - 12),
+    );
+    final height = math.min(520.0, at.dy - 40);
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black.withValues(alpha: .28),
+      transitionDuration: const Duration(milliseconds: 320),
+      pageBuilder: (context, _, _) => Stack(
+        children: [
+          Positioned(
+            right: right,
+            bottom: screen.height - at.dy + 12,
+            width: width,
+            height: height,
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              elevation: 12,
+              borderRadius: BorderRadius.circular(30),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: _AttachSheet(controller: controller),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      transitionBuilder: (context, a, _, child) {
+        final t = CurvedAnimation(
+          parent: a,
+          curve: const Cubic(.2, 0, 0, 1),
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: t,
+          child: ScaleTransition(
+            scale: Tween(begin: .82, end: 1.0).animate(t),
+            // out of the button
+            alignment: Alignment(
+              at.dx / screen.width * 2 - 1,
+              at.dy / screen.height * 2 - 1,
+            ),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

@@ -16,6 +16,7 @@ import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_theme_picker.dart';
 import 'package:vibe/vibe/vibe_theme_reveal.dart';
+import 'package:vibe/vibe/vibe_bubble_pick.dart';
 import 'package:vibe/vibe/vibe_wallpaper.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/widgets/settings_switch_list_tile.dart';
@@ -241,7 +242,37 @@ class _VibeStylePageState extends State<VibeStylePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= 760;
+      final page = _page(context, wide);
+      if (!wide) return page;
+      // on a big screen the preview stays beside the choices
+      return ColoredBox(
+        color: VibeSettingsStyle.page(context),
+        child: Row(
+          children: [
+            Expanded(child: page),
+            SizedBox(
+              width: 340,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 76, 20, 20),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: _LivePreview(
+                    client: Matrix.of(context).client,
+                    size: VibeTextSize.value,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _page(BuildContext context, bool wide) {
     final client = Matrix.of(context).client;
     final tc = ThemeController.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -280,6 +311,9 @@ class _VibeStylePageState extends State<VibeStylePage> {
           ],
         ),
         const VibeSectionLabel('Messages'),
+        // one card for messages in a row, or a bubble each
+        VibeBubblePick(onChanged: () => setState(() {})),
+        const SizedBox(height: 10),
         StreamBuilder(
           stream: client.onSync.stream.where(
             (syncUpdate) =>
@@ -339,7 +373,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
         VibeGroups(
           children: [
             // Looks exactly like a Keepr chat.
-            VibeTextSizePreview(size: VibeTextSize.value),
+            if (!wide) VibeTextSizePreview(size: VibeTextSize.value),
             // Telegram's Text size: 12–30, default 16; only message text
             // changes (names and times keep their size).
             ListTile(
@@ -409,4 +443,47 @@ class _VibeStylePageState extends State<VibeStylePage> {
       ],
     );
   }
+}
+
+/// The chat as it looks now, on its wallpaper, beside the choices.
+class _LivePreview extends StatelessWidget {
+  final Client client;
+  final int size;
+  const _LivePreview({required this.client, required this.size});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: VibeWallpaper.version,
+    builder: (context, _, _) {
+      final config = client.applicationAccountConfig;
+      final cs = Theme.of(context).colorScheme;
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: ColoredBox(
+          color: cs.surfaceContainerLowest,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: VibeWallpaper.painted
+                    ? const VibeWallpaperPaint()
+                    : VibeWallpaper.photo(config)
+                    ? VibeWallpaperPhoto(
+                        uri: config.wallpaperUrl!,
+                        opacity: config.wallpaperOpacity ?? 0.5,
+                        blur: config.wallpaperBlur ?? 3.0,
+                        width: 320,
+                        height: 460,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 150, 0, 20),
+                child: VibeTextSizePreview(size: size, bare: true),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

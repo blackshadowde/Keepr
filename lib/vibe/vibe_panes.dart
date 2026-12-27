@@ -19,6 +19,21 @@ class VibePanes extends StatelessWidget {
   final Widget page;
   const VibePanes({required this.list, required this.page, super.key});
 
+  /// A page has room for two columns.
+  static const wide = 640.0;
+
+  /// A page of the list's (a person, a space, +), shown in the right pane.
+  static final over = ValueNotifier<Widget?>(null);
+
+  /// Puts [page] in the right pane once this frame is done.
+  static void put(Widget? page) {
+    if (page == null && over.value == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => over.value = page);
+  }
+
+  /// Even space at the sides of a wide page, so it's never stretched.
+  static double margin(double width) => math.max(0, (width - 900) / 2);
+
   /// The width of the right pane, for what's in it.
   static double? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_Pane>()?.width;
@@ -70,7 +85,17 @@ class VibePanes extends StatelessWidget {
                         bottom: math.max(0, mq.viewInsets.bottom - edge.bottom),
                       ),
                     ),
-                    child: page,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        page,
+                        ValueListenableBuilder<Widget?>(
+                          valueListenable: over,
+                          builder: (context, w, _) =>
+                              w ?? const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -80,6 +105,26 @@ class VibePanes extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Two columns side by side on a wide page.
+class VibeColumns extends StatelessWidget {
+  final List<Widget> left, right;
+  const VibeColumns({required this.left, required this.right, super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final side in [left, right])
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: side,
+          ),
+        ),
+    ],
+  );
 }
 
 class _Pane extends InheritedWidget {

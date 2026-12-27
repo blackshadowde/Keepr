@@ -48,6 +48,7 @@ import 'package:vibe/vibe/vibe_live_line.dart' show VibeLiveLine;
 import 'package:vibe/vibe/vibe_living_portrait.dart'
     show VibeLivingPortrait, VibePortrait;
 import 'package:vibe/vibe/vibe_pq.dart' show VibePq;
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart'
     show
         VibeCard,
@@ -184,7 +185,15 @@ class VibeDmDetail extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _page(context, box.maxWidth),
+  );
+
+  Widget _page(BuildContext context, double width) {
+    // room for the picture beside the words, and for two columns
+    final wide = width >= VibePanes.wide;
+    final side = wide ? 208.0 : 96.0;
+    final round = BorderRadius.circular(wide ? 34 : 28);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final name = room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
@@ -198,7 +207,7 @@ class VibeDmDetail extends StatelessWidget {
         ? room.notificationCount
         : (room.markedUnread ? 1 : 0);
     // communities you both are in
-    final shared = other == null || group
+    final common = other == null || group
         ? const <String>[]
         : [
             for (final s in VibeCommunities.joined(room.client))
@@ -237,46 +246,7 @@ class VibeDmDetail extends StatelessWidget {
       ),
     );
 
-    return Material(
-      // the settings look: soft cards on the page colour
-      color: VibeSettingsStyle.page(context),
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.only(
-            bottom: 24 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: vibeCascadeAll([
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                children: [
-                  VibeRoundButton(
-                    icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
-                    onTap: onBack,
-                  ),
-                  const Spacer(),
-                  if (!invited)
-                    VibeRoundButton(
-                      icon: Icons.more_horiz_rounded,
-                      tooltip: 'More',
-                      onTap: () => VibeChatActions.show(
-                        context,
-                        room,
-                        onOpen: onOpenChat,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // the name big on the left, the picture on the right
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
+    final who = GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: profile,
                       child: Column(
@@ -320,8 +290,8 @@ class VibeDmDetail extends StatelessWidget {
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 30,
+                            style: TextStyle(
+                              fontSize: wide ? 38 : 30,
                               height: 1.12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.4,
@@ -400,12 +370,10 @@ class VibeDmDetail extends StatelessWidget {
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  // a living portrait when they picked one (it plays with
-                  // your finger); otherwise the picture, tap for profile
-                  GestureDetector(
+                    );
+    // a living portrait when they picked one (it plays with your finger);
+    // otherwise the picture, tap for profile
+    final picture = GestureDetector(
                     onTap: invited
                         ? null
                         : group
@@ -419,10 +387,10 @@ class VibeDmDetail extends StatelessWidget {
                       room: room,
                       size: 20,
                       child: SizedBox.square(
-                        dimension: 96,
+                        dimension: side,
                         child: living
                             ? ClipRRect(
-                                borderRadius: BorderRadius.circular(28),
+                                borderRadius: round,
                                 child: VibeLivingPortrait(
                                   uri: room.avatar,
                                   client: room.client,
@@ -432,25 +400,16 @@ class VibeDmDetail extends StatelessWidget {
                             : Avatar(
                                 mxContent: room.avatar,
                                 name: name,
-                                size: 96,
-                                borderRadius: BorderRadius.circular(28),
+                                size: side,
+                                borderRadius: round,
                                 animated: true,
                                 client: room.client,
                               ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (invited)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
-                child: _ApprovalBanner(room: room, name: name),
-              )
-            else ...[
-              // Call and Video side by side, then Mute and Search
-              Padding(
+                  );
+    // Call and Video side by side, then Mute and Search
+    final actions = Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
                 child: Row(
                   children: [
@@ -508,10 +467,11 @@ class VibeDmDetail extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              // their status, and the song while they listen to music
+              );
+    final news = <Widget>[
+      // their status, and the song while they listen to music
               if (!group && other != null) _Now(room: room, userId: other),
-              // from the home's pane: the chat itself, with what's new
+      // from the home's pane: the chat itself, with what's new
               if (!settings)
                 StreamBuilder<Object?>(
                   stream: room.client.onSync.stream.where(
@@ -536,7 +496,7 @@ class VibeDmDetail extends StatelessWidget {
                     ],
                   ),
                 ),
-              // threads made from messages, until they're closed
+      // threads made from messages, until they're closed
               ValueListenableBuilder<int>(
                 valueListenable: VibeThreads.revision,
                 builder: (context, _, _) {
@@ -591,6 +551,8 @@ class VibeDmDetail extends StatelessWidget {
                   );
                 },
               ),
+    ];
+    final shared = <Widget>[
               const VibeSectionLabel('Shared'),
               VibeCard(
                 children: [
@@ -615,14 +577,16 @@ class VibeDmDetail extends StatelessWidget {
                     title: 'Starred',
                     onTap: () => open(_Kind.starred),
                   ),
-                  if (shared.isNotEmpty)
+                  if (common.isNotEmpty)
                     VibeSettingsRow(
                       icon: Icons.diamond_rounded,
-                      title: 'In ${shared.join(', ')}',
+                      title: 'In ${common.join(', ')}',
                       chevron: false,
                     ),
                 ],
               ),
+    ];
+    final members = <Widget>[
               if (group) ...[
                 const VibeSectionLabel('Members'),
                 VibeCard(
@@ -667,6 +631,8 @@ class VibeDmDetail extends StatelessWidget {
                   ],
                 ),
               ],
+    ];
+    final rest = <Widget>[
               if (settings) _ChatSettings(room: room),
               if (group)
                 VibeCard(
@@ -689,6 +655,92 @@ class VibeDmDetail extends StatelessWidget {
                       ),
                   ],
                 ),
+    ];
+
+    return Material(
+      // the settings look: soft cards on the page colour
+      color: VibeSettingsStyle.page(context),
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            VibePanes.margin(width),
+            0,
+            VibePanes.margin(width),
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: vibeCascadeAll([
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                children: [
+                  VibeRoundButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: onBack,
+                  ),
+                  const Spacer(),
+                  if (!invited)
+                    VibeRoundButton(
+                      icon: Icons.more_horiz_rounded,
+                      tooltip: 'More',
+                      onTap: () => VibeChatActions.show(
+                        context,
+                        room,
+                        onOpen: onOpenChat,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // the name big on the left, the picture on the right; with room,
+            // the picture first and Call beside it
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, wide ? 14 : 10, 20, 0),
+              child: Row(
+                children: wide
+                    ? [
+                        picture,
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              who,
+                              if (!invited)
+                                Transform.translate(
+                                  offset: const Offset(-16, 0),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 440,
+                                    ),
+                                    child: actions,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ]
+                    : [
+                        Expanded(child: who),
+                        const SizedBox(width: 14),
+                        picture,
+                      ],
+              ),
+            ),
+            if (invited)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+                child: _ApprovalBanner(room: room, name: name),
+              )
+            else if (wide)
+              VibeColumns(left: [...shared, ...members], right: [...news, ...rest])
+            else ...[
+              actions,
+              ...news,
+              ...shared,
+              ...members,
+              ...rest,
             ],
           ]),
         ),

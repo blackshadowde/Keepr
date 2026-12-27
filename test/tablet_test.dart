@@ -22,7 +22,9 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
 import 'package:vibe/vibe/vibe_baked_photo.dart';
+import 'package:vibe/vibe/vibe_bubble_pick.dart';
 import 'package:vibe/vibe/vibe_dm_detail.dart';
+import 'package:vibe/vibe/vibe_set_status.dart';
 import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/widgets/matrix.dart';
 
@@ -40,6 +42,17 @@ void main() {
     await AppSettings.vibeBootIntro.setItem(false);
     final base = await prepareTestClient();
     client = _Me(base.database);
+    // the wallpaper's drift asks for the sensors
+    const sensors = 'dev.fluttercommunity.plus/sensors';
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        const MethodChannel('$sensors/method'),
+        (_) async => null,
+      )
+      ..setMockStreamHandler(
+        const EventChannel('$sensors/user_accel'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
     for (final (family, files) in [
       (
         'GoogleSansFlex',
@@ -173,6 +186,57 @@ void main() {
     await shot(tester, 'chatt-3');
     expect(find.byType(VibeDmDetail), findsOneWidget);
     expect(problems, everyElement(isNull));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('a person, and the look of messages', (tester) async {
+    tester.view.physicalSize = const Size(1400, 920);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final room = Room(
+      id: RoomId('!p:x.org'),
+      client: client,
+      membership: Membership.join,
+    );
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: VibePanes(
+            list: list,
+            page: VibeDmDetail(room: room, onBack: () {}, onOpenChat: () {}),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    final problem = tester.takeException();
+    await shot(tester, 'chatt-5');
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: VibePanes(
+            list: list,
+            page: VibeSetStatusPage(client: client, beside: true),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    final other = tester.takeException();
+    await shot(tester, 'chatt-6');
+    expect([problem, other], everyElement(isNull));
+    await tester.pumpWidget(
+      app(const Scaffold(body: Center(child: VibeBubblePick()))),
+    );
+    await settle(tester);
+    await shot(tester, 'chatt-7');
+    await tester.tap(find.text('Separate bubbles'));
+    await settle(tester);
+    expect(AppSettings.vibeBubbles.value, isTrue);
+    await tester.tap(find.text('One card'));
+    await settle(tester);
+    expect(AppSettings.vibeBubbles.value, isFalse);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });

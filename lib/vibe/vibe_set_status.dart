@@ -6,7 +6,9 @@ import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_profile_cache.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/widgets/avatar.dart';
+import 'package:vibe/config/themes.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:vibe/vibe/vibe_member_tags.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
@@ -178,15 +180,27 @@ class VibeRingAvatar extends StatelessWidget {
 /// with emoji, and "Clear at".
 class VibeSetStatusPage extends StatefulWidget {
   final Client client;
-  const VibeSetStatusPage({required this.client, super.key});
 
-  static Future<void> open(BuildContext context, Client client) =>
-      Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => VibeSetStatusPage(client: client),
-        ),
-      );
+  /// Beside the settings on a tablet: it stays open.
+  final bool beside;
+  const VibeSetStatusPage({
+    required this.client,
+    this.beside = false,
+    super.key,
+  });
+
+  static Future<void> open(BuildContext context, Client client) async {
+    if (VibeThemes.isColumnMode(context)) {
+      GoRouter.of(context).go('/rooms/settings');
+      return;
+    }
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => VibeSetStatusPage(client: client),
+      ),
+    );
+  }
 
   @override
   State<VibeSetStatusPage> createState() => _VibeSetStatusPageState();
@@ -414,7 +428,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
     if (!clear && text.isEmpty && !_hadStatus) {
       // only the name changed
       VibeHaptics.light();
-      if (mounted) Navigator.of(context).pop();
+      _done();
       messenger.showSnackBar(const SnackBar(content: Text('Saved'), duration: Duration(seconds: 2)));
       return;
     }
@@ -427,7 +441,8 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
           );
     final n = await VibeStatus.publish(widget.client, s);
     VibeHaptics.light();
-    if (mounted) Navigator.of(context).pop();
+    _hadStatus = !clearing;
+    _done();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -440,6 +455,16 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  /// Saved: the page closes, or stays where it is beside the settings.
+  void _done() {
+    if (!mounted) return;
+    if (widget.beside) {
+      setState(() => _saving = false);
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   /// Your name and its colours, in a pane (the pencil by your name).
@@ -543,11 +568,17 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
     valueListenable: VibePortrait.changes,
     builder: (context, _, _) => VibePortraitTheme(
       on: VibePortrait.mine.on,
-      child: Builder(builder: _page),
+      child: LayoutBuilder(
+        builder: (context, box) => Builder(
+          builder: (context) => _page(context, box.maxWidth),
+        ),
+      ),
     ),
   );
 
-  Widget _page(BuildContext context) {
+  Widget _page(BuildContext context, double width) {
+    // room for the picture beside your name, and for two columns
+    final wide = width >= VibePanes.wide;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final living = VibePortrait.mine.on;
@@ -593,7 +624,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
       ),
     );
     Widget box(Widget child, {double top = 12}) => Container(
-      margin: EdgeInsets.fromLTRB(16, top, 16, 0),
+      margin: EdgeInsets.fromLTRB(16, wide ? 12 : top, 16, 0),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(24)),
       child: child,
@@ -647,34 +678,10 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
               : (p?.displayName?.isNotEmpty ?? false)
               ? p!.displayName!
               : (userId.localpart ?? userId);
-          return Stack(
-            children: [
-              ListView(
-                controller: _scroll,
-                padding: EdgeInsets.zero,
-                children: [
-                  // a soft wash behind your picture, your name and your ID
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: living ? null : RadialGradient(
-                        center: Alignment.topCenter,
-                        radius: 1.25,
-                        colors: [
-                          Color.lerp(cs.primary, cs.surface, 0.45)!,
-                          cs.primaryContainer.withValues(alpha: 0.85),
-                          cs.surface,
-                        ],
-                        stops: const [0, 0.45, 1],
-                      ),
-                    ),
-                    padding: EdgeInsets.only(top: top + 60, bottom: 28),
-                    child: Column(
-                      children: [
-                        // your picture in a rounded square: a living portrait
-                        // or the photo (an animated one plays); the camera,
-                        // or tapping the photo, changes it
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // your picture in a rounded square: a living portrait or the photo
+          // (an animated one plays); the camera, or tapping the photo, changes it
+          final picture = Padding(
+                          padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 16),
                           child: AspectRatio(
                             aspectRatio: 1,
                             child: Stack(
@@ -725,13 +732,13 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
+                        );
+          final names = <Widget>[
                         // your name: tap to change it and its colours
                         GestureDetector(
                           onTap: _editName,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 24),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -740,7 +747,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                     VibeNameStyle.compose(name, _style),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                                    style: TextStyle(fontSize: wide ? 38 : 24, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -754,7 +761,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                         GestureDetector(
                           onTap: () => _copy(userId, 'Copied'),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 24),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -785,11 +792,9 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  // status: what you're up to, and when it clears
-                  box(
+          ];
+          // status: what you're up to, and when it clears
+          final statusBox = box(
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
@@ -870,9 +875,9 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                       ),
                     ),
                     top: 0,
-                  ),
-                  // your Keepr ID: the code right here, with Share and Copy link
-                  box(
+                  );
+          // your Keepr ID: the code right here, with Share and Copy link
+          final idBox = box(
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -967,8 +972,8 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                         ],
                       ),
                     ),
-                  ),
-                  box(
+                  );
+          final optionsBox = box(
                     Column(
                       children: [
                         row(
@@ -1007,8 +1012,8 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                         ),
                       ],
                     ),
-                  ),
-                  box(
+                  );
+          final moreBox = box(
                     Column(
                       children: [
                         // the music services you share what you play from
@@ -1017,6 +1022,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                           'Connections',
                           onTap: () => VibeScrobblersPage.open(context),
                         ),
+                        if (!widget.beside)
                         row(
                           Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
                           'Settings',
@@ -1028,7 +1034,67 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                         ),
                       ],
                     ),
+                  );
+          return Stack(
+            children: [
+              ListView(
+                controller: _scroll,
+                padding: EdgeInsets.symmetric(
+                  horizontal: VibePanes.margin(width),
+                ),
+                children: [
+                  if (wide)
+                    // beside your picture: your name, ID and connection
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16, top + 24, 16, 12),
+                      child: Row(
+                        children: [
+                          SizedBox.square(dimension: 232, child: picture),
+                          const SizedBox(width: 26),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: names,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                  // a soft wash behind your picture, your name and your ID
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: living ? null : RadialGradient(
+                        center: Alignment.topCenter,
+                        radius: 1.25,
+                        colors: [
+                          Color.lerp(cs.primary, cs.surface, 0.45)!,
+                          cs.primaryContainer.withValues(alpha: 0.85),
+                          cs.surface,
+                        ],
+                        stops: const [0, 0.45, 1],
+                      ),
+                    ),
+                    padding: EdgeInsets.only(top: top + 60, bottom: 28),
+                    child: Column(
+                      children: [
+                        picture,
+                        const SizedBox(height: 14),
+                        ...names,
+                      ],
+                    ),
                   ),
+                  if (wide)
+                    VibeColumns(
+                      left: [statusBox, optionsBox],
+                      right: [idBox, moreBox],
+                    )
+                  else ...[
+                    statusBox,
+                    idBox,
+                    optionsBox,
+                    moreBox,
+                  ],
                   SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
                 ],
               ),
@@ -1044,6 +1110,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                   padding: EdgeInsets.fromLTRB(12, top + 6, 12, 6),
                   child: Row(
                     children: [
+                      if (!widget.beside)
                       VibePressable(
                         scale: 0.9,
                         child: Material(

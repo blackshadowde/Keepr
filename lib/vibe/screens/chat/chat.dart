@@ -280,7 +280,22 @@ class ChatController extends State<ChatPageWithRoom>
   bool get showScrollDownButton =>
       _scrolledUp || timeline?.allowNewEvent == false;
 
-  bool get selectMode => selectedEvents.isNotEmpty;
+  bool get selectMode => selectedEvents.isNotEmpty && !_oneOff;
+
+  /// The hold menu works on one message for a moment: no selection bar.
+  bool _oneOff = false;
+
+  /// Runs a selection's action on just [event].
+  Future<void> withOne(Event event, FutureOr<void> Function() action) async {
+    _oneOff = true;
+    selectedEvents = [event];
+    try {
+      await action();
+    } finally {
+      _oneOff = false;
+      selectedEvents = [];
+    }
+  }
 
   final int _loadHistoryCount = 100;
 
@@ -1513,8 +1528,10 @@ class ChatController extends State<ChatPageWithRoom>
     }
   }
 
-  Future<void> redactEventsAction() async {
-    final reasonInput = selectedEvents.any((event) => event.status.isSent)
+  Future<void> redactEventsAction({Event? only}) async {
+    // these ones, whatever is picked while they're on their way out
+    final going = only != null ? [only] : [...selectedEvents];
+    final reasonInput = going.any((event) => event.status.isSent)
         ? await showTextInputDialog(
             context: context,
             title: L10n.of(context).redactMessage,
@@ -1531,7 +1548,9 @@ class ChatController extends State<ChatPageWithRoom>
     if (reasonInput == null) return;
     final reason = reasonInput.isEmpty ? null : reasonInput;
     if (!mounted) return;
-    final slashed = selectedEvents.map((e) => e.eventId).toList();
+    final slashed = going.map((e) => e.eventId).toList();
+    // the bar and the circles go before the message does
+    if (only == null) setState(selectedEvents.clear);
     // Bujji sweeps it away, broom in hand until it's gone
     BujjiLife.use('delete');
     BujjiLife.begin('delete', max: const Duration(minutes: 1));
@@ -1540,15 +1559,15 @@ class ChatController extends State<ChatPageWithRoom>
     await showFutureLoadingDialog(
       context: context,
       futureWithProgress: (onProgress) async {
-        final count = selectedEvents.length;
-        for (final (i, event) in selectedEvents.indexed) {
+        final count = going.length;
+        for (final (i, event) in going.indexed) {
           onProgress(i / count);
           if (event.status.isSent) {
             if (event.canRedact) {
               await event.redactEvent(reason: reason);
             } else {
               final client = currentRoomBundle.firstWhere(
-                (cl) => selectedEvents.first.senderId == cl!.userID,
+                (cl) => going.first.senderId == cl!.userID,
                 orElse: () => null,
               );
               if (client == null) {
@@ -1569,10 +1588,8 @@ class ChatController extends State<ChatPageWithRoom>
     BujjiLife.end('delete');
     // the deleted rows now show the planted sword; let them settle first
     Future.delayed(const Duration(milliseconds: 1500), () => VibeSlash.clear(slashed));
-    setState(() {
-      showEmojiPicker = false;
-      selectedEvents.clear();
-    });
+    if (!mounted) return;
+    setState(() => showEmojiPicker = false);
   }
 
   List<Client?> get currentRoomBundle {

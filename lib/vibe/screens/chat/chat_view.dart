@@ -69,13 +69,13 @@ class ChatView extends StatelessWidget {
 
     return PopScope(
       canPop:
-          controller.selectedEvents.isEmpty &&
+          !controller.selectMode &&
           !controller.showEmojiPicker &&
           controller.activeThreadId == null &&
           !VibeChatDock.showing,
       onPopInvokedWithResult: (pop, _) async {
         if (pop) return;
-        if (controller.selectedEvents.isNotEmpty) {
+        if (controller.selectMode) {
           controller.clearSelectedEvents();
         } else if (controller.showEmojiPicker) {
           controller.emojiPickerAction();
@@ -120,13 +120,13 @@ class ChatView extends StatelessWidget {
                     ? const VibeGlassBlur(child: SizedBox.expand())
                     : null,
                 actionsIconTheme: IconThemeData(
-                  color: controller.selectedEvents.isEmpty
+                  color: !controller.selectMode
                       ? null
                       : theme.colorScheme.onTertiaryContainer,
                 ),
                 backgroundColor: _pill(controller)
                     ? Colors.transparent
-                    : controller.selectedEvents.isEmpty
+                    : !controller.selectMode
                     ? VibeWallpaper.on(accountConfig)
                           ? Colors.transparent
                           : theme.colorScheme.surface

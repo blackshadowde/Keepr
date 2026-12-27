@@ -375,11 +375,12 @@ class ChatEventList extends StatelessWidget {
                           VibeMessageMenu.show(context, controller, e),
                       scrollToEventId: (id) =>
                           controller.onReplyQuoteTap(event, id),
-                      longPressSelect: controller.selectedEvents.isNotEmpty,
-                      selected: controller.selectedEvents.any(
+                      longPressSelect: controller.selectMode,
+                      selected: controller.selectMode && controller.selectedEvents.any(
                         (e) => e.eventId == event.eventId,
                       ),
                       singleSelected:
+                          controller.selectMode &&
                           controller.selectedEvents.singleOrNull?.eventId ==
                           event.eventId,
                       onEdit: controller.editSelectedEventAction,

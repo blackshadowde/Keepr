@@ -328,16 +328,8 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
     _close().then((_) => a.run());
   }
 
-  Future<void> _withSelection(FutureOr<void> Function() action) async {
-    c.selectedEvents
-      ..clear()
-      ..add(e);
-    try {
-      await action();
-    } finally {
-      c.selectedEvents.clear();
-    }
-  }
+  Future<void> _withSelection(FutureOr<void> Function() action) =>
+      c.withOne(e, action);
 
   void _edit() {
     final timeline = c.timeline;
@@ -437,7 +429,7 @@ class _OrbitState extends State<_Orbit> with SingleTickerProviderStateMixin {
         _Action(
           VibeGlyph.delete,
           'Delete',
-          () => _withSelection(c.redactEventsAction),
+          () => c.redactEventsAction(only: e),
           danger: true,
         ),
       // everything else (info, report, hide, star on yours) in the sheet

@@ -35,6 +35,7 @@ import 'package:vibe/vibe/screens/settings_emotes/settings_emotes.dart';
 import 'package:vibe/vibe/screens/sign_in/sign_in_page.dart';
 import 'package:vibe/widgets/config_viewer.dart';
 import 'package:vibe/vibe/vibe_panes.dart';
+import 'package:vibe/vibe/vibe_set_status.dart';
 import 'package:vibe/widgets/layouts/two_column_layout.dart';
 import 'package:vibe/widgets/log_view.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -220,7 +221,10 @@ abstract class AppRoutes {
                     context,
                     state,
                     VibeThemes.isColumnMode(context)
-                        ? const VibeSettingsTheme(child: VibeStylePage())
+                        ? VibeSetStatusPage(
+                            client: Matrix.of(context).client,
+                            beside: true,
+                          )
                         : const Settings(),
                   ),
                   routes: [
