@@ -23,12 +23,14 @@ import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
 import 'package:vibe/core/core_status.dart';
+import 'package:vibe/core/core_tags.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
+import 'package:vibe/vibe/vibe_name_style.dart';
 
 class _Chats extends Fake implements CoreChats {
   final heard = StreamController<void>.broadcast();
@@ -145,7 +147,32 @@ class _Statuses extends Fake implements CoreStatuses {
   }
 }
 
+class _Tags extends Fake implements CoreTags {
+  final heard = StreamController<void>.broadcast();
+  final all = <String, CoreTag>{};
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreTag? of(String person) => all[person];
+  @override
+  CoreTag? get mine => all['me'];
+  @override
+  List<CoreChat> get groups => const [
+    CoreChat(id: '!g1', name: 'Wave Lovers', members: 9),
+    CoreChat(id: '!g2', name: 'Book club', members: 4),
+  ];
+  @override
+  Future<void> pick(CoreChat? group) async {
+    group == null
+        ? all.remove('me')
+        : all['me'] = CoreTag(CoreTag.of(group.name), group: group.id);
+    heard.add(null);
+  }
+}
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  final _Tags tags = _Tags();
   @override
   final _Statuses statuses = _Statuses();
   CorePerson mine = const CorePerson(id: '@ash:x.org', name: 'Ash');
@@ -566,6 +593,47 @@ void main() {
     await tester.tap(find.text('Clear status'));
     await settle(tester);
     expect(account.statuses.mine!.active, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('name colours, a pill and a group tag', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await settle(tester);
+    // red, beside "no colour"
+    await tester.tapAt(
+      tester.getCenter(find.byIcon(Icons.block_rounded).last) +
+          const Offset(44, 0),
+    );
+    await settle(tester);
+    await shot(tester, 'e-name');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    var (plain, style) = VibeNameStyle.split(account.mine.name!);
+    expect(plain, 'Ash');
+    expect(style, VibeNameStyle.presets.first);
+
+    await tester.ensureVisible(find.text('Show my name in a pill'));
+    await settle(tester);
+    await tester.tap(find.text('Show my name in a pill'));
+    await settle(tester);
+    (plain, style) = VibeNameStyle.split(account.mine.name!);
+    expect(plain, 'Ash');
+    expect(style, VibeNameStyle.presets.first.withPill(true));
+
+    await tester.tap(find.text('Group tag'));
+    await settle(tester);
+    await shot(tester, 'f-tag');
+    await tester.tap(find.text('Wave Lovers'));
+    await settle(tester);
+    expect(account.tags.mine!.tag, 'WAVE');
+    expect(find.text('WAVE'), findsOneWidget);
+    await shot(tester, 'g-options');
     expect(tester.takeException(), isNull);
   });
 

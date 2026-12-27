@@ -284,6 +284,10 @@ class _CoreChatPageState extends State<CoreChatPage>
         if (mounted) setState(() {});
       }),
     );
+    // someone's group tag came
+    if (!widget.chat.direct) {
+      _heard.add(_account.tags.changes.listen((_) => _refresh()));
+    }
     unawaited(_open());
   }
 

@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 
+import 'core_quiet.dart';
+
 /// What someone says they're up to, and their clock.
 class CoreStatus {
   final String emoji;
@@ -49,7 +51,7 @@ class CoreStatus {
 /// direct chats with, never into a chat. The same as today's Keepr sends, so
 /// both understand each other.
 class CoreStatuses implements rust.ToDeviceMessageListener {
-  static const _type = 'chat.keepr.status', _ask = 'chat.keepr.ask';
+  static const _type = 'chat.keepr.status', _ask = coreAsk;
   static const _what = 'status';
 
   final rust.Client _client;
@@ -201,24 +203,7 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
     Iterable<String> people,
     String type,
     Map<String, Object?> content,
-  ) async {
-    final to = <String, List<String>>{};
-    for (final p in people) {
-      final devices = await _client.encryption().knownDevices(userId: p);
-      final ids = [
-        for (final d in devices)
-          if (!d.isBlocked && !(p == _me && d.deviceId == _client.deviceId()))
-            d.deviceId,
-      ];
-      if (ids.isNotEmpty) to[p] = ids;
-    }
-    if (to.isEmpty) return;
-    await _client.sendEncryptedToDeviceMessage(
-      eventType: type,
-      recipients: to,
-      content: jsonEncode(content),
-    );
-  }
+  ) => coreQuietPost(_client, people, type, content);
 
   /// Your status, for everyone who may see it. Empty words clear it.
   Future<void> set({

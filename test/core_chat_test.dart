@@ -24,6 +24,7 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_status.dart';
+import 'package:vibe/core/core_tags.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -120,7 +121,11 @@ class _Room extends Fake implements CoreRoom {
   @override
   Stream<void> get changes => heard.stream;
   @override
-  CorePerson person(String id) => CorePerson(id: id, name: _names[id]);
+  CorePerson person(String id) => CorePerson(
+    id: id,
+    name: _names[id],
+    role: id == _leo ? CoreRole.admin : CoreRole.member,
+  );
   @override
   Future<void> writing(bool on) async => wrote.add(on);
   final wrote = <bool>[];
@@ -184,7 +189,20 @@ class _Statuses extends Fake implements CoreStatuses {
   }
 }
 
+class _Tags extends Fake implements CoreTags {
+  final heard = StreamController<void>.broadcast();
+  final all = <String, CoreTag>{};
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreTag? of(String person) => all[person];
+  @override
+  CoreTag? get mine => all['me'];
+}
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  final _Tags tags = _Tags()..all[_leo] = const CoreTag('WAVE');
   @override
   final _Statuses statuses = _Statuses();
   @override
@@ -538,6 +556,8 @@ void main() {
     final a = await chat(tester, pinned: ['a1'], unread: 'c1');
     await settle(tester);
     await shot(tester, '1-chat');
+    expect(find.text('Admin'), findsWidgets);
+    expect(find.text('WAVE'), findsWidgets);
     expect(tester.takeException(), isNull);
     expect(a.chat.done, contains('read'));
     expect(words('Seen by Leo'), findsOneWidget);

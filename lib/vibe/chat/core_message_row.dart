@@ -21,6 +21,7 @@ import 'package:vibe/vibe/chat/core_map_card.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_once.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
+import 'package:vibe/vibe/chat/core_tag_chips.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_effects.dart';
@@ -39,6 +40,7 @@ import 'package:vibe/vibe/vibe_message.dart'
         VibeFootCut,
         VibeTimeFlow,
         vibeTime;
+import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
@@ -703,19 +705,32 @@ class CoreMessageRow extends StatelessWidget {
                         : pile != null
                         ? const EdgeInsets.only(left: 6, bottom: 6)
                         : EdgeInsets.zero,
-                    child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: VibeTextSize.message * .84,
-                      height: 1.3,
-                      color: dark
-                          ? name.colorScheme.primaryContainer
-                          : name.colorScheme.primary,
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        // in the colours they gave it
+                        VibeNameText(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: VibeTextSize.message * .84,
+                            height: 1.3,
+                            color: dark
+                                ? name.colorScheme.primaryContainer
+                                : name.colorScheme.primary,
+                          ),
+                        ),
+                        ...coreChips(
+                          host.account,
+                          host.person(m.sender),
+                          encrypted: host.encrypted(),
+                        ),
+                      ],
                     ),
-                  )),
+                  ),
                 if (pile != null) ...[
                   inside,
                   Padding(

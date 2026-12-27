@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/file_selector.dart';
+import 'package:vibe/vibe/chat/core_tag_chips.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_emoji_sheet.dart';
@@ -63,7 +64,7 @@ class _CoreMePageState extends State<CoreMePage> {
 
   /// Only once something was changed here: a status from another device may
   /// still come in before that.
-  bool _touched = false, _busy = false, _photo = false;
+  bool _touched = false, _busy = false, _photo = false, _naming = false;
 
   CoreAccount get _account => widget.account;
 
@@ -120,7 +121,9 @@ class _CoreMePageState extends State<CoreMePage> {
   }
 
   Future<void> _rename() async {
-    final (plain, style) = VibeNameStyle.split(_me?.name ?? '');
+    final (plain, had) = VibeNameStyle.split(_me?.name ?? '');
+    final pill = had?.pill ?? false;
+    var style = had?.withPill(false);
     final words = TextEditingController(text: plain);
     final to = await showVibeSheet<String>(
       context: context,
@@ -128,7 +131,8 @@ class _CoreMePageState extends State<CoreMePage> {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: VibeSettingsStyle.page(context),
-      builder: (ctx) => SafeArea(
+      builder: (ctx) => StatefulBuilder(
+       builder: (ctx, again) => SafeArea(
         top: false,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -152,10 +156,37 @@ class _CoreMePageState extends State<CoreMePage> {
                 autofocus: true,
                 maxLength: 60,
                 textCapitalization: TextCapitalization.words,
+                onChanged: (_) => again(() {}),
                 onSubmitted: (v) => Navigator.pop(ctx, v),
                 decoration: vibeFieldDecoration(ctx, hint: 'Name'),
               ),
-              const SizedBox(height: 8),
+              Center(
+                child: VibeNameText(
+                  _dressed(words.text, style, pill),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final s in [null, ...VibeNameStyle.presets])
+                      _Colour(
+                        s,
+                        on: s == style,
+                        onTap: () => again(() => style = s),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               VibeButton(
                 label: 'Save',
                 onPressed: () => Navigator.pop(ctx, words.text),
@@ -163,17 +194,38 @@ class _CoreMePageState extends State<CoreMePage> {
             ],
           ),
         ),
+       ),
       ),
     );
     final name = to?.trim() ?? '';
-    if (name.isEmpty || name == plain || !mounted) return;
-    if (await coreTry(
-      context,
-      // the colours picked in today's Keepr stay
-      () => _account.rename(VibeNameStyle.compose(name, style)),
-    )) {
-      await _load();
-    }
+    if (name.isEmpty || !mounted) return;
+    await _call(_dressed(name, style, pill));
+  }
+
+  /// The name with its colours; a pill without colours is Keepr blue.
+  static String _dressed(String name, VibeNameStyle? style, bool pill) =>
+      VibeNameStyle.compose(
+        name.trim(),
+        pill ? (style ?? const VibeNameStyle(0x5865F2)).withPill(true) : style,
+      );
+
+  Future<void> _call(String name) async {
+    if (name == _me?.name || _naming) return;
+    setState(() => _naming = true);
+    if (await coreTry(context, () => _account.rename(name))) await _load();
+    if (mounted) setState(() => _naming = false);
+  }
+
+  bool get _pill => VibeNameStyle.split(_me?.name ?? '').$2?.pill ?? false;
+
+  void _flipPill() {
+    final (plain, style) = VibeNameStyle.split(_me?.name ?? '');
+    VibeHaptics.selection();
+    unawaited(
+      _call(
+        _dressed(plain.isEmpty ? _name : plain, style?.withPill(false), !_pill),
+      ),
+    );
   }
 
   Future<void> _picture() async {
@@ -454,7 +506,74 @@ class _CoreMePageState extends State<CoreMePage> {
               },
             ),
           ),
+        const SizedBox(height: 12),
+        VibeCard(
+          children: [
+            VibeSettingsRow(
+              icon: Icons.badge_rounded,
+              title: 'Show my name in a pill',
+              trailing: Switch(
+                value: _pill,
+                onChanged: _me == null || _naming ? null : (_) => _flipPill(),
+              ),
+              onTap: _me == null || _naming ? null : _flipPill,
+            ),
+            StreamBuilder<void>(
+              stream: _account.tags.changes,
+              builder: (context, _) {
+                final tag = _account.tags.mine;
+                return VibeSettingsRow(
+                  icon: Icons.sell_rounded,
+                  title: 'Group tag',
+                  trailing: tag == null
+                      ? null
+                      : CoreTagChip(account: _account, tag: tag),
+                  onTap: () => CoreTagPane.show(context, _account),
+                );
+              },
+            ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+/// One of the colours a name can have.
+class _Colour extends StatelessWidget {
+  final VibeNameStyle? style;
+  final bool on;
+  final VoidCallback onTap;
+  const _Colour(this.style, {required this.on, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final s = style;
+    return GestureDetector(
+      onTap: () {
+        VibeHaptics.selection();
+        onTap();
+      },
+      child: Container(
+        width: 34,
+        height: 34,
+        margin: const EdgeInsets.only(right: 10, top: 3, bottom: 3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: s == null ? cs.surfaceContainerHighest : null,
+          gradient: s == null
+              ? null
+              : LinearGradient(
+                  colors: [Color(0xFF000000 | s.c1), Color(0xFF000000 | s.c2)],
+                ),
+          border: Border.all(
+            color: on ? cs.onSurface : Colors.transparent,
+            width: 3,
+          ),
+        ),
+        child: s == null ? const Icon(Icons.block_rounded, size: 18) : null,
+      ),
     );
   }
 }

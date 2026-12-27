@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:keepr_matrix/matrix_sdk.dart' as sdk;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'package:keepr_matrix/ruma_events.dart' as events;
 
@@ -180,6 +181,12 @@ class CoreRoom {
             id: id,
             name: m.displayName,
             picture: m.avatarUrl,
+            role: switch (m.suggestedRoleForPowerLevel) {
+              sdk.RoomMemberRole.creator => CoreRole.owner,
+              sdk.RoomMemberRole.administrator => CoreRole.admin,
+              sdk.RoomMemberRole.moderator => CoreRole.mod,
+              sdk.RoomMemberRole.user => CoreRole.member,
+            },
           );
           _tell();
         }, onError: (_) {}),

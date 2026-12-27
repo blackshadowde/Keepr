@@ -23,6 +23,7 @@ import 'core_problem.dart';
 import 'core_room.dart';
 import 'core_server.dart';
 import 'core_status.dart';
+import 'core_tags.dart';
 
 /// Where secrets are kept (the phone's secure storage).
 abstract class CoreVault {
@@ -54,12 +55,22 @@ enum CoreSync { starting, online, offline, stopped }
 /// How far a sign-in is.
 enum CoreStep { serverFound, signedIn }
 
+enum CoreRole { owner, admin, mod, member }
+
 /// Someone, as others see them.
 class CorePerson {
   final String id;
   final String? name;
   final String? picture;
-  const CorePerson({required this.id, this.name, this.picture});
+
+  /// What they may do in the chat they were looked up in.
+  final CoreRole role;
+  const CorePerson({
+    required this.id,
+    this.name,
+    this.picture,
+    this.role = CoreRole.member,
+  });
 
   CorePerson._(rust.UserProfile p)
     : this(id: p.userId, name: p.displayName, picture: p.avatarUrl);
@@ -87,6 +98,7 @@ class CoreAccount
   CoreKeys? _keys;
   CoreConfirm? _confirm;
   CoreStatuses? _statuses;
+  CoreTags? _tags;
   StreamSubscription<void>? _people;
   rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
@@ -126,6 +138,9 @@ class CoreAccount
 
   /// Yours and other people's.
   CoreStatuses get statuses => _statuses!;
+
+  /// The group tags by people's names.
+  CoreTags get tags => _tags!;
 
   /// Which chats live in which space.
   CoreInside get inside => _inside!;
@@ -361,8 +376,19 @@ class CoreAccount
       save: (s) => _place.vault.write('$_key.statuses', s),
     );
     await statuses.open();
-    // someone new to share it with
-    _people = chats.changes.listen((_) => statuses.soon());
+    final tags = _tags = CoreTags(
+      _client,
+      id,
+      () => chats.all,
+      load: () => _place.vault.read('$_key.tags'),
+      save: (s) => _place.vault.write('$_key.tags', s),
+    );
+    await tags.open();
+    // someone new to share them with
+    _people = chats.changes.listen((_) {
+      statuses.soon();
+      tags.soon();
+    });
     await service.start();
     unawaited(_rest());
   }
@@ -971,6 +997,7 @@ class CoreAccount
     _confirm?.close();
     _people?.cancel();
     _statuses?.close();
+    _tags?.close();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
@@ -1070,6 +1097,7 @@ class CoreAccount
       _client.dispose();
       await _place.vault.delete(_key);
       await _place.vault.delete('$_key.statuses');
+      await _place.vault.delete('$_key.tags');
       await _clear(_place, _slot);
     }
   }

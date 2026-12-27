@@ -930,6 +930,36 @@ void main() {
       );
       expect(max.statuses.of(lea.id)!.zone, isNull);
 
+      // a group tag, picked before the other one is in the group
+      final group = await lea.newGroup(name: 'Wave Lovers', people: [max.id]);
+      final wave = await until(
+        'the group',
+        () => lea.tags.groups.where((g) => g.id == group).firstOrNull,
+      );
+      await lea.tags.pick(wave);
+      expect(lea.tags.mine!.tag, 'WAVE');
+      await until(
+        'the group invite',
+        () => max.chats.all.any((c) => c.id == group) ? true : null,
+      );
+      await max.accept(group);
+      final tag = await until('the tag', () => max.tags.of(lea.id));
+      expect(tag.tag, 'WAVE');
+      final room = max.open(group);
+      await until(
+        'the role',
+        () => room.person(lea.id).role == CoreRole.owner ? true : null,
+      );
+      expect(room.person(max.id).role, CoreRole.member);
+      room.close();
+      // and none again
+      await lea.tags.pick(null);
+      await until(
+        'no tag',
+        () => max.tags.of(lea.id) == null ? true : null,
+      );
+      await lea.tags.pick(wave);
+
       // kept for the next start
       await Future<void>.delayed(const Duration(seconds: 1));
       await lea.close();
@@ -937,6 +967,7 @@ void main() {
         CorePlace(folder: '${folder.path}/lea', vault: vault),
       );
       expect(again!.statuses.mine?.text, 'Back at 8');
+      expect(again.tags.mine?.tag, 'WAVE');
       await again.signOut();
       await max.signOut();
       folder.deleteSync(recursive: true);
