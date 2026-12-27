@@ -4,11 +4,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/utils/date_time_extension.dart';
+import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_media_viewer.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_message.dart';
 import 'package:vibe/vibe/vibe_message_orbit.dart';
 import 'package:vibe/utils/string_color.dart';
@@ -92,6 +95,8 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
     final left = side == ui.TextDirection.ltr;
     const pic = 30.0, reach = pic / 2 + 3;
     final quiet = look.ink.withValues(alpha: .62);
+    // with a bubble for each message, yours go without your picture
+    final bare = own && AppSettings.vibeBubbles.value;
     // in a card like any message, their picture at its foot
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
@@ -99,27 +104,28 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
         textDirection: side,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              bottom: VibeBubblePainter.foot - pic / 2,
+          if (!bare) ...[
+            VibeBubblePainter.seat(
+              Avatar(
+                mxContent: sender.avatarUrl,
+                name: name,
+                size: pic,
+                client: last.room.client,
+              ),
+              pic,
             ),
-            child: Avatar(
-              mxContent: sender.avatarUrl,
-              name: name,
-              size: pic,
-              client: last.room.client,
-            ),
-          ),
-          const SizedBox(width: 3),
+            const SizedBox(width: 3),
+          ],
           CustomPaint(
             painter: VibeBubblePainter(
               color: look.fill,
               left: left,
               top: 20,
               bottom: 20,
-              reach: reach,
-              cut: true,
+              reach: bare ? 0 : reach,
+              cut: !bare,
               low: true,
+              sits: VibeBubblePainter.feet,
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(left ? 8 : 10, 8, left ? 10 : 8, 8),
@@ -173,7 +179,12 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
                   // swipe the top photo away to flip to the next (or back)
                   VibeNoBackSwipe(
                     child: GestureDetector(
-                    onTap: () => VibeMediaViewer.open(context, events, _i),
+                    onTap: () => VibeMediaViewer.open(
+                      context,
+                      events,
+                      _i,
+                      together: true,
+                    ),
                     // hold: the same menu round the photo as for a message,
                     // and slide onto an action without lifting
                     onLongPressStart: onLongPress == null
@@ -276,10 +287,21 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
           ..._reactions(context),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-            child: Text(
-              '${events.length} photos · '
-              '${last.originServerTs.localizedTimeShort(context)}',
-              style: TextStyle(fontSize: 11, height: 1.2, color: quiet),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                // theirs: all of them into the gallery at once
+                if (!own) VibeSaveAllButton(
+                  jobs: VibeMediaSaver.jobs(events),
+                  ink: look.ink,
+                ),
+                Text(
+                  '${events.length} photos · '
+                  '${last.originServerTs.localizedTimeShort(context)}',
+                  style: TextStyle(fontSize: 11, height: 1.2, color: quiet),
+                ),
+              ],
             ),
           ),
         ],

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 
 /// Settings > Chat > "Save media to gallery": photos and videos you RECEIVE
@@ -16,6 +17,21 @@ import 'package:vibe/vibe/vibe_updater.dart';
 abstract class VibeMediaSaver {
   static final Set<String> _done = {};
   static Future<void> _queue = Future.value();
+
+  /// Everything saved goes in one album.
+  static String? get album => Platform.isAndroid ? 'Pictures/Keepr' : null;
+
+  /// One save after another: several at once got in each other's way.
+  static Future<void> inTurn(Future<void> Function() save) {
+    final mine = _queue.then((_) => save());
+    _queue = mine.catchError((_) {});
+    return mine;
+  }
+
+  /// The photos of a stack, for [VibeSaveAll].
+  static List<VibeSaveJob> jobs(List<Event> events) => [
+    for (final e in events) (id: e.eventId, save: () => _save(e)),
+  ];
 
   /// Skip anything bigger than this (keeps memory and data use sane).
   static const _maxBytes = 60 * 1000 * 1000;
@@ -70,7 +86,7 @@ abstract class VibeMediaSaver {
     }
     say(t == MessageTypes.Image ? 'Saving photo…' : 'Saving video…');
     try {
-      await _save(e);
+      await inTurn(() => _save(e));
       _done.add(e.eventId);
       say(t == MessageTypes.Image
           ? 'Photo saved to your gallery'
@@ -91,13 +107,18 @@ abstract class VibeMediaSaver {
         file.bytes,
         filename: name,
         title: name,
+        relativePath: album,
       );
     } else {
       final dir = await getTemporaryDirectory();
       final tmp = File('${dir.path}/$name');
       await tmp.writeAsBytes(file.bytes, flush: true);
       try {
-        await PhotoManager.editor.saveVideo(tmp, title: name);
+        await PhotoManager.editor.saveVideo(
+          tmp,
+          title: name,
+          relativePath: album,
+        );
       } finally {
         if (await tmp.exists()) await tmp.delete();
       }

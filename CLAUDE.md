@@ -144,13 +144,18 @@ Last updated: 2026-12-27.
     with its chat, the photo page's strip.
   - `VibeBakedPhoto` (`vibe_baked_photo.dart`): the chat's photo wallpaper,
     worked out once. `VibePanes.big` turns heavy effects off.
-  - `AppSettings.vibeBubbles`: a bubble per message instead of `VibeCards`.
+  - `AppSettings.vibeBubbles`: a bubble per message instead of `VibeCards`,
+    drawn as the board "2 · Picture as the tail" (the owner's pick):
+    `VibeBubblePainter.feet` / `seat`, no picture beside your own.
+  - `VibeSaveAll` (`vibe_save_all.dart`): a stack's photos saved in turn
+    (`VibeMediaSaver.inTurn`, album Pictures/Keepr); the button is on others'
+    stacks, the viewer asks (`together`).
   - `ChatController.withOne`: the hold menu's actions on one message, without
     `selectMode`.
-  - Waiting for the owner: the drop menu (a drop leaves the message and turns
-    into the menu, instead of the deck of cards) and the black and red ribbon
-    for a device that isn't verified. Working preview: private artifact "Drop
-    menu and warning ribbon"; its `drop()` is the shape to port.
+  - Waiting for the owner's yes: the drop menu (instead of the deck of cards)
+    and one capsule for every notice (instead of SnackBars, and for a device
+    that isn't verified). Working preview: private artifact "Drop menu and
+    notices"; its fragment shader and springs are what to port.
 - On `vibe-next` (2026-12-26), after 3.1.184:
   - Photos and videos sit in the message's card (`VibeCards.inCard`,
     `mediaSize`; the round picture cuts into the photo's corner:

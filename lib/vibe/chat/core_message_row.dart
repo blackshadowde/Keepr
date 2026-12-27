@@ -41,6 +41,7 @@ import 'package:vibe/vibe/vibe_message.dart'
         VibeTimeFlow,
         vibeTime;
 import 'package:vibe/vibe/vibe_palette.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
@@ -311,6 +312,10 @@ class CoreMessageRow extends StatelessWidget {
 
   CoreMessage get m => at.m;
 
+  /// The round picture at the foot of its row, or in the middle of it.
+  static Widget _seat(bool low, Widget picture) =>
+      low ? VibeBubblePainter.seat(picture, _pic) : picture;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -324,7 +329,9 @@ class CoreMessageRow extends StatelessWidget {
     final stack = at.stack;
     final look = _Look.of(context, m, dark, cs);
     // beside something tall the picture is at its foot
-    final low = stack != null || CorePlaced.isMedia(m);
+    final low = stack != null || CorePlaced.isMedia(m) || (card && at.bubbles);
+    // each in a bubble of its own: yours go without your picture
+    final bare = at.bubbles && mine;
     final effect = coreEffect(m);
 
     Widget shown;
@@ -367,7 +374,7 @@ class CoreMessageRow extends StatelessWidget {
           _Echo(row: this, look: look, left: left, card: card),
         // the last message of a run carries the picture; its card curves in
         // round it
-        if (at.last)
+        if (at.last && !bare)
           Row(
             mainAxisSize: MainAxisSize.min,
             textDirection: side,
@@ -375,11 +382,9 @@ class CoreMessageRow extends StatelessWidget {
                 ? CrossAxisAlignment.center
                 : CrossAxisAlignment.end,
             children: [
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: low ? VibeBubblePainter.foot - _pic / 2 : 0,
-                ),
-                child: CorePicture(
+              _seat(
+                low,
+                CorePicture(
                   account: host.account,
                   url: m.picture,
                   name: coreWho(m),
@@ -394,8 +399,8 @@ class CoreMessageRow extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.only(
-              left: left ? (card ? _pic / 2 : _pic + _gap) : 0,
-              right: left ? 0 : (card ? _pic / 2 : _pic + _gap),
+              left: bare || !left ? 0 : (card ? _pic / 2 : _pic + _gap),
+              right: bare || left ? 0 : (card ? _pic / 2 : _pic + _gap),
               top: at.first || card ? 0 : 2,
             ),
             child: VibeGrowOut(left: left, child: shown),
@@ -447,7 +452,7 @@ class CoreMessageRow extends StatelessWidget {
             // a card after another of the same person: a small gap
             at.first ? 10 : (card && at.cardFirst ? 3 : 0),
             12,
-            at.last ? 4 : 0,
+            !at.last ? 0 : (at.bubbles && !bare ? 9 : 4),
           ),
           child: Align(
             alignment: left ? Alignment.centerLeft : Alignment.centerRight,
@@ -568,12 +573,15 @@ class CoreMessageRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final name = coreWho(m);
     final last = at.last;
+    // each in a bubble of its own: only the last of theirs makes room for the
+    // picture, and yours have none
+    final apart = at.bubbles, bare = apart && m.mine, nest = last && !bare;
     final maxW =
-        MediaQuery.sizeOf(context).width * .76 + (last ? 0 : _reach);
+        MediaQuery.sizeOf(context).width * .76 + (nest || bare ? 0 : _reach);
     // the words clear the picture: the last one's box starts after it, the
     // others reach there themselves
-    final near = last ? 14.0 : 14.0 + _reach;
-    final minW = math.min(maxW, math.max(0.0, cardW - (last ? _reach : 0)));
+    final near = apart ? (nest ? 6.0 : 14.0) : (last ? 14.0 : 14.0 + _reach);
+    final minW = math.min(maxW, math.max(0.0, cardW - (nest ? _reach : 0)));
     final meta = look.ink.withValues(alpha: .62);
     final quiet =
         !m.edited &&
@@ -584,10 +592,10 @@ class CoreMessageRow extends StatelessWidget {
     // a photo runs from edge to edge of the card; the last one's box starts
     // after the round picture, so there it goes back over that
     const frame = 5.0, back = _reach - frame;
-    final over = last ? back : 0.0;
-    final mediaNear = last ? 0.0 : frame;
+    final over = nest ? back : 0.0;
+    final mediaNear = nest ? 0.0 : frame;
     // where words start, level with the card's other messages
-    final wordsNear = last ? 14.0 : 14.0 + back;
+    final wordsNear = apart ? (nest ? 6.0 : 9.0) : (last ? 14.0 : 14.0 + back);
     EdgeInsets wordsPad(double top, double bottom) => EdgeInsets.fromLTRB(
       left ? wordsNear : 9,
       top,
@@ -615,7 +623,7 @@ class CoreMessageRow extends StatelessWidget {
       constraints: BoxConstraints(minWidth: minW, maxWidth: maxW),
       child: CoreCardWidth(
         card: at.card,
-        extra: last ? _reach : 0,
+        extra: nest ? _reach : 0,
         child: CustomPaint(
           painter: VibeBubblePainter(
             color: look.fill,
@@ -624,19 +632,24 @@ class CoreMessageRow extends StatelessWidget {
             bottom: !at.cardLast ? 0 : (at.bubbles && !last ? 6 : 20),
             farTop: at.cardFirst ? 20 : 0,
             farBottom: at.cardLast ? 20 : 0,
-            reach: last ? _reach : 0,
-            cut: last,
-            low: media || pile != null,
+            reach: nest ? _reach : 0,
+            cut: nest,
+            low: media || pile != null || apart,
+            sits: VibeBubblePainter.feet,
             line: at.cardFirst || media || CorePlaced.isMedia(at.under)
                 ? null : look.ink.withValues(alpha: .12),
             lineNear: near,
           ),
           child: ClipPath(
             // the round picture cuts into the photo's corner
-            clipper: media && last
-                ? VibeFootCut(left: left, reach: _reach)
+            clipper: media && nest
+                ? VibeFootCut(
+                    left: left,
+                    reach: _reach,
+                    sits: VibeBubblePainter.feet,
+                  )
                 : null,
-            clipBehavior: media && last ? Clip.antiAlias : Clip.none,
+            clipBehavior: media && nest ? Clip.antiAlias : Clip.none,
             child: Padding(
             padding: media
                 ? EdgeInsets.fromLTRB(
@@ -1243,7 +1256,9 @@ class _Echo extends StatelessWidget {
         ),
       ),
     );
-    const inset = CoreMessageRow._pic / 2 + 14;
+    final inset = row.at.bubbles && row.m.mine
+        ? 14.0
+        : CoreMessageRow._pic / 2 + 14;
     return SizedBox(
       height: shows,
       width: double.infinity,
@@ -1642,6 +1657,15 @@ class _StackState extends State<_Stack> {
           ),
         ),
         if (top.reactions.isNotEmpty) _Reactions(m: top, host: widget.host),
+        // theirs: all of them into the gallery at once
+        if (!top.mine)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: VibeSaveAllButton(
+              jobs: CoreMediaDo.jobs(widget.host.account, photos),
+              ink: widget.look.ink,
+            ),
+          ),
       ],
     );
   }

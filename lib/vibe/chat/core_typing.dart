@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/string_color.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -112,7 +113,7 @@ class CoreTypingRow extends StatelessWidget {
                     12,
                     joins == null ? 6 : 0,
                     12,
-                    4,
+                    AppSettings.vibeBubbles.value ? 9 : 4,
                   ),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -170,6 +171,8 @@ class _Card extends StatelessWidget {
       ],
     );
     final j = row.joins;
+    // a bubble for each message: the picture at its bottom corner
+    final apart = AppSettings.vibeBubbles.value;
     Widget card(double wide) {
       final min = math.max(0.0, wide - _reach);
       return ConstrainedBox(
@@ -184,10 +187,12 @@ class _Card extends StatelessWidget {
             farBottom: 20,
             reach: _reach,
             cut: true,
+            low: apart,
+            sits: VibeBubblePainter.feet,
             line: j == null ? null : cs.onSurface.withValues(alpha: .12),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: EdgeInsets.fromLTRB(apart ? 6 : 14, 8, 14, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -229,13 +234,19 @@ class _Card extends StatelessWidget {
       label: people.length == 1 ? '$names is typing' : '$names are typing',
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: apart
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.center,
         children: [
-          CorePicture(
-            account: row.account,
-            url: who.picture,
-            name: name,
-            size: _pic,
-            corner: _pic / 2,
+          Transform.translate(
+            offset: Offset(0, apart ? _pic / 2 - VibeBubblePainter.feet : 0),
+            child: CorePicture(
+              account: row.account,
+              url: who.picture,
+              name: name,
+              size: _pic,
+              corner: _pic / 2,
+            ),
           ),
           const SizedBox(width: _gap),
           Flexible(

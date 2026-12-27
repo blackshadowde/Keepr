@@ -99,6 +99,9 @@ void main() {
       'body': t,
     };
     final old = [
+      make(false, text('Everyone free on Saturday?')),
+      make(false, text('Thinking of a drive to the hills, leave at 6 and back by night')),
+      make(true, text('Count me in')),
       make(true, text('Did you reach?')),
       make(false, text('Avnaaa')),
       make(false, media(900, 1200)),

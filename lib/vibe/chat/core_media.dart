@@ -18,6 +18,7 @@ import 'package:vibe/core/core_room.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
+import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/widgets/blur_hash.dart';
 
@@ -195,6 +196,39 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
 
 /// Saving and sharing.
 abstract class CoreMediaDo {
+  static Future<void> _keep(String path, CoreMedia m) async {
+    if ((m.mime ?? '').startsWith('video')) {
+      await PhotoManager.editor.saveVideo(
+        File(path),
+        title: m.name,
+        relativePath: VibeMediaSaver.album,
+      );
+    } else {
+      await PhotoManager.editor.saveImageWithPath(
+        path,
+        title: m.name,
+        relativePath: VibeMediaSaver.album,
+      );
+    }
+  }
+
+  /// The photos of a stack, for Save all.
+  static List<VibeSaveJob> jobs(CoreAccount account, List<CoreMessage> all) => [
+    for (final e in all)
+      if (e.media case final m?)
+        (
+          id: e.id ?? e.key,
+          save: () async {
+            final file = await account.mediaFile(m);
+            try {
+              await _keep(file.path, m);
+            } finally {
+              file.close();
+            }
+          },
+        ),
+  ];
+
   /// A photo or video goes to the gallery, any other file where you choose.
   static Future<void> save(
     BuildContext context,
@@ -222,13 +256,8 @@ abstract class CoreMediaDo {
             fileName: m.name,
             bytes: await File(file.path).readAsBytes(),
           );
-        } else if ((m.mime ?? '').startsWith('video')) {
-          await PhotoManager.editor.saveVideo(File(file.path), title: m.name);
         } else {
-          await PhotoManager.editor.saveImageWithPath(
-            file.path,
-            title: m.name,
-          );
+          await VibeMediaSaver.inTurn(() => _keep(file.path, m));
         }
       } finally {
         file.close();
