@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
@@ -29,6 +30,9 @@ class VibeFontChoice {
 /// The app's font: Keepr's own, or one from a file on the phone.
 abstract class VibeFont {
   static const own = 'GoogleSansFlex';
+
+  /// Also in the app: round and quiet.
+  static const round = VibeFontChoice('OpenRunde', 'Open Runde', []);
   static const _listKey = 'chat.keepr.fonts';
   static const _pickKey = 'chat.keepr.font';
 
@@ -62,6 +66,7 @@ abstract class VibeFont {
 
   static VibeFontChoice? get picked {
     final id = AppSettings.store.getString(_pickKey);
+    if (id == round.id) return round;
     for (final f in added) {
       if (f.id == id) return f;
     }
@@ -82,13 +87,13 @@ abstract class VibeFont {
   }
 
   static Future<bool> load(VibeFontChoice f) async {
-    if (_loaded.contains(f.id)) return true;
+    if (f.id == round.id || _loaded.contains(f.id)) return true;
     try {
       final folder = await _folder();
       final loader = FontLoader(f.id);
       for (final name in f.files) {
         final bytes = await File('${folder.path}/$name').readAsBytes();
-        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+        loader.addFont(Future.value(ByteData.sublistView(even(bytes))));
       }
       await loader.load();
       _loaded.add(f.id);
@@ -118,8 +123,82 @@ abstract class VibeFont {
         jsonEncode([for (final f in list) f.toJson()]),
       );
 
+  /// Makes a font sit like Keepr's own: letters as tall, on a line as high.
+  /// Fonts differ a lot in both, so an added one used to look too big or too
+  /// small, and stood too high or too low in buttons. Only numbers in its
+  /// head change; anything unusual is left as it is.
+  @visibleForTesting
+  static Uint8List even(Uint8List font) {
+    // Keepr's own: small letters, above and below the line, per size
+    const letters = .522, above = .966, below = .286;
+    try {
+      final b = Uint8List.fromList(font);
+      final d = ByteData.sublistView(b);
+      final at = <int, int>{
+        for (var i = 0, n = d.getUint16(4); i < n; i++)
+          d.getUint32(12 + i * 16): d.getUint32(12 + i * 16 + 8),
+      };
+      final head = at[0x68656164], hhea = at[0x68686561], os2 = at[0x4F532F32];
+      if (head == null || hhea == null) return font;
+      var unit = d.getUint16(head + 18);
+      final x = os2 != null && d.getUint16(os2) >= 2
+          ? d.getInt16(os2 + 86) / unit
+          : 0.0;
+      // OpenType outlines have a size of their own unless it's the usual one
+      final plain = d.getUint32(0) != 0x4F54544F || unit == 1000;
+      if (plain && x > .3 && x < .8) {
+        unit = (unit / (letters / x).clamp(.88, 1.14)).round();
+        d.setUint16(head + 18, unit);
+      }
+      final up = (above * unit).round(), down = -(below * unit).round();
+      d
+        ..setInt16(hhea + 4, up)
+        ..setInt16(hhea + 6, down)
+        ..setInt16(hhea + 8, 0);
+      if (os2 != null) {
+        d
+          ..setInt16(os2 + 68, up)
+          ..setInt16(os2 + 70, down)
+          ..setInt16(os2 + 72, 0);
+      }
+      return b;
+    } catch (_) {
+      return font;
+    }
+  }
+
+  /// How thick a font file is (400 is regular), or null when it has every
+  /// thickness in it.
+  static int? _weight(Uint8List b) {
+    final d = ByteData.sublistView(b);
+    var weight = 400;
+    for (var i = 0, n = d.getUint16(4); i < n; i++) {
+      final tag = d.getUint32(12 + i * 16);
+      if (tag == 0x66766172) return null; // 'fvar'
+      if (tag == 0x4F532F32) {
+        weight = d.getUint16(d.getUint32(12 + i * 16 + 8) + 4);
+      }
+    }
+    return weight;
+  }
+
+  /// [f] has only one thickness: bold words are only drawn fatter then.
+  static Future<bool> thin(VibeFontChoice f) async {
+    if (f.files.length != 1) return false;
+    try {
+      final folder = await _folder();
+      return _weight(
+            await File('${folder.path}/${f.files.single}').readAsBytes(),
+          ) !=
+          null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Adds one font from [files] (pick a family's Regular and Bold together
-  /// and both are used). Returns what's wrong, or null.
+  /// and both are used). More files of a font that's already here join it.
+  /// Returns what's wrong, or null.
   static Future<String?> add(List<Uint8List> files) async {
     String? name;
     for (final b in files) {
@@ -129,8 +208,19 @@ abstract class VibeFont {
       name ??= _nameOf(b);
     }
     if (files.isEmpty) return null;
-    final id = 'own${DateTime.now().millisecondsSinceEpoch}';
     final folder = await _folder();
+    final before = added.where((f) => name != null && f.name == name).firstOrNull;
+    if (before != null) {
+      final now = {for (final b in files) _weight(b)};
+      for (final n in before.files) {
+        try {
+          final b = await File('${folder.path}/$n').readAsBytes();
+          // the same thickness again takes its place
+          if (!now.contains(_weight(b))) files = [...files, b];
+        } catch (_) {}
+      }
+    }
+    final id = 'own${DateTime.now().millisecondsSinceEpoch}';
     final saved = <String>[];
     for (var i = 0; i < files.length; i++) {
       final file = '$id-$i.font';
@@ -142,8 +232,13 @@ abstract class VibeFont {
       await _delete(f);
       return 'Keepr couldn\'t open that font. The file may be damaged.';
     }
-    await _saveList([...added, f]);
+    await _saveList([
+      for (final x in added)
+        if (x.id != before?.id) x,
+      f,
+    ]);
     await pick(f);
+    if (before != null) await _delete(before);
     return null;
   }
 
@@ -226,10 +321,19 @@ class _FontSheet extends StatefulWidget {
 class _FontSheetState extends State<_FontSheet> {
   bool _busy = false;
   String? _problem;
+  bool _thin = false;
+
+  /// Says so when the font in use would look better with its bold file.
+  Future<void> _look() async {
+    final f = VibeFont.picked;
+    final thin = f != null && await VibeFont.thin(f);
+    if (mounted && thin != _thin) setState(() => _thin = thin);
+  }
 
   @override
   void initState() {
     super.initState();
+    unawaited(_look());
     // each one written in itself
     Future.wait([for (final f in VibeFont.added) VibeFont.load(f)]).then((_) {
       if (mounted) setState(() {});
@@ -261,6 +365,7 @@ class _FontSheetState extends State<_FontSheet> {
       _busy = false;
       _problem = problem;
     });
+    unawaited(_look());
   }
 
   @override
@@ -278,6 +383,7 @@ class _FontSheetState extends State<_FontSheet> {
           setState(
             () => _problem = ok ? null : 'The file for that font is gone.',
           );
+          unawaited(_look());
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
@@ -304,7 +410,7 @@ class _FontSheetState extends State<_FontSheet> {
                     padding: const EdgeInsets.all(12),
                     child: Icon(Icons.check_rounded, color: cs.primary),
                   ),
-                if (f != null)
+                if (f != null && f.id != VibeFont.round.id)
                   IconButton(
                     tooltip: 'Remove ${f.name}',
                     icon: const Icon(Icons.delete_outline_rounded),
@@ -340,7 +446,11 @@ class _FontSheetState extends State<_FontSheet> {
             ),
             VibeCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              children: [row(null), for (final f in VibeFont.added) row(f)],
+              children: [
+                row(null),
+                row(VibeFont.round),
+                for (final f in VibeFont.added) row(f),
+              ],
             ),
             if (_problem != null)
               Padding(
@@ -367,8 +477,12 @@ class _FontSheetState extends State<_FontSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
               child: Text(
-                '.ttf or .otf. Pick the Regular and Bold files together to '
-                'use both.',
+                _thin
+                    ? '${VibeFont.picked?.name} has one thickness. Add its '
+                          'Medium and Bold files too: they join it, and titles '
+                          'look right.'
+                    : '.ttf or .otf. Pick the Regular, Medium and Bold files '
+                          'together.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

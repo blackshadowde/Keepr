@@ -209,23 +209,16 @@ class MessageContent extends StatelessWidget {
             // a Vibe call: the card with Join
             if (VibeCall.info(event) != null) return VibeCallCard(event);
 
-            final bigEmotes =
-                !event.isRichMessage && bigEmojis.contains(event.body);
-
-            // A message that is just one emoji: Vibe plays its own animation
-            // for it (Noto Animated Emoji). Tap it for a burst.
-            if (bigEmotes && event.messageType != MessageTypes.Emote) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Builder(
-                  builder: (ctx) => GestureDetector(
-                    onTap: () => VibeEffects.play(
-                      ctx,
-                      VibeEffects.forEmoji(event.body),
-                    ),
-                    child: VibeAnimatedEmoji(event.body, size: 110),
-                  ),
-                ),
+            // only emojis: big, each with its own animation. Tap one for a
+            // burst.
+            final emojis = event.isRichMessage ||
+                    event.messageType == MessageTypes.Emote
+                ? null
+                : VibeBigEmoji.read(event.body);
+            if (emojis != null) {
+              return VibeBigEmoji(
+                emojis,
+                onTap: (ctx, e) => VibeEffects.play(ctx, VibeEffects.forEmoji(e)),
               );
             }
 
@@ -235,7 +228,7 @@ class MessageContent extends StatelessWidget {
                 html: html,
                 textColor: textColor,
                 room: event.room,
-                fontSize: VibeTextSize.message * (bigEmotes ? 5 : 1),
+                fontSize: VibeTextSize.message,
                 linkStyle: TextStyle(
                   color: linkColor,
                   fontSize: VibeTextSize.message,

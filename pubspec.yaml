@@ -129,6 +129,7 @@ flutter:
     - assets/vodozemac/
     - assets/fonts/stickers/
     - assets/fonts/GoogleSansFlex-OFL.txt
+    - assets/fonts/OpenRunde-OFL.txt
   fonts:
     # Google Sans Flex (SIL Open Font License, assets/fonts/GoogleSansFlex-OFL.txt),
     # fully rounded, one file per weight
@@ -147,6 +148,18 @@ flutter:
           weight: 700
         - asset: assets/fonts/GoogleSansFlex-ExtraBold.ttf
           weight: 800
+    # Open Runde (SIL Open Font License, assets/fonts/OpenRunde-OFL.txt): round
+    # and quiet, set to the same height as Keepr's own, with even figures
+    - family: OpenRunde
+      fonts:
+        - asset: assets/fonts/OpenRunde-Regular.otf
+          weight: 400
+        - asset: assets/fonts/OpenRunde-Medium.otf
+          weight: 500
+        - asset: assets/fonts/OpenRunde-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/OpenRunde-Bold.otf
+          weight: 700
     # sticker lettering (Google Fonts, OFL / Apache 2.0, licences next to the files)
     - family: PermanentMarker
       fonts:

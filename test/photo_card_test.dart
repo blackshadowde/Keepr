@@ -104,6 +104,8 @@ void main() {
       make(true, text('Count me in')),
       make(true, text('Did you reach?')),
       make(false, text('Avnaaa')),
+      make(false, text('Almost there')),
+      make(false, text('😂😂')),
       make(false, media(900, 1200)),
       make(true, media(1600, 900, words: 'Same place, last year')),
       make(true, text('Look at the light')),

@@ -944,7 +944,7 @@ class VibeMessage extends StatelessWidget {
                 style: TextStyle(
                   shadows: bubble ? const [] : _nameShadows(theme),
                   fontWeight: FontWeight.w400,
-                  height: 1.45,
+                  height: stacked ? 1.32 : 1.45,
                 ),
                 // your messages: every line lines up to the right edge
                 textAlign: ownMessage && !bubble ? TextAlign.end : null,
@@ -1123,6 +1123,9 @@ class VibeMessage extends StatelessWidget {
                                   picLeft ? frame : mediaNear,
                                   frame,
                                 )
+                              : stacked
+                              // small, close round the words
+                              ? const EdgeInsets.fromLTRB(13, 5, 13, 5)
                               : EdgeInsets.fromLTRB(
                                   picLeft ? padNear : 14,
                                   8,
