@@ -56,10 +56,10 @@ abstract class VibeAttachSheet {
         ? box.localToGlobal(box.size.topCenter(Offset.zero))
         : Offset(screen.width - 100, screen.height - 80);
     const width = 440.0;
-    final right = (screen.width - at.dx - 60).clamp(
+    final double right = (screen.width - at.dx - 60).clamp(
       12.0,
       math.max(12.0, screen.width - width - 12),
-    );
+    ).toDouble();
     final height = math.min(520.0, at.dy - 40);
     return showGeneralDialog<void>(
       context: context,

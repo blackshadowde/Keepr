@@ -11,6 +11,7 @@ import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:vibe/widgets/theme_builder.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
 import 'package:flutter/material.dart';
+import 'package:matrix/matrix.dart' show Client;
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
