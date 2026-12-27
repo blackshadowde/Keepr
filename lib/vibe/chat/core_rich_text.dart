@@ -60,11 +60,7 @@ final _emoji = RegExp(
 );
 
 /// Only emoji in it: shown without a card.
-bool coreOnlyEmoji(String text) {
-  final t = text.trim();
-  if (t.isEmpty || t.length > 60) return false;
-  return t.characters.every((c) => c.trim().isEmpty || _emoji.hasMatch(c));
-}
+bool coreOnlyEmoji(String text) => VibeBigEmoji.read(text) != null;
 
 class CoreRichText extends StatelessWidget {
   final CoreAccount account;

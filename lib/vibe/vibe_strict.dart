@@ -35,7 +35,7 @@ abstract class VibeStrict {
 
   /// What strict means in this chat, in words.
   static String describe(Room room) =>
-      'a fresh key for every message';
+      'for every message';
 
   static bool isOn(Room room) {
     if (!room.encrypted) return false;

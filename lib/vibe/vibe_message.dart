@@ -562,12 +562,10 @@ class VibeMessage extends StatelessWidget {
     const nestGap = 3.0;
     final picLeft = side == ui.TextDirection.ltr;
     // the other messages of a run line up with that bubble
-    final inset = stacked && ownMessage
-        ? EdgeInsets.zero
-        : EdgeInsets.only(
-            left: picLeft ? avatarSize + nestGap : 0,
-            right: picLeft ? 0 : avatarSize + nestGap,
-          );
+    final inset = EdgeInsets.only(
+      left: picLeft ? avatarSize + nestGap : 0,
+      right: picLeft ? 0 : avatarSize + nestGap,
+    );
     // text, photos and videos sit in a bubble; stickers, big emoji and cards
     // stay as they are
     final bubble = displayEvent.type == EventTypes.Message &&
@@ -605,9 +603,9 @@ class VibeMessage extends StatelessWidget {
             going.contains(previousEvent?.eventId) ||
             !VibeCards.inCard(previousEvent, timeline)) &&
         (alone || runLast == last);
-    // your own bubbles need no picture; theirs is the tail of a run
-    final bare = stacked && ownMessage;
-    final nest = last && !bare;
+    // in a bubble of its own only the message: its time, reactions and link
+    // preview stand under it
+    final apart = !bubble || stacked;
     final card = !bubble || threadView
         ? null
         : !stacked
@@ -889,7 +887,7 @@ class VibeMessage extends StatelessWidget {
               ),
             ),
           );
-          final inset = bare ? 14.0 : avatarSize / 2 + 14;
+          const inset = avatarSize / 2 + 14;
           return SizedBox(
             height: shows,
             child: Stack(
@@ -946,7 +944,7 @@ class VibeMessage extends StatelessWidget {
                 style: TextStyle(
                   shadows: bubble ? const [] : _nameShadows(theme),
                   fontWeight: FontWeight.w400,
-                  height: 1.45,
+                  height: stacked ? 1.32 : 1.45,
                 ),
                 // your messages: every line lines up to the right edge
                 textAlign: ownMessage && !bubble ? TextAlign.end : null,
@@ -1005,15 +1003,11 @@ class VibeMessage extends StatelessWidget {
                 final name = sender.calcDisplayname();
                 final maxW =
                     math.min(MediaQuery.sizeOf(context).width, 640.0) * 0.76 +
-                    (nest || bare ? 0 : reach);
+                    (last ? 0 : reach);
                 // text clears the picture: the last one's box starts after
                 // it, the others reach there themselves
-                // (each on its own: only the last one makes room for it)
-                final padNear = stacked
-                    ? (nest ? 6.0 : 14.0)
-                    : last
-                    ? 14.0
-                    : 14.0 + reach;
+                // (each on its own: even room on both sides)
+                final padNear = last || stacked ? 14.0 : 14.0 + reach;
                 // the time, edited and the ticks: after the text, at the
                 // card's far edge
                 final trailing = <Widget>[
@@ -1028,31 +1022,34 @@ class VibeMessage extends StatelessWidget {
                         color: meta,
                       ),
                     ),
-                  if (last && event.status.isSent)
+                  if (last && event.status.isSent && !stacked)
                     Text(
                       vibeTime(event.originServerTs),
                       style: TextStyle(fontSize: 11, height: 1.2, color: meta),
                     ),
                   // only warn when a chat is NOT encrypted
-                  if (last && event.status.isSent && !event.room.encrypted)
+                  if (last &&
+                      event.status.isSent &&
+                      !stacked &&
+                      !event.room.encrypted)
                     const Icon(Icons.lock_open_rounded, size: 12, color: Colors.redAccent),
                   // Encrypting, Sent, Delivered: inside the bubble
                   if (ticks) _StatusBits(event, timeline, ink: meta),
                 ];
                 Widget bubbleOf(double cardW) {
-                  final boxMin = math.min(maxW, math.max(0.0, cardW - (nest ? reach : 0)));
+                  final boxMin = math.min(maxW, math.max(0.0, cardW - (last ? reach : 0)));
                   final inner = math.max(0.0, boxMin - padNear - 14);
                   const frame = 5.0;
                   // the last one's box starts after the round picture: the
                   // photo goes back over that to the card's edge
                   const back = reach - frame;
-                  final over = nest ? back : 0.0;
-                  final mediaNear = nest ? 0.0 : frame;
+                  final over = last ? back : 0.0;
+                  final mediaNear = last ? 0.0 : frame;
                   // where words start, level with the card's other messages
-                  final wordsNear = stacked
-                      ? (nest ? 6.0 : 9.0)
-                      : last
+                  final wordsNear = last
                       ? 14.0
+                      : stacked
+                      ? 9.0
                       : 14.0 + back;
                   EdgeInsets wordsPad(double top, double bottom) =>
                       EdgeInsets.fromLTRB(
@@ -1078,7 +1075,7 @@ class VibeMessage extends StatelessWidget {
                     constraints: BoxConstraints(minWidth: boxMin, maxWidth: maxW),
                     child: _ReportWidth(
                       card: card,
-                      extra: nest ? reach : 0,
+                      extra: last ? reach : 0,
                       child: CustomPaint(
                         painter: VibeBubblePainter(
                           color: bubbleColor,
@@ -1098,11 +1095,10 @@ class VibeMessage extends StatelessWidget {
                           // every bubble of a run ends at the picture's
                           // middle, so their edges line up; the last one
                           // reaches there and curves in round the picture
-                          reach: nest ? reach : 0,
-                          cut: nest,
+                          reach: last ? reach : 0,
+                          cut: last,
                           // beside a tall photo the picture is at its foot
-                          low: media || stacked,
-                          sits: VibeBubblePainter.feet,
+                          low: media,
                           // a hairline between messages of one card
                           line: cardFirst ||
                                   media ||
@@ -1113,14 +1109,10 @@ class VibeMessage extends StatelessWidget {
                         ),
                         child: ClipPath(
                           // the round picture cuts into the photo's corner
-                          clipper: media && nest
-                              ? VibeFootCut(
-                                  left: picLeft,
-                                  reach: reach,
-                                  sits: VibeBubblePainter.feet,
-                                )
+                          clipper: media && last
+                              ? VibeFootCut(left: picLeft, reach: reach)
                               : null,
-                          clipBehavior: media && nest
+                          clipBehavior: media && last
                               ? Clip.antiAlias
                               : Clip.none,
                           child: Padding(
@@ -1131,6 +1123,9 @@ class VibeMessage extends StatelessWidget {
                                   picLeft ? frame : mediaNear,
                                   frame,
                                 )
+                              : stacked
+                              // small, close round the words
+                              ? const EdgeInsets.fromLTRB(13, 5, 13, 5)
                               : EdgeInsets.fromLTRB(
                                   picLeft ? padNear : 14,
                                   8,
@@ -1223,8 +1218,9 @@ class VibeMessage extends StatelessWidget {
                                     ),
                               // a link's preview and the reactions stay in
                               // the card, under their own message
-                              VibeLinkPreview(event: displayEvent, inCard: true),
-                              if (hasReactions)
+                              if (!apart)
+                                VibeLinkPreview(event: displayEvent, inCard: true),
+                              if (hasReactions && !apart)
                                 Padding(
                                   padding: media
                                       ? wordsPad(6, 3)
@@ -1252,18 +1248,18 @@ class VibeMessage extends StatelessWidget {
               Widget place(Widget w) => CustomPaint(
                 child: Padding(
                 padding: EdgeInsets.only(
-                  top: first || (bubble && !cardFirst) ? 0 : (stacked ? 3 : 2),
+                  top: first || (bubble && !cardFirst) ? 0 : 2,
                 ),
-                child: nest
+                child: last
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         textDirection: side,
                         // the picture sits in the bubble's curve
-                        crossAxisAlignment: bubble && !media && !stacked
+                        crossAxisAlignment: bubble && !media
                             ? CrossAxisAlignment.center
                             : CrossAxisAlignment.end,
                         children: [
-                          media || (bubble && stacked)
+                          media
                               ? VibeBubblePainter.seat(pic(), avatarSize)
                               : pic(),
                           const SizedBox(width: nestGap),
@@ -1271,9 +1267,7 @@ class VibeMessage extends StatelessWidget {
                         ],
                       )
                     : Padding(
-                        padding: bare
-                            ? EdgeInsets.zero
-                            : bubble
+                        padding: bubble
                             ? EdgeInsets.only(
                                 left: picLeft ? avatarSize / 2 : 0,
                                 right: picLeft ? 0 : avatarSize / 2,
@@ -1317,15 +1311,15 @@ class VibeMessage extends StatelessWidget {
             },
           ),
         ),
-        if (!bubble) VibeLinkPreview(event: displayEvent),
-        if (hasReactions && !bubble)
+        if (apart) VibeLinkPreview(event: displayEvent),
+        if (hasReactions && apart)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: MessageReactions(event, timeline),
           ),
         // the time, once, under the last message of a run (a card has it
         // inside)
-        if (last && event.status.isSent && !bubble)
+        if (last && event.status.isSent && apart)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Wrap(
@@ -1592,7 +1586,7 @@ class VibeMessage extends StatelessWidget {
                       12,
                       first ? 10 : 0,
                       12,
-                      !last ? 0 : (nest && stacked ? 9 : 4),
+                      !last ? 0 : 4,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1815,13 +1809,9 @@ class VibeBubblePainter extends CustomPainter {
   static const foot = 19.0;
   final double sits;
 
-  /// The same as picked in Customisation: with a bubble for each message the
-  /// picture is their tail, right at the bottom corner of the last one.
-  static double get feet => AppSettings.vibeBubbles.value ? 10 : foot;
-
   /// Puts the round picture ([size] across, at the foot of its row) there.
   static Widget seat(Widget picture, double size) => Transform.translate(
-    offset: Offset(0, size / 2 - feet),
+    offset: Offset(0, size / 2 - foot),
     child: picture,
   );
 

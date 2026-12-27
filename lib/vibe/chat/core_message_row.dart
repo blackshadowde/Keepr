@@ -329,9 +329,7 @@ class CoreMessageRow extends StatelessWidget {
     final stack = at.stack;
     final look = _Look.of(context, m, dark, cs);
     // beside something tall the picture is at its foot
-    final low = stack != null || CorePlaced.isMedia(m) || (card && at.bubbles);
-    // each in a bubble of its own: yours go without your picture
-    final bare = at.bubbles && mine;
+    final low = stack != null || CorePlaced.isMedia(m);
     final effect = coreEffect(m);
 
     Widget shown;
@@ -378,7 +376,7 @@ class CoreMessageRow extends StatelessWidget {
           _Echo(row: this, look: look, left: left, card: card),
         // the last message of a run carries the picture; its card curves in
         // round it
-        if (at.last && !bare)
+        if (at.last)
           Row(
             mainAxisSize: MainAxisSize.min,
             textDirection: side,
@@ -403,15 +401,18 @@ class CoreMessageRow extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.only(
-              left: bare || !left ? 0 : (card ? _pic / 2 : _pic + _gap),
-              right: bare || left ? 0 : (card ? _pic / 2 : _pic + _gap),
+              left: !left ? 0 : (card ? _pic / 2 : _pic + _gap),
+              right: left ? 0 : (card ? _pic / 2 : _pic + _gap),
               top: at.first || card ? 0 : 2,
             ),
             child: VibeGrowOut(left: left, child: shown),
           ),
-        if (!card && m.reactions.isNotEmpty && stack == null)
+        // in a bubble of its own only the message: the rest stands under it
+        if ((!card || at.bubbles) && m.reactions.isNotEmpty && stack == null)
           _under(left, _Reactions(m: m, host: host)),
         if (!card && at.last) _under(left, _meta(cs.onSurfaceVariant)),
+        if (card && at.bubbles && at.last && m.send == CoreSend.sent)
+          _under(left, _when(cs.onSurfaceVariant)),
         if (m.send == CoreSend.failed)
           _under(
             left,
@@ -456,7 +457,7 @@ class CoreMessageRow extends StatelessWidget {
             // a card after another of the same person: a small gap
             at.first ? 10 : (card && at.cardFirst ? 3 : 0),
             12,
-            !at.last ? 0 : (at.bubbles && !bare ? 9 : 4),
+            !at.last ? 0 : 4,
           ),
           child: Align(
             alignment: left ? Alignment.centerLeft : Alignment.centerRight,
@@ -508,6 +509,24 @@ class CoreMessageRow extends StatelessWidget {
     child: child,
   );
 
+  /// The time; only a chat that isn't encrypted says so.
+  Widget _when(Color ink) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 5,
+    children: [
+      Text(
+        vibeTime(m.time),
+        style: TextStyle(fontSize: 11, height: 1.2, color: ink),
+      ),
+      if (!host.encrypted())
+        const Icon(
+          Icons.lock_open_rounded,
+          size: 12,
+          color: Colors.redAccent,
+        ),
+    ],
+  );
+
   /// Edited, the time, and how far it got, in one quiet line.
   Widget _meta(Color ink) {
     final word = _word();
@@ -523,18 +542,10 @@ class CoreMessageRow extends StatelessWidget {
       spacing: 5,
       children: [
         if (m.edited) Text('edited', style: small),
-        if (at.last && m.send == CoreSend.sent)
-          Text(
-            vibeTime(m.time),
-            style: TextStyle(fontSize: 11, height: 1.2, color: ink),
-          ),
-        // only a chat that isn't encrypted says so
-        if (at.last && !host.encrypted())
-          const Icon(
-            Icons.lock_open_rounded,
-            size: 12,
-            color: Colors.redAccent,
-          ),
+        if (at.last &&
+            m.send == CoreSend.sent &&
+            !(at.bubbles && CorePlaced.inCard(m)))
+          _when(ink),
         if (m.mine && m.send != CoreSend.failed)
           AnimatedSize(
             duration: const Duration(milliseconds: 320),
@@ -578,29 +589,37 @@ class CoreMessageRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final name = coreWho(m);
     final last = at.last;
-    // each in a bubble of its own: only the last of theirs makes room for the
-    // picture, and yours have none
-    final apart = at.bubbles, bare = apart && m.mine, nest = last && !bare;
+    // each in a bubble of its own: only the last one makes room for the
+    // picture
+    final apart = at.bubbles;
     final maxW =
-        MediaQuery.sizeOf(context).width * .76 + (nest || bare ? 0 : _reach);
+        MediaQuery.sizeOf(context).width * .76 + (last ? 0 : _reach);
     // the words clear the picture: the last one's box starts after it, the
     // others reach there themselves
-    final near = apart ? (nest ? 6.0 : 14.0) : (last ? 14.0 : 14.0 + _reach);
-    final minW = math.min(maxW, math.max(0.0, cardW - (nest ? _reach : 0)));
+    final near = apart
+        ? 13.0
+        : last
+        ? 14.0
+        : 14.0 + _reach;
+    final minW = math.min(maxW, math.max(0.0, cardW - (last ? _reach : 0)));
     final meta = look.ink.withValues(alpha: .62);
     final quiet =
         !m.edited &&
-        !last &&
+        (!last || apart) &&
         (!m.mine || (_word() == null && m.send == CoreSend.sent));
     final pile = at.stack;
     final media = pile == null && CorePlaced.isMedia(m);
     // a photo runs from edge to edge of the card; the last one's box starts
     // after the round picture, so there it goes back over that
     const frame = 5.0, back = _reach - frame;
-    final over = nest ? back : 0.0;
-    final mediaNear = nest ? 0.0 : frame;
+    final over = last ? back : 0.0;
+    final mediaNear = last ? 0.0 : frame;
     // where words start, level with the card's other messages
-    final wordsNear = apart ? (nest ? 6.0 : 9.0) : (last ? 14.0 : 14.0 + back);
+    final wordsNear = last
+        ? 14.0
+        : apart
+        ? 9.0
+        : 14.0 + back;
     EdgeInsets wordsPad(double top, double bottom) => EdgeInsets.fromLTRB(
       left ? wordsNear : 9,
       top,
@@ -628,7 +647,7 @@ class CoreMessageRow extends StatelessWidget {
       constraints: BoxConstraints(minWidth: minW, maxWidth: maxW),
       child: CoreCardWidth(
         card: at.card,
-        extra: nest ? _reach : 0,
+        extra: last ? _reach : 0,
         child: CustomPaint(
           painter: VibeBubblePainter(
             color: look.fill,
@@ -637,24 +656,22 @@ class CoreMessageRow extends StatelessWidget {
             bottom: !at.cardLast ? 0 : (at.bubbles && !last ? 6 : 20),
             farTop: at.cardFirst ? 20 : 0,
             farBottom: at.cardLast ? 20 : 0,
-            reach: nest ? _reach : 0,
-            cut: nest,
-            low: media || pile != null || apart,
-            sits: VibeBubblePainter.feet,
+            reach: last ? _reach : 0,
+            cut: last,
+            low: media || pile != null,
             line: at.cardFirst || media || CorePlaced.isMedia(at.under)
                 ? null : look.ink.withValues(alpha: .12),
             lineNear: near,
           ),
           child: ClipPath(
             // the round picture cuts into the photo's corner
-            clipper: media && nest
+            clipper: media && last
                 ? VibeFootCut(
                     left: left,
                     reach: _reach,
-                    sits: VibeBubblePainter.feet,
-                  )
+                          )
                 : null,
-            clipBehavior: media && nest ? Clip.antiAlias : Clip.none,
+            clipBehavior: media && last ? Clip.antiAlias : Clip.none,
             child: Padding(
             padding: media
                 ? EdgeInsets.fromLTRB(
@@ -665,6 +682,9 @@ class CoreMessageRow extends StatelessWidget {
                   )
                 : pile != null
                 ? EdgeInsets.fromLTRB(left ? 8 : 10, 8, left ? 10 : 8, 8)
+                : apart
+                // small, close round the words
+                ? const EdgeInsets.fromLTRB(13, 5, 13, 5)
                 : EdgeInsets.fromLTRB(
                     left ? near : 14,
                     8,
@@ -765,7 +785,7 @@ class CoreMessageRow extends StatelessWidget {
                           child: _meta(meta),
                         ),
                       ),
-                if (m.reactions.isNotEmpty && pile == null)
+                if (m.reactions.isNotEmpty && pile == null && !apart)
                   Padding(
                     padding: media
                         ? wordsPad(6, 3)
@@ -785,7 +805,10 @@ class CoreMessageRow extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: DefaultTextStyle.merge(
-          style: const TextStyle(height: 1.45, fontWeight: FontWeight.w400),
+          style: TextStyle(
+            height: at.bubbles ? 1.32 : 1.45,
+            fontWeight: FontWeight.w400,
+          ),
           textWidthBasis: TextWidthBasis.longestLine,
           child: CoreRichText(
             account: host.account,
@@ -1013,28 +1036,9 @@ class CoreMessageRow extends StatelessWidget {
           fit: BoxFit.contain,
         );
       case CoreKind.text:
-        final t = m.words.text.trim();
-        final one = t.characters.length == 1;
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Wrap(
-            children: [
-              for (final c in t.characters)
-                if (c.trim().isNotEmpty)
-                  Builder(
-                    // tapped: it bursts where it is
-                    builder: (context) => GestureDetector(
-                      onTap: one
-                          ? () => VibeEffects.play(
-                              context,
-                              VibeEffects.forEmoji(c),
-                            )
-                          : null,
-                      child: VibeAnimatedEmoji(c, size: one ? 110 : 38),
-                    ),
-                  ),
-            ],
-          ),
+        return VibeBigEmoji(
+          VibeBigEmoji.read(m.words.text) ?? [m.words.text.trim()],
+          onTap: (ctx, e) => VibeEffects.play(ctx, VibeEffects.forEmoji(e)),
         );
       default:
         return Text(coreShow(m.words).text);
@@ -1261,9 +1265,7 @@ class _Echo extends StatelessWidget {
         ),
       ),
     );
-    final inset = row.at.bubbles && row.m.mine
-        ? 14.0
-        : CoreMessageRow._pic / 2 + 14;
+    const inset = CoreMessageRow._pic / 2 + 14;
     return SizedBox(
       height: shows,
       width: double.infinity,

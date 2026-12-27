@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:vibe/vibe/vibe_notice.dart';
+import 'package:vibe/vibe/vibe_trust.dart';
 
 /// A device in the chat that isn't verified: said once when the chat opens,
 /// then a small red shield in the bar for as long as it's so.
@@ -21,6 +22,7 @@ class VibeDeviceShield extends StatefulWidget {
 class _VibeDeviceShieldState extends State<VibeDeviceShield> {
   static final _told = <String>{};
   bool _bad = false, _up = false;
+  String _words = '';
   int? _id;
   StreamSubscription? _keys;
 
@@ -60,14 +62,19 @@ class _VibeDeviceShieldState extends State<VibeDeviceShield> {
   Future<void> _check() async {
     final room = widget.room;
     if (!room.encrypted) return;
-    final bool bad;
+    final List<User> who;
     try {
-      bad =
-          await room.calcEncryptionHealthState() ==
-          EncryptionHealthState.unverifiedDevices;
+      who = await VibeTrust.strangers(room);
     } catch (_) {
       return;
     }
+    final bad = who.isNotEmpty;
+    // say whose device it is
+    _words = who.length > 1
+        ? "${who.length} people aren't verified"
+        : bad
+        ? "${who.single.calcDisplayname()}'s device isn't verified"
+        : '';
     if (!mounted || room.id != widget.room.id || bad == _bad) return;
     setState(() => _bad = bad);
     if (bad) {
@@ -87,7 +94,7 @@ class _VibeDeviceShieldState extends State<VibeDeviceShield> {
     setState(() => _up = true);
     _id = VibeNotices.show(
       VibeNotice(
-        'Device not verified',
+        _words,
         face: const VibeNoticeMark(VibeNoticeKind.shield),
         critical: true,
         action: 'Verify',
@@ -120,7 +127,7 @@ class _VibeDeviceShieldState extends State<VibeDeviceShield> {
                 child: Transform.scale(scale: .6 + .4 * t, child: child),
               ),
               child: IconButton(
-                tooltip: 'Device not verified',
+                tooltip: _words,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(
                   width: 40,

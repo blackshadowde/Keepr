@@ -5,6 +5,10 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-27
 
+- Separate bubbles look as they did before the one card: pictures on both sides in the curve of the last bubble, only the message inside, the time, reactions and link preview under it; and they are smaller ([9ffb4b2d3](https://github.com/blackshadowde/keepr/commit/9ffb4b2d335653b7d884dae332b414e00d8319e4))
+- The notice about a device says whose it is, and only comes for other people's devices. The Encryption page counts devices too, so it no longer says Verified while one of them isn't ([9ffb4b2d3](https://github.com/blackshadowde/keepr/commit/9ffb4b2d335653b7d884dae332b414e00d8319e4))
+- Font: Open Runde, a round and quiet one, beside Google Sans Flex. A font you add gets the same height as Keepr's own, more files of the same font join it, and the page says when its bold file is missing ([f8abc2498](https://github.com/blackshadowde/keepr/commit/f8abc24986d2819b3377891157616e069e977d79))
+- Emojis: a message of only emojis is big, the fewer the bigger. Their animations are kept on the phone, so they also move without a connection ([f8abc2498](https://github.com/blackshadowde/keepr/commit/f8abc24986d2819b3377891157616e069e977d79))
 - New engine: Devices shows where the account is signed in, to rename, confirm by comparing pictures, or sign out; and the password can be changed ([ae6d4d515](https://github.com/blackshadowde/keepr/commit/ae6d4d515d6c9b8db8a150444a3db83207647034))
 - A chat's header fills the top from edge to edge in the theme's colour, blurred; the messages are a sheet with round corners that slides beneath it. Pinned messages and search sit on it ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))
 - A voice note's length no longer breaks onto two lines ([c1b608cd8](https://github.com/blackshadowde/keepr/commit/c1b608cd8c6ba863c64a706ff76b712132f5f7f6))

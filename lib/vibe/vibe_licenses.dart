@@ -11,6 +11,7 @@ abstract class VibeLicenses {
 
   static const _fonts = {
     'Google Sans Flex': 'assets/fonts/GoogleSansFlex-OFL.txt',
+    'Open Runde': 'assets/fonts/OpenRunde-OFL.txt',
     'Bangers': 'assets/fonts/stickers/bangers-OFL.txt',
     'Caveat Brush': 'assets/fonts/stickers/caveatbrush-OFL.txt',
     'Lobster': 'assets/fonts/stickers/lobster-OFL.txt',

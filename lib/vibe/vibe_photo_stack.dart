@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
-import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -95,8 +94,6 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
     final left = side == ui.TextDirection.ltr;
     const pic = 30.0, reach = pic / 2 + 3;
     final quiet = look.ink.withValues(alpha: .62);
-    // with a bubble for each message, yours go without your picture
-    final bare = own && AppSettings.vibeBubbles.value;
     // in a card like any message, their picture at its foot
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
@@ -104,28 +101,25 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
         textDirection: side,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (!bare) ...[
-            VibeBubblePainter.seat(
-              Avatar(
-                mxContent: sender.avatarUrl,
-                name: name,
-                size: pic,
-                client: last.room.client,
-              ),
-              pic,
+          VibeBubblePainter.seat(
+            Avatar(
+              mxContent: sender.avatarUrl,
+              name: name,
+              size: pic,
+              client: last.room.client,
             ),
-            const SizedBox(width: 3),
-          ],
+            pic,
+          ),
+          const SizedBox(width: 3),
           CustomPaint(
             painter: VibeBubblePainter(
               color: look.fill,
               left: left,
               top: 20,
               bottom: 20,
-              reach: bare ? 0 : reach,
-              cut: !bare,
+              reach: reach,
+              cut: true,
               low: true,
-              sits: VibeBubblePainter.feet,
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(left ? 8 : 10, 8, left ? 10 : 8, 8),
