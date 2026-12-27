@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy_bar.dart';
@@ -16,7 +17,6 @@ import 'package:vibe/vibe/vibe_stale_keyboard.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_text_sticker.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
-import 'dart:ui' as ui;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -110,13 +110,12 @@ class ChatView extends StatelessWidget {
               key: Key('chat_page'),
               extendBodyBehindAppBar: true,
               appBar: AppBar(
-                // normal chat view: a floating pill instead of a full bar
                 elevation: 0,
                 scrolledUnderElevation: 0,
                 surfaceTintColor: Colors.transparent,
                 shape: const Border(),
                 // Glass look: frosted bar over the messages
-                flexibleSpace: VibePalette.isGlass && !_pill(controller)
+                flexibleSpace: VibePalette.isGlass && controller.selectMode
                     ? const VibeGlassBlur(child: SizedBox.expand())
                     : null,
                 actionsIconTheme: IconThemeData(
@@ -124,12 +123,9 @@ class ChatView extends StatelessWidget {
                       ? null
                       : theme.colorScheme.onTertiaryContainer,
                 ),
-                backgroundColor: _pill(controller)
+                // the header behind it (VibeChatHeader) has the colour
+                backgroundColor: !controller.selectMode
                     ? Colors.transparent
-                    : !controller.selectMode
-                    ? VibeWallpaper.on(accountConfig)
-                          ? Colors.transparent
-                          : theme.colorScheme.surface
                     : theme.colorScheme.tertiaryContainer,
                 automaticallyImplyLeading: false,
                 leading: controller.selectMode
@@ -457,19 +453,19 @@ class ChatView extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // messages nearing the island grow dull and soft,
-                        // so they never fight with it
-                        if (_pill(controller) || controller.searching)
+                        // messages slide away under the header
+                        if (!controller.selectMode)
                           Positioned(
                             top: 0,
                             left: 0,
                             right: 0,
-                            height:
-                                MediaQuery.paddingOf(context).top +
-                                (theme.appBarTheme.toolbarHeight ?? 56) +
-                                appbarBottomHeight +
-                                6,
-                            child: const IgnorePointer(child: _TopVeil()),
+                            child: VibeChatHeader(
+                              height:
+                                  MediaQuery.paddingOf(context).top +
+                                  (theme.appBarTheme.toolbarHeight ?? 56) +
+                                  appbarBottomHeight +
+                                  4,
+                            ),
                           ),
                         if (controller.room.isDirectChat &&
                             controller.routeSettled &&
@@ -781,54 +777,6 @@ class _Middle extends StatelessWidget {
         );
 }
 
-class _TopVeil extends StatelessWidget {
-  const _TopVeil();
-
-  @override
-  Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surface;
-    // three soft blurs, each on a shorter band, so the blur grows upwards
-    Widget band(double share, double sigma) => Align(
-      alignment: Alignment.topCenter,
-      child: FractionallySizedBox(
-        heightFactor: share,
-        widthFactor: 1,
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
-    );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // a big screen has too many pixels to blur on every frame
-        if (!VibePanes.big(context)) ...[
-          band(1, 1.5),
-          band(.72, 2.5),
-          band(.45, 4),
-        ],
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                surface.withValues(alpha: .82),
-                surface.withValues(alpha: .5),
-                surface.withValues(alpha: 0),
-              ],
-              stops: const [0, .55, 1],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 bool _pill(ChatController c) =>
     !c.selectMode && !c.searching && c.activeThreadId == null;
 
@@ -984,11 +932,9 @@ class _SearchIsland extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
-        color: cs.surfaceContainerHigh.withValues(alpha: 0.94),
+        color: VibeChatHeader.tile(context),
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
-        elevation: 3,
-        shadowColor: Colors.black38,
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Row(

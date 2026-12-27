@@ -467,9 +467,11 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                         ),
                         const SizedBox(width: 8),
                         SizedBox(
-                          width: 36,
+                          width: 42,
                           child: Text(
                             statusText,
+                            maxLines: 1,
+                            softWrap: false,
                             style: TextStyle(
                               color: widget.color,
                               fontSize: 12.5,
