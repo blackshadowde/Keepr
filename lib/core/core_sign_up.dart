@@ -168,21 +168,18 @@ class CoreSignUp {
 
   static List<({String name, Uri url})> _links(Object? about) {
     final all = about is Map ? about['policies'] : null;
-    return [
-      if (all is Map)
-        for (final p in all.values.whereType<Map<Object?, Object?>>())
-          if ((p['en'] ?? p.values.whereType<Map>().firstOrNull)
-              case {'url': final String u})
-            if (Uri.tryParse(u) case final url? when url.isScheme('https'))
-              (
-                name: switch (p['en'] ??
-                    p.values.whereType<Map>().firstOrNull) {
-                  {'name': final String n} => n,
-                  _ => url.host,
-                },
-                url: url,
-              ),
-    ];
+    final out = <({String name, Uri url})>[];
+    if (all is! Map) return out;
+    for (final p in all.values.whereType<Map>()) {
+      // in English, or whatever there is
+      final text = p['en'] ?? p.values.whereType<Map>().firstOrNull;
+      if (text is! Map) continue;
+      final url = Uri.tryParse('${text['url'] ?? ''}');
+      if (url == null || !url.isScheme('https')) continue;
+      final name = text['name'];
+      out.add((name: name is String ? name : url.host, url: url));
+    }
+    return out;
   }
 
   static String _secret() {
