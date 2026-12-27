@@ -16,10 +16,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_directory.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_problem.dart';
+import 'package:vibe/core/core_server.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/home/core_home.dart';
@@ -81,8 +83,79 @@ class _Directory extends Fake implements CoreDirectory {
   void close() {}
 }
 
+class _Confirm extends Fake implements CoreConfirm {
+  final heard = StreamController<void>.broadcast();
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreConfirmStep step = CoreConfirmStep.none;
+  @override
+  String? get person => null;
+  @override
+  String? get device => null;
+  @override
+  bool get own => true;
+  @override
+  List<int> get numbers => const [];
+  @override
+  List<({String picture, String name})> get pictures => const [
+    (picture: '🐶', name: 'Dog'),
+    (picture: '🎂', name: 'Cake'),
+    (picture: '⚓', name: 'Anchor'),
+    (picture: '🔑', name: 'Key'),
+    (picture: '🌵', name: 'Cactus'),
+    (picture: '🎸', name: 'Guitar'),
+    (picture: '🚲', name: 'Bicycle'),
+  ];
+  void to(CoreConfirmStep s) {
+    step = s;
+    heard.add(null);
+  }
+
+  @override
+  Future<void> ask() async => to(CoreConfirmStep.waiting);
+  @override
+  Future<void> same() async => to(CoreConfirmStep.done);
+  @override
+  Future<void> stop() async => to(CoreConfirmStep.none);
+}
+
 class _Account extends Fake implements CoreAccount {
   final done = <String>[];
+  @override
+  final _Confirm confirm = _Confirm();
+  List<CoreSignIn> places = [
+    const CoreSignIn(id: 'ME', name: 'Keepr on vivo X300', here: true),
+    CoreSignIn(
+      id: 'PAD',
+      name: 'MatePad',
+      seen: DateTime(2026, 12, 26, 20),
+      confirmed: true,
+    ),
+    CoreSignIn(id: 'WEB', name: 'Firefox', seen: DateTime(2026, 11, 2)),
+  ];
+  @override
+  Future<List<CoreSignIn>> signIns() async => places;
+  @override
+  Future<void> endSignIns(List<String> devices, {String? password}) async {
+    if (password == null) {
+      throw const CoreProblem(CoreTrouble.needsPassword, '');
+    }
+    if (password != 'right') {
+      throw const CoreProblem(CoreTrouble.wrongPassword, '');
+    }
+    done.add('end ${devices.join(' ')}');
+    places = [...places.where((d) => !devices.contains(d.id))];
+  }
+
+  @override
+  Future<void> changePassword({
+    required String now,
+    required String next,
+    required bool signOutOthers,
+  }) async => now == 'right'
+      ? done.add('password $next $signOutOthers')
+      : throw const CoreProblem(CoreTrouble.wrongPassword, '');
   @override
   final _Keys keys;
   @override
@@ -381,6 +454,78 @@ void main() {
     expect(find.text('book-club'), findsOneWidget);
     expect(find.text('Meera'), findsOneWidget);
     await shot(tester, '7-create');
+  });
+
+  testWidgets('devices: confirm this one, sign another out', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Devices'));
+    await settle(tester);
+    await shot(tester, 'a-devices');
+    expect(find.text('Not confirmed'), findsNWidgets(2));
+
+    await tester.tap(find.text('Keepr on vivo X300'));
+    await settle(tester);
+    // this device can't be signed out from here
+    expect(find.text('Sign out'), findsNothing);
+    await tester.tap(find.text('Confirm'));
+    await settle(tester);
+    expect(find.text('Waiting for your other device'), findsOneWidget);
+    account.confirm.to(CoreConfirmStep.compare);
+    await settle(tester);
+    await shot(tester, 'b-confirm');
+    expect(find.text('Cactus'), findsOneWidget);
+    await tester.tap(find.text('They match'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+
+    await tester.tap(find.text('MatePad'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out').last);
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'wrong');
+    await tester.tap(find.text('Sign out').last);
+    await settle(tester);
+    expect(find.text("That isn't your password."), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'right');
+    await tester.tap(find.text('Sign out').last);
+    await settle(tester);
+    expect(account.done, ['end PAD']);
+    expect(find.text('MatePad'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new password', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Change password'));
+    await settle(tester);
+    Finder field(int i) => find.byType(TextField).at(
+      find.byType(TextField).evaluate().length - 3 + i,
+    );
+    await tester.enterText(field(0), 'wrong');
+    await tester.enterText(field(1), 'long enough');
+    await tester.enterText(field(2), 'long enoug');
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    expect(find.text("The two new ones aren't the same."), findsOneWidget);
+    await tester.enterText(field(2), 'long enough');
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    expect(find.text("That isn't your password."), findsOneWidget);
+    await shot(tester, 'c-password');
+    await tester.enterText(field(0), 'right');
+    await tester.tap(find.text('Change'));
+    await settle(tester);
+    expect(account.done, ['password long enough true']);
+    expect(find.text('Change'), findsNothing);
   });
 
   testWidgets('unlocking with the recovery key', (tester) async {

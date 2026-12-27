@@ -25,6 +25,11 @@ String coreSay(Object e, {bool chat = false}) {
     CoreTrouble.wrongPassword =>
       chat ? "You're not allowed to do that." : 'Wrong name or password.',
     CoreTrouble.wrongKey => "That isn't this account's recovery key.",
+    CoreTrouble.needsPassword => 'Your password is needed for this.',
+    CoreTrouble.weakPassword =>
+      'The server wants a stronger password: longer, with numbers and signs.',
+    CoreTrouble.elsewhere =>
+      "Your server does this on its own page, not in Keepr.",
     CoreTrouble.tooMany => 'Too many tries. Wait a little.',
     CoreTrouble.signedOut => 'This sign-in ended. Sign out and in again.',
     CoreTrouble.offline => 'No connection.',

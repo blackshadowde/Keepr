@@ -8,6 +8,13 @@ enum CoreTrouble {
   oldServer,
   wrongPassword,
   wrongKey,
+
+  /// The server wants the password for this.
+  needsPassword,
+  weakPassword,
+
+  /// Only possible on the server's own page.
+  elsewhere,
   tooMany,
   signedOut,
   offline,

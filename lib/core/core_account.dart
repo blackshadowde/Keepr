@@ -14,12 +14,14 @@ import 'package:keepr_matrix/ruma_events.dart' as events;
 import 'core_chats.dart';
 import 'core_directory.dart';
 import 'core_inside.dart';
+import 'core_confirm.dart';
 import 'core_keys.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
 import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
+import 'core_server.dart';
 
 /// Where secrets are kept (the phone's secure storage).
 abstract class CoreVault {
@@ -82,6 +84,7 @@ class CoreAccount
   CoreChats? _spaces;
   CoreInside? _inside;
   CoreKeys? _keys;
+  CoreConfirm? _confirm;
   rust.NotificationSettings? _settings;
   CoreSync _sync = CoreSync.starting;
 
@@ -114,6 +117,9 @@ class CoreAccount
 
   /// What this device may read.
   CoreKeys get keys => _keys!;
+
+  /// Two devices making sure of each other.
+  CoreConfirm get confirm => _confirm!;
 
   /// Which chats live in which space.
   CoreInside get inside => _inside!;
@@ -325,6 +331,7 @@ class CoreAccount
       }),
     );
     final keys = _keys = CoreKeys(_client);
+    _confirm = CoreConfirm(_client.getSessionVerificationController, id);
     if (!strict) _watch = keys.changes.listen((_) => unawaited(_keepStrict()));
     // opened files a crash may have left behind
     unawaited(
@@ -942,6 +949,7 @@ class CoreAccount
     _spaces?.close();
     _inside?.close();
     _keys?.close();
+    _confirm?.close();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
@@ -949,6 +957,58 @@ class CoreAccount
     _news.close();
     _retry?.cancel();
   }
+
+  CoreServer get _server {
+    final s = _client.session();
+    return CoreServer(
+      address: s.homeserverUrl,
+      token: s.accessToken,
+      user: s.userId,
+    );
+  }
+
+  /// Everywhere this account is signed in: this device, then the last used.
+  Future<List<CoreSignIn>> signIns() => _do(() async {
+    final all = await _server.signIns();
+    final known = {
+      for (final d in await _client.encryption().knownDevices(userId: id))
+        d.deviceId: d.isConfirmed,
+    };
+    final out = [
+      for (final d in all)
+        CoreSignIn(
+          id: d.id,
+          name: d.name,
+          seen: d.seen,
+          here: d.id == device,
+          confirmed: d.id == device ? keys.confirmed : known[d.id] ?? false,
+        ),
+    ];
+    return [...out.where((d) => d.here), ...out.where((d) => !d.here)];
+  });
+
+  Future<void> renameSignIn(String device, String name) =>
+      _do(() => _server.rename(device, name));
+
+  /// Signs other devices out. The server may want the [password]
+  /// ([CoreTrouble.needsPassword]).
+  Future<void> endSignIns(List<String> devices, {String? password}) =>
+      _do(() => _server.signOut(devices, password: password));
+
+  Future<void> changePassword({
+    required String now,
+    required String next,
+    required bool signOutOthers,
+  }) => _do(
+    () => _server.changePassword(
+      now: now,
+      next: next,
+      signOutOthers: signOutOthers,
+    ),
+  );
+
+  /// The server's own page for the account, where it has one.
+  Future<Uri?> accountPage() => _do(() => _server.page());
 
   /// Closes everything; the account stays signed in.
   Future<void> close() async {

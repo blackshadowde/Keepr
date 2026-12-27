@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -728,6 +729,125 @@ void main() {
       mj.close();
       await ida.signOut();
       await jon.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'devices: confirm, rename, sign out, new password',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_devices');
+      Future<CoreAccount> signIn(String at, String pass, {bool keys = false}) =>
+          CoreAccount.signIn(
+            place: CorePlace(folder: '${folder.path}/$at', vault: _Vault()),
+            server: server!,
+            name: 'kim',
+            password: pass,
+            device: at,
+            makeKeys: keys,
+          );
+      Matcher trouble(CoreTrouble t) =>
+          throwsA(isA<CoreProblem>().having((p) => p.kind, 'kind', t));
+      final phone = await signIn('Phone', 'pass', keys: true);
+      await until('its keys', () => phone.keys.confirmed ? true : null);
+      final pad = await signIn('Tablet', 'pass');
+      expect(pad.keys.confirmed, isFalse);
+
+      Future<void> ready(CoreAccount a) async {
+        for (var i = 0; ; i++) {
+          try {
+            await a.confirm.listen();
+            return;
+          } catch (_) {
+            if (i > 100) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+          }
+        }
+      }
+
+      await ready(phone);
+      await ready(pad);
+
+      // called off by the one that was asked
+      await pad.confirm.ask();
+      await until(
+        'the question',
+        () => phone.confirm.step == CoreConfirmStep.asked ? true : null,
+      );
+      expect(phone.confirm.own, isTrue);
+      await phone.confirm.stop();
+      await until(
+        'called off',
+        () => pad.confirm.step == CoreConfirmStep.failed ? true : null,
+      );
+
+      // and once properly
+      await pad.confirm.ask();
+      await until(
+        'asked again',
+        () => phone.confirm.step == CoreConfirmStep.asked ? true : null,
+      );
+      expect(phone.confirm.device, 'Tablet');
+      await phone.confirm.accept();
+      for (final a in [phone, pad]) {
+        await until(
+          'the pictures',
+          () => a.confirm.step == CoreConfirmStep.compare ? true : null,
+        );
+        expect(a.confirm.pictures, hasLength(7));
+      }
+      expect(phone.confirm.pictures, pad.confirm.pictures);
+      await phone.confirm.same();
+      await pad.confirm.same();
+      for (final a in [phone, pad]) {
+        await until(
+          'both sure',
+          () => a.confirm.step == CoreConfirmStep.done ? true : null,
+        );
+      }
+      await until('confirmed', () => pad.keys.confirmed ? true : null);
+
+      // where it's signed in
+      final all = await phone.signIns();
+      expect(all, hasLength(2));
+      expect(all.first.here, isTrue);
+      expect(all.first.confirmed, isTrue);
+      expect(all.last.name, 'Tablet');
+      await phone.renameSignIn(pad.device, 'Big one');
+      expect((await phone.signIns()).last.name, 'Big one');
+
+      // another password, on this device only
+      await expectLater(
+        phone.changePassword(now: 'no', next: 'new one', signOutOthers: false),
+        trouble(CoreTrouble.wrongPassword),
+      );
+      await phone.changePassword(
+        now: 'pass',
+        next: 'new one',
+        signOutOthers: false,
+      );
+      expect(await phone.signIns(), hasLength(2));
+      await expectLater(
+        signIn('Third', 'pass'),
+        trouble(CoreTrouble.wrongPassword),
+      );
+
+      // the other one is signed out from here
+      await expectLater(
+        phone.endSignIns([pad.device]),
+        trouble(CoreTrouble.needsPassword),
+      );
+      await expectLater(
+        phone.endSignIns([pad.device], password: 'pass'),
+        trouble(CoreTrouble.wrongPassword),
+      );
+      await phone.endSignIns([pad.device], password: 'new one');
+      expect(await phone.signIns(), hasLength(1));
+
+      await pad.close();
+      await phone.signOut();
       folder.deleteSync(recursive: true);
     },
     skip: server == null ? 'needs a server' : false,

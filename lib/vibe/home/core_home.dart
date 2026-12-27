@@ -10,6 +10,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -169,6 +170,26 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         mainAxisSize: MainAxisSize.min,
         children: [
           widget.numbers,
+          VibeCard(
+            children: [
+              VibeSettingsRow(
+                icon: Icons.devices_rounded,
+                title: 'Devices',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  CoreDevicesPage.open(context, _account);
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.password_rounded,
+                title: 'Change password',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(CorePasswordPane.show(context, _account));
+                },
+              ),
+            ],
+          ),
           VibeCard(
             children: [
               VibeSettingsRow(

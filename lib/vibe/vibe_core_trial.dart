@@ -7,10 +7,12 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
+import 'package:vibe/vibe/home/core_confirm_pane.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -47,6 +49,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   CoreAccount? _account;
   StreamSubscription<CoreSync>? _syncs;
   StreamSubscription<void>? _keys;
+  StreamSubscription<void>? _asks;
   bool _turning = false;
   CoreUpkeep? _upkeep;
   var _clock = Stopwatch();
@@ -75,6 +78,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _life.dispose();
     _syncs?.cancel();
     _keys?.cancel();
+    _asks?.cancel();
     _upkeep?.close();
     unawaited(_account?.close());
     _server.dispose();
@@ -106,6 +110,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
 
       _syncs = account.syncs.listen(onSync);
       onSync(account.sync);
+      unawaited(_hear(account));
       if (!account.strict) {
         _keys = account.keys.changes.listen((_) => unawaited(_turnStrict()));
         unawaited(_turnStrict());
@@ -121,6 +126,27 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _problem = e;
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Another device asks to be confirmed: its question comes up by itself.
+  Future<void> _hear(CoreAccount account) async {
+    await _asks?.cancel();
+    if (!mounted || !identical(account, _account)) return;
+    _asks = account.confirm.changes.listen((_) {
+      if (mounted && account.confirm.step == CoreConfirmStep.asked) {
+        unawaited(CoreConfirmPane.show(context, account));
+      }
+    });
+    // only possible once the account's own keys have come
+    for (var i = 0; i < 60; i++) {
+      if (!mounted || !identical(account, _account)) return;
+      try {
+        await account.confirm.listen();
+        return;
+      } catch (_) {
+        await Future<void>.delayed(Duration(seconds: i < 10 ? 2 : 20));
+      }
     }
   }
 
