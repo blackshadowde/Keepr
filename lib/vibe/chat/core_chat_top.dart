@@ -22,8 +22,6 @@ import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 
-/// Back, the picture, the name with a live line, threads and more. Reading
-/// older messages makes it small.
 /// Tells the notices where the bar is: they come out from under it.
 class _NoticeSpot extends StatefulWidget {
   final Widget child;
@@ -51,6 +49,8 @@ class _NoticeSpotState extends State<_NoticeSpot> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Back, the picture, the name with a live line, threads and more. Reading
+/// older messages makes it small.
 class CoreIsland extends StatelessWidget {
   final CoreAccount account;
   final CoreChat chat;

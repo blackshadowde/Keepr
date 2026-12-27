@@ -488,8 +488,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 150));
+    for (var i = 0; i < 36; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
     }
   }
 
