@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_status.dart';
+import 'package:vibe/vibe/home/core_confirm_pane.dart';
 import 'package:vibe/vibe/home/core_home.dart' show openCoreChatId;
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_portrait.dart';
@@ -19,6 +20,7 @@ import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_sheet_drag.dart';
 import 'package:vibe/vibe/vibe_status.dart' show vibeUntil;
 
@@ -162,6 +164,7 @@ class _PersonState extends State<_Person> {
   Timer? _minute;
   int _both = 0;
   bool _blocked = false, _busy = false;
+  CoreTrust? _trust;
 
   CoreAccount get _account => widget.account;
   CorePerson get _who => widget.who;
@@ -202,6 +205,57 @@ class _PersonState extends State<_Person> {
     } catch (_) {
       // no connection: the rest still shows
     }
+    await _sure();
+  }
+
+  Future<void> _sure() async {
+    try {
+      final t = await _account.trust(_who.id);
+      if (mounted) setState(() => _trust = t);
+    } catch (_) {
+      // not known: nothing is said about it
+    }
+  }
+
+  Future<void> _confirm() async {
+    await CoreConfirmPane.ask(context, _account, _who.id);
+    if (mounted) await _sure();
+  }
+
+  /// Whether it's really them, and the way to make sure.
+  Widget _trustCard(CoreTrust t) {
+    final sure = t.confirmed && t.unsure == 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: VibeSettingsRow(
+          icon: sure
+              ? Icons.verified_user_rounded
+              : t.changed || t.unsure > 0
+              ? Icons.gpp_maybe_rounded
+              : Icons.shield_rounded,
+          title: sure
+              ? 'Confirmed'
+              : t.changed
+              ? 'Their keys changed'
+              : t.unsure > 0
+              ? t.unsure == 1
+                    ? '1 device not confirmed'
+                    : '${t.unsure} devices not confirmed'
+              : 'Not confirmed',
+          chevron: false,
+          trailing: t.confirmed
+              ? null
+              : FilledButton.tonal(
+                  onPressed: _confirm,
+                  child: const Text('Confirm'),
+                ),
+        ),
+      ),
+    );
   }
 
   Future<void> _message() async {
@@ -396,6 +450,7 @@ class _PersonState extends State<_Person> {
               ),
             ),
           ],
+          if (_trust case final t?) _trustCard(t),
           if (_both > 0) ...[
             const SizedBox(height: 14),
             Text(

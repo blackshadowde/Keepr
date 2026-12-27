@@ -12,6 +12,7 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
+import 'package:vibe/vibe/chat/core_shield.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
@@ -199,6 +200,8 @@ class CoreIsland extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (!thread && encrypted)
+                        CoreShield(account: account, chat: chat),
                       if (!thread)
                         VibeHeaderTiles([
                         round(

@@ -57,6 +57,23 @@ enum CoreStep { serverFound, signedIn }
 
 enum CoreRole { owner, admin, mod, member }
 
+/// How sure it is that someone is who they say.
+class CoreTrust {
+  /// You compared pictures with them.
+  final bool confirmed;
+
+  /// Their keys aren't the ones they had when you did.
+  final bool changed;
+
+  /// Devices they haven't confirmed as theirs.
+  final int unsure;
+  const CoreTrust({
+    required this.confirmed,
+    this.changed = false,
+    this.unsure = 0,
+  });
+}
+
 /// Someone, as others see them.
 class CorePerson {
   final String id;
@@ -1004,6 +1021,37 @@ class CoreAccount
     _ear?.cancel();
     _news.close();
     _retry?.cancel();
+  }
+
+  Future<CoreTrust> trust(String person) => _do(() async {
+    final it = await _client.encryption().userIdentity(
+      userId: person,
+      fallbackToServer: true,
+    );
+    final trust = CoreTrust(
+      confirmed: it?.isVerified() ?? false,
+      changed: it?.hasVerificationViolation() ?? false,
+      unsure: await _unsure(person),
+    );
+    it?.dispose();
+    return trust;
+  });
+
+  Future<int> _unsure(String person) async => [
+    for (final d in await _client.encryption().knownDevices(userId: person))
+      // blocked ones get nothing, so they're dealt with
+      if (!d.isBlocked && !d.isConfirmed) d,
+  ].length;
+
+  /// The other people in an encrypted chat with a device they haven't
+  /// confirmed as theirs.
+  Future<List<CorePerson>> strangers(String chatId) async {
+    if (!await encrypted(chatId)) return const [];
+    final out = <CorePerson>[];
+    for (final p in await members(chatId)) {
+      if (p.id != id && await _do(() => _unsure(p.id)) > 0) out.add(p);
+    }
+    return out;
   }
 
   /// People whose messages and invites don't reach you.

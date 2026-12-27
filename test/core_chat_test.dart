@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -192,6 +193,29 @@ class _Statuses extends Fake implements CoreStatuses {
   }
 }
 
+class _Confirm extends Fake implements CoreConfirm {
+  final heard = StreamController<void>.broadcast();
+  @override
+  Stream<void> get changes => heard.stream;
+  @override
+  CoreConfirmStep step = CoreConfirmStep.none;
+  @override
+  String? person;
+  @override
+  String? get device => null;
+  @override
+  bool get own => false;
+  @override
+  Future<void> askPerson(String id) async {
+    person = id;
+    step = CoreConfirmStep.waiting;
+    heard.add(null);
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
 class _Tags extends Fake implements CoreTags {
   final heard = StreamController<void>.broadcast();
   final all = <String, CoreTag>{};
@@ -209,6 +233,14 @@ class _Account extends Fake implements CoreAccount {
   @override
   Future<Set<String>> blocked() async => {...bad};
   final bad = <String>{};
+  @override
+  final _Confirm confirm = _Confirm();
+  List<CorePerson> odd = const [];
+  @override
+  Future<List<CorePerson>> strangers(String chatId) async => odd;
+  CoreTrust sure = const CoreTrust(confirmed: false);
+  @override
+  Future<CoreTrust> trust(String person) async => sure;
   @override
   Future<void> block(String person, bool on) async =>
       on ? bad.add(person) : bad.remove(person);
@@ -909,6 +941,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a device its owner has not confirmed', (tester) async {
+    final a = await chat(tester);
+    a.odd = const [CorePerson(id: _leo, name: 'Leo')];
+    a.sure = const CoreTrust(confirmed: true, unsure: 1);
+    // looked at again when something was compared
+    a.confirm.heard.add(null);
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 8));
+    await settle(tester);
+    await shot(tester, 'j-shield');
+    await tester.tap(find.byTooltip("Leo's device isn't confirmed"));
+    await settle(tester);
+    expect(find.text('1 device not confirmed'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("someone's page", (tester) async {
     final a = await chat(tester);
     a.statuses.all[_leo] = CoreStatus({
@@ -935,7 +985,20 @@ void main() {
     expect(find.text('Message'), findsOneWidget);
     expect(find.text('Blue Hour'), findsOneWidget);
     expect(find.text('2 mutual groups'), findsOneWidget);
+    expect(find.text('Not confirmed'), findsOneWidget);
     await shot(tester, 'h-person');
+    // compared pictures with him meanwhile
+    await tester.tap(find.text('Confirm'));
+    await settle(tester);
+    expect(find.text('Waiting for @leo:x.org'), findsOneWidget);
+    a.sure = const CoreTrust(confirmed: true);
+    a.confirm
+      ..step = CoreConfirmStep.done
+      ..heard.add(null);
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('Confirmed'), findsOneWidget);
     await tester.tap(find.text('Block'));
     await settle(tester);
     await tester.tap(find.text('Block').last);

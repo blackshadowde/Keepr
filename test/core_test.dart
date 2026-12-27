@@ -863,6 +863,108 @@ void main() {
   );
 
   test(
+    'two people make sure of each other',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_people');
+      Future<CoreAccount> signIn(String who) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$who', vault: _Vault()),
+        server: server!,
+        name: who,
+        password: 'pass',
+        device: 'Test $who',
+        makeKeys: true,
+      );
+      final oli = await signIn('oli');
+      final nia = await signIn('nia');
+      for (final a in [oli, nia]) {
+        await until('its keys', () => a.keys.confirmed ? true : null);
+        for (var i = 0; ; i++) {
+          try {
+            await a.confirm.listen();
+            break;
+          } catch (_) {
+            if (i > 100) rethrow;
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+          }
+        }
+      }
+      final chat = await oli.chatWith(nia.id);
+      await until(
+        'the invite',
+        () => nia.chats.all.any((c) => c.id == chat) ? true : null,
+      );
+      await nia.accept(chat);
+      await until(
+        'both in it',
+        () => oli.chats.all.any((c) => c.id == chat && c.members == 2)
+            ? true
+            : null,
+      );
+      expect((await oli.trust(nia.id)).confirmed, isFalse);
+      expect(await oli.strangers(chat), isEmpty);
+
+      await oli.confirm.askPerson(nia.id);
+      await until(
+        'the question',
+        () => nia.confirm.step == CoreConfirmStep.asked ? true : null,
+      );
+      expect(nia.confirm.own, isFalse);
+      expect(nia.confirm.person, oli.id);
+      await nia.confirm.accept();
+      for (final a in [oli, nia]) {
+        await until(
+          'the pictures',
+          () => a.confirm.step == CoreConfirmStep.compare ? true : null,
+        );
+      }
+      expect(oli.confirm.pictures, hasLength(7));
+      expect(oli.confirm.pictures, nia.confirm.pictures);
+      await oli.confirm.same();
+      await nia.confirm.same();
+      for (final a in [oli, nia]) {
+        await until(
+          'both sure',
+          () => a.confirm.step == CoreConfirmStep.done ? true : null,
+        );
+      }
+      for (var i = 0; !(await oli.trust(nia.id)).confirmed; i++) {
+        expect(i, lessThan(100), reason: 'never confirmed');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+
+      // what the comparing left in the chat
+      final all = await oli.messages(chat);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      for (final m in all.all) {
+        // ignore: avoid_print
+        print('in the chat: ${m.words.kind} ${m.note} ${m.words.text}');
+      }
+      expect(all.all.where((m) => m.words.kind == CoreKind.text), isEmpty);
+      all.close();
+
+      // a sign-in nobody confirmed
+      final odd = await CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/odd', vault: _Vault()),
+        server: server!,
+        name: 'nia',
+        password: 'pass',
+        device: 'Unknown',
+      );
+      for (var i = 0; (await oli.strangers(chat)).isEmpty; i++) {
+        expect(i, lessThan(100), reason: 'the new device was never seen');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      expect((await oli.trust(nia.id)).unsure, 1);
+      await odd.signOut();
+      await oli.signOut();
+      await nia.signOut();
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
     'your profile and status',
     () async {
       final folder = Directory.systemTemp.createTempSync('keepr_me');

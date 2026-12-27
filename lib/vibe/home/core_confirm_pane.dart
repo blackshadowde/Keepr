@@ -20,6 +20,19 @@ class CoreConfirmPane extends StatefulWidget {
 
   static bool _up = false;
 
+  /// Asks [person] to compare pictures.
+  static Future<void> ask(
+    BuildContext context,
+    CoreAccount account,
+    String person,
+  ) {
+    if (_up) return Future.value();
+    unawaited(
+      account.confirm.askPerson(person).then((_) {}, onError: (_) {}),
+    );
+    return show(context, account);
+  }
+
   /// Shows what's going on; with [ask] your other devices are asked first.
   static Future<void> show(
     BuildContext context,
@@ -102,7 +115,9 @@ class _CoreConfirmPaneState extends State<CoreConfirmPane> {
         ]);
       case CoreConfirmStep.none || CoreConfirmStep.waiting:
         title = 'Waiting for $who';
-        words = _c.own ? 'Open Keepr there and tap Go on.' : null;
+        words = _c.own
+            ? 'Open Keepr there and tap Go on.'
+            : 'Call them or meet: then you both see if the pictures match.';
         wait = true;
         buttons.add(VibeButton(label: 'Cancel', tonal: true, onPressed: _shut));
       case CoreConfirmStep.compare || CoreConfirmStep.checking:
