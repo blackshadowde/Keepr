@@ -296,9 +296,15 @@ every contributor and package checked first.
   three dots.
 - Checked by "Rust core" with two sign-ins of one account on a real server,
   and `test/core_home_test.dart`. Not tried on a phone.
-- Still to do, in this order: your profile (name, picture, status, local
-  time, group tag, music), encrypted status and tags from other people,
-  confirming a person, the recovery key (make, change, start over), key
+- `lib/core/core_status.dart` (`CoreStatuses`): the same encrypted messages as
+  `VibeStatus` / `VibeQuietMail`, so both engines understand each other;
+  whatever else is in a status (song, living portrait) is kept as it came.
+  Who may see it follows today's setting (`mayShow`). "Rust core" checks it
+  between two accounts.
+- `lib/vibe/home/core_me.dart`: the profile, laid out like today's page.
+- Still to do, in this order: group tags, the song and the living portrait on
+  the profile, name colours, a person's status on their page, confirming a
+  person, the recovery key (make, change, start over), key
   files, create account, QR sign-in, the sign-in page itself, settings pages
   that belong to the account, OAuth sign-ins that renew themselves.
 - The new engine doesn't say yet when someone's device isn't confirmed (the

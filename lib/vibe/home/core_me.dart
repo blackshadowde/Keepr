@@ -416,6 +416,7 @@ class _CoreMePageState extends State<CoreMePage> {
                             label: Text(c.label),
                             selected: _clear == c,
                             showCheckmark: false,
+                            shape: const StadiumBorder(),
                             onSelected: (_) {
                               VibeHaptics.selection();
                               setState(() {

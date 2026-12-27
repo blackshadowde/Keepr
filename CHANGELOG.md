@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-27
 
+- New engine: your profile (picture, name, Keepr ID) and your status with a time to clear it. Statuses go encrypted to the people in your direct chats, in the form today's Keepr understands; theirs, or the time where they are, shows under their name in a chat ([772fdac51](https://github.com/blackshadowde/keepr/commit/772fdac51a79e408f76948ee795f5d6c661eb1af))
 - Separate bubbles look as they did before the one card: pictures on both sides in the curve of the last bubble, only the message inside, the time, reactions and link preview under it; and they are smaller ([9ffb4b2d3](https://github.com/blackshadowde/keepr/commit/9ffb4b2d335653b7d884dae332b414e00d8319e4))
 - The notice about a device says whose it is, and only comes for other people's devices. The Encryption page counts devices too, so it no longer says Verified while one of them isn't ([9ffb4b2d3](https://github.com/blackshadowde/keepr/commit/9ffb4b2d335653b7d884dae332b414e00d8319e4))
 - Font: Open Runde, a round and quiet one, beside Google Sans Flex. A font you add gets the same height as Keepr's own, more files of the same font join it, and the page says when its bold file is missing ([f8abc2498](https://github.com/blackshadowde/keepr/commit/f8abc24986d2819b3377891157616e069e977d79))
