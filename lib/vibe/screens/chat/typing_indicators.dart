@@ -167,7 +167,12 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
               child: !typing
                   ? const SizedBox(width: double.infinity)
                   : Padding(
-                      padding: EdgeInsets.fromLTRB(12, joins ? 0 : 6, 12, 4),
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        joins ? 0 : 6,
+                        12,
+                        AppSettings.vibeBubbles.value ? 9 : 4,
+                      ),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         // Bujji hurries over here when they start typing
@@ -272,6 +277,8 @@ class _TypingCard extends StatelessWidget {
             ],
           );
     final j = joins;
+    // a bubble for each message: the picture at its bottom corner
+    final apart = AppSettings.vibeBubbles.value;
     Widget cardOf(double cardW) {
       final boxMin = math.max(0.0, cardW - _reach);
       return ConstrainedBox(
@@ -286,10 +293,12 @@ class _TypingCard extends StatelessWidget {
             farBottom: 20,
             reach: _reach,
             cut: true,
+            low: apart,
+            sits: VibeBubblePainter.feet,
             line: j == null ? null : cs.onSurface.withValues(alpha: 0.12),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: EdgeInsets.fromLTRB(apart ? 6 : 14, 8, 14, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -331,9 +340,16 @@ class _TypingCard extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: apart
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.center,
       children: [
-        Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
+        apart
+            ? VibeBubblePainter.seat(
+                Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
+                _pic,
+              )
+            : Avatar(mxContent: who.avatarUrl, name: name, size: _pic),
         const SizedBox(width: _gap),
         Flexible(
           child: j == null
