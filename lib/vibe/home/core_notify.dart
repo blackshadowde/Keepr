@@ -39,7 +39,10 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
   Future<void> _load() async {
     try {
       final all = await _account.rules();
-      if (mounted) setState(() => (_all, _problem) = (all, null));
+      if (mounted) setState(() {
+        _all = all;
+        _problem = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _problem = e);
     }

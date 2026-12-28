@@ -441,7 +441,10 @@ class _CoreBlockedPageState extends State<CoreBlockedPage> {
     try {
       final all = [...await widget.account.blocked()]..sort();
       widget.onChanged?.call();
-      if (mounted) setState(() => (_all, _problem) = (all, null));
+      if (mounted) setState(() {
+        _all = all;
+        _problem = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _problem = e);
     }
@@ -586,7 +589,10 @@ class _CoreEmailPageState extends State<CoreEmailPage> {
   Future<void> _load() async {
     try {
       final all = await _account.addresses();
-      if (mounted) setState(() => (_all, _problem) = (all, null));
+      if (mounted) setState(() {
+        _all = all;
+        _problem = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _problem = e);
     }
