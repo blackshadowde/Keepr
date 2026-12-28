@@ -135,7 +135,7 @@ class _Keys extends Fake implements CoreKeys {
       throw const CoreProblem(CoreTrouble.wrongPassword, '');
     }
     done.add('over');
-    open = true;
+    this.open = true;
     return words;
   }
 }
