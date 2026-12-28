@@ -3,6 +3,11 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-29
+
+- New engine: notifications for new messages, invites and calls while Keepr runs, also in the background, with Reply and Mark as read; they go away once the chat is read, and tapping one opens it ([677756dca](https://github.com/blackshadowde/keepr/commit/677756dca5506f637d8863bac3c78fd995037f05))
+- New engine: Bujji tells about live locations and check-ins ([4ab32f01f](https://github.com/blackshadowde/keepr/commit/4ab32f01f9be5c3fcb814713781ef0c4c5cc4794))
+
 ## 2026-12-28
 
 - New engine: a dot shows who's online, and the bar of a chat says "Online" or when they were last there; others see when you are online too ([78128ad96](https://github.com/blackshadowde/keepr/commit/78128ad96f0c5b4ff666ecc90d0bcb1becde182f))

@@ -58,7 +58,7 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
 - [x] **5. Account and keys.** *Begun 2026-12-27 (see "Step 5, so far").* Sign in, create account, QR sign-in, older
   messages, verifying, devices, password, encrypted status and group tags.
   FC about 950.
-- [ ] **6. Notifications.** Push, replies from the notification, sounds,
+- [ ] **6. Notifications.** *Begun 2026-12-28 (see "Step 6").* Push, replies from the notification, sounds,
   rules, opening encrypted messages while Keepr is closed. FC about 600.
 - [ ] **7. Calls.** Voice, video, group calls, call keys. FC about 730.
 - [ ] **8. The rest, then moving people over.** Chat details, members,
@@ -372,6 +372,43 @@ every contributor and package checked first.
     also notifies.
   - Tablets: `CoreSettingsList` takes the chats' place, pages with an id that
     begins with `CorePanes.settings` have no Back there (`VibeNoBack`).
+
+## Step 6: notifications
+
+How it works today: Direct connection (the default) keeps the app's own
+connection open behind a small service; Built-in goes through ntfy.sh,
+UnifiedPush through another app. All three end in `push_helper.dart`.
+
+1. [x] **While Keepr runs** (2026-12-28). `CoreAccount.notices` is what the
+   account's own rules let through (`core_notice.dart`). `CoreNotices` decides
+   whether it's shown, `CoreBell` shows it. With Direct connection or Built-in
+   on, `CoreAccount.stay` keeps the connection when Keepr is left; otherwise it
+   stops as before (`pause`).
+   - A message that can't be read yet is looked up again (`notice`), then the
+     quantum-safe layer is taken off, for about 6 seconds in all; after that it
+     says "New message".
+   - Not shown: a chat that's on the screen, messages from before Keepr was
+     opened, muted chats (the rules), edits and reactions.
+   - Locked chats and "hide content" only say "New message".
+   - Reply and Mark as read. With Keepr closed, an answer waits with the
+     messages to be sent later (`VibeSendLater`) and the notification says so.
+   - Payload `keepr-core|chat|message|account`; today's handler asks
+     `CoreNotices.answered` first.
+2. [x] **Bujji on live locations and check-ins** (2026-12-28):
+   `BujjiLive.hears`, `BujjiPlace`.
+3. [ ] **While Keepr is closed.** `pushTo` / `pushNoMore` / `pushers` register
+   the wake-up (tested), `notice` opens its message (tested). Missing: the
+   account has to live outside the trial's page, started by
+   `startHeadless` and by a push. Then replies sent straight away too:
+   the background isolate can't reach `vibe/system` (`coreStart`), so it has to
+   go through the app's own engine.
+4. [ ] The chat's shortcut (Android's conversation style), the peek above the
+   text box when someone else writes, the unread number on the icon.
+5. [ ] Calls: only "Calling you" for now; ringing comes with step 7.
+
+To know: the list brings each chat's newest message only, so of several that
+came in during a gap, the last one notifies. Tried on a computer and against a
+real server, not on a phone.
 
 ## Tablets, as built (2026-12-26)
 

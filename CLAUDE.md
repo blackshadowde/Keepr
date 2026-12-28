@@ -251,7 +251,8 @@ Last updated: 2026-12-28.
     confirming people, the recovery key, key files, creating an account and the
     first page (password, code, browser), Security and Notifications are in,
     and with online dots, a space's threads and Settings on tablets step 5 is
-    done; next is step 6 (notifications). Not in any build yet.
+    done. Step 6 (notifications) works while Keepr runs; the plan and what's
+    left are under "Step 6" in the doc. Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
     and `keepr-rust`; first in 3.1.188.
