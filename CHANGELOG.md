@@ -5,6 +5,9 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-28
 
+- New engine: Security, behind the three dots: who sees when you type, what you've read, your status and local time; link previews, blocked people, recovery key, key file, public keys, password, email addresses, and closing the account ([656ea92e7](https://github.com/blackshadowde/keepr/commit/656ea92e78274eda8a3366e7007385632f6ab1d0))
+- New engine: Notifications: everything on or off, direct chats, groups, mentions, calls and invites, and the chats and people with their own setting ([656ea92e7](https://github.com/blackshadowde/keepr/commit/656ea92e78274eda8a3366e7007385632f6ab1d0))
+- New engine: the day shows at the top of a chat while you scroll. On the home, what Bujji has for today, Nearby when there are no chats yet, and swiping left opens the last chat again ([a9e36690b](https://github.com/blackshadowde/keepr/commit/a9e36690b2d5e6e25c4b4e32131be672ab5f2e3b))
 - New engine: the first page. Create an account inside Keepr (invite code, email, terms and web steps when the server wants them), log in with a password, or use the server's own page ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
 - New engine: sign in on another device with a code from your profile, and scan it on the first page ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
 - New engine: a key file with the keys of your messages, locked with a password, to save or read ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))

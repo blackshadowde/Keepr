@@ -340,9 +340,22 @@ every contributor and package checked first.
     same codes as today's Keepr. The server has to allow it.
   - `core_key_file.dart`, `CoreKeys.save` / `read`: key files, the usual
     format, so today's apps read them too.
-- Still to do: the settings pages that belong to the account (who may write
-  or call, blocked people, notifications, encryption, email addresses,
-  closing the account), then what's left of step 5 in "Moved and dropped".
+- 2026-12-28, third round (checked by "Rust core" and the picture tests, not
+  tried on a phone):
+  - `core_security.dart` (`CoreSecurityPage`, `CoreBlockedPage`,
+    `CoreEmailPage`): recovery key, key file and password moved here from the
+    three dots. Adding an email is only tested with made-up answers: the test
+    server sends no mail. What belongs to the phone alone (app lock,
+    screenshots, sharing keys with, dehydrated device) stays in today's
+    Settings until step 8.
+  - `core_notify.dart`, `CoreRule`, `CoreAccount.rules` / `setRules` /
+    `dropRule`: the same rules as today's page. Sounds, hidden content and how
+    they arrive come with step 6, All rules with step 8.
+  - `CoreAccount.end`: closing the account, then `signOut` cleans the phone.
+  - `VibeDatePill` takes the time of a row now, so both engines use it.
+    `BujjiToday` is on the home, but its line about someone sharing their
+    location only knows today's engine so far.
+- Still to do: what's left of step 5 in "Moved and dropped".
 
 ## Tablets, as built (2026-12-26)
 
@@ -369,12 +382,11 @@ tablet yet.
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 5, from the chat: the day shown while scrolling.
-- Step 5, from the home: a space's Threads tab, swiping left to open the
-  last chat, what Bujji has for today, Nearby on the empty home, strict
-  encryption for new chats.
+- Step 5, from the home: a space's Threads tab, strict encryption for new
+  chats. The swipe left opens the last chat once you let go; it doesn't
+  follow the finger yet.
 - Step 7: call cards.
-- Step 5: your profile behind the three dots, online dots.
+- Step 5: online dots.
 - Step 8: a person's page when tapping their picture, a picture for a new
   group or space, a space's name, picture, privacy and delete, voice channels,
   the archive's old mark.
