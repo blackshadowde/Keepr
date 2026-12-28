@@ -153,7 +153,7 @@ class CoreNotices {
       CoreRing(
         id: idOf(account.id, n.chat),
         group: _mark,
-        payload: [_mark, n.chat, n.event ?? '', account.id].join('|'),
+        payload: payload(account.id, n.chat, n.event ?? ''),
         kind: n.kind,
         hidden: hidden,
         name: name,
@@ -226,6 +226,9 @@ class CoreNotices {
   }
 
   static String? _wanted;
+
+  static String payload(String account, String chat, String event) =>
+      [_mark, chat, event, account].join('|');
 
   static bool mine(NotificationResponse r) =>
       (r.payload ?? '').startsWith('$_mark|');

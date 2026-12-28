@@ -12,6 +12,7 @@ import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/buddy/bujji_live.dart';
+import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -50,6 +51,7 @@ class CoreUpkeep {
       Timer.periodic(const Duration(minutes: 5), (_) => sweep()),
     ]);
     VibeLive.others = _live;
+    BujjiLive.others = _told;
   }
 
   void close() {
@@ -59,6 +61,7 @@ class CoreUpkeep {
       t.cancel();
     }
     if (VibeLive.others == _live) VibeLive.others = null;
+    if (BujjiLive.others == _told) BujjiLive.others = null;
   }
 
   CoreChat? _chat(String id) => _find(account, id);
@@ -193,7 +196,20 @@ class CoreUpkeep {
 
   // ---- live location ----
 
-  /// Someone shares their live location with you: the home says so.
+  BujjiPlace _place(CoreChat chat) => (
+    id: chat.id,
+    name: chat.name,
+    direct: chat.direct,
+    payload: (event) => CoreNotices.payload(account.id, chat.id, event),
+  );
+
+  BujjiPlace? _told(String id) {
+    final chat = _chat(id);
+    return chat == null ? null : _place(chat);
+  }
+
+  /// Someone shares their live location with you, or checks in: the home and
+  /// Bujji say so.
   Future<void> _sharing(CoreNews n) async {
     // only what just happened, not old messages caught up on later
     if (DateTime.now().difference(n.time).inMinutes.abs() > 10) return;
@@ -215,18 +231,16 @@ class CoreUpkeep {
         }
         c = inner ?? c;
       }
-      final live = c[VibeLive.liveKey];
       final id = n.edit ? n.about : n.id;
-      if (live is! Map || id == null) return;
-      final until = live['until'];
+      if (id == null ||
+          (c[VibeLive.liveKey] is! Map && c[VibeLive.checkKey] is! Map)) {
+        return;
+      }
       final name = chat.direct
           ? chat.name
           : (await account.person(n.sender)).name ?? n.sender;
       if (_closed) return;
-      BujjiLive.shares(
-        BujjiSharer(chat.id, id, name, until is int ? until : 0),
-        over: live['ended'] == true,
-      );
+      BujjiLive.hears(_place(chat), id, name, c, edit: n.edit);
     } catch (_) {
       // the message itself is in the chat
     }

@@ -13,8 +13,10 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_notice.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/buddy/bujji_live.dart';
 import 'package:vibe/vibe/chat/core_bell.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
+import 'package:vibe/vibe/vibe_live_location.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 
 class _Bell extends CoreBell {
@@ -191,6 +193,27 @@ void main() {
       ..all = [_chat(unread: 0)]
       ..heard.add(null);
     expect(bell.cleared, [bell.shown.single.id]);
+  });
+
+  testWidgets('Bujji tells who shares, and who stopped', (tester) async {
+    BujjiLive.sharing.value = const [];
+    final BujjiPlace at = (
+      id: '!a',
+      name: 'Meera',
+      direct: true,
+      payload: (e) => CoreNotices.payload('@me:x.org', '!a', e),
+    );
+    final until =
+        DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch;
+    BujjiLive.hears(at, '\$l', 'Meera', {
+      VibeLive.liveKey: {'until': until},
+    }, edit: false);
+    expect(BujjiLive.sharing.value.single.name, 'Meera');
+    BujjiLive.hears(at, '\$l', 'Meera', {
+      VibeLive.liveKey: {'until': until, 'ended': true},
+    }, edit: true);
+    expect(BujjiLive.sharing.value, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('its buttons', (tester) async {

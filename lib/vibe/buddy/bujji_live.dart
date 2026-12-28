@@ -23,6 +23,15 @@ class BujjiSharer {
   const BujjiSharer(this.roomId, this.eventId, this.name, this.until);
 }
 
+/// The chat something happened in. [payload]: what a notification about a
+/// message of it carries, to open the right place.
+typedef BujjiPlace = ({
+  String id,
+  String name,
+  bool direct,
+  String Function(String event) payload,
+});
+
 /// Bujji keeps an eye on live locations and check-ins, all on the phone:
 /// who started or stopped sharing, who is close or a few minutes away,
 /// check-ins that went well or were missed, and your own sharing running
@@ -53,9 +62,9 @@ abstract class BujjiLive {
     return _told.add(key);
   }
 
-  static String _in(Room room) => room.isDirectChat
+  static String _in(BujjiPlace room) => room.direct
       ? ''
-      : ' in ${room.getLocalizedDisplayname()}';
+      : ' in ${room.name}';
 
   static void _on(Event raw) {
     try {
@@ -75,13 +84,14 @@ abstract class BujjiLive {
       final who = e.senderFromMemoryOrFallback.calcDisplayname();
       final live = content.tryGetMap<String, Object?>(VibeLive.liveKey);
       final check = content.tryGetMap<String, Object?>(VibeLive.checkKey);
-      if (live != null) _live(e.room, id, who, content, live, edit);
-      if (check != null) _check(e.room, id, who, check, edit);
+      final at = _placeOf(e.room);
+      if (live != null) _live(at, id, who, content, live, edit);
+      if (check != null) _check(at, id, who, check, edit);
     } catch (_) {}
   }
 
   static void _live(
-    Room room,
+    BujjiPlace room,
     String id,
     String who,
     Map<String, Object?> content,
@@ -135,7 +145,7 @@ abstract class BujjiLive {
   }
 
   static void _check(
-    Room room,
+    BujjiPlace room,
     String id,
     String who,
     Map<String, Object?> c,
@@ -185,9 +195,24 @@ abstract class BujjiLive {
     }
   }
 
-  /// The same from the new engine, for the line on the home.
-  static void shares(BujjiSharer s, {required bool over}) =>
-      over || s.until <= _now ? _drop(s.eventId) : _keep(s);
+  /// The same from the new engine, which has opened the message already.
+  /// [id] is the message, or the one it changes ([edit]).
+  static void hears(
+    BujjiPlace at,
+    String id,
+    String who,
+    Map<String, Object?> content, {
+    required bool edit,
+  }) {
+    try {
+      final live = content.tryGetMap<String, Object?>(VibeLive.liveKey);
+      final check = content.tryGetMap<String, Object?>(VibeLive.checkKey);
+      if (live != null) _live(at, id, who, content, live, edit);
+      if (check != null) _check(at, id, who, check, edit);
+    } catch (_) {
+      // the message itself is in the chat
+    }
+  }
 
   static void _keep(BujjiSharer s) {
     final list = [
@@ -206,7 +231,21 @@ abstract class BujjiLive {
 
   // ---- your own ----
 
-  static Room? _room(String id) => _client?.getRoomById(RoomId(id));
+  static BujjiPlace _placeOf(Room room) => (
+    id: room.id,
+    name: room.getLocalizedDisplayname(),
+    direct: room.isDirectChat,
+    payload: (event) =>
+        VibePushPayload(room.client.clientName, room.id, event).toString(),
+  );
+
+  /// Chats of the new engine, while it's open.
+  static BujjiPlace? Function(String id)? others;
+
+  static BujjiPlace? _room(String id) {
+    final room = _client?.getRoomById(RoomId(id));
+    return room == null ? others?.call(id) : _placeOf(room);
+  }
 
   static void liveEnding(String roomId, String eventId, int until) {
     final room = _room(roomId);
@@ -214,7 +253,7 @@ abstract class BujjiLive {
     _say(
       room,
       eventId,
-      'Your live location with ${room.getLocalizedDisplayname()} ends at '
+      'Your live location with ${room.name} ends at '
       '${VibeLive.time(until)}. More time?',
       notify: true,
       choices: [
@@ -231,7 +270,7 @@ abstract class BujjiLive {
       room,
       eventId,
       "You've been sharing your live location with "
-      '${room.getLocalizedDisplayname()} for a while (until '
+      '${room.name} for a while (until '
       '${VibeLive.time(until)}). Keep sharing?',
       notify: true,
       choices: [
@@ -271,7 +310,7 @@ abstract class BujjiLive {
     _say(
       room,
       eventId,
-      'You missed your check-in, so ${room.getLocalizedDisplayname()} has '
+      'You missed your check-in, so ${room.name} has '
       'your live location for an hour.',
       notify: true,
       urgent: true,
@@ -307,7 +346,7 @@ abstract class BujjiLive {
   }
 
   static void _say(
-    Room room,
+    BujjiPlace room,
     String eventId,
     String text, {
     bool notify = false,
@@ -323,11 +362,7 @@ abstract class BujjiLive {
           id: 'bujji_live_$eventId$text'.hashCode,
           title: VibeBuddy.on ? VibeBuddy.name : 'Keepr',
           body: text,
-          payload: VibePushPayload(
-            room.client.clientName,
-            room.id,
-            eventId,
-          ).toString(),
+          payload: room.payload(eventId),
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               urgent ? 'keepr_checkin' : 'keepr_bujji',
