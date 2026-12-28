@@ -98,6 +98,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await AppSettings.init(loadWebConfigFile: false);
     await AppSettings.vibeHideNotificationContent.setItem(false);
+  });
+  // inside each test: its clock is the test's own
+  void begin() {
     account = _Account();
     bell = _Bell();
     notices = CoreNotices(
@@ -105,8 +108,8 @@ void main() {
       bell: bell,
       patience: const [Duration.zero, Duration.zero],
     );
-  });
-  tearDown(() => notices.close());
+    addTearDown(notices.close);
+  }
 
   Future<void> tell(WidgetTester tester, CoreNotice n) async {
     account.heard.add(n);
@@ -129,6 +132,7 @@ void main() {
       );
 
   testWidgets('says who wrote what, once each', (tester) async {
+    begin();
     await tell(tester, _note('\$1'));
     await tell(tester, _note('\$1'));
     await tell(tester, _note('\$2', kind: CoreKind.photo, text: 'a.jpg'));
@@ -142,6 +146,7 @@ void main() {
   });
 
   testWidgets('not for old ones, nor the chat on the screen', (tester) async {
+    begin();
     await tell(
       tester,
       _note('\$1', at: DateTime.now().subtract(const Duration(hours: 1))),
@@ -160,6 +165,7 @@ void main() {
   });
 
   testWidgets('keeps quiet about what it says when asked to', (tester) async {
+    begin();
     await AppSettings.vibeHideNotificationContent.setItem(true);
     await tell(tester, _note('\$1'));
     expect(bell.shown.single.hidden, isTrue);
@@ -167,6 +173,7 @@ void main() {
   });
 
   testWidgets('waits for a key', (tester) async {
+    begin();
     account.later = (notice: _note('\$1', text: 'Opened'), quiet: false);
     await tell(tester, _note('\$1', kind: CoreKind.locked, text: ''));
     expect(bell.shown.single.text, 'Opened');
@@ -181,6 +188,7 @@ void main() {
   });
 
   testWidgets('goes once the chat is read', (tester) async {
+    begin();
     await tell(tester, _note('\$1'));
     // the list hasn't caught up yet: it stays
     account.chats.heard.add(null);
@@ -196,6 +204,7 @@ void main() {
   });
 
   testWidgets('Bujji tells who shares, and who stopped', (tester) async {
+    begin();
     BujjiLive.sharing.value = const [];
     final BujjiPlace at = (
       id: '!a',
@@ -217,6 +226,7 @@ void main() {
   });
 
   testWidgets('its buttons', (tester) async {
+    begin();
     expect(
       await CoreNotices.answered(
         const NotificationResponse(
