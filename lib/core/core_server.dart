@@ -275,6 +275,22 @@ class CoreServer {
     );
   }
 
+  Future<List<({String app, String key, String? gateway})>> pushers() async {
+    final all = (await _get(['v3', 'pushers']))['pushers'];
+    return [
+      if (all is List)
+        for (final p in all.whereType<Map<String, Object?>>())
+          (
+            app: '${p['app_id']}',
+            key: '${p['pushkey']}',
+            gateway: switch (p['data']) {
+              {'url': final String url} => url,
+              _ => null,
+            },
+          ),
+    ];
+  }
+
   /// Every rule for what notifies, in the server's order.
   Future<List<CoreRule>> rules() async {
     final all = (await _get(['v3', 'pushrules', '']))['global'];

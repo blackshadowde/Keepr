@@ -26,6 +26,7 @@ import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
 import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
@@ -268,6 +269,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    CoreNotices.looking(this, widget.chat.id);
     _scroll.addListener(_moved);
     VibePq.changed.addListener(_newKey);
     // what you wrote last time is there before Bujji looks at it
@@ -1052,6 +1054,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    CoreNotices.gone(this);
     _unlit?.cancel();
     _clock?.cancel();
     for (final h in _heard) {

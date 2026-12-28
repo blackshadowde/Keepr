@@ -17,6 +17,7 @@ import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
+import 'package:vibe/core/core_notice.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_server.dart';
@@ -280,8 +281,37 @@ void main() {
       anna.online.leave(ben.id);
 
       // a quick answer from the list
+      final told = <CoreNotice>[];
+      final ear = ben.notices.listen(told.add);
       await anna.say(id, 'Hi');
       await becomes('unread', ben, id, (c) => c.unread == 1 && c.fresh);
+      // and ben is told about it, opened or not
+      final note = await until(
+        'the notification',
+        () => told.where((n) => n.chat == id && n.event != null).firstOrNull,
+      );
+      expect(note.sender, anna.id);
+      expect(note.direct, isTrue);
+      // looked up again, it can be read
+      for (var i = 0; ; i++) {
+        final again = await ben.notice(id, note.event!);
+        if (again.notice?.words.text == 'Hi') break;
+        if (i == 20) fail('It stays closed: ${again.notice?.words}');
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      const gateway = 'https://push.example.org/_matrix/push/v1/notify';
+      await ben.pushTo(
+        gateway: gateway,
+        key: 'k1',
+        app: 'keepr.test',
+        device: 'Ben',
+      );
+      expect(
+        await ben.pushers(),
+        [(app: 'keepr.test', key: 'k1', gateway: gateway)],
+      );
+      await ben.pushNoMore(key: 'k1', app: 'keepr.test');
+      expect(await ben.pushers(), isEmpty);
       await ben.markRead(id);
       await becomes('read', ben, id, (c) => !c.fresh);
 
@@ -295,8 +325,11 @@ void main() {
       await becomes('archived', ben, id, (c) => c.archived && c.hidden);
 
       // muted and archived: a new message leaves it there
+      told.clear();
       await anna.say(id, 'Quiet');
       await becomes('quiet', ben, id, (c) => c.last?.text == 'Quiet');
+      expect(told.where((n) => n.chat == id), isEmpty);
+      await ear.cancel();
       expect(row(ben, id)!.hidden, isTrue);
 
       // not muted: it comes back

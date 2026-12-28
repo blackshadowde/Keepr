@@ -19,6 +19,7 @@ import 'core_keys.dart';
 import 'core_library.dart';
 import 'core_messages.dart';
 import 'core_news.dart';
+import 'core_notice.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
 import 'core_online.dart';
@@ -179,6 +180,12 @@ class CoreAccount
   /// Everything that comes in from now on, in every chat.
   Stream<CoreNews> get news => _news.stream;
 
+  final _notices = StreamController<CoreNotice>.broadcast();
+  rust.NotificationClient? _looker;
+
+  /// What the account's rules say you should be told about, as it comes in.
+  Stream<CoreNotice> get notices => _notices.stream;
+
   CoreAccount._(this._client, this._place, this._slot, {this.strict = false});
 
   String get id => _client.userId();
@@ -204,7 +211,7 @@ class CoreAccount
   /// Who's online, of the people on the screen.
   late final CoreOnline online = CoreOnline(
     (person) => _server.online(person),
-    () => _sync == CoreSync.online,
+    () => _sync == CoreSync.online && _front,
   );
 
   /// The group tags by people's names.
@@ -544,6 +551,11 @@ class CoreAccount
     _ear = _client.subscribeToNewEvents(
       listener: CoreNewsEar(id, (n) {
         if (!_news.isClosed) _news.add(n);
+      }),
+    );
+    await _client.registerNotificationHandler(
+      listener: CoreNoticeEar((n) {
+        if (!_notices.isClosed) _notices.add(n);
       }),
     );
     final keys = _keys = CoreKeys(_client);
@@ -963,7 +975,7 @@ class CoreAccount
   void _tellThere() {
     _there?.cancel();
     _there = null;
-    if (_sync != CoreSync.online) return;
+    if (_sync != CoreSync.online || !_front) return;
     Future<void> tell() async {
       try {
         await _server.here();
@@ -985,10 +997,27 @@ class CoreAccount
   }
 
   /// Keepr went to the background.
-  Future<void> pause() async => _service?.stop();
+  Future<void> pause() async {
+    _behind(false);
+    await _service?.stop();
+  }
+
+  /// Not in front any more, but messages go on coming in to be told about.
+  void stay() => _behind(false);
+
+  bool _front = true;
+  void _behind(bool front) {
+    _front = front;
+    if (_syncs.isClosed) return;
+    online.turned();
+    _tellThere();
+  }
 
   /// Keepr is in front again.
-  Future<void> resume() async => _service?.start();
+  Future<void> resume() async {
+    _behind(true);
+    await _service?.start();
+  }
 
   /// Opens a chat's messages. Close them when the screen goes.
   Future<CoreMessages> messages(
@@ -1284,6 +1313,8 @@ class CoreAccount
     _sendErrors?.cancel();
     _ear?.cancel();
     _news.close();
+    _notices.close();
+    _looker?.dispose();
     _retry?.cancel();
   }
 
@@ -1447,6 +1478,57 @@ class CoreAccount
       signOutOthers: signOutOthers,
     ),
   );
+
+  /// Looks a message up to tell about it: from a push, or because it couldn't
+  /// be read at first. [quiet]: the rules say no, or it's gone.
+  Future<({CoreNotice? notice, bool quiet})> notice(
+    String chat,
+    String event,
+  ) => _do(() async {
+    final looker = _looker ??= await _client.notificationClient(
+      processSetup: rust.SingleProcessNotificationProcessSetup(_service!),
+    );
+    final got = await looker.getNotification(roomId: chat, eventId: event);
+    if (got is! rust.EventNotificationStatus) {
+      return (
+        notice: null,
+        quiet: got is! rust.EventNotFoundNotificationStatus,
+      );
+    }
+    final n = CoreNotice.from(got.item, chat);
+    return (notice: n, quiet: n == null);
+  });
+
+  /// Has the server send a wake-up for new messages to [gateway], for [key].
+  /// It says only which message, never what's in it.
+  Future<void> pushTo({
+    required String gateway,
+    required String key,
+    required String app,
+    required String device,
+  }) => _do(
+    () => _client.setPusher(
+      identifiers: rust.PusherIdentifiers(pushkey: key, appId: app),
+      kind: rust.HttpPusherKind(
+        rust.HttpPusherData(url: gateway, format: rust.PushFormat.eventIdOnly),
+      ),
+      appDisplayName: 'Keepr',
+      deviceDisplayName: device,
+      profileTag: null,
+      lang: 'en',
+      append: true,
+    ),
+  );
+
+  Future<void> pushNoMore({required String key, required String app}) => _do(
+    () => _client.deletePusher(
+      identifiers: rust.PusherIdentifiers(pushkey: key, appId: app),
+    ),
+  );
+
+  /// Where the server sends its wake-ups.
+  Future<List<({String app, String key, String? gateway})>> pushers() =>
+      _do(() => _server.pushers());
 
   /// What notifies you, on all your devices.
   Future<List<CoreRule>> rules() => _do(() => _server.rules());

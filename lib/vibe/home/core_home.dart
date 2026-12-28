@@ -12,6 +12,7 @@ import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
 import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
+import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
@@ -122,6 +123,10 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       _account.syncs.listen((_) => _redraw()),
     ]);
     unawaited(Bujji.load());
+    // a tapped notification may be waiting for the home
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) CoreNotices.opener = _fromNotice;
+    });
     VibeLock.changes.addListener(_redraw);
     VibeHomeFilters.changes.addListener(_onFilters);
   }
@@ -132,6 +137,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       h.cancel();
     }
     _soon?.cancel();
+    if (CoreNotices.opener == _fromNotice) CoreNotices.opener = null;
     VibeLock.changes.removeListener(_redraw);
     VibeHomeFilters.changes.removeListener(_onFilters);
     _lift.dispose();
@@ -165,6 +171,13 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   }
 
   void _open(CoreChat chat) => openCoreChat(context, _account, chat);
+
+  void _fromNotice(String id) {
+    // whatever lies over the home goes first
+    final home = ModalRoute.of(context);
+    if (home != null) Navigator.of(context).popUntil((r) => r == home);
+    unawaited(openCoreChatId(context, _account, id));
+  }
 
   double _pulled = 0;
 

@@ -11,6 +11,8 @@ import 'package:collection/collection.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/client_manager.dart';
 import 'package:vibe/utils/push_helper.dart';
+import 'package:vibe/vibe/chat/core_notices.dart';
+import 'package:vibe/vibe/vibe_core_trial.dart';
 import 'package:vibe/vibe/vibe_live_location.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -70,6 +72,11 @@ Future<void> notificationTapBackground(
   Logs().i(
     'Main isolate no up - Create temporary client for notification tap intend!',
   );
+  if (CoreNotices.mine(notificationResponse)) {
+    await AppSettings.init();
+    await CoreNotices.answered(notificationResponse);
+    return;
+  }
 
   final pushIsolateReceivePort = ReceivePort();
   IsolateNameServer.registerPortWithName(
@@ -121,6 +128,16 @@ Future<void> notificationTap(
   );
   // the live location notification: Stop, +30 min, Open
   if (await VibeLive.onNotification(notificationResponse, router)) return;
+  // one of the new engine's
+  if (await CoreNotices.answered(
+    notificationResponse,
+    start: () {
+      final c = router?.routerDelegate.navigatorKey.currentContext;
+      if (c != null) VibeCoreTrialPage.open(c);
+    },
+  )) {
+    return;
+  }
   final payload = VibePushPayload.fromString(
     notificationResponse.payload ?? '',
   );

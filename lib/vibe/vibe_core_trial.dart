@@ -12,6 +12,7 @@ import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
+import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/home/core_confirm_pane.dart';
 import 'package:vibe/vibe/home/core_first.dart';
@@ -20,6 +21,8 @@ import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
+import 'package:vibe/vibe/vibe_direct.dart';
+import 'package:vibe/vibe/vibe_ntfy.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_status.dart' show VibeStatus;
 
@@ -53,6 +56,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   StreamSubscription<void>? _asks;
   bool _turning = false;
   CoreUpkeep? _upkeep;
+  CoreNotices? _notices;
   String _voice = '';
   var _clock = Stopwatch();
   bool _busy = true;
@@ -69,10 +73,17 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   void initState() {
     super.initState();
     _life = AppLifecycleListener(
-      onHide: () => _account?.pause(),
+      onHide: _hide,
       onShow: () => _account?.resume(),
     );
     unawaited(_run((place) => CoreAccount.reopen(place)));
+  }
+
+  /// Like today's Direct connection: with it on, Android lets Keepr run on
+  /// and messages keep coming in to notify.
+  void _hide() {
+    final direct = VibeDirect.enabled || VibeNtfy.enabled;
+    direct && Platform.isAndroid ? _account?.stay() : _account?.pause();
   }
 
   @override
@@ -82,6 +93,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     _keys?.cancel();
     _asks?.cancel();
     _upkeep?.close();
+    _notices?.close();
     VibeConnections.leave(_voice);
     unawaited(_account?.close());
     super.dispose();
@@ -106,6 +118,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
         ..openly = AppSettings.sendPublicReadReceipts.value
         ..strictly = AppSettings.vibeStrictNew.value;
       _upkeep = CoreUpkeep(account);
+      _notices = CoreNotices(account);
       void onSync(CoreSync s) {
         if (s == CoreSync.online) _onlineAfter ??= clock.elapsedMilliseconds;
         if (mounted) setState(() {});
@@ -189,6 +202,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _busy = true;
     });
     _upkeep?.close();
+    _notices?.close();
     VibeConnections.leave(_voice);
     await account.close();
     if (mounted) await _run((place) => CoreAccount.reopen(place));
@@ -216,6 +230,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     final account = _account;
     if (account == null) return;
     _upkeep?.close();
+    _notices?.close();
     VibeConnections.leave(_voice);
     await _syncs?.cancel();
     setState(() {
