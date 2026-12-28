@@ -588,7 +588,10 @@ void main() {
     await home(tester);
     await settle(tester);
     await shot(tester, '1-home');
-    expect(find.bySemanticsLabel('Online'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Online',
+      ), findsOneWidget);
     expect(find.text('Wants to chat with you'), findsOneWidget);
     expect(find.byType(CoreFreshCard), findsNWidgets(2));
     // archived ones, and chats of a space, aren't in the list

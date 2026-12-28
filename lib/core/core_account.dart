@@ -722,6 +722,12 @@ class CoreAccount
           'rotation_period_msgs': 1,
         }),
       );
+      // it counts once it came back from the server
+      for (var i = 0; i < 25; i++) {
+        final now = await states(chatId, 'm.room.encryption');
+        if (now.firstOrNull?.content['rotation_period_msgs'] == 1) return;
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
     } catch (_) {
       // still encrypted, with the usual keys
     }
