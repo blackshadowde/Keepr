@@ -246,6 +246,10 @@ class _Account extends Fake implements CoreAccount {
   Future<Set<String>> blocked() async => {...bad};
   final bad = <String>{};
   @override
+  Future<CorePerson> me() async => const CorePerson(id: _me, name: 'Ash');
+  @override
+  Future<CorePerson> person(String id) async => CorePerson(id: id, name: 'Ash');
+  @override
   final _Confirm confirm = _Confirm();
   List<CorePerson> odd = const [];
   @override
