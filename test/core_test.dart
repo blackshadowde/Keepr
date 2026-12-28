@@ -264,18 +264,20 @@ void main() {
       final rhythm = await anna.states(id, 'm.room.encryption');
       expect(rhythm.single.content['rotation_period_msgs'], 1);
       expect(await anna.threads(id), isEmpty);
-      anna.online.show(ben.id);
-      await until(
-        'ben being there',
-        () => (anna.online.of(ben.id)?.online ?? false) ? true : null,
-      );
-      anna.online.leave(ben.id);
       await becomes('the invite', ben, id, (c) => c.invited);
       await becomes('who invites', ben, id, (c) => c.from == 'cara');
       await ben.accept(id);
       await becomes('in', ben, id, (c) => !c.invited);
       await becomes('direct', anna, id, (c) => c.direct);
       expect(await anna.chatWith(ben.id), id);
+
+      // only people you share a chat with are told you're there
+      anna.online.show(ben.id);
+      await until(
+        'ben being there',
+        () => (anna.online.of(ben.id)?.online ?? false) ? true : null,
+      );
+      anna.online.leave(ben.id);
 
       // a quick answer from the list
       await anna.say(id, 'Hi');

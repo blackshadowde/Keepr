@@ -37,6 +37,7 @@ import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
+import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
@@ -761,6 +762,31 @@ void main() {
     expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Start something'), findsWidgets);
     await shot(tester, 't6-start');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settings on a tablet: the list and its page', (tester) async {
+    await tablet(tester, const Size(1280, 800));
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.byType(CoreMePage), findsOneWidget);
+    expect(inList, findsNothing);
+    await shot(tester, 'ta-settings');
+    await tester.tap(find.text('Security').first);
+    await settle(tester);
+    expect(find.byType(CoreMePage), findsNothing);
+    expect(find.text('Privacy'.toUpperCase()), findsOneWidget);
+    // beside its list a page needs no Back; one over it does
+    expect(find.byTooltip('Back'), findsNothing);
+    await shot(tester, 'tb-security');
+    await tester.tap(find.text('Blocked people'));
+    await settle(tester);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').first);
+    await settle(tester);
+    expect(find.text('Chats'), findsOneWidget);
+    expect(find.text('Pick up where you left off'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

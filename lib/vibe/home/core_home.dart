@@ -21,6 +21,7 @@ import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/home/core_security.dart';
+import 'package:vibe/vibe/home/core_settings.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/home/core_unlock.dart';
@@ -190,7 +191,24 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
 
   void _add() => CoreStartPage.open(context, _account);
 
-  Future<void> _me() => showVibeSheet<void>(
+  /// Settings are in the list's place (tablets).
+  bool _settings = false;
+
+  void _me() {
+    if (!(CorePanes.of(context)?.wide ?? false)) {
+      unawaited(_sheet());
+      return;
+    }
+    setState(() => _settings = true);
+    CoreSettingsList.first(context, _account);
+  }
+
+  void _shutSettings() {
+    setState(() => _settings = false);
+    CorePanes.of(context)?.shutSettings();
+  }
+
+  Future<void> _sheet() => showVibeSheet<void>(
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
@@ -264,7 +282,16 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    _picked = CorePanes.of(context)?.picked;
+    final panes = CorePanes.of(context);
+    _picked = panes?.picked;
+    if (_settings && (panes?.wide ?? false)) {
+      return CoreSettingsList(
+        account: _account,
+        numbers: widget.numbers,
+        onClose: _shutSettings,
+        onSignOut: widget.onSignOut,
+      );
+    }
     final chats = [
       for (final c in _account.chats.all)
         if (!c.hidden && !VibeLock.isLocked(c.id)) c,

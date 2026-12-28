@@ -400,6 +400,18 @@ class VibeRoundIcon extends StatelessWidget {
 
 /// A settings page with a big title that moves up into the bar as you
 /// scroll; a round back (or close) button at the top.
+/// Round a page beside its list (tablets): it needs no Back there.
+class VibeNoBack extends InheritedWidget {
+  final bool on;
+  const VibeNoBack({required this.on, required super.child, super.key});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<VibeNoBack>()?.on ?? false;
+
+  @override
+  bool updateShouldNotify(VibeNoBack old) => on != old.on;
+}
+
 class VibeTitledPage extends StatefulWidget {
   final String title;
   final List<Widget> children;
@@ -437,11 +449,12 @@ class _VibeTitledPageState extends State<VibeTitledPage> {
   @override
   Widget build(BuildContext context) {
     final text = VibeSettingsStyle.text(context);
+    final leading = widget.leading && !VibeNoBack.of(context);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leadingWidth: widget.leading ? 68 : 0,
-        leading: widget.leading
+        leadingWidth: leading ? 68 : 0,
+        leading: leading
             ? Center(
                 child: VibeRoundButton(
                   icon: widget.close
@@ -455,7 +468,7 @@ class _VibeTitledPageState extends State<VibeTitledPage> {
                 ),
               )
             : null,
-        titleSpacing: widget.leading ? 0 : 24,
+        titleSpacing: leading ? 0 : 24,
         // the small title shows once the big one has scrolled away
         title: ValueListenableBuilder<bool>(
           valueListenable: _small,

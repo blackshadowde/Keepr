@@ -45,6 +45,9 @@ class CorePanes extends StatefulWidget {
   static const gap = 10.0;
   static const corner = 28.0;
 
+  /// How the ids of the settings' pages begin.
+  static const settings = 'settings/';
+
   @override
   State<CorePanes> createState() => CorePanesState();
 }
@@ -78,6 +81,13 @@ class CorePanesState extends State<CorePanes> {
 
   void cover(VoidCallback? close) => _cover.value = close;
 
+  /// The settings go: their page on the right goes with them.
+  void shutSettings() {
+    if (_id?.startsWith(CorePanes.settings) ?? false) {
+      _nav.currentState?.popUntil((r) => r.isFirst);
+    }
+  }
+
   /// From the list everything opens anew on the right. From a page there it
   /// goes over that page, except that a chat takes the place of the + page.
   bool _takes(BuildContext context, String? id) {
@@ -96,7 +106,14 @@ class CorePanesState extends State<CorePanes> {
       settings: const RouteSettings(name: _base),
       transitionDuration: const Duration(milliseconds: 220),
       reverseTransitionDuration: const Duration(milliseconds: 160),
-      pageBuilder: (c, _, _) => full ? page(c) : _Fitted(page(c)),
+      pageBuilder: (c, _, _) => full
+          ? page(c)
+          : VibeNoBack(
+              on:
+                  (id?.startsWith(CorePanes.settings) ?? false) &&
+                  (CorePanes.of(c)?.wide ?? false),
+              child: _Fitted(page(c)),
+            ),
       transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
         child: child,
