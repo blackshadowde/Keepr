@@ -250,6 +250,16 @@ class CoreServer {
     now,
   );
 
+  /// Tells others you're there. The server forgets it after half a minute.
+  Future<void> here() async {
+    final (status, j) = await _ask(
+      'PUT',
+      ['v3', 'presence', _user, 'status'],
+      {'presence': 'online'},
+    );
+    if (status != 200) throw problem(status, j);
+  }
+
   /// Whether someone is there. Null where the server doesn't tell.
   Future<CorePresence?> online(String person) async {
     final (status, j) = await _ask('GET', ['v3', 'presence', person, 'status']);

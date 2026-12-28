@@ -942,6 +942,7 @@ class CoreAccount
     if (_syncs.isClosed) return;
     _syncs.add(_sync);
     online.turned();
+    _tellThere();
     // sending stops at the first lost connection; now it may go on
     if (_sync == CoreSync.online) unawaited(_sendWaiting());
   }
@@ -953,6 +954,26 @@ class CoreAccount
     if (_sync != CoreSync.online || _syncs.isClosed) return;
     if (_retry?.isActive ?? false) return;
     _retry = Timer(const Duration(seconds: 5), _sendWaiting);
+  }
+
+  Timer? _there;
+
+  /// The new kind of sync doesn't tell others you're there, so Keepr does,
+  /// as long as it's in front and connected.
+  void _tellThere() {
+    _there?.cancel();
+    _there = null;
+    if (_sync != CoreSync.online) return;
+    Future<void> tell() async {
+      try {
+        await _server.here();
+      } catch (_) {
+        // others don't see it then; the next round tries again
+      }
+    }
+
+    unawaited(tell());
+    _there = Timer.periodic(const Duration(seconds: 25), (_) => tell());
   }
 
   Future<void> _sendWaiting() async {
@@ -1257,6 +1278,7 @@ class CoreAccount
     _statuses?.close();
     _tags?.close();
     online.close();
+    _there?.cancel();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();
