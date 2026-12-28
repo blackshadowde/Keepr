@@ -322,9 +322,27 @@ every contributor and package checked first.
   - `core_recovery.dart`, `CoreKeys.recovery` / `create` / `change` /
     `startOver`. On servers with their own account page starting over isn't
     possible from Keepr yet (`CoreTrouble.elsewhere`).
-- Still to do, in this order: key files, create account, QR sign-in, the
-  sign-in page itself, settings pages that belong to the account, OAuth
-  sign-ins that renew themselves (and starting over there).
+- 2026-12-28, second round:
+  - `core_sign_up.dart` (`CoreSignUp`, `CoreSignUpAsks`): a new account, step
+    by step as the server asks. Tested against a server that asks for nothing;
+    invite code, email, terms and web steps are only tested with made-up
+    answers.
+  - `core_first.dart`, `core_first_asks.dart`: the first page, in today's
+    look. `CoreDoors` is what it needs from the engine. The trial page uses
+    it. Left out: Restore backup (it reads today's engine's own export) and
+    the list of all public servers.
+  - `CoreAccount.throughBrowser`: the server's own page (OAuth, or the older
+    kind). `_Renewed` keeps a renewed access for the next start;
+    `CoreServer` has the library renew it when it ran out. `startOver` can
+    be approved on the server's page. None of these three is tried against
+    a real server with such a page (matrix.org has one): needs a phone.
+  - `CoreAccount.loginCode` / `signInWithCode`, `VibeQrShowPage(make:)`: the
+    same codes as today's Keepr. The server has to allow it.
+  - `core_key_file.dart`, `CoreKeys.save` / `read`: key files, the usual
+    format, so today's apps read them too.
+- Still to do: the settings pages that belong to the account (who may write
+  or call, blocked people, notifications, encryption, email addresses,
+  closing the account), then what's left of step 5 in "Moved and dropped".
 
 ## Tablets, as built (2026-12-26)
 

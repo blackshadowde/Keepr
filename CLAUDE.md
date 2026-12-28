@@ -248,9 +248,9 @@ Last updated: 2026-12-28.
     a phone since step 2. Tablets have their own layout there
     (`core_panes.dart`, `core_side.dart`; "Tablets, as built" in the doc).
     Step 5 goes on (2026-12-28): profile, statuses, group tags, someone's page,
-    confirming people and the recovery key are in; next are key files, create
-    account and the sign-in page ("Step 5, so far" in the doc). Not in any
-    build yet.
+    confirming people, the recovery key, key files, creating an account and the
+    first page (password, code, browser) are in; next are the account's
+    settings pages ("Step 5, so far" in the doc). Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
     and `keepr-rust`; first in 3.1.188.

@@ -5,6 +5,10 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-28
 
+- New engine: the first page. Create an account inside Keepr (invite code, email, terms and web steps when the server wants them), log in with a password, or use the server's own page ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
+- New engine: sign in on another device with a code from your profile, and scan it on the first page ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
+- New engine: a key file with the keys of your messages, locked with a password, to save or read ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
+- New engine: sign-ins that run out are renewed by themselves ([b124ed938](https://github.com/blackshadowde/keepr/commit/b124ed938d6524de2696416c77775fa283d0746b))
 - New engine: the recovery key can be made, changed, and replaced by starting over when it's lost; it's shown once, to copy, save to files or keep on the phone ([8c2cfc75f](https://github.com/blackshadowde/keepr/commit/8c2cfc75f757e02d4c9781f59952cb273632fede))
 - New engine: you can make sure someone is who they say by comparing seven pictures, from their page. A red shield in the chat says when someone has a device they haven't confirmed as theirs ([f74308892](https://github.com/blackshadowde/keepr/commit/f74308892377c028165feeecd39a4419039414d7))
 - New engine: tapping someone's picture opens their page: status, what they're listening to, their living portrait, Message, Block and the groups you share. Your own profile has the living portrait and Connections ([ef3007595](https://github.com/blackshadowde/keepr/commit/ef30075951035e4cd44d256eba148736e46c8c5f))
