@@ -41,6 +41,7 @@ import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
+import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
 
@@ -845,6 +846,58 @@ void main() {
     // the cards stay beside the message, inside the chat
     expect(tester.getRect(find.text('Copy')).left, greaterThan(600));
     await shot(tester, 't9-menu');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('swiping left on the home opens the last chat again', (
+    tester,
+  ) async {
+    await tablet(tester, const Size(420, 900));
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').first);
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsNothing);
+    // to the right does nothing
+    await tester.dragFrom(const Offset(120, 700), const Offset(200, 0));
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsNothing);
+    await tester.dragFrom(const Offset(350, 700), const Offset(-200, 0));
+    await settle(tester);
+    expect(find.byType(CoreChatPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the day shows while scrolling', (tester) async {
+    await chat(
+      tester,
+      all: [
+        for (var i = 0; i < 80; i++)
+          _m('m$i', i % 3 == 0 ? _me : _leo, text: 'line $i', at: i * 20),
+      ],
+    );
+    await settle(tester);
+    double seen() => tester
+        .widget<AnimatedOpacity>(
+          find.descendant(
+            of: find.byType(VibeDatePill),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(seen(), 0);
+    final finger = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(seen(), 1);
+    await tester.pump(const Duration(milliseconds: 100));
+    await shot(tester, 'l-day');
+    await finger.up();
+    await settle(tester);
+    expect(seen(), 0);
     expect(tester.takeException(), isNull);
   });
 

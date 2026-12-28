@@ -45,6 +45,7 @@ import 'package:vibe/vibe/vibe_entrance.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_hot_words.dart';
+import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:vibe/vibe/vibe_message.dart' show VibeDateDivider;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
@@ -1306,6 +1307,21 @@ class _CoreChatPageState extends State<CoreChatPage>
                           )),
                         ],
                       )),
+                    Positioned(
+                      top: under + 6,
+                      left: 0,
+                      right: 0,
+                      child: _column(
+                        pane,
+                        Center(
+                          child: VibeDatePill(
+                            scroll: _scroll,
+                            at: (i) =>
+                                i < 0 || i >= _rows.length ? null : _rows[i].m.time,
+                          ),
+                        ),
+                      ),
+                    ),
                     if (_mayWrite && _room != null && widget.onClose == null)
                       Positioned(
                         left: 0,

@@ -10,6 +10,8 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
+import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_notify.dart';
@@ -30,16 +32,22 @@ import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// Opens a chat; a locked one asks for the phone's unlock first.
-void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) =>
-    openCorePage(
-      context,
-      (_) => VibeLockGate(
-        roomId: chat.id,
-        child: CoreChatPage(account: account, chat: chat),
-      ),
-      id: chat.id,
-      full: true,
-    );
+void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) {
+  _last[account.id] = chat.id;
+  openCorePage(
+    context,
+    (_) => VibeLockGate(
+      roomId: chat.id,
+      child: CoreChatPage(account: account, chat: chat),
+    ),
+    id: chat.id,
+    full: true,
+  );
+}
+
+/// The chat each account had open last: swiping left on the home opens it
+/// again.
+final _last = <String, String>{};
 
 /// Opens a chat that was just made or joined, as soon as it's in the list.
 Future<void> openCoreChatId(
@@ -111,6 +119,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       _account.keys.changes.listen((_) => _redraw()),
       _account.syncs.listen((_) => _redraw()),
     ]);
+    unawaited(Bujji.load());
     VibeLock.changes.addListener(_redraw);
     VibeHomeFilters.changes.addListener(_onFilters);
   }
@@ -154,6 +163,23 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   }
 
   void _open(CoreChat chat) => openCoreChat(context, _account, chat);
+
+  double _pulled = 0;
+
+  /// Swiped left far or fast enough: the chat you had open last.
+  void _pull(DragEndDetails d) {
+    final far = _pulled < -70 && (d.primaryVelocity ?? 0) <= 0;
+    final fast = _pulled < -20 && (d.primaryVelocity ?? 0) < -500;
+    _pulled = 0;
+    // beside the list it's open already
+    if (!(far || fast) || (CorePanes.of(context)?.wide ?? false)) return;
+    final id = _last[_account.id];
+    // a chat that was locked since stays behind the title
+    if (id == null || VibeLock.isLocked(id)) return;
+    for (final c in _account.chats.all) {
+      if (c.id == id && !c.invited) return _open(c);
+    }
+  }
 
   void _openSpace(CoreChat space) =>
       CoreSpacePage.open(context, _account, space);
@@ -264,7 +290,12 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       // the home keeps its sizes with large system text
       body: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1,
-        child: SafeArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => _pulled = 0,
+          onHorizontalDragUpdate: (d) => _pulled += d.delta.dx,
+          onHorizontalDragEnd: _pull,
+          child: SafeArea(
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,6 +329,10 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                     unawaited(openCoreChatId(context, _account, id)),
               ),
               if (pinned.isNotEmpty) _pins(pinned),
+              BujjiToday(
+                onChat: (id) =>
+                    unawaited(openCoreChatId(context, _account, id)),
+              ),
               if (_search) _field(cs),
               const SizedBox(height: 8),
               Expanded(
@@ -327,6 +362,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

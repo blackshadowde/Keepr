@@ -425,7 +425,8 @@ class ChatEventList extends StatelessWidget {
           child: Center(
             child: VibeDatePill(
               scroll: _scroll,
-              events: () => events,
+              at: (i) =>
+                  i < 0 || i >= events.length ? null : events[i].originServerTs,
             ),
           ),
         ),

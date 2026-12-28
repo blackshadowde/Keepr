@@ -19,6 +19,8 @@ import 'package:vibe/vibe/screens/new_private_chat/qr_scanner_modal.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby_pages.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 InputDecoration _box(BuildContext context, String hint, IconData icon) =>
@@ -1044,6 +1046,12 @@ class CoreHomeEmpty extends StatelessWidget {
               onTap: () => VibeShare.share(AppConfig.shareLink(account.id), row),
             ),
           ),
+          if (VibeNearby.supported)
+            VibeSettingsRow(
+              icon: Icons.bluetooth_rounded,
+              title: 'Nearby',
+              onTap: () => VibeNearbyPage.open(context),
+            ),
         ],
       ),
     ],

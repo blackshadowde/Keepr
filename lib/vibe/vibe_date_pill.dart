@@ -5,7 +5,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
-import 'package:matrix/matrix.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
 /// Vibe X's little date at the top of a chat: while you scroll, it shows the
@@ -13,8 +12,10 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 /// after you stop.
 class VibeDatePill extends StatefulWidget {
   final AutoScrollController scroll;
-  final List<Event> Function() events;
-  const VibeDatePill({required this.scroll, required this.events, super.key});
+
+  /// When the message in this row of the list was sent.
+  final DateTime? Function(int row) at;
+  const VibeDatePill({required this.scroll, required this.at, super.key});
 
   @override
   State<VibeDatePill> createState() => _VibeDatePillState();
@@ -72,7 +73,6 @@ class _VibeDatePillState extends State<VibeDatePill> {
     final me = context.findRenderObject() as RenderBox?;
     if (me == null || !me.attached) return null;
     final line = me.localToGlobal(Offset.zero).dy + 40;
-    final events = widget.events();
     int? best;
     double bestY = double.infinity;
     for (final e in widget.scroll.tagMap.entries) {
@@ -86,8 +86,8 @@ class _VibeDatePillState extends State<VibeDatePill> {
         best = e.key;
       }
     }
-    if (best == null || best < 0 || best >= events.length) return null;
-    return _format(events[best].originServerTs);
+    final at = best == null ? null : widget.at(best);
+    return at == null ? null : _format(at);
   }
 
   String _format(DateTime d) {

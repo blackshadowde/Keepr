@@ -97,7 +97,9 @@ class _BujjiHomeState extends State<BujjiHome> {
 /// Under Chats and Spaces: what Bujji has for today (birthdays, reminders
 /// still to come), or a birthday in the next few days. Tap for the list.
 class BujjiToday extends StatelessWidget {
-  const BujjiToday({super.key});
+  /// Opens a chat, where today's router doesn't know it.
+  final void Function(String chatId)? onChat;
+  const BujjiToday({this.onChat, super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -127,7 +129,9 @@ class BujjiToday extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: () => context.go('/rooms/${s.roomId}'),
+          onTap: () => onChat != null
+              ? onChat!(s.roomId)
+              : context.go('/rooms/${s.roomId}'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
