@@ -12,11 +12,12 @@ import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
-import 'package:vibe/vibe/home/core_key_file.dart';
+import 'package:vibe/vibe/home/core_notify.dart';
 import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
+import 'package:vibe/vibe/home/core_security.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/home/core_unlock.dart';
@@ -192,27 +193,23 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.key_rounded,
-                title: 'Recovery key',
+                icon: Icons.notifications_none_rounded,
+                title: 'Notifications',
                 onTap: () {
                   Navigator.pop(ctx);
-                  unawaited(CoreRecoveryPane.show(context, _account));
+                  CoreNotifyPage.open(context, _account);
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.description_rounded,
-                title: 'Key file',
+                icon: Icons.shield_rounded,
+                title: 'Security',
                 onTap: () {
                   Navigator.pop(ctx);
-                  unawaited(CoreKeyFilePane.show(context, _account));
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.password_rounded,
-                title: 'Change password',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  unawaited(CorePasswordPane.show(context, _account));
+                  CoreSecurityPage.open(
+                    context,
+                    _account,
+                    onEnded: widget.onSignOut,
+                  );
                 },
               ),
             ],

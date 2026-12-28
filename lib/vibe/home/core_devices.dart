@@ -22,7 +22,7 @@ import 'package:vibe/vibe/vibe_settings_style.dart';
 const _red = Color(0xFFDA373C);
 
 /// A pane of its own: a title, then what's asked for.
-Future<T?> _pane<T>(BuildContext context, WidgetBuilder inside) =>
+Future<T?> corePane<T>(BuildContext context, WidgetBuilder inside) =>
     showVibeSheet<T>(
       context: context,
       useRootNavigator: true,
@@ -43,7 +43,7 @@ Future<T?> _pane<T>(BuildContext context, WidgetBuilder inside) =>
       ),
     );
 
-Widget _heading(String words) => Padding(
+Widget coreHeading(String words) => Padding(
   padding: const EdgeInsets.only(bottom: 18),
   child: Text(
     words,
@@ -53,7 +53,7 @@ Widget _heading(String words) => Padding(
 );
 
 /// Opens the server's own page for this, where it has one.
-Future<void> _elsewhere(BuildContext context, CoreAccount account) async {
+Future<void> coreElsewhere(BuildContext context, CoreAccount account) async {
   final messenger = ScaffoldMessenger.of(context);
   Uri? at;
   try {
@@ -130,13 +130,13 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
 
   Future<void> _rename(CoreSignIn d) async {
     final words = TextEditingController(text: d.name);
-    final name = await _pane<String>(
+    final name = await corePane<String>(
       context,
       (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _heading('Name this device'),
+          coreHeading('Name this device'),
           TextField(
             controller: words,
             autofocus: true,
@@ -162,13 +162,13 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
 
   /// Asks first, and for the password when the server wants it.
   Future<void> _end(List<CoreSignIn> which) async {
-    final sure = await _pane<bool>(
+    final sure = await corePane<bool>(
       context,
       (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _heading(
+          coreHeading(
             which.length == 1
                 ? 'Sign out ${which.single.name ?? 'this device'}?'
                 : 'Sign out ${which.length} devices?',
@@ -196,7 +196,7 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
       if (!mounted) return;
       switch (CoreProblem.from(e).kind) {
         case CoreTrouble.needsPassword:
-          final ok = await _pane<bool>(
+          final ok = await corePane<bool>(
             context,
             (_) => _Password(
               title: 'Your password',
@@ -206,7 +206,7 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
           );
           if (ok != true) return _calm();
         case CoreTrouble.elsewhere:
-          await _elsewhere(context, _account);
+          await coreElsewhere(context, _account);
         default:
           ScaffoldMessenger.of(
             context,
@@ -225,13 +225,13 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
   }
 
   Future<void> _tap(CoreSignIn d) async {
-    final pick = await _pane<String>(
+    final pick = await corePane<String>(
       context,
       (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _heading(d.name ?? d.id),
+          coreHeading(d.name ?? d.id),
           VibeCard(
             margin: EdgeInsets.zero,
             children: [
@@ -389,7 +389,7 @@ class _PasswordState extends State<_Password> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _heading(widget.title),
+      coreHeading(widget.title),
       TextField(
         controller: _words,
         obscureText: true,
@@ -420,7 +420,7 @@ class CorePasswordPane extends StatefulWidget {
     required String button,
     required Future<void> Function(String password) work,
   }) async =>
-      await _pane<bool>(
+      await corePane<bool>(
         context,
         (_) => _Password(title: 'Your password', button: button, work: work),
       ) ??
@@ -430,7 +430,7 @@ class CorePasswordPane extends StatefulWidget {
   const CorePasswordPane({required this.account, super.key});
 
   static Future<void> show(BuildContext context, CoreAccount account) =>
-      _pane<void>(context, (_) => CorePasswordPane(account: account));
+      corePane<void>(context, (_) => CorePasswordPane(account: account));
 
   @override
   State<CorePasswordPane> createState() => _CorePasswordPaneState();
@@ -482,7 +482,7 @@ class _CorePasswordPaneState extends State<CorePasswordPane> {
       final kind = CoreProblem.from(e).kind;
       if (kind == CoreTrouble.elsewhere) {
         Navigator.pop(context);
-        return _elsewhere(messenger.context, widget.account);
+        return coreElsewhere(messenger.context, widget.account);
       }
       setState(() {
         _busy = false;
@@ -521,7 +521,7 @@ class _CorePasswordPaneState extends State<CorePasswordPane> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading('Change password'),
+        coreHeading('Change password'),
         _field(_now, 'Password now', problem: _nowProblem, fresh: false),
         _field(_next, 'New password'),
         _field(_again, 'New password again', problem: _nextProblem),

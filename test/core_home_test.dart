@@ -216,6 +216,8 @@ class _Statuses extends Fake implements CoreStatuses {
   @override
   CoreStatus? get mine => all['me'];
   @override
+  void soon([Duration wait = Duration.zero]) {}
+  @override
   Future<void> set({
     required String text,
     String emoji = '',
@@ -325,6 +327,74 @@ class _Account extends Fake implements CoreAccount {
   @override
   Future<void> say(String chatId, String text) async =>
       done.add('say $chatId $text');
+  final barred = {'@loud:x.org'};
+  @override
+  Future<Set<String>> blocked() async => {...barred};
+  @override
+  Future<void> block(String person, bool on) async =>
+      on ? barred.add(person) : barred.remove(person);
+  @override
+  Future<CorePerson> person(String id) async =>
+      CorePerson(id: id, name: id == '@loud:x.org' ? 'Loud one' : null);
+  @override
+  bool openly = true;
+  var laws = [
+    const CoreRule(kind: 'override', id: '.m.rule.master', on: false),
+    const CoreRule(kind: 'override', id: '!b', on: true, quiet: true),
+    const CoreRule(
+      kind: 'override',
+      id: '.m.rule.is_user_mention',
+      on: true,
+    ),
+    const CoreRule(kind: 'underride', id: '.m.rule.call', on: true),
+    const CoreRule(
+      kind: 'underride',
+      id: '.m.rule.room_one_to_one',
+      on: true,
+    ),
+    const CoreRule(kind: 'underride', id: '.m.rule.message', on: true),
+  ];
+  @override
+  Future<List<CoreRule>> rules() async => laws;
+  @override
+  Future<void> setRules(Iterable<CoreRule> some, bool on) async {
+    final ids = {for (final r in some) r.id};
+    laws = [
+      for (final r in laws)
+        ids.contains(r.id)
+            ? CoreRule(kind: r.kind, id: r.id, on: on, quiet: r.quiet)
+            : r,
+    ];
+  }
+
+  @override
+  Future<void> dropRule(CoreRule r) async =>
+      laws = [...laws.where((l) => l.id != r.id)];
+  var mails = [const CoreAddress('me@example.org')];
+  bool opened = false;
+  @override
+  Future<List<CoreAddress>> addresses() async => mails;
+  @override
+  Future<String> writeEmail(String email, String secret) async {
+    done.add('write $email');
+    return 'sid';
+  }
+
+  @override
+  Future<void> addEmail(String sid, String secret, {String? password}) async {
+    if (password == null) {
+      throw const CoreProblem(CoreTrouble.needsPassword, '');
+    }
+    mails = [...mails, const CoreAddress('new@example.org')];
+  }
+
+  @override
+  Future<void> end({String? password}) async {
+    if (password == null) {
+      throw const CoreProblem(CoreTrouble.needsPassword, '');
+    }
+    done.add('end account');
+  }
   @override
   Future<void> pin(String chatId, bool on) async => done.add('pin $chatId $on');
   @override
@@ -725,6 +795,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
     await settle(tester);
+    await tester.tap(find.text('Security'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Change password'));
+    await settle(tester);
     await tester.tap(find.text('Change password'));
     await settle(tester);
     Finder field(int i) => find.byType(TextField).at(
@@ -874,10 +948,120 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('what notifies', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Notifications'));
+    await settle(tester);
+    await shot(tester, 'p-notify');
+    bool on(String id) => account.laws.singleWhere((r) => r.id == id).on;
+    await tester.tap(find.text('Groups'));
+    await settle(tester);
+    expect(on('.m.rule.message'), isFalse);
+    expect(on('.m.rule.room_one_to_one'), isTrue);
+
+    await tester.tap(find.text('Muted'));
+    await settle(tester);
+    await tester.tap(find.text('Back to the usual setting'));
+    await settle(tester);
+    expect(account.laws.where((r) => r.id == '!b'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('security: blocked people, emails, closing', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Security'));
+    await settle(tester);
+    await shot(tester, 'q-security');
+    Future<void> go(String row) async {
+      await tester.ensureVisible(find.text(row));
+      await settle(tester);
+      await tester.tap(find.text(row));
+      await settle(tester);
+    }
+
+    await go("Show when I've read");
+    expect(account.openly, isFalse);
+    await AppSettings.sendPublicReadReceipts.setItem(true);
+
+    await go('Status and local time');
+    await shot(tester, 'r-audience');
+    await tester.tap(find.text('People I pick'));
+    await settle(tester);
+    await tester.tap(find.text('Meera').last);
+    await settle(tester);
+    await shot(tester, 's-people');
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(AppSettings.vibeStatusAudience.value, 'picked');
+    expect(AppSettings.vibeStatusAllowed.value, '@meera:unredacted.org');
+    await AppSettings.vibeStatusAudience.setItem('everyone');
+
+    await go('Blocked people');
+    expect(find.text('Loud one'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'not a name');
+    await tester.tap(find.byTooltip('Block'));
+    await settle(tester);
+    expect(find.text('Type an address like @name:server.org'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '@bad:y.org');
+    await tester.tap(find.byTooltip('Block'));
+    await settle(tester);
+    await shot(tester, 't-blocked');
+    expect(account.barred, {'@loud:x.org', '@bad:y.org'});
+    await tester.tap(find.text('Unblock').last);
+    await settle(tester);
+    expect(account.barred, {'@bad:y.org'});
+    await tester.pageBack();
+    await settle(tester);
+
+    await go('Email addresses');
+    await tester.tap(find.text('Add an email'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'new@example.org');
+    await tester.tap(find.text('Send a link'));
+    await settle(tester);
+    await tester.tap(find.text("I've opened it"));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'right');
+    await tester.tap(find.text('Add email'));
+    await settle(tester);
+    expect(find.text('new@example.org'), findsOneWidget);
+    await shot(tester, 'u-emails');
+    await tester.pageBack();
+    await settle(tester);
+
+    await go('Close account');
+    // not before the name is typed out
+    await tester.tap(find.text('Close account').last);
+    await settle(tester);
+    expect(find.text('Close your account?'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), account.id);
+    await settle(tester);
+    await shot(tester, 'v-close');
+    await tester.tap(find.text('Close account').last);
+    await settle(tester);
+    expect(account.done, isNot(contains('end account')));
+    await tester.enterText(find.byType(TextField), 'right');
+    await tester.tap(find.text('Close account').last);
+    await settle(tester);
+    expect(account.done, contains('end account'));
+    expect(find.text('Security'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a key file', (tester) async {
     await home(tester);
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Security'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Key file'));
     await settle(tester);
     await tester.tap(find.text('Key file'));
     await settle(tester);
@@ -897,6 +1081,10 @@ void main() {
     final account = await home(tester);
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Security'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Recovery key'));
     await settle(tester);
     await tester.tap(find.text('Recovery key'));
     await settle(tester);

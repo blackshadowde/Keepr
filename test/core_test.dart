@@ -879,6 +879,73 @@ void main() {
   );
 
   test(
+    'what notifies, blocked people, emails, closing the account',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_end');
+      Future<CoreAccount> signIn(String at) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$at', vault: _Vault()),
+        server: server!,
+        name: 'rosa',
+        password: 'pass',
+        device: at,
+        makeKeys: at == 'One',
+      );
+      Matcher trouble(CoreTrouble t) =>
+          throwsA(isA<CoreProblem>().having((p) => p.kind, 'kind', t));
+      final me = await signIn('One');
+      await until('its keys', () => me.keys.confirmed ? true : null);
+
+      Future<CoreRule> rule(String id) async =>
+          (await me.rules()).firstWhere((r) => r.id == id);
+      const one = '.m.rule.room_one_to_one';
+      expect((await rule(one)).on, isTrue);
+      expect((await rule('.m.rule.master')).on, isFalse);
+      await me.setRules([await rule(one)], false);
+      expect((await rule(one)).on, isFalse);
+      await me.setRules([await rule(one)], true);
+      expect((await rule(one)).on, isTrue);
+
+      // a muted chat has a rule of its own, and can lose it
+      final chat = await me.newGroup(name: 'Quiet');
+      await until(
+        'the group',
+        () => me.chats.all.where((c) => c.id == chat).firstOrNull,
+      );
+      await me.mute(chat, true);
+      final own = (await me.rules()).singleWhere((r) => r.own);
+      expect(own.id, chat);
+      expect(own.quiet, isTrue);
+      await me.dropRule(own);
+      await me.dropRule(own);
+      expect((await me.rules()).where((r) => r.own), isEmpty);
+
+      expect(await me.blocked(), isEmpty);
+      await me.block('@anna:localhost', true);
+      expect(await me.blocked(), {'@anna:localhost'});
+      await me.block('@anna:localhost', false);
+      expect(await me.blocked(), isEmpty);
+
+      expect(await me.addresses(), isEmpty);
+      final keys = await me.publicKeys();
+      expect(keys.account, isNotNull);
+      expect(keys.device, isNotNull);
+
+      await expectLater(me.end(), trouble(CoreTrouble.needsPassword));
+      await expectLater(
+        me.end(password: 'no'),
+        trouble(CoreTrouble.wrongPassword),
+      );
+      await me.end(password: 'pass');
+      // this phone is cleaned up although the server knows it no more
+      await me.signOut();
+      await expectLater(signIn('Two'), throwsA(isA<CoreProblem>()));
+      folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test(
     'a new account, a code for another device, a key file',
     () async {
       final folder = Directory.systemTemp.createTempSync('keepr_new');

@@ -26,6 +26,36 @@ class CoreSignIn {
   });
 }
 
+/// One of the account's rules for what notifies.
+class CoreRule {
+  /// override, content, room, sender or underride: which comes first.
+  final String kind;
+
+  /// The server's own ones start with ".m.", one for a chat or a person is
+  /// called like its address.
+  final String id;
+  final bool on;
+
+  /// It keeps quiet instead of notifying.
+  final bool quiet;
+  const CoreRule({
+    required this.kind,
+    required this.id,
+    required this.on,
+    this.quiet = false,
+  });
+
+  /// Made for one chat or one person.
+  bool get own => id.startsWith('!') || id.startsWith('@');
+}
+
+/// An email address or phone number of the account.
+class CoreAddress {
+  final String address;
+  final bool phone;
+  const CoreAddress(this.address, {this.phone = false});
+}
+
 /// What the library has no words for: the account's sign-ins and its
 /// password. Asks the server directly, with the account's own access (none
 /// for a new account).
@@ -120,6 +150,8 @@ class CoreServer {
       'M_PASSWORD_NO_UPPERCASE' ||
       'M_PASSWORD_NO_LOWERCASE' ||
       'M_PASSWORD_IN_DICTIONARY' => CoreTrouble.weakPassword,
+      'M_THREEPID_IN_USE' => CoreTrouble.emailTaken,
+      'M_THREEPID_AUTH_FAILED' => CoreTrouble.emailWaits,
       'M_LIMIT_EXCEEDED' => CoreTrouble.tooMany,
       'M_UNKNOWN_TOKEN' => CoreTrouble.signedOut,
       'M_UNRECOGNIZED' => CoreTrouble.elsewhere,
@@ -216,6 +248,92 @@ class CoreServer {
     {'new_password': next, 'logout_devices': signOutOthers},
     now,
   );
+
+  /// Every rule for what notifies, in the server's order.
+  Future<List<CoreRule>> rules() async {
+    final all = (await _get(['v3', 'pushrules', '']))['global'];
+    return [
+      if (all is Map)
+        for (final kind in ['override', 'content', 'room', 'sender', 'underride'])
+          if (all[kind] case final List<Object?> some)
+            for (final r in some.whereType<Map<String, Object?>>())
+              CoreRule(
+                kind: kind,
+                id: '${r['rule_id']}',
+                on: r['enabled'] == true,
+                quiet: switch (r['actions']) {
+                  final List<Object?> a =>
+                    a.isEmpty || a.contains('dont_notify'),
+                  _ => false,
+                },
+              ),
+    ];
+  }
+
+  Future<void> setRule(CoreRule r, bool on) async {
+    final (status, j) = await _ask(
+      'PUT',
+      ['v3', 'pushrules', 'global', r.kind, r.id, 'enabled'],
+      {'enabled': on},
+    );
+    if (status != 200) throw problem(status, j);
+  }
+
+  /// Only for rules someone made, not the server's own.
+  Future<void> dropRule(CoreRule r) async {
+    final (status, j) = await _ask('DELETE', [
+      'v3',
+      'pushrules',
+      'global',
+      r.kind,
+      r.id,
+    ]);
+    // gone already is fine
+    if (status != 200 && status != 404) throw problem(status, j);
+  }
+
+  /// Where the server can write to when the password is lost.
+  Future<List<CoreAddress>> addresses() async {
+    final all = (await _get(['v3', 'account', '3pid']))['threepids'];
+    return [
+      if (all is List)
+        for (final a in all.whereType<Map<String, Object?>>())
+          CoreAddress('${a['address']}', phone: a['medium'] != 'email'),
+    ];
+  }
+
+  /// Sends a link to [email]. [secret] is made up for this one time; the
+  /// answer goes with it into [addEmail].
+  Future<String> writeEmail(String email, String secret) async {
+    final (status, j) = await _ask(
+      'POST',
+      ['v3', 'account', '3pid', 'email', 'requestToken'],
+      {'client_secret': secret, 'email': email, 'send_attempt': 1},
+    );
+    final sid = j['sid'];
+    if (status != 200 || sid is! String) throw problem(status, j);
+    return sid;
+  }
+
+  /// Once the link was opened.
+  Future<void> addEmail(String sid, String secret, {String? password}) =>
+      _proven(
+        ['v3', 'account', '3pid', 'add'],
+        {'sid': sid, 'client_secret': secret},
+        password,
+      );
+
+  Future<void> dropAddress(CoreAddress a) async {
+    final (status, j) = await _ask('POST', ['v3', 'account', '3pid', 'delete'], {
+      'address': a.address,
+      'medium': a.phone ? 'msisdn' : 'email',
+    });
+    if (status != 200) throw problem(status, j);
+  }
+
+  /// Closes the account for good. Others are asked to forget its messages.
+  Future<void> end({String? password}) =>
+      _proven(['v3', 'account', 'deactivate'], {'erase': true}, password);
 
   /// The server's own page for the account, where it has one.
   Future<Uri?> page() async {

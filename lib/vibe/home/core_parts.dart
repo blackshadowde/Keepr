@@ -32,6 +32,7 @@ String coreSay(Object e, {bool chat = false}) {
     CoreTrouble.nameTaken => 'That username is taken.',
     CoreTrouble.badName => "The server doesn't allow that username.",
     CoreTrouble.emailTaken => 'There is an account with that email already.',
+    CoreTrouble.emailWaits => 'Open the link in the email first.',
     CoreTrouble.closed =>
       "This server doesn't make accounts from apps. Use its website, then "
           'sign in here.',

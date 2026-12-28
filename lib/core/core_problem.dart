@@ -18,6 +18,9 @@ enum CoreTrouble {
   badName,
   emailTaken,
 
+  /// The link in the email wasn't opened yet.
+  emailWaits,
+
   /// The server takes no new accounts from apps.
   closed,
 

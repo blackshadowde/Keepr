@@ -1382,6 +1382,44 @@ class CoreAccount
     ),
   );
 
+  /// What notifies you, on all your devices.
+  Future<List<CoreRule>> rules() => _do(() => _server.rules());
+
+  Future<void> setRules(Iterable<CoreRule> some, bool on) => _do(() async {
+    final server = _server;
+    for (final r in some) {
+      if (r.on != on) await server.setRule(r, on);
+    }
+  });
+
+  Future<void> dropRule(CoreRule r) => _do(() => _server.dropRule(r));
+
+  Future<List<CoreAddress>> addresses() => _do(() => _server.addresses());
+
+  Future<String> writeEmail(String email, String secret) =>
+      _do(() => _server.writeEmail(email, secret));
+
+  Future<void> addEmail(String sid, String secret, {String? password}) =>
+      _do(() => _server.addEmail(sid, secret, password: password));
+
+  Future<void> dropAddress(CoreAddress a) =>
+      _do(() => _server.dropAddress(a));
+
+  /// Closes the account for good: nobody can sign in with it or take its name
+  /// again. [signOut] comes after it, to clean up here.
+  Future<void> end({String? password}) =>
+      _do(() => _server.end(password: password));
+
+  /// The account's and this device's public key, to compare by reading them
+  /// out.
+  Future<({String? account, String? device})> publicKeys() => _do(() async {
+    final keys = _client.encryption();
+    final me = await keys.userIdentity(userId: id, fallbackToServer: false);
+    final got = (account: me?.masterKey(), device: await keys.ed25519Key());
+    me?.dispose();
+    return got;
+  });
+
   /// The server's own page for the account, where it has one.
   Future<Uri?> accountPage() => _do(() => _server.page());
 
