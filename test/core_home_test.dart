@@ -862,8 +862,9 @@ void main() {
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
-    await tester.pump(const Duration(milliseconds: 1900));
-    await tester.pump(const Duration(milliseconds: 600));
+    for (var i = 0; i < 11; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
     await shot(tester, 'n-signing-in');
     for (var i = 0; i < 3; i++) {
       await settle(tester);
@@ -880,8 +881,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Key file'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).at(0), 'long enough');
-    await tester.enterText(find.byType(TextField).at(1), 'not the same');
+    Finder box(String hint) => find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == hint,
+    );
+    await tester.enterText(box('A password for the file'), 'long enough');
+    await tester.enterText(box('Once more'), 'not the same');
     await tester.tap(find.text('Save a key file'));
     await settle(tester);
     await shot(tester, 'o-key-file');

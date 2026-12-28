@@ -910,14 +910,18 @@ void main() {
       // something to read
       final chat = await one.newGroup(name: 'Notes', people: const []);
       await one.say(chat, 'a line to keep');
+      final said = await one.messages(chat);
       await until(
         'sent',
-        () => one.chats.all.any(
-              (c) => c.id == chat && c.last?.text == 'a line to keep',
+        () => said.all.any(
+              (m) =>
+                  m.words.text == 'a line to keep' &&
+                  (m.id?.startsWith(r'$') ?? false),
             )
             ? true
             : null,
       );
+      said.close();
       final file = '${folder.path}/keys.txt';
       await one.keys.save(file, 'open sesame');
       expect(File(file).readAsStringSync(), contains('MEGOLM SESSION DATA'));
