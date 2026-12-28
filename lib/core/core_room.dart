@@ -196,8 +196,10 @@ class CoreRoom {
   }
 
   /// Every thread of this chat, the newest first.
-  Future<List<CoreThread>> threads() async {
-    final list = _room.threadListService();
+  Future<List<CoreThread>> threads() => threadsOf(_room);
+
+  static Future<List<CoreThread>> threadsOf(rust.Room room) async {
+    final list = room.threadListService();
     try {
       await list.paginate();
       return [

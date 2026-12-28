@@ -16,6 +16,7 @@ import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vibe/config/setting_keys.dart';
+import 'package:vibe/core/core_online.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
@@ -232,6 +233,12 @@ class _Tags extends Fake implements CoreTags {
 }
 
 class _Account extends Fake implements CoreAccount {
+  @override
+  late final CoreOnline online = CoreOnline(
+    (person) async => there[person],
+    () => true,
+  );
+  final there = <String, CorePresence>{};
   @override
   final _Tags tags = _Tags()..all[_leo] = const CoreTag('WAVE');
   @override

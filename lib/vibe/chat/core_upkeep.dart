@@ -11,11 +11,13 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_words.dart';
+import 'package:vibe/vibe/buddy/bujji_live.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
 import 'package:vibe/vibe/vibe_live_location.dart';
+import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
 
@@ -68,6 +70,7 @@ class CoreUpkeep {
 
   /// Someone opened your view-once message: it's deleted for everyone.
   Future<void> _heard(CoreNews n) async {
+    if (n.kind == CoreNewsKind.message && !n.mine) unawaited(_sharing(n));
     if (n.type != VibeViewOnce.viewedType || n.mine) return;
     final id = n.about;
     if (id == null || !_deleting.add(id)) return;
@@ -189,6 +192,45 @@ class CoreUpkeep {
   }
 
   // ---- live location ----
+
+  /// Someone shares their live location with you: the home says so.
+  Future<void> _sharing(CoreNews n) async {
+    // only what just happened, not old messages caught up on later
+    if (DateTime.now().difference(n.time).inMinutes.abs() > 10) return;
+    try {
+      final chat = _chat(n.chat);
+      if (chat == null) return;
+      var c = n.content;
+      if (n.edit) {
+        final now = c['m.new_content'];
+        if (now is Map<String, Object?>) c = now;
+      }
+      if (c[VibePq.wrapKey] case final Map<String, Object?> sealed) {
+        final open = CorePq.opener(account, chat);
+        var inner = open(n.chat, n.sender, sealed);
+        if (inner == null) {
+          // its key is being fetched
+          await Future<void>.delayed(const Duration(seconds: 3));
+          inner = open(n.chat, n.sender, sealed);
+        }
+        c = inner ?? c;
+      }
+      final live = c[VibeLive.liveKey];
+      final id = n.edit ? n.about : n.id;
+      if (live is! Map || id == null) return;
+      final until = live['until'];
+      final name = chat.direct
+          ? chat.name
+          : (await account.person(n.sender)).name ?? n.sender;
+      if (_closed) return;
+      BujjiLive.shares(
+        BujjiSharer(chat.id, id, name, until is int ? until : 0),
+        over: live['ended'] == true,
+      );
+    } catch (_) {
+      // the message itself is in the chat
+    }
+  }
 
   VibeLiveChat? _live(String id) {
     final chat = _chat(id);

@@ -185,6 +185,10 @@ abstract class BujjiLive {
     }
   }
 
+  /// The same from the new engine, for the line on the home.
+  static void shares(BujjiSharer s, {required bool over}) =>
+      over || s.until <= _now ? _drop(s.eventId) : _keep(s);
+
   static void _keep(BujjiSharer s) {
     final list = [
       s,

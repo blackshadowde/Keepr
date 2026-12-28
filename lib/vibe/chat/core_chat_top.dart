@@ -9,16 +9,19 @@ import 'package:flutter/material.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_online.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
 import 'package:vibe/vibe/chat/core_shield.dart';
+import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
+import 'package:vibe/vibe/vibe_live_line.dart' show vibeSeen;
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
@@ -99,7 +102,7 @@ class CoreIsland extends StatelessWidget {
     return '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t))} there';
   }
 
-  String _line(BuildContext context) {
+  String _line(BuildContext context, CorePresence? there) {
     if (typing.length == 1) {
       final p = typing.first;
       return chat.direct
@@ -109,7 +112,19 @@ class CoreIsland extends StatelessWidget {
     if (typing.isNotEmpty) return '${typing.length} people are typing';
     if (thread) return chat.name;
     if (!encrypted) return 'not encrypted';
-    if (_theirs(context) case final t?) return t;
+    final own = _theirs(context);
+    final status = account.statuses.of(chat.person ?? '');
+    // a status they wrote says more than being there
+    if (own != null && (status?.shows ?? false)) return own;
+    final seen = there?.seen;
+    final bits = [
+      if (there?.online ?? false)
+        'Online'
+      else if (seen != null)
+        vibeSeen(context, seen),
+      ?own,
+    ];
+    if (bits.isNotEmpty) return bits.join(' · ');
     return chat.direct ? 'encrypted' : coreMembers(chat.members);
   }
 
@@ -182,8 +197,13 @@ class CoreIsland extends StatelessWidget {
                               label: 'Connecting',
                               idle: StreamBuilder<void>(
                                 stream: account.statuses.changes,
-                                builder: (context, _) => Text(
-                                  _line(context),
+                                builder: (context, _) => CoreOnlineBuilder(
+                                  account: account,
+                                  person: chat.direct && !thread
+                                      ? chat.person
+                                      : null,
+                                  builder: (context, there) => Text(
+                                  _line(context, there),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -194,6 +214,7 @@ class CoreIsland extends StatelessWidget {
                                         ? cs.onSurfaceVariant
                                         : cs.error,
                                   ),
+                                ),
                                 ),
                               ),
                             ),

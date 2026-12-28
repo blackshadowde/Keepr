@@ -258,7 +258,18 @@ void main() {
       final found = await anna.people('dan');
       expect(found.map((p) => p.id), contains(ben.id));
       expect((await anna.person(ben.id)).id, ben.id);
+      anna.strictly = true;
       final id = await anna.chatWith(ben.id);
+      // a new key for every message
+      final rhythm = await anna.states(id, 'm.room.encryption');
+      expect(rhythm.single.content['rotation_period_msgs'], 1);
+      expect(await anna.threads(id), isEmpty);
+      anna.online.show(ben.id);
+      await until(
+        'ben being there',
+        () => (anna.online.of(ben.id)?.online ?? false) ? true : null,
+      );
+      anna.online.leave(ben.id);
       await becomes('the invite', ben, id, (c) => c.invited);
       await becomes('who invites', ben, id, (c) => c.from == 'cara');
       await ben.accept(id);

@@ -21,6 +21,7 @@ import 'core_messages.dart';
 import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
+import 'core_online.dart';
 import 'core_server.dart';
 import 'core_status.dart';
 import 'core_tags.dart';
@@ -199,6 +200,12 @@ class CoreAccount
 
   /// Yours and other people's.
   CoreStatuses get statuses => _statuses!;
+
+  /// Who's online, of the people on the screen.
+  late final CoreOnline online = CoreOnline(
+    (person) => _server.online(person),
+    () => _sync == CoreSync.online,
+  );
 
   /// The group tags by people's names.
   CoreTags get tags => _tags!;
@@ -699,6 +706,27 @@ class CoreAccount
   /// Whether others hear that you've read something. The app's own setting.
   bool openly = true;
 
+  /// Whether new chats with someone get a new key for every message. The
+  /// app's own setting.
+  bool strictly = false;
+
+  Future<void> _strict(String chatId) async {
+    try {
+      final room = await _client.awaitRoomRemoteEcho(roomId: chatId);
+      await room.sendStateEventRaw(
+        eventType: 'm.room.encryption',
+        stateKey: '',
+        content: jsonEncode({
+          'algorithm': 'm.megolm.v1.aes-sha2',
+          'rotation_period_ms': 5 * 60 * 1000,
+          'rotation_period_msgs': 1,
+        }),
+      );
+    } catch (_) {
+      // still encrypted, with the usual keys
+    }
+  }
+
   Future<void> markRead(String chatId) => _do(() async {
     final room = _room(chatId);
     await room.setUnreadFlag(newValue: false);
@@ -907,6 +935,7 @@ class CoreAccount
     };
     if (_syncs.isClosed) return;
     _syncs.add(_sync);
+    online.turned();
     // sending stops at the first lost connection; now it may go on
     if (_sync == CoreSync.online) unawaited(_sendWaiting());
   }
@@ -956,6 +985,10 @@ class CoreAccount
         width: size,
         height: size,
       );
+
+  /// Every thread of a chat, the newest first, without opening it.
+  Future<List<CoreThread>> threads(String chatId) async =>
+      CoreRoom.threadsOf(_room(chatId));
 
   /// A chat being looked at: it's kept fully up to date meanwhile.
   CoreRoom open(String chatId) {
@@ -1192,8 +1225,8 @@ class CoreAccount
   });
 
   /// Starts an encrypted chat with people.
-  Future<String> newChat({String? name, required List<String> people}) =>
-      _client.createRoom(
+  Future<String> newChat({String? name, required List<String> people}) async {
+    final id = await _client.createRoom(
         request: rust.CreateRoomParameters(
           name: name,
           isEncrypted: true,
@@ -1203,6 +1236,10 @@ class CoreAccount
           invite: people,
         ),
       );
+    // before the first message: its key is made with what's set then
+    if (strictly && people.length == 1) await _strict(id);
+    return id;
+  }
 
   void _stop() {
     _chats?.close();
@@ -1213,6 +1250,7 @@ class CoreAccount
     _people?.cancel();
     _statuses?.close();
     _tags?.close();
+    online.close();
     _settings?.setDelegate(delegate: null);
     _state?.cancel();
     _sendErrors?.cancel();

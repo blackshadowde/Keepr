@@ -13,6 +13,7 @@ import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
 import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
 import 'package:vibe/vibe/home/core_devices.dart';
+import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_notify.dart';
 import 'package:vibe/vibe/home/core_me.dart';
@@ -439,11 +440,16 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    CorePicture(
+                    CoreOnlineDot(
                       account: _account,
-                      url: c.picture,
-                      name: c.name,
-                      size: 48,
+                      person: c.direct ? c.person : null,
+                      ring: Theme.of(context).colorScheme.surfaceContainerLowest,
+                      child: CorePicture(
+                        account: _account,
+                        url: c.picture,
+                        name: c.name,
+                        size: 48,
+                      ),
                     ),
                     if (c.fresh)
                       const Positioned(

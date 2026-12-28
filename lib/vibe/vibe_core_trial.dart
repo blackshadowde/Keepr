@@ -103,7 +103,8 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       if (!mounted) return await account.close();
       _opened = clock.elapsedMilliseconds;
       _account = account
-        ..openly = AppSettings.sendPublicReadReceipts.value;
+        ..openly = AppSettings.sendPublicReadReceipts.value
+        ..strictly = AppSettings.vibeStrictNew.value;
       _upkeep = CoreUpkeep(account);
       void onSync(CoreSync s) {
         if (s == CoreSync.online) _onlineAfter ??= clock.elapsedMilliseconds;

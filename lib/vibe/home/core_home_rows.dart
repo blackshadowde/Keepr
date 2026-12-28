@@ -7,6 +7,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_typing_pen.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -62,10 +63,15 @@ class CoreChatRow extends StatelessWidget {
                   on: typing,
                   child: CoreMuteMark(
                     muted: chat.muted,
-                    child: CorePicture(
+                    child: CoreOnlineDot(
                       account: account,
-                      url: chat.picture,
-                      name: chat.name,
+                      person: chat.direct ? chat.person : null,
+                      ring: cs.surfaceContainerLowest,
+                      child: CorePicture(
+                        account: account,
+                        url: chat.picture,
+                        name: chat.name,
+                      ),
                     ),
                   ),
                 ),
@@ -400,12 +406,17 @@ class _CoreFreshCardState extends State<CoreFreshCard> {
               children: [
                 Row(
                   children: [
-                    CorePicture(
+                    CoreOnlineDot(
                       account: widget.account,
-                      url: chat.picture,
-                      name: chat.name,
-                      size: 40,
-                      corner: 10,
+                      person: chat.direct ? chat.person : null,
+                      ring: card,
+                      child: CorePicture(
+                        account: widget.account,
+                        url: chat.picture,
+                        name: chat.name,
+                        size: 40,
+                        corner: 10,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

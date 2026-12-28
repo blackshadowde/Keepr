@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'core_online.dart';
 import 'core_problem.dart';
 
 /// One place where the account is signed in.
@@ -248,6 +249,21 @@ class CoreServer {
     {'new_password': next, 'logout_devices': signOutOthers},
     now,
   );
+
+  /// Whether someone is there. Null where the server doesn't tell.
+  Future<CorePresence?> online(String person) async {
+    final (status, j) = await _ask('GET', ['v3', 'presence', person, 'status']);
+    if (status == 403 || status == 404) return null;
+    if (status != 200) throw problem(status, j);
+    final ago = j['last_active_ago'];
+    return CorePresence(
+      online: j['presence'] == 'online' || j['currently_active'] == true,
+      away: j['presence'] == 'unavailable',
+      seen: ago is int
+          ? DateTime.now().subtract(Duration(milliseconds: ago))
+          : null,
+    );
+  }
 
   /// Every rule for what notifies, in the server's order.
   Future<List<CoreRule>> rules() async {

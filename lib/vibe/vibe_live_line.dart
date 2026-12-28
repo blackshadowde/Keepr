@@ -57,14 +57,7 @@ class _VibeLiveLineState extends State<VibeLiveLine> {
         : '$clock there';
   }
 
-  String _ago(DateTime t) {
-    final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'Seen just now';
-    if (d.inMinutes < 60) return 'Seen ${d.inMinutes} min ago';
-    if (d.inHours < 24) return 'Seen ${d.inHours} h ago';
-    if (d.inDays < 7) return 'Seen ${d.inDays} d ago';
-    return 'Seen ${MaterialLocalizations.of(context).formatShortMonthDay(t)}';
-  }
+  String _ago(DateTime t) => vibeSeen(context, t);
 
   @override
   Widget build(BuildContext context) {
@@ -265,4 +258,14 @@ class _RingPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RingPainter old) =>
       old.progress != progress || old.color != color;
+}
+
+/// When someone was last there, in words.
+String vibeSeen(BuildContext context, DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'Seen just now';
+  if (d.inMinutes < 60) return 'Seen ${d.inMinutes} min ago';
+  if (d.inHours < 24) return 'Seen ${d.inHours} h ago';
+  if (d.inDays < 7) return 'Seen ${d.inDays} d ago';
+  return 'Seen ${MaterialLocalizations.of(context).formatShortMonthDay(t)}';
 }

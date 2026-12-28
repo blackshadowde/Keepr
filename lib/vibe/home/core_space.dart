@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_inside.dart';
+import 'package:vibe/core/core_room.dart' show CoreThread;
+import 'package:vibe/vibe/chat/core_chat.dart' show openCoreThread;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
@@ -19,6 +21,7 @@ import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_threads.dart';
 import 'package:vibe/vibe/vibe_tree.dart';
 
 class CoreSpacePage extends StatefulWidget {
@@ -42,6 +45,9 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
   static final _seen = <String, List<CorePlaceRoom>>{};
   late List<CorePlaceRoom>? _rooms = _seen[widget.space.id];
   List<CorePerson>? _people;
+
+  /// The threads of each channel you're in.
+  Map<String, List<CoreThread>>? _threads;
   final _heard = <StreamSubscription<void>>[];
   String? _joining;
   int _tab = 0;
@@ -91,6 +97,28 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     } catch (_) {
       if (mounted) setState(() => _people ??= const []);
     }
+  }
+
+  Future<void> _talks() async {
+    final out = <String, List<CoreThread>>{};
+    for (final c in _mine()) {
+      try {
+        out[c.id] = await _account.threads(c.id);
+      } catch (_) {
+        // no connection, or not allowed: without this channel's
+      }
+      if (!mounted) return;
+    }
+    setState(() => _threads = out);
+  }
+
+  /// The channels you're in, in the space's order.
+  List<CoreChat> _mine() {
+    final mine = {
+      for (final c in _account.chats.all)
+        if (!c.invited && !VibeLock.isLocked(c.id)) c.id: c,
+    };
+    return [for (final r in _rooms ?? const <CorePlaceRoom>[]) ?mine[r.id]];
   }
 
   Future<void> _answer(bool yes) async {
@@ -307,7 +335,11 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   children: [
-                    for (final (i, words) in const ['Rooms', 'People'].indexed)
+                    for (final (i, words) in const [
+                      'Rooms',
+                      'Threads',
+                      'People',
+                    ].indexed)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
@@ -318,14 +350,21 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
                           onSelected: (_) {
                             VibeHaptics.selection();
                             setState(() => _tab = i);
-                            if (i == 1 && _people == null) unawaited(_who());
+                            // looked up again each time: they change
+                            if (i == 1) unawaited(_talks());
+                            if (i == 2 && _people == null) unawaited(_who());
                           },
                         ),
                       ),
                   ],
                 ),
               ),
-              if (_tab == 0) _channels(sub) else _members(),
+              if (_tab == 0)
+                _channels(sub)
+              else if (_tab == 1)
+                ..._talk(sub)
+              else
+                _members(),
             ],
           ],
         ),
@@ -451,6 +490,51 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
             )
           : null,
     );
+  }
+
+  /// Every thread, under its channel.
+  List<Widget> _talk(Color sub) {
+    final all = _threads;
+    if (all == null) {
+      return const [
+        Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator.adaptive()),
+        ),
+      ];
+    }
+    final some = [
+      for (final c in _mine())
+        if (all[c.id]?.isNotEmpty ?? false) c,
+    ];
+    return [
+      if (some.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(32, 20, 32, 8),
+          child: Text('No open threads yet.', style: TextStyle(color: sub)),
+        ),
+      for (final c in some)
+        VibeTreeSection(
+          key: ValueKey('threads/${c.id}'),
+          title: c.name,
+          children: [
+            for (final t in all[c.id]!)
+              VibeTreeRow(
+                key: ValueKey(t.id),
+                icon: VibeThreads.icon,
+                label: _title(c.id, t),
+                onTap: () => openCoreThread(context, _account, c, t.id),
+              ),
+          ],
+        ),
+    ];
+  }
+
+  static String _title(String chat, CoreThread t) {
+    final own = VibeThreads.customTitle(chat, t.id);
+    if (own != null) return own;
+    final words = coreShow(t.words).text.replaceAll('\n', ' ').trim();
+    return words.isEmpty ? 'Thread' : words;
   }
 
   Widget _members() {

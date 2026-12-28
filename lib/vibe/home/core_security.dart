@@ -372,6 +372,12 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
             onTap: _publicKeys,
           ),
           _switch(
+            Icons.shield_rounded,
+            'Strict encryption for new chats',
+            AppSettings.vibeStrictNew,
+            (on) => _account.strictly = on,
+          ),
+          _switch(
             Icons.enhanced_encryption_rounded,
             'Quantum-safe direct chats (beta)',
             AppSettings.vibePqDirect,

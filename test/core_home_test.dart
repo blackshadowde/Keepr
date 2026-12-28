@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vibe/config/setting_keys.dart';
+import 'package:vibe/core/core_online.dart';
+import 'package:vibe/core/core_room.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
@@ -256,6 +258,27 @@ class _Tags extends Fake implements CoreTags {
 }
 
 class _Account extends Fake implements CoreAccount {
+  @override
+  late final CoreOnline online = CoreOnline(
+    (person) async => there[person],
+    () => true,
+  );
+  final there = <String, CorePresence>{
+    '@meera:unredacted.org': const CorePresence(online: true),
+  };
+  @override
+  bool strictly = true;
+  @override
+  Future<List<CoreThread>> threads(String chatId) async => [
+    CoreThread(
+      id: '\$t',
+      sender: '@sam:unredacted.org',
+      name: 'Sam',
+      words: _text('Who brings the snacks?'),
+      replies: 3,
+      time: DateTime(2026, 12, 27, 18),
+    ),
+  ];
   @override
   final _Tags tags = _Tags();
   @override
@@ -565,6 +588,7 @@ void main() {
     await home(tester);
     await settle(tester);
     await shot(tester, '1-home');
+    expect(find.bySemanticsLabel('Online'), findsOneWidget);
     expect(find.text('Wants to chat with you'), findsOneWidget);
     expect(find.byType(CoreFreshCard), findsNWidgets(2));
     // archived ones, and chats of a space, aren't in the list
@@ -593,6 +617,32 @@ void main() {
     await settle(tester);
     expect(find.byType(CoreChatRow), findsNWidgets(3));
     expect(find.byType(CoreFreshCard), findsNothing);
+  });
+
+  testWidgets("who's online is asked for whoever is on the screen", (
+    tester,
+  ) async {
+    final asked = <String>[];
+    var connected = true;
+    final online = CoreOnline((p) async {
+      asked.add(p);
+      return const CorePresence(online: true);
+    }, () => connected);
+    online
+      ..show('a')
+      ..show('a')
+      ..show('b');
+    await tester.pump(const Duration(milliseconds: 10));
+    // once each, however many rows show them
+    expect(asked, ['a', 'b']);
+    expect(online.of('a')!.online, isTrue);
+    connected = false;
+    expect(online.of('a')!.online, isFalse);
+    online
+      ..leave('a')
+      ..leave('a')
+      ..leave('b')
+      ..close();
   });
 
   testWidgets('a quick reply survives a reordered list', (tester) async {
@@ -638,6 +688,10 @@ void main() {
     expect(find.text('Join'), findsOneWidget);
     expect(find.text('Ask'), findsOneWidget);
     await shot(tester, '4-space');
+    await tester.tap(find.text('Threads'));
+    await settle(tester);
+    expect(find.text('Who brings the snacks?'), findsOneWidget);
+    await shot(tester, '4-threads');
     await tester.tap(find.text('People'));
     await settle(tester);
     expect(find.text('Sam'), findsOneWidget);
