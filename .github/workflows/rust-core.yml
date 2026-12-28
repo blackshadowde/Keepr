@@ -90,6 +90,7 @@ jobs:
           docker run --rm -v /tmp/syn:/data -e SYNAPSE_SERVER_NAME=localhost \
             -e SYNAPSE_REPORT_STATS=no matrixdotorg/synapse:latest generate
           sudo tee -a /tmp/syn/homeserver.yaml >/dev/null <<'Y'
+
           enable_registration: true
           enable_registration_without_verification: true
           rc_message: {per_second: 1000, burst_count: 1000}

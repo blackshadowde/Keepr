@@ -54,7 +54,7 @@ class CoreSignUp {
         : CoreProblem(kind, '$status $code ${j['error'] ?? ''}');
   }
 
-  /// Throws when nobody new can have this [name].
+  /// Throws when nobody new can have this [name], or nobody new can come.
   Future<void> free(String name) async {
     final (status, j) = await _server.ask(
       'GET',
@@ -64,7 +64,11 @@ class CoreSignUp {
     if (status == 200) return;
     final p = _problem(status, j);
     // anything else is for the sign-up itself to say
-    if (p.kind == CoreTrouble.nameTaken || p.kind == CoreTrouble.badName) {
+    if (const {
+      CoreTrouble.nameTaken,
+      CoreTrouble.badName,
+      CoreTrouble.closed,
+    }.contains(p.kind)) {
       throw p;
     }
   }

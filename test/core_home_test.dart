@@ -837,9 +837,7 @@ void main() {
 
   testWidgets('signing in', (tester) async {
     final (doors, came) = await first(tester);
-    await tester.ensureVisible(
-      find.textContaining('Log in', findRichText: true).last,
-    );
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await settle(tester);
     await tester.tap(find.textContaining('Log in', findRichText: true).last);
     await settle(tester);
@@ -886,8 +884,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'not the same');
     await tester.tap(find.text('Save a key file'));
     await settle(tester);
-    expect(find.text("The two passwords aren't the same."), findsOneWidget);
     await shot(tester, 'o-key-file');
+    expect(find.text("The two passwords aren't the same."), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

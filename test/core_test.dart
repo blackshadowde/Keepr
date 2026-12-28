@@ -886,8 +886,6 @@ void main() {
           CorePlace(folder: '${folder.path}/$at', vault: _Vault());
       final way = await CoreAccount.reach(place('look'), server!);
       expect(way.password, isTrue);
-      // ignore: avoid_print
-      print('${way.address}: ${await CoreServer(address: way.address).ask('GET', ['v3', 'register', 'available'], query: {'username': 'anna'})}');
       final up = CoreSignUp(way.address);
       Matcher trouble(CoreTrouble t) =>
           throwsA(isA<CoreProblem>().having((p) => p.kind, 'kind', t));
