@@ -249,8 +249,9 @@ Last updated: 2026-12-28.
     (`core_panes.dart`, `core_side.dart`; "Tablets, as built" in the doc).
     Step 5 goes on (2026-12-28): profile, statuses, group tags, someone's page,
     confirming people, the recovery key, key files, creating an account and the
-    first page (password, code, browser), Security and Notifications are in;
-    what's left of step 5 is in "Moved and dropped" in the doc. Not in any build yet.
+    first page (password, code, browser), Security and Notifications are in,
+    and with online dots, a space's threads and Settings on tablets step 5 is
+    done; next is step 6 (notifications). Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
     and `keepr-rust`; first in 3.1.188.

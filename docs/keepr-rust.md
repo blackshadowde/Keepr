@@ -55,7 +55,7 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   Text box, sending and waiting for a connection, edits,
   photos, files, voice, polls, stickers, location, disappearing messages,
   Bujji. FC about 2,000. *From here test builds are usable every day.*
-- [ ] **5. Account and keys.** *Begun 2026-12-27 (see "Step 5, so far").* Sign in, create account, QR sign-in, older
+- [x] **5. Account and keys.** *Begun 2026-12-27 (see "Step 5, so far").* Sign in, create account, QR sign-in, older
   messages, verifying, devices, password, encrypted status and group tags.
   FC about 950.
 - [ ] **6. Notifications.** Push, replies from the notification, sounds,
@@ -353,9 +353,25 @@ every contributor and package checked first.
     they arrive come with step 6, All rules with step 8.
   - `CoreAccount.end`: closing the account, then `signOut` cleans the phone.
   - `VibeDatePill` takes the time of a row now, so both engines use it.
-    `BujjiToday` is on the home, but its line about someone sharing their
-    location only knows today's engine so far.
-- Still to do: what's left of step 5 in "Moved and dropped".
+    `BujjiToday` is on the home.
+- 2026-12-28, fourth round (same checks, not tried on a phone). Step 5 is done:
+  - Who's online (`core_online.dart`, `core_dot.dart`): the new kind of sync
+    brings nobody's presence and tells nobody yours. So Keepr asks for the
+    people on the screen once a minute (`CoreServer.online`), and says you're
+    there every 25 s while it's in front (`CoreServer.here`). The server only
+    tells about people you share a chat with. To watch: what this costs in
+    battery.
+  - `CoreAccount.strictly` (`AppSettings.vibeStrictNew`): a new chat with one
+    person gets its encryption setting before its first message. It waits up
+    to 5 s for the server to send it back.
+  - `CoreAccount.threads`: a chat's threads without opening it, for the
+    space's Threads tab. It shows the server's list, today's only the ones
+    opened on this phone.
+  - `CoreUpkeep._sharing` feeds the home's line about live sharing. What Bujji
+    says about it (started, close by, check-ins) comes with step 6, since it
+    also notifies.
+  - Tablets: `CoreSettingsList` takes the chats' place, pages with an id that
+    begins with `CorePanes.settings` have no Back there (`VibeNoBack`).
 
 ## Tablets, as built (2026-12-26)
 
@@ -375,18 +391,15 @@ tablet yet.
   Messages, island and text box keep to a middle column of 760 (`_column`).
 - The hold menu places itself by the message's row, not by the screen.
 - Search on an upright tablet is the island, as on a phone.
-- Not there yet: Settings as list and page (comes with step 5's settings),
-  Files and Links in the details (step 8), Call buttons (step 7).
+- Not there yet: Files and Links in the details (step 8), Call buttons (step 7).
 
 ## Moved and dropped (update this)
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 5, from the home: a space's Threads tab, strict encryption for new
-  chats. The swipe left opens the last chat once you let go; it doesn't
+- From the home: the swipe left opens the last chat once you let go; it doesn't
   follow the finger yet.
 - Step 7: call cards.
-- Step 5: online dots.
 - Step 8: a person's page when tapping their picture, a picture for a new
   group or space, a space's name, picture, privacy and delete, voice channels,
   the archive's old mark.

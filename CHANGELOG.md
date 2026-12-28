@@ -5,6 +5,10 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-28
 
+- New engine: a dot shows who's online, and the bar of a chat says "Online" or when they were last there; others see when you are online too ([78128ad96](https://github.com/blackshadowde/keepr/commit/78128ad96f0c5b4ff666ecc90d0bcb1becde182f))
+- New engine: a space's Threads tab, and the home says when someone shares their live location with you ([8742be8c9](https://github.com/blackshadowde/keepr/commit/8742be8c934084745bdee02e1b7a069aaadea6ee))
+- New engine: strict encryption for new chats, a new key for every message, with a switch in Security ([8f2d95c5f](https://github.com/blackshadowde/keepr/commit/8f2d95c5f3afc9c0e7391fdfd599b7ec361244be))
+- New engine: on tablets Settings is a list on the left with its page beside it ([015c0e231](https://github.com/blackshadowde/keepr/commit/015c0e231634d831c454b2e2eda882c8ea232f55))
 - New engine: Security, behind the three dots: who sees when you type, what you've read, your status and local time; link previews, blocked people, recovery key, key file, public keys, password, email addresses, and closing the account ([656ea92e7](https://github.com/blackshadowde/keepr/commit/656ea92e78274eda8a3366e7007385632f6ab1d0))
 - New engine: Notifications: everything on or off, direct chats, groups, mentions, calls and invites, and the chats and people with their own setting ([656ea92e7](https://github.com/blackshadowde/keepr/commit/656ea92e78274eda8a3366e7007385632f6ab1d0))
 - New engine: the day shows at the top of a chat while you scroll. On the home, what Bujji has for today, Nearby when there are no chats yet, and swiping left opens the last chat again ([a9e36690b](https://github.com/blackshadowde/keepr/commit/a9e36690b2d5e6e25c4b4e32131be672ab5f2e3b))
