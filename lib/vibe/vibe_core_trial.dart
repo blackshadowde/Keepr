@@ -5,26 +5,20 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/client_manager.dart';
-import 'package:vibe/vibe/chat/core_notices.dart';
-import 'package:vibe/vibe/chat/core_upkeep.dart';
+import 'package:vibe/vibe/chat/core_hold.dart';
 import 'package:vibe/vibe/home/core_confirm_pane.dart';
 import 'package:vibe/vibe/home/core_first.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
-import 'package:vibe/vibe/vibe_connections.dart';
-import 'package:vibe/vibe/vibe_direct.dart';
-import 'package:vibe/vibe/vibe_ntfy.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
-import 'package:vibe/vibe/vibe_status.dart' show VibeStatus;
 
 /// The new engine to try: sign in, then the real screens as they move
 /// over one by one (docs/keepr-rust.md).
@@ -47,7 +41,6 @@ int _memory() => ProcessInfo.currentRss ~/ (1024 * 1024);
 
 class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   CoreDoors? _doors;
-  late final AppLifecycleListener _life;
 
   final _panes = GlobalKey<CorePanesState>();
   CoreAccount? _account;
@@ -55,9 +48,6 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   StreamSubscription<void>? _keys;
   StreamSubscription<void>? _asks;
   bool _turning = false;
-  CoreUpkeep? _upkeep;
-  CoreNotices? _notices;
-  String _voice = '';
   var _clock = Stopwatch();
   bool _busy = true;
   Object? _problem;
@@ -72,34 +62,19 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   @override
   void initState() {
     super.initState();
-    _life = AppLifecycleListener(
-      onHide: _hide,
-      onShow: () => _account?.resume(),
-    );
-    unawaited(_run((place) => CoreAccount.reopen(place)));
-  }
-
-  /// Like today's Direct connection: with it on, Android lets Keepr run on
-  /// and messages keep coming in to notify.
-  void _hide() {
-    final direct = VibeDirect.enabled || VibeNtfy.enabled;
-    direct && Platform.isAndroid ? _account?.stay() : _account?.pause();
+    unawaited(_run(CoreHold.it.enter));
   }
 
   @override
   void dispose() {
-    _life.dispose();
     _syncs?.cancel();
     _keys?.cancel();
     _asks?.cancel();
-    _upkeep?.close();
-    _notices?.close();
-    VibeConnections.leave(_voice);
-    unawaited(_account?.close());
+    unawaited(CoreHold.it.leave());
     super.dispose();
   }
 
-  Future<void> _run(Future<CoreAccount?> Function(CorePlace) work) async {
+  Future<void> _run(Future<CoreAccount?> Function() work) async {
     setState(() {
       _busy = true;
       _problem = null;
@@ -110,15 +85,11 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
     try {
       final place = await CorePhone.place();
       _doors = CoreDoors(place);
-      final account = await work(place);
+      final account = await work();
       if (account == null) return;
-      if (!mounted) return await account.close();
+      if (!mounted) return;
       _opened = clock.elapsedMilliseconds;
-      _account = account
-        ..openly = AppSettings.sendPublicReadReceipts.value
-        ..strictly = AppSettings.vibeStrictNew.value;
-      _upkeep = CoreUpkeep(account);
-      _notices = CoreNotices(account);
+      _account = account;
       void onSync(CoreSync s) {
         if (s == CoreSync.online) _onlineAfter ??= clock.elapsedMilliseconds;
         if (mounted) setState(() {});
@@ -127,23 +98,6 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _syncs = account.syncs.listen(onSync);
       onSync(account.sync);
       unawaited(_hear(account));
-      // who may see your status, as set in Security
-      account.statuses.mayShow = (p) =>
-          switch (AppSettings.vibeStatusAudience.value) {
-            'nobody' => false,
-            'picked' => AppSettings.vibeStatusAllowed.value
-                .split(',')
-                .contains(p),
-            _ => true,
-          };
-      // the song you're playing goes out with this account too
-      VibeConnections.join(_voice = account.id, (
-        mine: () {
-          final s = account.statuses.mine;
-          return s == null ? null : VibeStatus.fromContent(s.raw);
-        },
-        publish: (s) => account.statuses.put(s.toContent()),
-      ));
       if (!account.strict) {
         _keys = account.keys.changes.listen((_) => unawaited(_turnStrict()));
         unawaited(_turnStrict());
@@ -201,18 +155,17 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _account = null;
       _busy = true;
     });
-    _upkeep?.close();
-    _notices?.close();
-    VibeConnections.leave(_voice);
-    await account.close();
-    if (mounted) await _run((place) => CoreAccount.reopen(place));
+    if (mounted) await _run(CoreHold.it.again);
     _turning = false;
   }
 
   /// Someone came in through the first page.
   void _in(CoreAccount account, {required bool fresh}) {
     unawaited(
-      _run((_) async => account).then((_) async {
+      _run(() async {
+        CoreHold.it.take(account);
+        return account;
+      }).then((_) async {
         if (!fresh) return;
         // a new account: the way back to its messages, while it's fresh
         for (var i = 0; i < 40; i++) {
@@ -229,9 +182,6 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
   Future<void> _signOut() async {
     final account = _account;
     if (account == null) return;
-    _upkeep?.close();
-    _notices?.close();
-    VibeConnections.leave(_voice);
     await _syncs?.cancel();
     setState(() {
       _account = null;
@@ -239,7 +189,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
       _opened = _shown = _onlineAfter = _added = null;
     });
     try {
-      await account.signOut();
+      await CoreHold.it.signOut();
     } catch (e) {
       _problem = e;
     }
@@ -289,7 +239,7 @@ class _VibeCoreTrialPageState extends State<VibeCoreTrialPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: FilledButton(
               onPressed: () =>
-                  unawaited(_run((place) => CoreAccount.reopen(place))),
+                  unawaited(_run(CoreHold.it.enter)),
               child: const Text('Try again'),
             ),
           ),

@@ -157,8 +157,7 @@ class VibePeekBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final i in items)
-                _Peek(key: ValueKey(i.room.id), item: i),
+              for (final i in items) _tile(context, i),
             ],
           ),
         ),
@@ -167,15 +166,51 @@ class VibePeekBar extends StatelessWidget {
   );
 }
 
-class _Peek extends StatefulWidget {
-  final VibePeekItem item;
-  const _Peek({required this.item, super.key});
-
-  @override
-  State<_Peek> createState() => _PeekState();
+Widget _tile(BuildContext context, VibePeekItem item) {
+  final room = item.room;
+  final user = room.unsafeGetUserFromMemoryOrFallback(UserId(item.userId));
+  final name = room.isDirectChat
+      ? room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)))
+      : user.calcDisplayname();
+  return VibePeekTile(
+    key: ValueKey(room.id),
+    name: name,
+    picture: Avatar(
+      mxContent: room.isDirectChat ? room.avatar : user.avatarUrl,
+      name: name,
+      size: 36,
+      client: room.client,
+    ),
+    typing: item.typing,
+    unread: item.unread,
+    onOpen: () => VibePeek.instance.open(room.id),
+    onDismiss: () => VibePeek.instance.dismiss(room.id),
+  );
 }
 
-class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
+/// One picture peeking in from the side.
+class VibePeekTile extends StatefulWidget {
+  final String name;
+  final Widget picture;
+  final bool typing;
+  final bool unread;
+  final VoidCallback onOpen;
+  final VoidCallback onDismiss;
+  const VibePeekTile({
+    required this.name,
+    required this.picture,
+    required this.typing,
+    required this.unread,
+    required this.onOpen,
+    required this.onDismiss,
+    super.key,
+  });
+
+  @override
+  State<VibePeekTile> createState() => _PeekState();
+}
+
+class _PeekState extends State<VibePeekTile> with SingleTickerProviderStateMixin {
   late final AnimationController _in = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
@@ -190,15 +225,8 @@ class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.item;
-    final room = item.room;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final user = room.unsafeGetUserFromMemoryOrFallback(UserId(item.userId));
-    final name = room.isDirectChat
-        ? room.getLocalizedDisplayname(MatrixLocals(L10n.of(context)))
-        : user.calcDisplayname();
-    final pic = room.isDirectChat ? room.avatar : user.avatarUrl;
     final bubble = !VibePalette.fixed(context)
         ? Theme.of(context).colorScheme.surfaceContainerHigh
         : dark ? const Color(0xFF2B2D31) : Colors.white;
@@ -208,13 +236,13 @@ class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
         behavior: HitTestBehavior.opaque,
         onTap: () {
           VibeHaptics.selection();
-          VibePeek.instance.open(room.id);
+          widget.onOpen();
         },
         onHorizontalDragUpdate: (d) =>
             setState(() => _drag = (_drag + d.delta.dx).clamp(0, 120)),
         onHorizontalDragEnd: (d) {
           if (_drag > 40 || (d.primaryVelocity ?? 0) > 300) {
-            VibePeek.instance.dismiss(room.id);
+            widget.onDismiss();
           } else {
             setState(() => _drag = 0);
           }
@@ -250,13 +278,8 @@ class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Avatar(
-                      mxContent: pic,
-                      name: name,
-                      size: 36,
-                      client: room.client,
-                    ),
-                    if (item.unread)
+                    widget.picture,
+                    if (widget.unread)
                       Positioned(
                         right: -1,
                         top: -1,
@@ -273,13 +296,13 @@ class _PeekState extends State<_Peek> with SingleTickerProviderStateMixin {
                   ],
                 ),
                 const SizedBox(width: 8),
-                if (item.typing)
+                if (widget.typing)
                   const _Dots()
                 else
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 110),
                     child: Text(
-                      name,
+                      widget.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

@@ -7,6 +7,7 @@ import 'package:vibe/utils/system_proxy.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_web_session.dart';
 import 'package:vibe/vibe/vibe_licenses.dart';
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui';
 
@@ -27,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_html/universal_html.dart' as web;
 
 import 'config/setting_keys.dart';
+import 'vibe/chat/core_hold.dart';
 import 'vibe/vibe_storage.dart';
 import 'vibe/nearby/vibe_nearby_pages.dart';
 import 'vibe/vibe_photo_picker.dart';
@@ -107,6 +109,8 @@ void main(List<String> args) async {
     }
     await BackgroundPush.clientOnly(clients).startHeadless();
     WidgetsBinding.instance.addObserver(AppStarter(clients, store));
+    // the new engine too, for who signed in there
+    unawaited(CoreHold.it.wake());
     Logs().i('Keepr started after a restart: connected for notifications.');
     return;
   }
@@ -176,6 +180,10 @@ Future<void> startGui(List<Client> clients, SharedPreferences store) async {
       store: store,
     ),
   );
+  // the new engine after the first screens, for who signed in there
+  if (PlatformInfos.isAndroid) {
+    Timer(const Duration(seconds: 5), CoreHold.it.wake);
+  }
 }
 
 /// Watches the lifecycle changes to start the application when it

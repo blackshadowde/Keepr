@@ -28,6 +28,7 @@ import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
+import 'package:vibe/vibe/chat/core_peek.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
 import 'package:vibe/vibe/chat/core_text_box.dart';
@@ -35,6 +36,7 @@ import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
+import 'package:vibe/vibe/home/core_home.dart' show openCoreChat;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -293,6 +295,9 @@ class _CoreChatPageState extends State<CoreChatPage>
     }
     unawaited(_open());
   }
+
+  /// To the chat that peeked in; Back leads to this one.
+  void _toOther(CoreChat chat) => openCoreChat(context, _account, chat);
 
   void _drafted() {
     if (mounted) setState(() {});
@@ -1333,6 +1338,21 @@ class _CoreChatPageState extends State<CoreChatPage>
                         child: _column(
                           pane,
                           RepaintBoundary(child: VibeBuddyBar(_bujji)),
+                        ),
+                      ),
+                    // someone writing to you in another chat peeks in
+                    if (widget.onClose == null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 4,
+                        child: _column(
+                          pane,
+                          CorePeekBar(
+                            account: _account,
+                            chat: widget.chat.id,
+                            onOpen: _toOther,
+                          ),
                         ),
                       ),
                     // a reaction you'd miss, with Bujji off

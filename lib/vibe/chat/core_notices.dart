@@ -40,8 +40,23 @@ class CoreNotices {
   /// it: only then "nothing unread" means it was read.
   final _up = <String, bool>{};
 
+  /// Older ones aren't told about. In front that's what came before now;
+  /// without a screen (after a restart) what came while Keepr was off counts.
   // a little off is fine: the server's clock isn't the phone's
-  final _since = DateTime.now().subtract(const Duration(minutes: 1));
+  late final DateTime _since = () {
+    final now = DateTime.now();
+    final last = AppSettings.store.getInt(_alive);
+    final at = front || last == null
+        ? now
+        : DateTime.fromMillisecondsSinceEpoch(last);
+    return at.subtract(const Duration(minutes: 1));
+  }();
+  static const _alive = 'chat.keepr.core_alive';
+  Timer? _pulse;
+  void _living() => unawaited(
+    AppSettings.store.setInt(_alive, DateTime.now().millisecondsSinceEpoch),
+  );
+
   Future<void> _line = Future.value();
   bool _closed = false;
 
@@ -55,6 +70,9 @@ class CoreNotices {
     ],
   }) {
     _live = this;
+    _since; // before this start counts as the last time
+    _living();
+    _pulse = Timer.periodic(const Duration(minutes: 5), (_) => _living());
     _heard.addAll([
       account.notices.listen(_on),
       account.chats.changes.listen((_) => _tidy()),
@@ -63,6 +81,8 @@ class CoreNotices {
 
   void close() {
     _closed = true;
+    _pulse?.cancel();
+    _living();
     if (identical(_live, this)) _live = null;
     for (final h in _heard) {
       h.cancel();
@@ -77,8 +97,16 @@ class CoreNotices {
   static void looking(Object page, String chat) => _looking[page] = chat;
   static void gone(Object page) => _looking.remove(page);
 
-  static bool get _front =>
+  static bool get front =>
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  /// Signed out: none of its messages stay up.
+  Future<void> clear() async {
+    for (final id in _up.keys.toList()) {
+      await bell.clear(idOf(account.id, id), _mark);
+    }
+    _up.clear();
+  }
 
   // ---- showing ----
 
@@ -140,9 +168,22 @@ class CoreNotices {
 
   Future<void> _show(CoreNotice n) async {
     if (_closed) return;
-    // you're looking at it
-    if (_front && _looking.containsValue(n.chat)) return;
     final locked = VibeLock.isLocked(n.chat);
+    if (front) {
+      // you're looking at it, or it peeks in above the text box
+      if (_looking.containsValue(n.chat)) return;
+      if (_looking.isNotEmpty &&
+          !locked &&
+          n.kind == CoreNoticeKind.message) {
+        return;
+      }
+    }
+    // catching up: it may have been read on another device since
+    if (DateTime.now().difference(n.time) > const Duration(minutes: 1)) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final now = _chat(n.chat);
+      if (_closed || (now != null && !now.invited && !now.fresh)) return;
+    }
     final hidden = locked || AppSettings.vibeHideNotificationContent.value;
     final chat = _chat(n.chat);
     final direct = chat?.direct ?? n.direct;

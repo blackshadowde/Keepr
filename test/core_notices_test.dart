@@ -108,8 +108,14 @@ void main() {
       bell: bell,
       patience: const [Duration.zero, Duration.zero],
     );
-    addTearDown(notices.close);
   }
+
+  void check(String name, Future<void> Function(WidgetTester) body) =>
+      testWidgets(name, (tester) async {
+        begin();
+        await body(tester);
+        notices.close();
+      });
 
   Future<void> tell(WidgetTester tester, CoreNotice n) async {
     account.heard.add(n);
@@ -131,8 +137,7 @@ void main() {
         payload: 'keepr-core|!a|\$1|@me:x.org',
       );
 
-  testWidgets('says who wrote what, once each', (tester) async {
-    begin();
+  check('says who wrote what, once each', (tester) async {
     await tell(tester, _note('\$1'));
     await tell(tester, _note('\$1'));
     await tell(tester, _note('\$2', kind: CoreKind.photo, text: 'a.jpg'));
@@ -145,8 +150,7 @@ void main() {
     expect({for (final r in bell.shown) r.id}, hasLength(1));
   });
 
-  testWidgets('not for old ones, nor the chat on the screen', (tester) async {
-    begin();
+  check('not for old ones, nor the chat on the screen', (tester) async {
     await tell(
       tester,
       _note('\$1', at: DateTime.now().subtract(const Duration(hours: 1))),
@@ -156,6 +160,10 @@ void main() {
     CoreNotices.looking(bell, '!a');
     await tell(tester, _note('\$2'));
     expect(bell.shown, isEmpty);
+    // in another chat it peeks in there instead
+    CoreNotices.looking(bell, '!b');
+    await tell(tester, _note('\$4'));
+    expect(bell.shown, isEmpty);
     // the same chat, with the phone put away
     life(tester, AppLifecycleState.inactive);
     await tell(tester, _note('\$3'));
@@ -164,16 +172,44 @@ void main() {
     life(tester, AppLifecycleState.resumed);
   });
 
-  testWidgets('keeps quiet about what it says when asked to', (tester) async {
-    begin();
+  check('keeps quiet about what it says when asked to', (tester) async {
     await AppSettings.vibeHideNotificationContent.setItem(true);
     await tell(tester, _note('\$1'));
     expect(bell.shown.single.hidden, isTrue);
     expect(bell.shown.single.picture, isNull);
   });
 
-  testWidgets('waits for a key', (tester) async {
+  testWidgets('after a restart: what came while Keepr was off', (
+    tester,
+  ) async {
+    final off = DateTime.now().subtract(const Duration(hours: 2));
+    await AppSettings.store.setInt(
+      'chat.keepr.core_alive',
+      off.millisecondsSinceEpoch,
+    );
+    life(tester, AppLifecycleState.inactive);
     begin();
+    final hour = DateTime.now().subtract(const Duration(hours: 1));
+    // read on another device meanwhile
+    await tell(tester, _note('\$1', at: hour));
+    await tester.pump(const Duration(seconds: 3));
+    expect(bell.shown, isEmpty);
+    account.chats.all = [_chat(unread: 1)];
+    await tell(tester, _note('\$2', at: hour));
+    await tester.pump(const Duration(seconds: 3));
+    expect(bell.shown, hasLength(1));
+    // from before that
+    await tell(
+      tester,
+      _note('\$3', at: off.subtract(const Duration(hours: 1))),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(bell.shown, hasLength(1));
+    notices.close();
+    life(tester, AppLifecycleState.resumed);
+  });
+
+  check('waits for a key', (tester) async {
     account.later = (notice: _note('\$1', text: 'Opened'), quiet: false);
     await tell(tester, _note('\$1', kind: CoreKind.locked, text: ''));
     expect(bell.shown.single.text, 'Opened');
@@ -187,8 +223,7 @@ void main() {
     expect(bell.shown.last.text, 'New message');
   });
 
-  testWidgets('goes once the chat is read', (tester) async {
-    begin();
+  check('goes once the chat is read', (tester) async {
     await tell(tester, _note('\$1'));
     // the list hasn't caught up yet: it stays
     account.chats.heard.add(null);
@@ -203,8 +238,7 @@ void main() {
     expect(bell.cleared, [bell.shown.single.id]);
   });
 
-  testWidgets('Bujji tells who shares, and who stopped', (tester) async {
-    begin();
+  check('Bujji tells who shares, and who stopped', (tester) async {
     BujjiLive.sharing.value = const [];
     final BujjiPlace at = (
       id: '!a',
@@ -225,8 +259,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('its buttons', (tester) async {
-    begin();
+  check('its buttons', (tester) async {
     expect(
       await CoreNotices.answered(
         const NotificationResponse(
