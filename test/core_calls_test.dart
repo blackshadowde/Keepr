@@ -144,6 +144,8 @@ void main() {
       expect(l.may('kick'), isTrue);
       expect(l.may('m.room.name'), isFalse);
       expect(l.may('m.room.topic'), isTrue);
+      expect(l.has('m.room.name'), isTrue);
+      expect(l.has('m.room.topic'), isFalse);
       expect(l.above('@o:x'), isFalse);
       expect(l.above('@z:x'), isTrue);
       // not above yourself

@@ -14,6 +14,7 @@ import 'package:vibe/core/core_words.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
+import 'package:vibe/vibe/chat/core_shared.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_group.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
@@ -163,6 +164,7 @@ class CoreDetails extends StatefulWidget {
   /// The newest photos and videos that are on this phone.
   final List<CoreMessage> photos;
   final ValueChanged<CoreMessage> onPhoto;
+  final ValueChanged<CoreShared> onShared;
   final List<CoreSheetRow> here;
   final VoidCallback onClose;
   const CoreDetails({
@@ -170,6 +172,7 @@ class CoreDetails extends StatefulWidget {
     required this.chat,
     required this.photos,
     required this.onPhoto,
+    required this.onShared,
     required this.here,
     required this.onClose,
     super.key,
@@ -264,10 +267,10 @@ class _CoreDetailsState extends State<CoreDetails> {
               ],
             ),
           ),
-          if (widget.photos.isNotEmpty) ...[
-            const VibeSectionLabel('Shared'),
+          const VibeSectionLabel('Shared'),
+          if (widget.photos.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: Row(
                 spacing: 6,
                 children: [
@@ -283,7 +286,10 @@ class _CoreDetailsState extends State<CoreDetails> {
                 ],
               ),
             ),
-          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: CoreShared.rows(widget.onShared),
+          ),
           if (_people.isNotEmpty) ...[
             const VibeSectionLabel('Members'),
             VibeCard(

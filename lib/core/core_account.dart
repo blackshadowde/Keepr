@@ -938,6 +938,16 @@ class CoreAccount
     me: id,
   );
 
+  /// Lets everybody in a group join its call, before you start one. Servers
+  /// only let moderators do it at first. Someone's own choice stays.
+  Future<void> openCalls(String chatId) async {
+    const type = CoreCallSeat.type;
+    final l = await laws(chatId);
+    if (l.need(type) == 0 || l.has(type)) return;
+    final to = l.change(type, 0);
+    if (to != null) await setState(chatId, CoreLaws.type, to);
+  }
+
   /// Sends someone out; they can be invited again. [ban]: they can't.
   Future<void> removePerson(String chatId, String person, {bool ban = false}) =>
       _do(

@@ -90,6 +90,9 @@ class CoreLaws {
 
   bool may(String what) => mine >= need(what);
 
+  /// A kind of setting that has its own level, not just the usual one.
+  bool has(String event) => _map('events').containsKey(event);
+
   /// Changes to this very list.
   bool get mayChange => may(type);
 

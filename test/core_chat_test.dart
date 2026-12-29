@@ -48,6 +48,7 @@ import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
+import 'package:vibe/vibe/vibe_starred.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -375,6 +376,16 @@ class _Account extends Fake implements CoreAccount {
   ];
   @override
   Future<Map<String, Object?>?> kept(String type) async => null;
+  @override
+  Future<Map<String, Object?>> look(String chatId, String id) async {
+    if (id == 'gone') throw StateError('deleted');
+    return {
+      'sender': _leo,
+      'origin_server_ts': _day.millisecondsSinceEpoch,
+      'content': {'msgtype': 'm.text', 'body': 'Bring boots'},
+    };
+  }
+
   @override
   Future<Map<String, Object?>> linkPreview(String url, DateTime at) async =>
       const {
@@ -1516,6 +1527,77 @@ void main() {
     await tester.tap(find.byTooltip('Close search'));
     await settle(tester);
     expect(find.text('Sunday walk'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('what was shared', (tester) async {
+    CoreMedia thing(String name) =>
+        CoreMedia(name: name, size: 204800, source: _Source(name));
+    final a = await chat(
+      tester,
+      all: [
+        ..._some(),
+        _m(
+          'f1',
+          _leo,
+          kind: CoreKind.file,
+          media: thing('Map of the lake.pdf'),
+          at: 50,
+        ),
+        _m('l1', _mia, text: 'See https://keepr.example/walks.', at: 51),
+        _m(
+          'h1',
+          _mia,
+          kind: CoreKind.photo,
+          media: _photo('h1'),
+          hidden: true,
+          at: 52,
+        ),
+      ],
+    );
+    await VibeStarred.toggle('!c', 'gone');
+    await VibeStarred.toggle('!c', 'a1');
+    await settle(tester);
+    Future<void> open(String what) async {
+      await tester.tap(find.byTooltip('More'));
+      await settle(tester);
+      await tester.tap(find.text('Shared'));
+      await settle(tester);
+      if (what == 'Media') await shot(tester, 's0-pick');
+      await tester.tap(find.text(what).last);
+      await settle(tester);
+      await shot(tester, 's-${what.split(' ').first.toLowerCase()}');
+      expect(tester.takeException(), isNull);
+    }
+
+    Future<void> shut() async {
+      await tester.tapAt(const Offset(200, 20));
+      await settle(tester);
+    }
+
+    await open('Media');
+    expect(a.opened, contains('media'));
+    // the covered one stays out
+    expect(find.bySemanticsLabel('Photo').evaluate().length, greaterThan(2));
+    await shut();
+    await open('Files');
+    expect(find.text('Map of the lake.pdf'), findsWidgets);
+    await shut();
+    await open('Links');
+    expect(find.text('https://keepr.example/walks'), findsOneWidget);
+    await shut();
+    await open('Voice messages');
+    await shut();
+    await open('Starred');
+    expect(find.text('Bring boots'), findsOneWidget);
+    expect(find.text('Message not available'), findsOneWidget);
+    await tester.tap(find.byTooltip('Unstar').last);
+    await settle(tester);
+    expect(VibeStarred.ids('!c'), ['a1']);
+    // it shows in the chat
+    await tester.tap(find.text('Bring boots'));
+    await settle(tester);
+    expect(find.text('Bring boots'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

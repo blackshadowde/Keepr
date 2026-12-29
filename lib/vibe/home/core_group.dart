@@ -487,10 +487,10 @@ class _PrivacyState extends State<_Privacy> {
 }
 
 /// A pane that can be pulled up, for long lists.
-Future<void> _tall(
+Future<T?> coreTall<T>(
   BuildContext context,
   Widget Function(ScrollController scroll) inside,
-) => showVibeSheet<void>(
+) => showVibeSheet<T>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -541,7 +541,7 @@ class CoreMembers extends StatefulWidget {
     CoreAccount account,
     CoreChat chat, {
     bool space = false,
-  }) => _tall(
+  }) => coreTall<void>(
     context,
     (scroll) => CoreMembers(
       account: account,
@@ -843,7 +843,7 @@ class CoreInvite extends StatefulWidget {
     BuildContext context,
     CoreAccount account,
     CoreChat chat,
-  ) => _tall(
+  ) => coreTall<void>(
     context,
     (scroll) => CoreInvite(account: account, chat: chat, scroll: scroll),
   );

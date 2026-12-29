@@ -15,7 +15,35 @@ export 'core_message.dart';
 export 'core_writing.dart';
 
 /// Which messages to show.
-enum CoreView { chat, thread, around, pinned }
+enum CoreView {
+  chat,
+  thread,
+  around,
+  pinned,
+
+  /// Only one kind, from the whole chat and its threads.
+  media,
+  files,
+  links,
+  voice;
+
+  static const _kinds = {
+    media: [
+      rust.RoomMessageEventMessageType.image,
+      rust.RoomMessageEventMessageType.video,
+    ],
+    files: [
+      rust.RoomMessageEventMessageType.file,
+      rust.RoomMessageEventMessageType.audio,
+    ],
+    links: [
+      rust.RoomMessageEventMessageType.text,
+      rust.RoomMessageEventMessageType.notice,
+      rust.RoomMessageEventMessageType.emote,
+    ],
+    voice: [rust.RoomMessageEventMessageType.audio],
+  };
+}
 
 /// A sticker (or a group's own emoji) that can be sent.
 class CoreSticker {
@@ -72,10 +100,15 @@ class CoreMessages implements rust.TimelineListener {
             threadMode: ui.AutomaticTimelineEventFocusThreadMode(true),
           ),
           CoreView.pinned => rust.PinnedEventsTimelineFocus(),
+          _ => rust.LiveTimelineFocus(false),
         },
-        filter: rust.AllTimelineFilter(),
+        filter: switch (CoreView._kinds[view]) {
+          null => rust.AllTimelineFilter(),
+          final kinds => rust.OnlyMessageTimelineFilter(kinds),
+        },
         dateDividerMode: rust.DateDividerMode.daily,
-        trackReadReceipts: view == CoreView.pinned
+        trackReadReceipts:
+            view == CoreView.pinned || CoreView._kinds.containsKey(view)
             ? ui.TimelineReadReceiptTracking.disabled
             : ui.TimelineReadReceiptTracking.messageLikeEvents,
         reportUtds: false,

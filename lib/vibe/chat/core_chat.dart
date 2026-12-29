@@ -30,6 +30,7 @@ import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
 import 'package:vibe/vibe/chat/core_peek.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/chat/core_shared.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
 import 'package:vibe/vibe/chat/core_text_box.dart';
 import 'package:vibe/vibe/chat/core_typing.dart';
@@ -217,6 +218,7 @@ class _CoreChatPageState extends State<CoreChatPage>
             m,
       ].take(3).toList(),
       onPhoto: _media,
+      onShared: _shared,
       here: _here(_missing),
       onClose: _shutSide,
     ),
@@ -952,8 +954,25 @@ class _CoreChatPageState extends State<CoreChatPage>
       _account,
       widget.chat,
       onOpen: () {},
-      here: _here(missing),
+      here: [
+        (
+          icon: Icons.photo_library_rounded,
+          title: 'Shared',
+          value: null,
+          onTap: () async {
+            final k = await CoreShared.pick(context);
+            if (k != null && mounted) await _shared(k);
+          },
+        ),
+        ..._here(missing),
+      ],
     );
+  }
+
+  /// Photos, files and the rest from this chat. Holding one shows it here.
+  Future<void> _shared(CoreShared kind) async {
+    final id = await kind.show(context, _account, widget.chat);
+    if (id != null && mounted) await _goTo(id);
   }
 
   /// What only the chat you're in has.

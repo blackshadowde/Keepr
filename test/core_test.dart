@@ -1385,6 +1385,16 @@ void main() {
       var his = await vic.laws(group);
       expect(his.role(vic.id), CoreRole.member);
       expect(his.may('m.room.name'), isFalse);
+      // members may join a call once someone who can allows it
+      expect(his.may(CoreCallSeat.type), isFalse);
+      await uma.openCalls(group);
+      await soon(
+        'calls are open',
+        () async => (await vic.laws(group)).may(CoreCallSeat.type),
+      );
+      await vic.calls.sit(group, places: const [], video: true);
+      await vic.calls.leave(group);
+      hersNow = await uma.laws(group);
       expect(hersNow.above(vic.id), isTrue);
       await uma.setState(group, CoreLaws.type, hersNow.raise(vic.id, 50)!);
       await soon('a moderator', () async {
@@ -1885,6 +1895,26 @@ void main() {
             ? true
             : null,
       );
+      // what was shared, one kind at a time
+      await send({'msgtype': 'm.text', 'body': 'See https://keepr.example/a.'});
+      for (final (view, fits) in [
+        (CoreView.media, (CoreMessage x) => x.id == photoId),
+        (CoreView.voice, (CoreMessage x) => x.id == voice),
+        (CoreView.links, (CoreMessage x) => x.words.text.contains('/a.')),
+      ]) {
+        final some = await gita.messages(id, view: view);
+        for (var i = 0; i < 20 && !await some.older(); i++) {}
+        await until('only ${view.name}', () => some.all.any(fits) ? true : null);
+        expect(
+          some.all.any(
+            (x) => (x.words.kind == CoreKind.text) != (view == CoreView.links) &&
+                x.words.kind != CoreKind.once,
+          ),
+          isFalse,
+          reason: '${view.name}: ${some.all.map((x) => x.words.kind)}',
+        );
+        some.close();
+      }
       await m.place('geo:1.5,2.5', 'Here', {
         'chat.keepr.place': {'name': 'Park'},
       });

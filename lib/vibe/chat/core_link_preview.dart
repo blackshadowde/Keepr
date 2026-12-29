@@ -30,6 +30,12 @@ abstract class CoreLinks {
     caseSensitive: false,
   );
 
+  /// Every web address in some words. People and chats aren't pages.
+  static List<String> allIn(String words) => [
+    for (final m in _url.allMatches(words))
+      if (coreLinkTo(m.group(0)!) == null) m.group(0)!,
+  ];
+
   // one request per link per app run
   static final _asked = <String, Future<CorePage?>>{};
   static final _got = <String, CorePage?>{};
