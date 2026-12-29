@@ -11,6 +11,7 @@ import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_room.dart' show CoreThread;
 import 'package:vibe/vibe/chat/core_chat.dart' show openCoreThread;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/home/core_group.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -255,6 +256,15 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     _space,
     space: true,
     onOpen: () {},
+    here: [
+      (
+        icon: Icons.settings_rounded,
+        title: 'Space settings',
+        value: null,
+        onTap: () =>
+            CoreGroupPage.open(context, _account, _space, space: true),
+      ),
+    ],
   ).then((_) {
     // left it from here: the page has nothing to show any more
     if (mounted &&

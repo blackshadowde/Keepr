@@ -361,7 +361,7 @@ class _Account extends Fake implements CoreAccount {
       CorePerson(id: id, name: id == '@loud:x.org' ? 'Loud one' : null);
   @override
   bool openly = true;
-  var laws = [
+  var told = [
     const CoreRule(kind: 'override', id: '.m.rule.master', on: false),
     const CoreRule(kind: 'override', id: '!b', on: true, quiet: true),
     const CoreRule(
@@ -378,12 +378,12 @@ class _Account extends Fake implements CoreAccount {
     const CoreRule(kind: 'underride', id: '.m.rule.message', on: true),
   ];
   @override
-  Future<List<CoreRule>> rules() async => laws;
+  Future<List<CoreRule>> rules() async => told;
   @override
   Future<void> setRules(Iterable<CoreRule> some, bool on) async {
     final ids = {for (final r in some) r.id};
-    laws = [
-      for (final r in laws)
+    told = [
+      for (final r in told)
         ids.contains(r.id)
             ? CoreRule(kind: r.kind, id: r.id, on: on, quiet: r.quiet)
             : r,
@@ -392,7 +392,7 @@ class _Account extends Fake implements CoreAccount {
 
   @override
   Future<void> dropRule(CoreRule r) async =>
-      laws = [...laws.where((l) => l.id != r.id)];
+      told = [...told.where((l) => l.id != r.id)];
   var mails = [const CoreAddress('me@example.org')];
   bool opened = false;
   @override
@@ -1013,7 +1013,7 @@ void main() {
     await tester.tap(find.text('Notifications'));
     await settle(tester);
     await shot(tester, 'p-notify');
-    bool on(String id) => account.laws.singleWhere((r) => r.id == id).on;
+    bool on(String id) => account.told.singleWhere((r) => r.id == id).on;
     await tester.tap(find.text('Groups'));
     await settle(tester);
     expect(on('.m.rule.message'), isFalse);
@@ -1023,7 +1023,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Back to the usual setting'));
     await settle(tester);
-    expect(account.laws.where((r) => r.id == '!b'), isEmpty);
+    expect(account.told.where((r) => r.id == '!b'), isEmpty);
     expect(tester.takeException(), isNull);
   });
 

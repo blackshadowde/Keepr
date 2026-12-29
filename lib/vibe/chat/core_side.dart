@@ -15,6 +15,7 @@ import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/home/core_group.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
@@ -290,12 +291,8 @@ class _CoreDetailsState extends State<CoreDetails> {
                 VibeSettingsRow(
                   leading: _faces(context),
                   title: '',
-                  onTap: () => showCorePeople(
-                    context,
-                    widget.account,
-                    title: 'Members',
-                    people: _people,
-                  ),
+                  onTap: () =>
+                      CoreMembers.show(context, widget.account, chat),
                 ),
               ],
             ),

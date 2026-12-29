@@ -1355,7 +1355,7 @@ void main() {
 
       final key = Uint8List.fromList(List.generate(16, (i) => i));
       // a device that isn't known yet gets nothing: asked for by a message
-      await uma.send(chat, 'Can you hear me?');
+      await uma.post(chat, {'msgtype': 'm.text', 'body': 'Can you hear me?'});
       await soon('the key', () async {
         await uma.calls.share(chat, key, 3, [
           for (final s in await uma.calls.seats(chat))

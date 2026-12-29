@@ -38,6 +38,7 @@ import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/vibe/home/core_home.dart' show openCoreChat;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
+import 'package:vibe/vibe/home/core_group.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_chat_header.dart';
@@ -962,6 +963,13 @@ class _CoreChatPageState extends State<CoreChatPage>
     final waiting = VibeSendLater.forRoom(id).length;
     final may = _room?.maySet(VibeDisappearing.type) ?? false;
     return [
+        if (!widget.chat.direct)
+          (
+            icon: Icons.group_rounded,
+            title: 'Group',
+            value: '${widget.chat.members}',
+            onTap: () => CoreGroupPage.open(context, _account, widget.chat),
+          ),
         if (may || stays != null)
           (
             icon: Icons.timer_rounded,

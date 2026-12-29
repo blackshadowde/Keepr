@@ -84,6 +84,14 @@ Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
   ),
 };
 
+/// What a picture is, from its first bytes.
+String corePictureKind(Uint8List b) => switch (b) {
+  [0x89, 0x50, 0x4E, 0x47, ...] => 'image/png',
+  [0x47, 0x49, 0x46, ...] => 'image/gif',
+  [0x52, 0x49, 0x46, 0x46, ...] => 'image/webp',
+  _ => 'image/jpeg',
+};
+
 String coreMembers(int n) => n == 1 ? '1 member' : '$n members';
 
 /// A chat's newest message in one line, or what kind of chat it is.

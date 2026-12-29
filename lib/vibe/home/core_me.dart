@@ -298,7 +298,7 @@ class _CoreMePageState extends State<CoreMePage> {
       if (to == null || !mounted) return;
       look = to;
       data = square.$1;
-      type = _kind(data);
+      type = corePictureKind(data);
     }
     setState(() => _photo = true);
     if (await coreTry(
@@ -334,14 +334,6 @@ class _CoreMePageState extends State<CoreMePage> {
 
   VibePortraitInfo get _look =>
       VibePortraitInfo.fromJson(_account.statuses.mine?.portrait);
-
-  /// What a picture is, from its first bytes.
-  static String _kind(Uint8List b) => switch (b) {
-    [0x89, 0x50, 0x4E, 0x47, ...] => 'image/png',
-    [0x47, 0x49, 0x46, ...] => 'image/gif',
-    [0x52, 0x49, 0x46, 0x46, ...] => 'image/webp',
-    _ => 'image/jpeg',
-  };
 
   Future<void> _save() async {
     if (_busy) return;

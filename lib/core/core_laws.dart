@@ -42,6 +42,9 @@ class CoreLaws {
     );
   }
 
+  /// The same chat with the list [set].
+  CoreLaws as(Map<String, Object?> set) => CoreLaws._(set, _makers, _me);
+
   static int? _int(Object? v) => v is int ? v : null;
 
   int of(String person) {

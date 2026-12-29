@@ -23,6 +23,7 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
+import 'package:vibe/core/core_laws.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
@@ -248,6 +249,53 @@ class _Account extends Fake implements CoreAccount {
   @override
   Future<Set<String>> blocked() async => {...bad};
   final bad = <String>{};
+
+  /// Yours is the highest, as the one who made the group.
+  Map<String, Object?> rights = {
+    'users': {_me: 100, _leo: 50},
+  };
+  final acts = <String>[];
+  @override
+  Future<CoreLaws> laws(String chatId) async => CoreLaws.read(
+    laws: [(key: '', sender: _me, content: rights)],
+    made: const [],
+    me: _me,
+  );
+  @override
+  Future<List<CorePerson>> invited(String chatId) async => const [
+    CorePerson(id: '@zoe:x.org', name: 'Zoe'),
+  ];
+  @override
+  Future<List<CorePerson>> banned(String chatId) async => [
+    for (final a in acts)
+      if (a.startsWith('ban ')) CorePerson(id: a.substring(4)),
+  ];
+  @override
+  Future<void> removePerson(
+    String chatId,
+    String person, {
+    bool ban = false,
+  }) async => acts.add('${ban ? 'ban' : 'out'} $person');
+  @override
+  Future<void> invite(String chatId, String person) async =>
+      acts.add('invite $person');
+  @override
+  Future<void> closeUp(String chatId) async => acts.add('private');
+  @override
+  Future<void> openUp(String chatId, String name) async =>
+      acts.add('public $name');
+  @override
+  Future<void> setState(
+    String chatId,
+    String type,
+    Map<String, Object?> content, {
+    String key = '',
+  }) async {
+    if (type == CoreLaws.type) rights = content;
+  }
+
+  @override
+  String? address(String chatId) => null;
   @override
   Future<CorePerson> me() async => const CorePerson(id: _me, name: 'Ash');
   @override
@@ -1468,6 +1516,74 @@ void main() {
     await tester.tap(find.byTooltip('Close search'));
     await settle(tester);
     expect(find.text('Sunday walk'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a group: its members, permissions and privacy', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    await shot(tester, 'g1-menu');
+    await tester.tap(find.text('Group'));
+    await settle(tester);
+    await shot(tester, 'g2-group');
+    expect(find.text('Permissions'), findsOneWidget);
+
+    await tester.tap(find.text('Members').last);
+    await settle(tester);
+    await shot(tester, 'g3-members');
+    expect(find.text('Moderator'), findsOneWidget);
+    expect(find.text('Invited'), findsWidgets);
+    // nothing can be done with yourself
+    expect(find.byTooltip('More'), findsWidgets);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey(_leo)),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await settle(tester);
+    await shot(tester, 'g4-one');
+    expect(find.text('Make moderator'), findsNothing);
+    await tester.tap(find.text('Make member'));
+    await settle(tester);
+    expect(a.rights['users'], {_me: 100});
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey(_leo)),
+        matching: find.byTooltip('More'),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Ban'));
+    await settle(tester);
+    await tester.tap(find.text('Ban').last);
+    await settle(tester);
+    expect(a.acts, ['ban $_leo']);
+    await tester.tapAt(const Offset(200, 20));
+    await settle(tester);
+
+    await tester.tap(find.text('Permissions'));
+    await settle(tester);
+    await shot(tester, 'g5-permissions');
+    await tester.tap(find.text('Invite people'));
+    await settle(tester);
+    await tester.tap(find.text('Admins').last);
+    await settle(tester);
+    expect(a.rights['invite'], 100);
+    expect(a.rights['users'], {_me: 100});
+    await tester.tap(find.byTooltip('Back').last);
+    await settle(tester);
+
+    await tester.tap(find.text('Privacy'));
+    await settle(tester);
+    await tester.tap(find.text('Public: anyone can join'));
+    await settle(tester);
+    await shot(tester, 'g6-privacy');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(a.acts.last, 'public sunday-walk');
     expect(tester.takeException(), isNull);
   });
 
