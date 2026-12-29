@@ -439,10 +439,10 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
 2. [ ] The call page on it: today's `call_page.dart` and `call_view_model.dart`
    with `CoreCalls` in place of the old library. Needs two real phones.
 3. [ ] Ringing over the lock screen (callkit), also with Keepr closed.
-4. [ ] Members of a group can't join calls until an admin allows it
-   (Permissions, "Join calls": servers set it to Moderators). Whoever starts
-   a call and may change it should open it by themselves, unless it was set by
-   hand.
+4. [x] Members of a group can't join calls until an admin allows it
+   (Permissions, "Join calls": servers set it to Moderators).
+   `CoreAccount.openCalls` allows it, unless it was set by hand (2026-12-29,
+   on a real server). The call page has to ask for it before `sit`.
 
 ## Step 8, so far
 
@@ -453,7 +453,10 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
   it is Owner.
   - Left out on purpose: guests, room versions and upgrades, more than one
     address, history settings (today's "Technical" part).
-- [ ] Shared photos, files, links and voice messages of a chat, all of them.
+- [x] What was shared in a chat (2026-12-29): `lib/vibe/chat/core_shared.dart`,
+  on `CoreView.media`, `files`, `links` and `voice` (the library sorts them,
+  threads included) and `VibeStarred`. Covered photos and what opens once stay
+  out.
 - [ ] Delete group: built, only tried with made-up people.
 
 ## Tablets, as built (2026-12-26)

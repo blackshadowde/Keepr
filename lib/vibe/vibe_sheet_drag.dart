@@ -71,7 +71,8 @@ class _VibeSheetDragCloseState extends State<VibeSheetDragClose>
 
   void _depth() {
     if (!mounted) return;
-    final h = _height;
+    // not pulled: its height doesn't matter, and it may not be known now
+    final h = _pull.value > 0 ? _height : 0.0;
     final pulled = h > 0 ? (_pull.value / h).clamp(0.0, 1.0) : 0.0;
     final v = ((_open?.value ?? 0) * (1 - pulled)).clamp(0.0, 1.0);
     _route?.shown.value = v;
