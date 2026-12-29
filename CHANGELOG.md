@@ -5,6 +5,8 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-29
 
+- New engine: messages go on notifying when its screens are closed and after the phone restarts, for who signed in there; answers from a notification go out straight away ([890a7e286](https://github.com/blackshadowde/keepr/commit/890a7e2860154d0ad488086933d392986f164e98))
+- New engine: while you're in a chat, someone writing to you in another one peeks in above the text box ([890a7e286](https://github.com/blackshadowde/keepr/commit/890a7e2860154d0ad488086933d392986f164e98))
 - New engine: notifications for new messages, invites and calls while Keepr runs, also in the background, with Reply and Mark as read; they go away once the chat is read, and tapping one opens it ([677756dca](https://github.com/blackshadowde/keepr/commit/677756dca5506f637d8863bac3c78fd995037f05))
 - New engine: Bujji tells about live locations and check-ins ([4ab32f01f](https://github.com/blackshadowde/keepr/commit/4ab32f01f9be5c3fcb814713781ef0c4c5cc4794))
 

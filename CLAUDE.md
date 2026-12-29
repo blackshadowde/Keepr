@@ -130,7 +130,7 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-28.
+Last updated: 2026-12-29.
 
 - On `vibe-next` (2026-12-27), not built yet:
   - Tablets in the normal app: `vibe_panes.dart` (`VibePanes` the frame, used
@@ -251,8 +251,9 @@ Last updated: 2026-12-28.
     confirming people, the recovery key, key files, creating an account and the
     first page (password, code, browser), Security and Notifications are in,
     and with online dots, a space's threads and Settings on tablets step 5 is
-    done. Step 6 (notifications) works while Keepr runs; the plan and what's
-    left are under "Step 6" in the doc. Not in any build yet.
+    done. Step 6 (notifications) works with Direct connection and Built-in,
+    also with its screens closed (`CoreHold`); what's left is under "Step 6"
+    in the doc. Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
     and `keepr-rust`; first in 3.1.188.

@@ -396,14 +396,23 @@ UnifiedPush through another app. All three end in `push_helper.dart`.
      `CoreNotices.answered` first.
 2. [x] **Bujji on live locations and check-ins** (2026-12-28):
    `BujjiLive.hears`, `BujjiPlace`.
-3. [ ] **While Keepr is closed.** `pushTo` / `pushNoMore` / `pushers` register
-   the wake-up (tested), `notice` opens its message (tested). Missing: the
-   account has to live outside the trial's page, started by
-   `startHeadless` and by a push. Then replies sent straight away too:
-   the background isolate can't reach `vibe/system` (`coreStart`), so it has to
-   go through the app's own engine.
-4. [ ] The chat's shortcut (Android's conversation style), the peek above the
-   text box when someone else writes, the unread number on the icon.
+3. [x] **With its screens closed** (2026-12-29). `CoreHold.it` holds the
+   account: its page enters and leaves, `wake` opens it 5 s after Keepr starts
+   and after a restart of the phone (`vibe-boot`). Only for someone signed in
+   there, and only with Direct connection or Built-in on; otherwise it closes
+   with its page as before. After a restart, what came while Keepr was off is
+   told about too, unless it was read elsewhere (`chat.keepr.core_alive` is
+   when Keepr last ran). Two engines run side by side for people who try it:
+   it costs battery until the move.
+   - [ ] UnifiedPush, and Android having ended Keepr: `pushTo` and `notice` are
+     ready, but both engines would share one endpoint, and its messages don't
+     say whose they are. With the move (step 8), when there's one engine.
+4. [x] The peek above the text box (2026-12-29): `CorePeekBar`, drawn by
+   today's `VibePeekTile`. In a chat, a message from another one peeks in
+   instead of notifying.
+   - [ ] The chat's shortcut (Android's conversation style) and the unread
+     number on the icon: also with the move. Shortcuts keep names of chats
+     after signing out, and today's engine sets the same number.
 5. [ ] Calls: only "Calling you" for now; ringing comes with step 7.
 
 To know: the list brings each chat's newest message only, so of several that
