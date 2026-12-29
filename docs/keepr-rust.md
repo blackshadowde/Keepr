@@ -60,8 +60,8 @@ asks) and the list checked on a phone. "FC" is FluffyChat lines that go.
   FC about 950.
 - [ ] **6. Notifications.** *Begun 2026-12-28 (see "Step 6").* Push, replies from the notification, sounds,
   rules, opening encrypted messages while Keepr is closed. FC about 600.
-- [ ] **7. Calls.** Voice, video, group calls, call keys. FC about 730.
-- [ ] **8. The rest, then moving people over.** Chat details, members,
+- [ ] **7. Calls.** *Begun 2026-12-29 (see "Step 7").* Voice, video, group calls, call keys. FC about 730.
+- [ ] **8. The rest, then moving people over.** *Begun 2026-12-29 (see "Step 8, so far").* Chat details, members,
   permissions, settings, dialogs, helpers, the start file. FC about 4,000,
   plus leftovers inside Keepr's own files. Then the move: message keys,
   settings, drafts and waiting messages from the old store, on copies first.
@@ -418,6 +418,43 @@ UnifiedPush through another app. All three end in `push_helper.dart`.
 To know: the list brings each chat's newest message only, so of several that
 came in during a gap, the last one notifies. Tried on a computer and against a
 real server, not on a phone.
+
+## Step 7: calls
+
+Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
+
+1. [x] **The Matrix side** (2026-12-29, two accounts on a real server):
+   `lib/core/core_calls.dart`, `CoreAccount.calls`.
+   - `CoreCallSeat`: who is in a call (`org.matrix.msc3401.call.member`).
+     `sit`, `leave`, `seats`; a seat runs out after 4 hours, so the screen has
+     to `sit` again every hour.
+   - `CoreCallKey`, `share`, `keys`: everyone's key for their sound and
+     picture, encrypted to exactly the devices in the call. One is only taken
+     when it came encrypted from the device it is for.
+   - `CoreCallRing`: when there's a new key. At once when someone leaves; when
+     someone comes, unless the last is younger than 15 s.
+   - `ring`: one person's phone rings, a group gets "Started a call".
+   - `places` and `pass`: the call servers and the way in. Not tried: the test
+     server has none.
+2. [ ] The call page on it: today's `call_page.dart` and `call_view_model.dart`
+   with `CoreCalls` in place of the old library. Needs two real phones.
+3. [ ] Ringing over the lock screen (callkit), also with Keepr closed.
+4. [ ] Members of a group can't join calls until an admin allows it
+   (Permissions, "Join calls": servers set it to Moderators). Whoever starts
+   a call and may change it should open it by themselves, unless it was set by
+   hand.
+
+## Step 8, so far
+
+- [x] A group's or space's own page (2026-12-29): `lib/vibe/home/core_group.dart`
+  (`CoreGroupPage`, `CoreMembers`, `CoreInvite`, `CoreLawsPage`), from the ⋯ of
+  a chat or space. `CoreLaws` (`lib/core/core_laws.dart`) reads and changes the
+  permissions: never above your own, and from room version 12 on whoever made
+  it is Owner.
+  - Left out on purpose: guests, room versions and upgrades, more than one
+    address, history settings (today's "Technical" part).
+- [ ] Shared photos, files, links and voice messages of a chat, all of them.
+- [ ] Delete group: built, only tried with made-up people.
 
 ## Tablets, as built (2026-12-26)
 

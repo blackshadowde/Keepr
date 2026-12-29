@@ -106,7 +106,8 @@ void main() {
     // someone left: a new one at once
     await ring.seats([seat('c'), seat('d')]);
     expect(used, [0, 1, 2]);
-    expect(sent.last, (2, ['@c:x', '@d:x']));
+    expect(sent.last.$1, 2);
+    expect(sent.last.$2, ['@c:x', '@d:x']);
     expect(keys[0], isNot(keys[1]));
     // who wasn't reached gets it the next time
     fails = true;

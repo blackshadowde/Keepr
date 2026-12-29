@@ -5,6 +5,8 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-29
 
+- New engine: a group's own page: its members with search and roles, make someone moderator or admin, remove or ban them, invite people, change its picture and name, who can find it, and who may do what. Spaces have it too ([b3ecc8848](https://github.com/blackshadowde/keepr/commit/b3ecc88480dd7141de1903c18f5e979916ea0db2))
+- New engine: the groundwork for calls: who is in a call, encrypted keys for its sound and picture, and a notification when a group call starts. Calls themselves can't be made there yet ([2fe51562f](https://github.com/blackshadowde/keepr/commit/2fe51562f0fa6ddbd834c6ea7d82d9a002a6f641))
 - New engine: messages go on notifying when its screens are closed and after the phone restarts, for who signed in there; answers from a notification go out straight away ([890a7e286](https://github.com/blackshadowde/keepr/commit/890a7e2860154d0ad488086933d392986f164e98))
 - New engine: while you're in a chat, someone writing to you in another one peeks in above the text box ([890a7e286](https://github.com/blackshadowde/keepr/commit/890a7e2860154d0ad488086933d392986f164e98))
 - New engine: notifications for new messages, invites and calls while Keepr runs, also in the background, with Reply and Mark as read; they go away once the chat is read, and tapping one opens it ([677756dca](https://github.com/blackshadowde/keepr/commit/677756dca5506f637d8863bac3c78fd995037f05))

@@ -449,7 +449,7 @@ class _PrivacyState extends State<_Privacy> {
           ],
         ),
         if (_public) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           TextField(
             controller: _name,
             enabled: widget.may && !_busy,
