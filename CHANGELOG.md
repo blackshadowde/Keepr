@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-29
 
+- New engine: a new group or space can have its picture right away ([d37d21ab0](https://github.com/blackshadowde/keepr/commit/d37d21ab0167d51bb9a3ddaee1d08f19e5b3e074))
 - New engine: everything shared in a chat, behind its three dots: photos and videos, files, links, voice messages and what you starred. Hold one to see it in the chat; on tablets it's in the details beside the chat ([fcc4c2158](https://github.com/blackshadowde/keepr/commit/fcc4c2158c3642aee5d678923287b1d995ce0690))
 - New engine: a group's own page: its members with search and roles, make someone moderator or admin, remove or ban them, invite people, change its picture and name, who can find it, and who may do what. Spaces have it too ([b3ecc8848](https://github.com/blackshadowde/keepr/commit/b3ecc88480dd7141de1903c18f5e979916ea0db2))
 - New engine: the groundwork for calls: who is in a call, encrypted keys for its sound and picture, and a notification when a group call starts. Calls themselves can't be made there yet ([2fe51562f](https://github.com/blackshadowde/keepr/commit/2fe51562f0fa6ddbd834c6ea7d82d9a002a6f641))

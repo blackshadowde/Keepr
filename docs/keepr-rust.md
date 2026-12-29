@@ -457,6 +457,9 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
   on `CoreView.media`, `files`, `links` and `voice` (the library sorts them,
   threads included) and `VibeStarred`. Covered photos and what opens once stay
   out.
+- [x] A picture for a new group or space, on the page that makes it
+  (2026-12-29).
+- [ ] Making and changing sticker packs. Next.
 - [ ] Delete group: built, only tried with made-up people.
 
 ## Tablets, as built (2026-12-26)
