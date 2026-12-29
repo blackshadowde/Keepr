@@ -1598,7 +1598,8 @@ void main() {
     await tester.tap(find.text('Bring boots'));
     await settle(tester);
     expect(find.text('Bring boots'), findsNothing);
-    expect(tester.takeException(), isNull);
+    final wrong = tester.takeException();
+    expect(wrong, isNull, reason: '${wrong is Error ? wrong.stackTrace : ''}');
   });
 
   testWidgets('a group: its members, permissions and privacy', (tester) async {
