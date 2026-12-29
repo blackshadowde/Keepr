@@ -486,6 +486,5 @@ Nothing dropped. From the home and the chat, moved to a later step:
 - From the home: the swipe left opens the last chat once you let go; it doesn't
   follow the finger yet.
 - Step 7: call cards.
-- Step 8: a person's page when tapping their picture, a picture for a new
-  group or space, a space's name, picture, privacy and delete, voice channels,
-  the archive's old mark.
+- Step 8: voice channels, the archive's old mark, making and changing sticker
+  packs (sending them works).

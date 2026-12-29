@@ -67,6 +67,23 @@ Future<bool> _sure(
     ) ??
     false;
 
+/// A picture of yours, cut square. Null when you changed your mind.
+Future<Uint8List?> corePickSquare(
+  BuildContext context, {
+  bool camera = false,
+}) async {
+  final file = camera
+      ? await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          imageQuality: 60,
+        )
+      : (await selectFiles(context, type: FileType.image)).firstOrNull;
+  if (file == null || !context.mounted) return null;
+  final bytes = await file.readAsBytes();
+  if (!context.mounted) return null;
+  return (await VibePhotoCrop.square(context, bytes, file.name))?.$1;
+}
+
 class CoreGroupPage extends StatefulWidget {
   final CoreAccount account;
   final CoreChat chat;
@@ -190,18 +207,8 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
     if (pick == null || !mounted) return;
     Uint8List? data;
     if (pick != 'remove') {
-      final file = pick == 'camera'
-          ? await ImagePicker().pickImage(
-              source: ImageSource.camera,
-              imageQuality: 60,
-            )
-          : (await selectFiles(context, type: FileType.image)).firstOrNull;
-      if (file == null || !mounted) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      final square = await VibePhotoCrop.square(context, bytes, file.name);
-      if (square == null || !mounted) return;
-      data = square.$1;
+      data = await corePickSquare(context, camera: pick == 'camera');
+      if (data == null || !mounted) return;
     }
     setState(() => _busy = true);
     await coreTry(

@@ -3,6 +3,7 @@
 // Starting something on the new engine: a chat, a group, a space, an invite
 // link, public places. And the home of someone with no chats yet.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_directory.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/utils/vibe_share.dart';
+import 'package:vibe/vibe/home/core_group.dart' show corePickSquare;
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -815,6 +817,7 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
   final _extra = <CorePerson>[];
   bool _public = false;
   bool _ownAddress = false;
+  Uint8List? _picture;
   bool _busy = false;
 
   String get _word => widget.space ? 'space' : 'group';
@@ -864,6 +867,18 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
               address: a,
             );
     });
+    final picture = _picture;
+    if (id != null && picture != null) {
+      try {
+        await widget.account.setChatPicture(
+          id!,
+          picture,
+          type: corePictureKind(picture),
+        );
+      } catch (_) {
+        // it's made; the picture can be set again on its page
+      }
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (id == null) return;
@@ -906,15 +921,52 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: _box(
-              context,
-              'Name',
-              widget.space ? Icons.workspaces_rounded : Icons.groups_rounded,
-            ),
+          child: Row(
+            spacing: 10,
+            children: [
+              Tooltip(
+                message: 'Picture',
+                child: Material(
+                  color: VibeSettingsStyle.card(context),
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _busy
+                        ? null
+                        : () async {
+                            final p = await corePickSquare(context);
+                            if (p != null && mounted) {
+                              setState(() => _picture = p);
+                            }
+                          },
+                    child: SizedBox.square(
+                      dimension: 56,
+                      child: _picture == null
+                          ? const Icon(Icons.add_a_photo_rounded)
+                          : Image.memory(
+                              _picture!,
+                              fit: BoxFit.cover,
+                              cacheWidth: 168,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _name,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: _box(
+                    context,
+                    'Name',
+                    widget.space
+                        ? Icons.workspaces_rounded
+                        : Icons.groups_rounded,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         VibeCard(

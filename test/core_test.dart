@@ -1409,6 +1409,19 @@ void main() {
         'the change',
         () async => !(await vic.laws(group)).may('invite'),
       );
+      await uma.setChatPicture(
+        group,
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+        type: 'image/png',
+      );
+      await until(
+        'the picture',
+        () => vic.chats.all.any((c) => c.id == group && c.picture != null)
+            ? true
+            : null,
+      );
       await uma.renameChat(group, 'Kitchen garden');
       await until(
         'the name',
