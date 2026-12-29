@@ -150,7 +150,8 @@ class _CoreSharedListState extends State<CoreSharedList> {
     widget.scroll.removeListener(_onScroll);
     _heard?.cancel();
     _from?.close();
-    if (_kind == CoreShared.voice) CoreVoice.it.stop();
+    // after this frame: voice messages in the chat listen to it too
+    if (_kind == CoreShared.voice) scheduleMicrotask(CoreVoice.it.stop);
     super.dispose();
   }
 
