@@ -275,6 +275,88 @@ class CoreServer {
     );
   }
 
+  /// Where calls can be held: what the server says, else its public card.
+  Future<List<String>> callPlaces() async {
+    List<String> from(Object? all, String key) => [
+      if (all is List)
+        for (final p in all)
+          if (p is Map && p['type'] == 'livekit' || p is Map && p['type'] == 'm.livekit')
+            if ((p as Map)[key] case final String url) url,
+    ];
+    final (status, j) = await _ask('GET', [
+      'unstable',
+      'org.matrix.msc4143',
+      'rtc',
+      'transports',
+    ]);
+    if (status == 200) {
+      final some = [
+        ...from(j['rtc_transports'] ?? j['transports'], 'livekit_service_url'),
+        ...from(j['transports'], 'url'),
+      ];
+      if (some.isNotEmpty) return some;
+    }
+    final (found, card) = await _web(
+      'GET',
+      Uri.https(_user.substring(_user.indexOf(':') + 1), '/.well-known/matrix/client'),
+    );
+    final foci = found == 200 ? card['org.matrix.msc4143.rtc_foci'] : null;
+    return from(foci is Map ? [foci] : foci, 'livekit_service_url');
+  }
+
+  /// Asks each of [places] for the way into a chat's call. They only learn
+  /// who you are, by a word of your server that's good for nothing else.
+  Future<({String url, String pass})> callPass(
+    String chat,
+    String device,
+    Iterable<String> places,
+  ) async {
+    final (status, who) = await _ask(
+      'POST',
+      ['v3', 'user', _user, 'openid', 'request_token'],
+      {},
+    );
+    if (status != 200) throw problem(status, who);
+    for (final place in places) {
+      try {
+        final (status, j) = await _web(
+          'POST',
+          Uri.parse('${place.replaceAll(RegExp(r'/+$'), '')}/sfu/get'),
+          {'room': chat, 'openid_token': who, 'device_id': device},
+        );
+        final url = j['url'], pass = j['jwt'];
+        if (status == 200 && url is String && pass is String) {
+          return (url: url, pass: pass);
+        }
+      } catch (_) {
+        // the next one
+      }
+    }
+    throw const CoreProblem(CoreTrouble.other, 'No call server let us in');
+  }
+
+  /// Another server: never with the account's access.
+  static Future<(int, Map<String, Object?>)> _web(
+    String method,
+    Uri at, [
+    Map<String, Object?>? body,
+  ]) async {
+    final web = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final q = await web.openUrl(method, at);
+      if (body != null) {
+        q.headers.contentType = ContentType.json;
+        q.add(utf8.encode(jsonEncode(body)));
+      }
+      final a = await q.close();
+      final words = await utf8.decodeStream(a);
+      final j = a.statusCode == 200 ? jsonDecode(words) : null;
+      return (a.statusCode, j is Map<String, Object?> ? j : <String, Object?>{});
+    } finally {
+      web.close(force: true);
+    }
+  }
+
   Future<List<({String app, String key, String? gateway})>> pushers() async {
     final all = (await _get(['v3', 'pushers']))['pushers'];
     return [

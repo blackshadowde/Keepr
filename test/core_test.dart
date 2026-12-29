@@ -12,9 +12,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_calls.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_keys.dart';
+import 'package:vibe/core/core_laws.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_notice.dart';
@@ -1285,6 +1287,140 @@ void main() {
       await oli.signOut();
       await nia.signOut();
       folder.deleteSync(recursive: true);
+    },
+    skip: server == null ? 'needs a server' : false,
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'a call: seats, keys, a ring; who may do what in a group',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('keepr_calls');
+      Future<CoreAccount> signIn(String who) => CoreAccount.signIn(
+        place: CorePlace(folder: '${folder.path}/$who', vault: _Vault()),
+        server: server!,
+        name: who,
+        password: 'pass',
+        device: 'Test $who',
+        makeKeys: true,
+      );
+      final uma = await signIn('uma');
+      final vic = await signIn('vic');
+      Future<void> soon(String what, Future<bool> Function() is_) async {
+        for (var i = 0; i < 100; i++) {
+          if (await is_()) return;
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        fail('Waited too long for: $what');
+      }
+
+      Future<void> both(String chat) async {
+        await until(
+          'the invite',
+          () => vic.chats.all.any((c) => c.id == chat && c.invited)
+              ? true
+              : null,
+        );
+        await vic.accept(chat);
+        await soon(
+          'both in',
+          () async =>
+              (await uma.members(chat)).length == 2 &&
+              (await vic.members(chat)).length == 2,
+        );
+      }
+
+      final chat = await uma.chatWith(vic.id);
+      await both(chat);
+      final heard = <CoreCallKey>[];
+      final ear = vic.calls.keys.listen(heard.add);
+      expect(await uma.calls.seats(chat), isEmpty);
+      await uma.calls.sit(
+        chat,
+        places: ['https://call.example.org'],
+        video: false,
+      );
+      await vic.calls.sit(chat, places: const [], video: true);
+      for (final a in [uma, vic]) {
+        await soon(
+          'both seats',
+          () async => (await a.calls.seats(chat)).length == 2,
+        );
+      }
+      final seats = await vic.calls.seats(chat);
+      final hers = seats.firstWhere((s) => !vic.calls.mine(s));
+      expect(hers.person, uma.id);
+      expect(hers.video, isFalse);
+      expect(hers.places, ['https://call.example.org']);
+
+      final key = Uint8List.fromList(List.generate(16, (i) => i));
+      // a device that isn't known yet gets nothing: asked for by a message
+      await uma.send(chat, 'Can you hear me?');
+      await soon('the key', () async {
+        await uma.calls.share(chat, key, 3, [
+          for (final s in await uma.calls.seats(chat))
+            if (!uma.calls.mine(s)) s,
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        return heard.isNotEmpty;
+      });
+      expect(heard.first.key, key);
+      expect(heard.first.index, 3);
+      expect(heard.first.chat, chat);
+      expect(heard.first.seat, hers.id);
+
+      await uma.calls.ring(chat, person: vic.id);
+      await uma.calls.leave(chat);
+      await soon(
+        'one seat',
+        () async => (await vic.calls.seats(chat)).length == 1,
+      );
+      await vic.calls.leave(chat);
+      await ear.cancel();
+
+      // who may do what
+      final group = await uma.newGroup(name: 'Garden', people: [vic.id]);
+      await both(group);
+      var hersNow = await uma.laws(group);
+      var his = await vic.laws(group);
+      expect(his.role(vic.id), CoreRole.member);
+      expect(his.may('m.room.name'), isFalse);
+      expect(hersNow.above(vic.id), isTrue);
+      await uma.setState(group, CoreLaws.type, hersNow.raise(vic.id, 50)!);
+      await soon('a moderator', () async {
+        his = await vic.laws(group);
+        return his.role(vic.id) == CoreRole.mod;
+      });
+      expect(his.may('kick'), isTrue);
+      expect(his.raise(uma.id, 0), isNull);
+      hersNow = await uma.laws(group);
+      await uma.setState(group, CoreLaws.type, hersNow.change('invite', 100)!);
+      await soon(
+        'the change',
+        () async => !(await vic.laws(group)).may('invite'),
+      );
+      await uma.renameChat(group, 'Kitchen garden');
+      await until(
+        'the name',
+        () => vic.chats.all.any((c) => c.name == 'Kitchen garden')
+            ? true
+            : null,
+      );
+      await uma.openUp(group, 'kitchen');
+      await soon(
+        'the address',
+        () async => uma.address(group)?.startsWith('#kitchen:') ?? false,
+      );
+      await uma.closeUp(group);
+      await uma.removePerson(group, vic.id, ban: true);
+      await soon(
+        'banned',
+        () async => (await uma.banned(group)).any((p) => p.id == vic.id),
+      );
+      await uma.unban(group, vic.id);
+      await soon('forgiven', () async => (await uma.banned(group)).isEmpty);
+      await uma.close();
+      await vic.close();
     },
     skip: server == null ? 'needs a server' : false,
     timeout: const Timeout(Duration(minutes: 4)),

@@ -23,6 +23,8 @@ import 'core_notice.dart';
 import 'core_problem.dart';
 import 'core_room.dart';
 import 'core_online.dart';
+import 'core_calls.dart';
+import 'core_laws.dart';
 import 'core_server.dart';
 import 'core_status.dart';
 import 'core_tags.dart';
@@ -213,6 +215,10 @@ class CoreAccount
     (person) => _server.online(person),
     () => _sync == CoreSync.online && _front,
   );
+
+  /// Calls in this account's chats.
+  CoreCalls get calls => _calls ??= CoreCalls(_client, () => _server);
+  CoreCalls? _calls;
 
   /// The group tags by people's names.
   CoreTags get tags => _tags!;
@@ -925,8 +931,92 @@ class CoreAccount
   Future<CoreDirectory> directory({String? server, String words = ''}) =>
       _do(() => CoreDirectory.open(_client, server: server, words: words));
 
+  /// Who may do what in a chat.
+  Future<CoreLaws> laws(String chatId) async => CoreLaws.read(
+    laws: await states(chatId, CoreLaws.type),
+    made: await states(chatId, 'm.room.create'),
+    me: id,
+  );
+
+  /// Sends someone out; they can be invited again. [ban]: they can't.
+  Future<void> removePerson(String chatId, String person, {bool ban = false}) =>
+      _do(
+        () => ban
+            ? _room(chatId).banUser(userId: person, reason: null)
+            : _room(chatId).kickUser(userId: person, reason: null),
+      );
+
+  Future<void> unban(String chatId, String person) =>
+      _do(() => _room(chatId).unbanUser(userId: person, reason: null));
+
+  /// Who was banned from a chat.
+  Future<List<CorePerson>> banned(String chatId) => _members(
+    chatId,
+    (m) => m.membership is rust.BanMembershipState,
+  );
+
+  /// Who was asked and hasn't come yet.
+  Future<List<CorePerson>> invited(String chatId) => _members(
+    chatId,
+    (m) => m.membership is rust.InviteMembershipState,
+  );
+
+  Future<void> invite(String chatId, String person) =>
+      _do(() => _room(chatId).inviteUserById(userId: person));
+
+  Future<void> renameChat(String chatId, String name) =>
+      _do(() => _room(chatId).setName(name: name));
+
+  Future<void> setChatTopic(String chatId, String topic) =>
+      _do(() => _room(chatId).setTopic(topic: topic));
+
+  /// A group's new picture, or none.
+  Future<void> setChatPicture(
+    String chatId,
+    Uint8List? data, {
+    String type = 'image/jpeg',
+  }) => _do(
+    () => data == null
+        ? _room(chatId).removeAvatar()
+        : _room(chatId).uploadAvatar(
+            mimeType: type,
+            data: data,
+            mediaInfo: null,
+          ),
+  );
+
+  /// A public chat's address (#name:server), if it has one.
+  String? address(String chatId) =>
+      _client.getRoom(roomId: chatId)?.canonicalAlias();
+
+  /// Anyone can find it as [name] and come in.
+  Future<void> openUp(String chatId, String name) => _do(() async {
+    final room = _room(chatId);
+    final to = '#$name:${id.substring(id.indexOf(':') + 1)}';
+    if (room.canonicalAlias() != to) {
+      await room.publishRoomAliasInRoomDirectory(alias: to);
+      await room.updateCanonicalAlias(alias: to, altAliases: const []);
+    }
+    await setState(chatId, 'm.room.join_rules', {'join_rule': 'public'});
+    await room.updateRoomVisibility(visibility: rust.PublicRoomVisibility());
+  });
+
+  /// Only who's invited can come in.
+  Future<void> closeUp(String chatId) => _do(() async {
+    await setState(chatId, 'm.room.join_rules', {'join_rule': 'invite'});
+    await _room(
+      chatId,
+    ).updateRoomVisibility(visibility: rust.PrivateRoomVisibility());
+  });
+
   /// Who's in a chat or space.
-  Future<List<CorePerson>> members(String chatId) => _do(() async {
+  Future<List<CorePerson>> members(String chatId) =>
+      _members(chatId, (m) => m.membership is rust.JoinMembershipState);
+
+  Future<List<CorePerson>> _members(
+    String chatId,
+    bool Function(rust.RoomMember) which,
+  ) => _do(() async {
     final all = await _room(chatId).members();
     final out = <CorePerson>[];
     for (;;) {
@@ -934,7 +1024,7 @@ class CoreAccount
       if (some == null || some.isEmpty) break;
       out.addAll([
         for (final m in some)
-          if (m.membership is rust.JoinMembershipState)
+          if (which(m))
             CorePerson(id: m.userId, name: m.displayName, picture: m.avatarUrl),
       ]);
     }
@@ -1306,6 +1396,7 @@ class CoreAccount
     _people?.cancel();
     _statuses?.close();
     _tags?.close();
+    _calls?.close();
     online.close();
     _there?.cancel();
     _settings?.setDelegate(delegate: null);

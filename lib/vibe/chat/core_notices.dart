@@ -225,7 +225,11 @@ class CoreNotices {
 
   static String textOf(CoreNotice n) => switch (n.kind) {
     CoreNoticeKind.invite => 'Wants to chat with you',
-    CoreNoticeKind.call => 'Calling you',
+    CoreNoticeKind.call => !n.direct
+        ? 'Started a call'
+        : DateTime.now().difference(n.time).inMinutes < 1
+        ? 'Calling you'
+        : 'Called you',
     CoreNoticeKind.message => switch (n.words.kind) {
       // no key here (yet)
       CoreKind.locked || CoreKind.sealed => 'New message',

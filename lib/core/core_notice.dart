@@ -76,7 +76,8 @@ class CoreNotice {
     final call = switch (type) {
       'm.call.invite' => true,
       'm.rtc.notification' || 'org.matrix.msc4075.rtc.notification' =>
-        content['notification_type'] == 'ring',
+        // a group is told, one person's phone rings
+        const {'ring', 'notification'}.contains(content['notification_type']),
       _ => false,
     };
     final words = invite || call
