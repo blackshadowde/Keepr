@@ -20,9 +20,9 @@ import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
-import 'package:vibe/vibe/vibe_groups.dart' show VibeGroups;
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_photo_crop.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
@@ -33,6 +33,13 @@ String? coreRoleName(CoreRole r) => switch (r) {
   CoreRole.mod => 'Moderator',
   CoreRole.member => null,
 };
+
+/// A name as an address: small letters, digits and dashes.
+String _slug(String name) => name
+    .trim()
+    .toLowerCase()
+    .replaceAll(RegExp('[^a-z0-9._]+'), '-')
+    .replaceAll(RegExp(r'^-|-$'), '');
 
 Future<bool> _sure(
   BuildContext context, {
@@ -386,7 +393,7 @@ class _PrivacyState extends State<_Privacy> {
     final at = widget.account.address(widget.chat.id);
     return at != null && at.contains(':')
         ? at.substring(1, at.indexOf(':'))
-        : VibeGroups.slug(widget.chat.name);
+        : _slug(widget.chat.name);
   }
 
   @override
@@ -396,7 +403,7 @@ class _PrivacyState extends State<_Privacy> {
   }
 
   Future<void> _save() async {
-    final name = VibeGroups.slug(_name.text);
+    final name = _slug(_name.text);
     if (_public && name.isEmpty) return;
     setState(() => _busy = true);
     final id = widget.chat.id;
