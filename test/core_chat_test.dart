@@ -1564,10 +1564,10 @@ void main() {
 
     await AppSettings.doubleTapToReact.setItem(true);
     await AppSettings.doubleTapAction.setItem('star');
-    final m = _some().firstWhere(
+    final m = _some().lastWhere(
       (m) => m.words.kind == CoreKind.text && m.words.text.length > 3,
     );
-    final at = find.textContaining(m.words.text, findRichText: true).first;
+    final at = find.textContaining(m.words.text, findRichText: true).last;
     await settle(tester);
     await tester.tap(at);
     await tester.pump(const Duration(milliseconds: 80));
