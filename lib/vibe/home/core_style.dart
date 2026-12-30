@@ -320,6 +320,9 @@ class _CoreStylePageState extends State<CoreStylePage> {
 class CoreChatSettingsPage extends StatefulWidget {
   const CoreChatSettingsPage({super.key});
 
+  /// An open chat beside this page follows at once.
+  static final changed = ValueNotifier<int>(0);
+
   static void open(BuildContext context) =>
       openCorePage(context, (_) => const CoreChatSettingsPage());
 
@@ -345,6 +348,7 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
           value: what.value,
           onChanged: (v) async {
             await what.setItem(v);
+            CoreChatSettingsPage.changed.value++;
             if (mounted) setState(() {});
           },
         );

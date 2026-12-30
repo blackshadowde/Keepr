@@ -42,6 +42,7 @@ import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_group.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_style.dart' show CoreChatSettingsPage;
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
@@ -274,6 +275,7 @@ class _CoreChatPageState extends State<CoreChatPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    CoreChatSettingsPage.changed.addListener(_refresh);
     CoreNotices.looking(this, widget.chat.id);
     _scroll.addListener(_moved);
     VibePq.changed.addListener(_newKey);
@@ -1117,6 +1119,7 @@ class _CoreChatPageState extends State<CoreChatPage>
 
   @override
   void dispose() {
+    CoreChatSettingsPage.changed.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     CoreNotices.gone(this);
     _unlit?.cancel();

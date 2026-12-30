@@ -45,6 +45,7 @@ import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
@@ -1564,6 +1565,8 @@ void main() {
 
     await AppSettings.doubleTapToReact.setItem(true);
     await AppSettings.doubleTapAction.setItem('star');
+    CoreChatSettingsPage.changed.value++;
+    await settle(tester);
     final m = _some().lastWhere(
       (m) => m.words.kind == CoreKind.text && m.words.text.length > 3,
     );

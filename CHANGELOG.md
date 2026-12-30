@@ -5,6 +5,9 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-30
 
+- New engine: Customisation (themes, message look, wallpaper, font, text size) and Chats settings are on its home ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))
+- New engine: emoji from your packs and the chat's in your words: type : and a part of the name ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))
+- New engine: tapping a message twice does what you picked, deleted messages can be hidden, and Sticker.ly packs can be added from their link ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))
 - New engine: your stickers and a group's packs can be made and changed: add pictures, import a pack (.zip or .wastickers), save one as a file, name a sticker, choose sticker or emoji, and use a group's pack in all chats. The tray shows your packs one by one, without the hidden ones ([62f91406f](https://github.com/blackshadowde/keepr/commit/62f91406f0ba0faf51fbcf0a9b0aa4ca3ce4b272))
 - New engine: groups' existing sticker packs are found; before, the tray only knew packs made under a newer name ([542026d47](https://github.com/blackshadowde/keepr/commit/542026d473c034f3af1a5832c53048472e7b258d))
 

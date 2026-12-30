@@ -464,9 +464,12 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
   `CoreAccount.packs`. The library only asked servers for packs under the new
   name (`m.room.image_pack`); the patch adds the one everybody uses so far
   (`im.ponies.room_emotes`). Changes go back under the name a pack had.
-  - Not there yet: emoji from packs inside a message's words (`:name:`), and
-    adding a sticker.ly pack from its link.
-- [ ] Delete group: built, only tried with made-up people.
+    `:name:` in what you write becomes the picture (`CoreTray.emoji`), and a
+    Sticker.ly link can be imported (not tried with a real one).
+- [x] Customisation and chat settings (2026-12-30): `core_style.dart`. The
+  wallpaper page is shared: `VibeWallHost` says where the photo is kept.
+  Chats settings only show what the new chats follow.
+- [x] Delete group (`CoreAccount.endGroup`, 2026-12-30, on a real server).
 
 ## Moving people over: the plan (2026-12-30, nothing of it is built)
 
@@ -490,7 +493,9 @@ confirmed by the same person.
    Not unlocked: the usual unlock page.
 3. **Message keys.** Read from the old store and written into a key file with
    a random password, in the app's private folder, read in by the new engine
-   (`importRoomKeys`), deleted at once. Then both counts are compared: fewer
+   (`importRoomKeys`), deleted at once. Writing such a file needs AES, which
+   no package of Keepr's offers in Dart: a small one has to be added, or it's
+   done in the Rust library. Then both counts are compared: fewer
    on the new side stops the move. This is needed even with a key backup, as
    some keys may never have got there.
 4. **What's only on the phone.**
@@ -545,5 +550,8 @@ Nothing dropped. From the home and the chat, moved to a later step:
 - From the home: the swipe left opens the last chat once you let go; it doesn't
   follow the finger yet.
 - Step 7: call cards.
-- Step 8: voice channels, the archive's old mark, emoji from packs inside a
-  message's words, sticker.ly links.
+- Step 8: voice channels, the archive's old mark.
+- Step 8, settings of today that the new chats don't follow yet: people's own
+  typing indicators, text stickers while typing, saving media to the gallery,
+  playing GIFs by themselves, the docked chat, the start-up animation, and
+  Storage (limits and clearing).
