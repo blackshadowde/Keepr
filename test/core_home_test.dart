@@ -1180,8 +1180,8 @@ void main() {
       await settle(tester);
       await tester.tap(find.byTooltip('More').first);
       await settle(tester);
-      await tester.ensureVisible(find.text(what));
-      await tester.tap(find.text(what));
+      await tester.ensureVisible(find.text(what).last);
+      await tester.tap(find.text(what).last);
       await settle(tester);
     }
 
