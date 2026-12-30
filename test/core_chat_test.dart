@@ -39,6 +39,7 @@ import 'package:vibe/vibe/chat/core_media.dart' show CoreStill;
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
+import 'package:vibe/vibe/chat/core_text_box.dart' show CoreTextBox;
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_me.dart';
@@ -619,6 +620,14 @@ void main() {
       'GoogleSansFlex',
       'assets/fonts/GoogleSansFlex-Regular.ttf',
     );
+    for (final f in const [
+      ('PermanentMarker', 'PermanentMarker-Regular'),
+      ('LuckiestGuy', 'LuckiestGuy-Regular'),
+      ('Bangers', 'Bangers-Regular'),
+      ('CaveatBrush', 'CaveatBrush-Regular'),
+    ]) {
+      await font(f.$1, 'assets/fonts/stickers/${f.$2}.ttf');
+    }
     await AppSettings.vibeBootIntro.setItem(false);
     // closing a chat lets the screen turn off again
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -940,6 +949,8 @@ void main() {
     expect(find.byType(CoreChatPage), findsNothing);
     expect(find.text('Chats'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // the other tests start with an empty box
+    await AppSettings.store.remove(CoreTextBox.keyOf('!c', null));
   });
 
   testWidgets('Bujji on a tablet', (tester) async {
@@ -1084,6 +1095,7 @@ void main() {
       const VibeTypingStyle(emojis: ['☕'], text: 'is on it…'),
     );
     final a = await chat(tester, direct: true);
+    await settle(tester);
     a.room.set[VibeTypingStyle.type] = [
       (
         key: _leo,
