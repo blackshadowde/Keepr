@@ -37,6 +37,7 @@ import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
+import 'package:vibe/widgets/theme_builder.dart';
 
 class _NoVault extends Fake implements CoreVault {}
 
@@ -550,7 +551,8 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: const Key('all'),
-        child: MaterialApp(
+        child: ThemeBuilder(
+          builder: (_, _, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
@@ -566,6 +568,7 @@ void main() {
             numbers: const SizedBox(height: 10),
             onSignOut: () {},
           ),
+        ),
         ),
       ),
     );
