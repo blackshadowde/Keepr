@@ -7,7 +7,6 @@ import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'package:keepr_matrix/ruma_events.dart' as events;
 
 import 'core_account.dart';
-import 'core_messages.dart' show CoreSticker;
 import 'core_news.dart';
 import 'core_problem.dart';
 import 'core_words.dart';
@@ -147,28 +146,6 @@ class CoreRoom {
     } catch (_) {
       // no connection: they just don't see it
     }
-  }
-
-  /// The chat's own stickers and emoji, by pack.
-  Future<List<({String name, List<CoreSticker> all})>> packs() async {
-    final got = await _room.roomImagePacks();
-    return [
-      for (final p in got)
-        if (p.images.isNotEmpty && (p.isStickerPack || !p.isEmoticonPack))
-          (
-            name: p.displayName ?? 'Stickers',
-            all: [
-              for (final i in p.images)
-                CoreSticker(
-                  i.body.isEmpty ? i.shortcode : i.body,
-                  i.url,
-                  mime: i.info?.mimetype,
-                  width: i.info?.width,
-                  height: i.info?.height,
-                ),
-            ],
-          ),
-    ];
   }
 
   /// Someone in this chat. Only the id until the rest is known; then

@@ -69,8 +69,12 @@ class CorePack {
   static const mineType = 'im.ponies.user_emotes';
   static const groupType = 'im.ponies.room_emotes';
 
+  /// The name for the same thing in newer versions of Matrix.
+  static const newGroupType = 'm.room.image_pack';
+
   /// Groups whose packs you use everywhere.
   static const everywhereType = 'im.ponies.emote_rooms';
+  static const newEverywhereType = 'm.image_pack.rooms';
   static const fromKey = 'chat.keepr.pack';
   static const unnamed = 'My stickers';
 

@@ -55,36 +55,37 @@ abstract final class CoreTray {
     ];
   }
 
-  /// Packs of other groups that you use everywhere.
-  static Future<List<CoreTrayPack>> elsewhere(
-    CoreAccount account, {
-    required String but,
-  }) async {
-    final rooms = (await account.kept(CorePack.everywhereType))?['rooms'];
-    return [
-      if (rooms is Map)
-        for (final MapEntry(key: room, value: keys) in rooms.entries)
-          if (room is String && room != but && keys is Map)
-            for (final s in await _packs(account, room))
-              if (keys.containsKey(s.key))
-                if (_stickers(s.pack.all) case final all when all.isNotEmpty)
-                  (name: s.pack.name ?? 'Stickers', all: all),
-    ];
-  }
-
-  static Future<List<({String key, CorePack pack})>> _packs(
+  /// This chat's packs, then those of other groups that you use everywhere.
+  static Future<List<CoreTrayPack>> groups(
     CoreAccount account,
-    String room,
+    String chat,
   ) async {
-    try {
-      return [
-        for (final s in await account.states(room, CorePack.groupType))
-          (key: s.key, pack: CorePack(s.content)),
-      ];
-    } catch (_) {
-      // a group you've left
-      return const [];
+    final wanted = <String, Set<String>?>{chat: null};
+    for (final type in const [
+      CorePack.everywhereType,
+      CorePack.newEverywhereType,
+    ]) {
+      final rooms = (await account.kept(type))?['rooms'];
+      if (rooms is! Map) continue;
+      for (final MapEntry(key: room, value: keys) in rooms.entries) {
+        if (room is! String || room == chat || keys is! Map) continue;
+        (wanted[room] ??= {})!.addAll(keys.keys.cast<String>());
+      }
     }
+    final out = <CoreTrayPack>[];
+    for (final MapEntry(key: room, value: keys) in wanted.entries) {
+      try {
+        for (final e in (await account.packs(room)).entries) {
+          if (keys != null && !keys.contains(e.key)) continue;
+          final all = _stickers(e.value.pack.all);
+          if (all.isEmpty) continue;
+          out.add((name: e.value.pack.name ?? 'Stickers', all: all));
+        }
+      } catch (_) {
+        // a group you've left
+      }
+    }
+    return out;
   }
 }
 
@@ -109,6 +110,9 @@ class _CorePacksPageState extends State<CorePacksPage> {
   /// By key; yours has only one.
   Map<String, CorePack>? _packs;
   String _key = '';
+
+  /// The name each is kept under.
+  final _types = <String, String>{};
   bool _may = false;
   Map<String, Object?> _everywhere = const {};
   Object? _wrong;
@@ -132,10 +136,11 @@ class _CorePacksPageState extends State<CorePacksPage> {
       if (chat == null) {
         packs = {'': CorePack(await _account.kept(CorePack.mineType) ?? {})};
       } else {
-        packs = {
-          for (final s in await _account.states(chat, CorePack.groupType))
-            s.key: CorePack(s.content),
-        };
+        final all = await _account.packs(chat);
+        packs = {for (final e in all.entries) e.key: e.value.pack};
+        for (final e in all.entries) {
+          _types[e.key] = e.value.type;
+        }
         may = (await _account.laws(chat)).may(CorePack.groupType);
         _everywhere = await _account.kept(CorePack.everywhereType) ?? const {};
       }
@@ -157,7 +162,7 @@ class _CorePacksPageState extends State<CorePacksPage> {
         ? await _account.keep(CorePack.mineType, next.json)
         : await _account.setState(
             chat,
-            CorePack.groupType,
+            _types[_key] ?? CorePack.groupType,
             next.json,
             key: _key,
           );
@@ -586,7 +591,7 @@ class _CorePacksPageState extends State<CorePacksPage> {
       maxCrossAxisExtent: 92,
       mainAxisSpacing: 12,
       crossAxisSpacing: 8,
-      childAspectRatio: .8,
+      childAspectRatio: .72,
     ),
     itemCount: all.length,
     itemBuilder: (context, i) {

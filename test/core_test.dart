@@ -1415,15 +1415,19 @@ void main() {
       ]);
       await uma.setState(group, CorePack.groupType, pack.json, key: 'garden');
       await soon('the pack', () async {
-        final all = await vic.states(group, CorePack.groupType);
-        return all.any(
-          (s) => s.key == 'garden' && CorePack(s.content).has('leaf'),
-        );
+        final all = await vic.packs(group);
+        return all['garden']?.pack.has('leaf') ?? false;
       });
-      final looked = vic.open(group);
+      // under its newer name, as other apps may keep it
+      await uma.setState(
+        group,
+        CorePack.newGroupType,
+        pack.rename('Newer').json,
+        key: 'newer',
+      );
       await soon(
-        'the pack in the tray',
-        () async => (await looked.packs()).any((p) => p.name == 'Garden'),
+        'the newer pack',
+        () async => (await vic.packs(group))['newer']?.pack.name == 'Newer',
       );
       await vic.keep(CorePack.mineType, pack.json);
       await soon(

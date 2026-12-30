@@ -25,6 +25,7 @@ import 'core_room.dart';
 import 'core_online.dart';
 import 'core_calls.dart';
 import 'core_laws.dart';
+import 'core_packs.dart';
 import 'core_server.dart';
 import 'core_status.dart';
 import 'core_tags.dart';
@@ -1193,6 +1194,17 @@ class CoreAccount
   Future<void> keep(String type, Map<String, Object?> what) => _do(
     () => _client.setAccountData(eventType: type, content: jsonEncode(what)),
   );
+
+  /// A group's sticker packs by key, whichever name they're kept under.
+  Future<Map<String, ({String type, CorePack pack})>> packs(
+    String chatId,
+  ) async => {
+    for (final type in const [CorePack.newGroupType, CorePack.groupType])
+      for (final s in await states(chatId, type))
+        // an emptied one is a deleted one
+        if (s.content['images'] is Map)
+          s.key: (type: type, pack: CorePack(s.content)),
+  };
 
   /// Puts a picture on your server, for anyone to see. Gives its address.
   Future<String> upload(Uint8List data, String mime) => _do(

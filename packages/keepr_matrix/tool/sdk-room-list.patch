@@ -219,20 +219,22 @@ index f655428..be2d65b 100644
      ///
      /// This can be useful if we need the results from [`get_identity`] or
 diff --git a/crates/matrix-sdk-ui/src/room_list_service/mod.rs b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
-index 6335c78..60c7558 100644
+index 6335c78..0a71018 100644
 --- a/crates/matrix-sdk-ui/src/room_list_service/mod.rs
 +++ b/crates/matrix-sdk-ui/src/room_list_service/mod.rs
-@@ -112,6 +112,18 @@ const DEFAULT_REQUIRED_STATE: &[(StateEventType, &str)] = &[
+@@ -112,6 +112,20 @@ const DEFAULT_REQUIRED_STATE: &[(StateEventType, &str)] = &[
  const DEFAULT_ROOM_SUBSCRIPTION_EXTRA_REQUIRED_STATE: &[(StateEventType, &str)] =
      &[(StateEventType::RoomPinnedEvents, "")];
  
-+/// Keepr's own room state: how long messages stay, and the quantum-safe keys
-+/// of the people in a direct chat.
++/// Keepr's own room state: how long messages stay, the quantum-safe keys of
++/// the people in a direct chat, and sticker packs under the name that apps
++/// have used so far.
 +fn keepr_required_state() -> impl Iterator<Item = (StateEventType, String)> {
 +    [
 +        ("chat.keepr.disappearing", ""),
 +        ("chat.vibe.disappearing", ""),
 +        ("chat.keepr.pq_key", "*"),
++        ("im.ponies.room_emotes", "*"),
 +    ]
 +    .into_iter()
 +    .map(|(event_type, key)| (StateEventType::from(event_type), key.to_owned()))
@@ -241,7 +243,7 @@ index 6335c78..60c7558 100644
  /// The default Sliding Sync connection ID for the room list service.
  pub(crate) const DEFAULT_CONNECTION_ID: &str = "room-list";
  
-@@ -238,6 +250,7 @@ impl RoomListService {
+@@ -238,6 +252,7 @@ impl RoomListService {
                          DEFAULT_REQUIRED_STATE
                              .iter()
                              .map(|(state_event, value)| (state_event.clone(), (*value).to_owned()))
@@ -249,7 +251,7 @@ index 6335c78..60c7558 100644
                              .collect(),
                      )
                      .filters(Some(assign!(http::request::ListFilters::default(), {
-@@ -568,6 +581,7 @@ fn room_subscription_settings() -> http::request::RoomSubscription {
+@@ -568,6 +583,7 @@ fn room_subscription_settings() -> http::request::RoomSubscription {
                  (state_event.clone(), (*value).to_owned())
              })
          )

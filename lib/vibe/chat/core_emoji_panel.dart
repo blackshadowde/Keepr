@@ -118,10 +118,9 @@ class _StickersState extends State<_Stickers> {
       final own = CoreTray.mine(
         CorePack(await account.kept(CorePack.mineType) ?? const {}),
       );
-      final here = await widget.room.packs();
-      final others = await CoreTray.elsewhere(account, but: widget.room.id);
+      final others = await CoreTray.groups(account, widget.room.id);
       if (!mounted) return;
-      setState(() => _packs = [...own, ...here, ...others]);
+      setState(() => _packs = [...own, ...others]);
     } catch (_) {
       if (mounted) setState(() => _packs = const []);
     }
