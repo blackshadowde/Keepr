@@ -1206,6 +1206,9 @@ void main() {
     await AppSettings.hideRedactedEvents.setItem(false);
     expect(account.store, isEmpty);
     expect(tester.takeException(), isNull);
+    // whatever was still fading or saving
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('stickers: name one, hide a pack, delete one', (tester) async {
