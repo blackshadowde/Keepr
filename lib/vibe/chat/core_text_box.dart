@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/home/core_packs_page.dart' show CoreTray;
 import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/config/setting_keys.dart';
