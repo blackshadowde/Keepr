@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/screens/chat/chat_emoji_picker.dart' show NoRecent;
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -101,12 +103,8 @@ class _Stickers extends StatefulWidget {
   State<_Stickers> createState() => _StickersState();
 }
 
-typedef _Pack = ({String name, List<CoreSticker> all});
-
 class _StickersState extends State<_Stickers> {
-  // the same for every chat until Keepr is closed
-  static final _mine = <String, _Pack>{};
-  List<_Pack>? _packs;
+  List<CoreTrayPack>? _packs;
 
   @override
   void initState() {
@@ -115,33 +113,18 @@ class _StickersState extends State<_Stickers> {
   }
 
   Future<void> _load() async {
-    final me = widget.account.id;
+    final account = widget.account;
     try {
-      final own = _mine[me] ??= _read(
-        await widget.account.kept('im.ponies.user_emotes'),
+      final own = CoreTray.mine(
+        CorePack(await account.kept(CorePack.mineType) ?? const {}),
       );
       final here = await widget.room.packs();
+      final others = await CoreTray.elsewhere(account, but: widget.room.id);
       if (!mounted) return;
-      setState(() => _packs = [if (own.all.isNotEmpty) own, ...here]);
+      setState(() => _packs = [...own, ...here, ...others]);
     } catch (_) {
       if (mounted) setState(() => _packs = const []);
     }
-  }
-
-  static _Pack _read(Map<String, Object?>? j) {
-    final images = j?['images'];
-    return (
-      name: 'Yours',
-      all: [
-        if (images is Map)
-          for (final e in images.entries)
-            if (e.value case {'url': final String url})
-              CoreSticker(switch (e.value) {
-                {'body': final String b} when b.isNotEmpty => b,
-                _ => '${e.key}',
-              }, url),
-      ],
-    );
   }
 
   @override

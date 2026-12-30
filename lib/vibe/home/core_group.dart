@@ -13,9 +13,11 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_calls.dart' show CoreCallSeat;
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_laws.dart';
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/utils/vibe_share.dart';
 import 'package:vibe/vibe/home/core_devices.dart' show coreHeading, corePane;
+import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_person.dart';
@@ -340,6 +342,11 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
                 title: 'Privacy',
                 value: chat.public ? 'Public' : 'Private',
                 onTap: _privacy,
+              ),
+              VibeSettingsRow(
+                icon: Icons.emoji_emotions_rounded,
+                title: 'Stickers and emoji',
+                onTap: () => CorePacksPage.open(context, _account, chat: _id),
               ),
               VibeSettingsRow(
                 icon: Icons.admin_panel_settings_rounded,
@@ -1039,6 +1046,11 @@ class _CoreLawsPageState extends State<CoreLawsPage> {
   static const _group = [
     (Icons.edit_rounded, 'Change the name', 'm.room.name'),
     (Icons.image_rounded, 'Change the picture', 'm.room.avatar'),
+    (
+      Icons.emoji_emotions_rounded,
+      'Change stickers and emoji',
+      CorePack.groupType,
+    ),
     (Icons.lock_rounded, 'Change the privacy', 'm.room.join_rules'),
     (Icons.admin_panel_settings_rounded, 'Change permissions', CoreLaws.type),
   ];

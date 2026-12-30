@@ -416,7 +416,10 @@ abstract class VibeTeluguPack {
     'Nijamga?',
   ];
 
-  static Future<int> install(Client client) async {
+  static Future<int> install(Client client) async =>
+      VibeStickers.add(client, await draw(), name);
+
+  static Future<List<(String, Uint8List)>> draw() async {
     final files = <(String, Uint8List)>[];
     final styles = VibeTextSticker.values;
     for (final (i, ph) in phrases.indexed) {
@@ -426,6 +429,6 @@ abstract class VibeTeluguPack {
       );
       files.add(('${ph.replaceAll(RegExp(r'[^A-Za-z ]'), '').trim()}.png', bytes));
     }
-    return VibeStickers.add(client, files, name);
+    return files;
   }
 }

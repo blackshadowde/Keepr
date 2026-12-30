@@ -106,6 +106,10 @@ abstract class VibeEmojiPack {
 
   // ---- drawing → GIF ------------------------------------------------------
 
+  /// One of them as a moving picture.
+  static Future<Uint8List> gif(void Function(Canvas, double) paint) =>
+      _gif(paint);
+
   static Future<Uint8List> _gif(void Function(Canvas, double) paint) async {
     final enc = img.GifEncoder(delay: _frameDelay, repeat: 0);
     for (var f = 0; f < _frames; f++) {

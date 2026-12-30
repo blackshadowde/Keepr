@@ -18,6 +18,7 @@ import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_notify.dart';
 import 'package:vibe/vibe/home/core_me.dart';
+import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
@@ -256,6 +257,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 onTap: () {
                   Navigator.pop(ctx);
                   CoreNotifyPage.open(context, _account);
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.emoji_emotions_rounded,
+                title: 'Stickers and emoji',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  CorePacksPage.open(context, _account);
                 },
               ),
               VibeSettingsRow(

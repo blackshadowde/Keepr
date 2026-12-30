@@ -17,6 +17,7 @@ import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_laws.dart';
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_notice.dart';
@@ -1394,6 +1395,43 @@ void main() {
       );
       await vic.calls.sit(group, places: const [], video: true);
       await vic.calls.leave(group);
+      // a group's stickers, and your own
+      final dot = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      );
+      final url = await uma.upload(dot, 'image/png');
+      expect(await vic.whole(url), dot);
+      final pack = const CorePack({}).rename('Garden').add([
+        (
+          code: 'leaf',
+          url: url,
+          mime: 'image/png',
+          bytes: dot.length,
+          width: 1,
+          height: 1,
+          uses: ['sticker'],
+          from: null,
+        ),
+      ]);
+      await uma.setState(group, CorePack.groupType, pack.json, key: 'garden');
+      await soon('the pack', () async {
+        final all = await vic.states(group, CorePack.groupType);
+        return all.any(
+          (s) => s.key == 'garden' && CorePack(s.content).has('leaf'),
+        );
+      });
+      final looked = vic.open(group);
+      await soon(
+        'the pack in the tray',
+        () async => (await looked.packs()).any((p) => p.name == 'Garden'),
+      );
+      await vic.keep(CorePack.mineType, pack.json);
+      await soon(
+        'his own',
+        () async => CorePack(
+          await vic.kept(CorePack.mineType) ?? const {},
+        ).has('leaf'),
+      );
       hersNow = await uma.laws(group);
       expect(hersNow.above(vic.id), isTrue);
       await uma.setState(group, CoreLaws.type, hersNow.raise(vic.id, 50)!);

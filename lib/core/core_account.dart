@@ -1189,6 +1189,24 @@ class CoreAccount
     return j is Map<String, Object?> ? j : null;
   });
 
+  /// Keeps something with your account, in place of what was there.
+  Future<void> keep(String type, Map<String, Object?> what) => _do(
+    () => _client.setAccountData(eventType: type, content: jsonEncode(what)),
+  );
+
+  /// Puts a picture on your server, for anyone to see. Gives its address.
+  Future<String> upload(Uint8List data, String mime) => _do(
+    () => _client.uploadMedia(mimeType: mime, data: data, progressWatcher: null),
+  );
+
+  /// A picture as it was put there.
+  Future<Uint8List> whole(String url) => _do(
+    () => _client.getMediaContent(
+      mediaSource: rust.MediaSource.fromUrl(url: url),
+      progressWatcher: null,
+    ),
+  );
+
   /// The largest file your server takes, or null when it doesn't say.
   Future<int?> biggest() async {
     try {

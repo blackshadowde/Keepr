@@ -116,6 +116,8 @@ class _Messages extends Fake implements CoreMessages {
 }
 
 class _Room extends Fake implements CoreRoom {
+  @override
+  String get id => '!c';
   final heard = StreamController<void>.broadcast();
   @override
   List<String> typing = const [];

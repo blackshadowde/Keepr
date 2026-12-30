@@ -66,6 +66,8 @@ class CoreRoom {
   rust.RoomPowerLevels? _may;
   bool _closed = false;
 
+  String get id => _room.id();
+
   CoreRoom(this._room) {
     _handles
       ..add(
@@ -152,7 +154,7 @@ class CoreRoom {
     final got = await _room.roomImagePacks();
     return [
       for (final p in got)
-        if (p.images.isNotEmpty)
+        if (p.images.isNotEmpty && (p.isStickerPack || !p.isEmoticonPack))
           (
             name: p.displayName ?? 'Stickers',
             all: [
