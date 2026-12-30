@@ -29,7 +29,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: packages/keepr_matrix/native/android-x64
-          key: matrix-android-x64-${{ hashFiles('packages/keepr_matrix/tool/versions.env', 'packages/keepr_matrix/tool/fetch.sh') }}
+          key: matrix-android-x64-${{ hashFiles('packages/keepr_matrix/tool/versions.env', 'packages/keepr_matrix/tool/fetch.sh', 'packages/keepr_matrix/tool/sdk-room-list.patch') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         uses: taiki-e/install-action@v2
         with:
