@@ -494,9 +494,8 @@ confirmed by the same person.
    on the new side stops the move. This is needed even with a key backup, as
    some keys may never have got there.
 4. **What's only on the phone.**
-   - Settings, hidden and starred messages, themes, fonts, sounds: both
-     engines read the same ones already. Nothing to do.
-   - Drafts: `draft_<chat>`, plain words. To read by the new text box.
+   - Settings, drafts, hidden and starred messages, themes, fonts, sounds:
+     both engines read the same ones already. Nothing to do.
    - Archived chats: from Keepr's own mark to the one the new home uses.
    - Messages still waiting: sent by today's Keepr before the move; if that
      doesn't work within a minute, the move waits for the next start.
