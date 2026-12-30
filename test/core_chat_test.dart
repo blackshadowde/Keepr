@@ -24,6 +24,7 @@ import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_laws.dart';
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_room.dart';
@@ -377,7 +378,21 @@ class _Account extends Fake implements CoreAccount {
     for (final e in _names.entries) CorePerson(id: e.key, name: e.value),
   ];
   @override
-  Future<Map<String, Object?>?> kept(String type) async => null;
+  Future<Map<String, Object?>?> kept(String type) async =>
+      type != CorePack.mineType
+      ? null
+      : {
+          'images': {
+            'leaf': {
+              'url': 'mxc://x.org/leaf',
+              'usage': ['emoticon'],
+            },
+          },
+        };
+  @override
+  Future<Map<String, ({String type, CorePack pack})>> packs(
+    String chatId,
+  ) async => const {};
   @override
   Future<Map<String, Object?>> look(String chatId, String id) async {
     if (id == 'gone') throw StateError('deleted');
@@ -1532,6 +1547,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('pack emoji by name, and a double tap', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'so :lea');
+    await settle(tester);
+    await shot(tester, 'e1-names');
+    await tester.tap(find.text('leaf'));
+    await settle(tester);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+      'so :leaf: ',
+    );
+    await tester.enterText(find.byType(TextField).last, '');
+    expect(a.opened, isNotEmpty);
+
+    await AppSettings.doubleTapToReact.setItem(true);
+    await AppSettings.doubleTapAction.setItem('star');
+    final m = _some().firstWhere(
+      (m) => m.words.kind == CoreKind.text && m.words.text.length > 3,
+    );
+    final at = find.textContaining(m.words.text, findRichText: true).first;
+    await settle(tester);
+    await tester.tap(at);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(at);
+    await settle(tester);
+    expect(VibeStarred.isStarred('!c', m.id!), isTrue);
+    await VibeStarred.toggle('!c', m.id!);
+    await AppSettings.doubleTapAction.setItem('react');
+    await AppSettings.doubleTapToReact.setItem(false);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('what was shared', (tester) async {
     CoreMedia thing(String name) =>
         CoreMedia(name: name, size: 204800, source: _Source(name));
@@ -1694,6 +1742,15 @@ void main() {
     expect(CoreWrite.read('@leo:y.org hi', people).people, ['@leo:y.org']);
     expect(CoreWrite.read('@room look', people).room, isTrue);
     expect(CoreWrite.read('mail@room', people).room, isFalse);
+    // emoji from packs, by name; not in code
+    const packs = {'cat_1': 'mxc://x.org/cat'};
+    final cat = CoreWrite.read('look :cat_1: :dog:', people, emoji: packs);
+    expect(cat.html, contains('src="mxc://x.org/cat"'));
+    expect(cat.html, contains('data-mx-emoticon'));
+    expect(cat.html, contains(':dog:'));
+    expect(CoreWrite.read('`:cat_1:`', people, emoji: packs).html,
+        isNot(contains('mxc:')));
+    expect(CoreWrite.read('at 10:30:15', people, emoji: packs).html, isNull);
   });
 
   test('links to people and chats, and nothing else', () {

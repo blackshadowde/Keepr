@@ -9,6 +9,8 @@ import 'package:flutter/widgets.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
+import 'package:vibe/core/core_packs.dart';
+import 'package:vibe/vibe/home/core_packs_page.dart' show CoreTray;
 import 'package:vibe/core/core_news.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/buddy/bujji_live.dart';
@@ -115,13 +117,20 @@ class CoreUpkeep {
       final people = chat.direct
           ? const <CorePerson>[]
           : await account.members(s.roomId);
+      final emoji = s.text.contains(':')
+          ? await CoreTray.emoji(account, s.roomId)
+          : const <CorePackPicture>[];
       await VibeSendLater.remove(s.id);
       await CorePq.send(
         account,
         chat,
         into,
         s.text,
-        how: CoreWrite.read(s.text, people),
+        how: CoreWrite.read(
+          s.text,
+          people,
+          emoji: {for (final e in emoji) e.code: e.url},
+        ),
       );
     } finally {
       into.close();

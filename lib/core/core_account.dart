@@ -957,6 +957,25 @@ class CoreAccount
             : _room(chatId).kickUser(userId: person, reason: null),
       );
 
+  /// Ends a group: nobody can come in, everyone is sent out, you leave last.
+  /// Gives how many couldn't be sent out (as high up as you).
+  Future<int> endGroup(String chatId) async {
+    await closeUp(chatId);
+    final l = await laws(chatId);
+    var left = 0;
+    for (final p in [...await members(chatId), ...await invited(chatId)]) {
+      if (p.id == id) continue;
+      try {
+        if (!l.above(p.id)) throw StateError('the same role');
+        await removePerson(chatId, p.id);
+      } catch (_) {
+        left++;
+      }
+    }
+    await leave(chatId);
+    return left;
+  }
+
   Future<void> unban(String chatId, String person) =>
       _do(() => _room(chatId).unbanUser(userId: person, reason: null));
 

@@ -915,14 +915,62 @@ class _Mark {
   const _Mark(this.x, this.y, this.size, this.turn, this.path, this.dot);
 }
 
+/// Where your wallpaper photo is kept.
+abstract class VibeWallHost extends ChangeNotifier {
+  ApplicationAccountConfig get config;
+  Future<void> set(ApplicationAccountConfig c);
+  Future<Uri> upload(Uint8List bytes, String name);
+
+  /// The photo, when today's account can't load it itself.
+  Widget? picture(Uri uri) => null;
+}
+
+class _TodaysWall extends VibeWallHost {
+  final Client client;
+  late final StreamSubscription<void> _heard;
+  _TodaysWall(this.client) {
+    _heard = client.onSync.stream
+        .where(
+          (u) =>
+              u.accountData?.any(
+                (a) =>
+                    a.type == ApplicationAccountConfigExtension.accountDataKey,
+              ) ??
+              false,
+        )
+        .listen((_) => notifyListeners());
+  }
+
+  @override
+  void dispose() {
+    _heard.cancel();
+    super.dispose();
+  }
+
+  @override
+  ApplicationAccountConfig get config => client.applicationAccountConfig;
+
+  @override
+  Future<void> set(ApplicationAccountConfig c) =>
+      client.setApplicationAccountConfig(c);
+
+  @override
+  Future<Uri> upload(Uint8List bytes, String name) =>
+      client.uploadContent(bytes, filename: name);
+}
+
 /// Customisation > Wallpaper: Keepr's own (each a small chat in it), or
 /// your photo, with how strongly the drawings show and how far the photo
 /// fades back.
 class VibeWallpaperPage extends StatefulWidget {
-  const VibeWallpaperPage({super.key});
+  /// The new engine's; without one, today's account.
+  final VibeWallHost? host;
+  const VibeWallpaperPage({this.host, super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => const VibeWallpaperPage()));
+  static Future<void> open(BuildContext context, {VibeWallHost? host}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => VibeWallpaperPage(host: host)),
+      );
 
   @override
   State<VibeWallpaperPage> createState() => _VibeWallpaperPageState();
@@ -930,6 +978,15 @@ class VibeWallpaperPage extends StatefulWidget {
 
 class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
   double? _pattern, _dim, _motion;
+  VibeWallHost? _own;
+  VibeWallHost get _host =>
+      widget.host ?? (_own ??= _TodaysWall(Matrix.of(context).client));
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
 
   Future<void> _pick(String s) async {
     VibeHaptics.selection();
@@ -940,20 +997,21 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
   /// Your photo: back to it, or a new one when it's already on (or there's
   /// none yet).
   Future<void> _photo() async {
-    final client = Matrix.of(context).client;
-    final has = client.applicationAccountConfig.wallpaperUrl != null;
+    final host = _host;
+    final has = host.config.wallpaperUrl != null;
     if (has && VibeWallpaper.style != 'photo') return _pick('photo');
     final picked = (await selectFiles(context, type: FileType.image)).firstOrNull;
     if (picked == null || !mounted) return;
     final r = await showFutureLoadingDialog(
       context: context,
       future: () async {
-        final url = await client.uploadContent(
-          await picked.readAsBytes(),
-          filename: picked.name,
-        );
-        await client.updateApplicationAccountConfig(
-          ApplicationAccountConfig(wallpaperUrl: url),
+        final url = await host.upload(await picked.readAsBytes(), picked.name);
+        await host.set(
+          ApplicationAccountConfig(
+            wallpaperUrl: url,
+            wallpaperOpacity: host.config.wallpaperOpacity,
+            wallpaperBlur: host.config.wallpaperBlur,
+          ),
         );
       },
     );
@@ -961,10 +1019,9 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
   }
 
   Future<void> _removePhoto() async {
-    final client = Matrix.of(context).client;
     final r = await showFutureLoadingDialog(
       context: context,
-      future: () => client.setApplicationAccountConfig(
+      future: () => _host.set(
         const ApplicationAccountConfig(wallpaperUrl: null, wallpaperBlur: null),
       ),
     );
@@ -1072,28 +1129,22 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
 
   @override
   Widget build(BuildContext context) {
-    final client = Matrix.of(context).client;
+    final host = _host;
     return ListenableBuilder(
       listenable: Listenable.merge([
         VibeConnections.playing,
         VibeConnections.changed,
+        host,
       ]),
-      builder: (context, _) => _page(context, client),
+      builder: (context, _) => _page(context, host),
     );
   }
 
-  Widget _page(BuildContext context, Client client) {
-    return StreamBuilder(
-      stream: client.onSync.stream.where(
-        (u) =>
-            u.accountData?.any(
-              (a) => a.type == ApplicationAccountConfigExtension.accountDataKey,
-            ) ??
-            false,
-      ),
-      builder: (context, _) {
+  Widget _page(BuildContext context, VibeWallHost host) {
+    return Builder(
+      builder: (context) {
         final cs = Theme.of(context).colorScheme;
-        final config = client.applicationAccountConfig;
+        final config = host.config;
         final style = VibeWallpaper.style;
         final photo = config.wallpaperUrl;
         final photoOn = style == 'photo' && photo != null;
@@ -1103,6 +1154,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
         final dim = _dim ?? (1 - (config.wallpaperOpacity ?? 0.5));
         Widget photoLook(Uri uri) => VibeWallpaperPhoto(
           uri: uri,
+          picture: host.picture(uri),
           opacity: (1 - dim).clamp(0.05, 1.0),
           blur: config.wallpaperBlur ?? 3.0,
           width: 390,
@@ -1214,9 +1266,11 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                       'How far your photo fades back',
                       _dim ?? (1 - (config.wallpaperOpacity ?? 0.5)),
                       (v) => setState(() => _dim = v),
-                      (v) => client.updateApplicationAccountConfig(
+                      (v) => host.set(
                         ApplicationAccountConfig(
+                          wallpaperUrl: host.config.wallpaperUrl,
                           wallpaperOpacity: (1 - v).clamp(0.05, 1.0),
+                          wallpaperBlur: host.config.wallpaperBlur,
                         ),
                       ),
                     ),

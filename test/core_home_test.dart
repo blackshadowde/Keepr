@@ -1171,6 +1171,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('customisation, the wallpaper and chat settings', (tester) async {
+    final account = await home(tester);
+    Future<void> open(String what) async {
+      await settle(tester);
+      await tester.tap(find.byTooltip('More').first);
+      await settle(tester);
+      await tester.ensureVisible(find.text(what));
+      await tester.tap(find.text(what));
+      await settle(tester);
+    }
+
+    await open('Customisation');
+    await shot(tester, 'y1-style');
+    await tester.ensureVisible(find.text('Chat wallpaper'));
+    await settle(tester);
+    await shot(tester, 'y2-style');
+    await tester.tap(find.text('Chat wallpaper'));
+    await settle(tester);
+    await shot(tester, 'y3-wall');
+    expect(find.text('Your photo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await open('Chats');
+    await shot(tester, 'y4-chats');
+    await tester.tap(find.text('Hide deleted messages'));
+    await settle(tester);
+    expect(AppSettings.hideRedactedEvents.value, isTrue);
+    await AppSettings.hideRedactedEvents.setItem(false);
+    expect(account.store, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('stickers: name one, hide a pack, delete one', (tester) async {
     final account = await home(tester);
     Map<String, Object?> one(String from) => {

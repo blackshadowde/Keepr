@@ -1484,6 +1484,18 @@ void main() {
       );
       await uma.unban(group, vic.id);
       await soon('forgiven', () async => (await uma.banned(group)).isEmpty);
+      // ending a group: everyone is out, and nobody can come back
+      final last = await uma.newGroup(name: 'Last', people: [vic.id]);
+      await both(last);
+      expect(await uma.endGroup(last), 0);
+      await until(
+        'both out',
+        () =>
+            vic.chats.all.every((c) => c.id != last) &&
+                uma.chats.all.every((c) => c.id != last)
+            ? true
+            : null,
+      );
       await uma.close();
       await vic.close();
     },

@@ -20,14 +20,30 @@ class VibeTextSizePreview extends StatelessWidget {
 
   /// No page colour behind it (it lies on the wallpaper).
   final bool bare;
-  const VibeTextSizePreview({required this.size, this.bare = false, super.key});
+
+  /// Your picture at a size, from the new engine.
+  final Widget Function(double size)? me;
+  const VibeTextSizePreview({
+    required this.size,
+    this.bare = false,
+    this.me,
+    super.key,
+  });
+
+  static Widget _profile(
+    Client? client,
+    Widget Function(BuildContext, Profile?) builder,
+  ) => client == null
+      ? Builder(builder: (context) => builder(context, null))
+      : VibeOwnProfileBuilder(client: client, builder: builder);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final client = Matrix.of(context).client;
+    final own = this.me;
+    final client = own != null ? null : Matrix.of(context).client;
     final textSize = (size + 1).toDouble(); // as VibeTextSize.message
     final now = DateTime.now();
     final t1 = DateFormat('h:mm a').format(now.subtract(const Duration(minutes: 2)));
@@ -52,11 +68,11 @@ class VibeTextSizePreview extends StatelessWidget {
           color: bare ? null : cs.surface,
           borderRadius: BorderRadius.circular(20),
         ),
-        child: VibeOwnProfileBuilder(
-          client: client,
-          builder: (context, me) {
-            final myName = me?.displayName ?? client.userID?.localpart ?? 'You';
-            final myPic = Avatar(
+        child: _profile(
+          client,
+          (context, me) {
+            final myName = me?.displayName ?? client?.userID?.localpart ?? 'You';
+            final myPic = own != null ? own(_pic) : Avatar(
               mxContent: me?.avatarUrl,
               name: myName,
               size: _pic,
@@ -78,7 +94,7 @@ class VibeTextSizePreview extends StatelessWidget {
                     nameColor: dark
                         ? const Color(0xFFB5BAC1)
                         : const Color(0xFF4E5058),
-                    lead: Avatar(
+                    lead: own != null ? own(16) : Avatar(
                       mxContent: me?.avatarUrl,
                       name: myName,
                       size: 16,

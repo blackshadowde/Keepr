@@ -23,6 +23,7 @@ import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/home/core_security.dart';
+import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/home/core_settings.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
@@ -229,7 +230,8 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
     isScrollControlled: true,
     backgroundColor: VibeSettingsStyle.page(context),
     builder: (ctx) => SafeArea(
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           widget.numbers,
@@ -257,6 +259,22 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                 onTap: () {
                   Navigator.pop(ctx);
                   CoreNotifyPage.open(context, _account);
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.palette_rounded,
+                title: 'Customisation',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  CoreStylePage.open(context, _account);
+                },
+              ),
+              VibeSettingsRow(
+                icon: Icons.chat_bubble_rounded,
+                title: 'Chats',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  CoreChatSettingsPage.open(context);
                 },
               ),
               VibeSettingsRow(
@@ -297,6 +315,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
           ),
           const SizedBox(height: 12),
         ],
+        ),
       ),
     ),
   );

@@ -250,21 +250,7 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
     setState(() => _busy = true);
     var left = 0;
     final ok = await coreTry(context, () async {
-      await _account.closeUp(_id);
-      final laws = await _account.laws(_id);
-      for (final p in [
-        ...await _account.members(_id),
-        ...await _account.invited(_id),
-      ]) {
-        if (p.id == _account.id) continue;
-        try {
-          if (!laws.above(p.id)) throw 'the same role';
-          await _account.removePerson(_id, p.id);
-        } catch (_) {
-          left++;
-        }
-      }
-      await _account.leave(_id);
+      left = await _account.endGroup(_id);
     });
     if (!mounted) return;
     if (!ok) return setState(() => _busy = false);

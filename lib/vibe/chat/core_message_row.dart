@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -264,6 +265,9 @@ class CoreRowHost {
   final void Function(CoreMessage m) onMedia;
   final void Function(CoreMessage m)? onThread;
   final void Function(CoreMessage m) onHold;
+
+  /// Tapped twice: what Settings says.
+  final void Function(CoreMessage m)? onTwice;
   final Future<void> Function(CoreMessage m, String key) onReact;
   final Future<void> Function(CoreMessage m, List<String> answers) onVote;
   final void Function(CoreMessage m) fetchReply;
@@ -286,6 +290,7 @@ class CoreRowHost {
     required this.onMedia,
     required this.onThread,
     required this.onHold,
+    this.onTwice,
     required this.onReact,
     required this.onVote,
     required this.fetchReply,
@@ -462,6 +467,10 @@ class CoreMessageRow extends StatelessWidget {
         // the finger can glide on, onto an action
         onLongPressMoveUpdate: (d) => VibeDropMenu.move(d.globalPosition),
         onLongPressEnd: (d) => VibeDropMenu.release(d.globalPosition),
+        onDoubleTap:
+            host.onTwice != null && AppSettings.doubleTapToReact.value
+            ? () => host.onTwice!(m)
+            : null,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             12,

@@ -29,6 +29,8 @@ class _CoreWallState extends State<CoreWall> {
   void initState() {
     super.initState();
     unawaited(_ask());
+    // another photo was picked
+    VibeWallpaper.version.addListener(_ask);
   }
 
   Future<void> _ask() async {
@@ -47,6 +49,7 @@ class _CoreWallState extends State<CoreWall> {
 
   @override
   void dispose() {
+    VibeWallpaper.version.removeListener(_ask);
     _drawn.dispose();
     super.dispose();
   }

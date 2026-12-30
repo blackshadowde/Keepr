@@ -148,6 +148,14 @@ abstract class VibeStickers {
   /// its stickers). The stickers belong to whoever made the pack; this saves
   /// them for your own use, like saving them from WhatsApp.
   static Future<(String, int)> importLink(Client c, String link) async {
+    final (title, files) = await fromLink(link);
+    return (title, await add(c, files, title));
+  }
+
+  /// A sticker.ly pack's name and pictures.
+  static Future<(String, List<(String, Uint8List)>)> fromLink(
+    String link,
+  ) async {
     final page = await http
         .get(Uri.parse(link), headers: {'User-Agent': 'Mozilla/5.0 (Android)'})
         .timeout(const Duration(seconds: 20));
@@ -175,7 +183,6 @@ abstract class VibeStickers {
         files.add((u.split('/').last, r.bodyBytes));
       }
     }
-    final n = await add(c, files, title);
-    return (title, n);
+    return (title, files);
   }
 }

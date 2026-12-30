@@ -21,6 +21,7 @@ import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_emoji_pack.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_stickers.dart';
 import 'package:vibe/vibe/vibe_text_sticker.dart';
 
 typedef CoreTrayPack = ({String name, List<CoreSticker> all});
@@ -59,7 +60,32 @@ abstract final class CoreTray {
   static Future<List<CoreTrayPack>> groups(
     CoreAccount account,
     String chat,
+  ) async => [
+    for (final p in await _groups(account, chat))
+      if (_stickers(p.all) case final all when all.isNotEmpty)
+        (name: p.name ?? 'Stickers', all: all),
+  ];
+
+  /// What ":name:" may stand for here: yours first, then the groups'.
+  static Future<List<CorePackPicture>> emoji(
+    CoreAccount account,
+    String chat,
   ) async {
+    final by = <String, CorePackPicture>{};
+    for (final pack in [
+      CorePack(await account.kept(CorePack.mineType) ?? const {}),
+      ...await _groups(account, chat),
+    ]) {
+      for (final p in pack.all) {
+        if (p.uses.contains(CorePackPicture.emoji)) {
+          by.putIfAbsent(p.code, () => p);
+        }
+      }
+    }
+    return by.values.toList();
+  }
+
+  static Future<List<CorePack>> _groups(CoreAccount account, String chat) async {
     final wanted = <String, Set<String>?>{chat: null};
     for (final type in const [
       CorePack.everywhereType,
@@ -72,14 +98,12 @@ abstract final class CoreTray {
         (wanted[room] ??= {})!.addAll(keys.keys.cast<String>());
       }
     }
-    final out = <CoreTrayPack>[];
+    final out = <CorePack>[];
     for (final MapEntry(key: room, value: keys) in wanted.entries) {
       try {
         for (final e in (await account.packs(room)).entries) {
           if (keys != null && !keys.contains(e.key)) continue;
-          final all = _stickers(e.value.pack.all);
-          if (all.isEmpty) continue;
-          out.add((name: e.value.pack.name ?? 'Stickers', all: all));
+          out.add(e.value.pack);
         }
       } catch (_) {
         // a group you've left
@@ -285,6 +309,24 @@ class _CorePacksPageState extends State<CorePacksPage> {
     );
   }
 
+  Future<void> _link() async {
+    final words = await _ask('Sticker.ly link', '', 'Import');
+    if (words == null || words.isEmpty || !mounted) return;
+    final link = VibeStickers.stickerLink(words);
+    if (link == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("That isn't a Sticker.ly pack link")),
+      );
+      return;
+    }
+    await _do('Opening', () async {
+      final (title, files) = await VibeStickers.fromLink(link);
+      await _add([
+        for (final (name, bytes) in files) (name: name, bytes: bytes),
+      ], from: _chat == null ? title : null);
+    });
+  }
+
   Future<void> _export() => _do('Saving', () async {
     final files = <({String name, Uint8List bytes})>[];
     for (final p in _pack.all) {
@@ -485,6 +527,7 @@ class _CorePacksPageState extends State<CorePacksPage> {
               children: [
                 row(Icons.add_photo_alternate_rounded, 'Add pictures', _create),
                 row(Icons.folder_zip_rounded, 'Import a pack', _import),
+                row(Icons.link_rounded, 'Import from a link', _link),
                 if (all.isNotEmpty)
                   row(Icons.download_rounded, 'Save as a file', _export),
                 if (!mine) row(Icons.edit_rounded, 'Pack name', _rename),

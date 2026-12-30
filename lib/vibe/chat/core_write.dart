@@ -26,10 +26,18 @@ abstract class CoreWrite {
     String text,
     List<CorePerson> people, {
     bool emote = false,
+
+    /// Pack emoji by name: ":name:" becomes the picture.
+    Map<String, String> emoji = const {},
     Map<String, Object?> extra = const {},
   }) {
     final by = {for (final p in people) mention(p, people): p.id};
-    final html = markdown(text, getMention: (m) => by[m], enableLatex: false);
+    final html = markdown(
+      text,
+      getMention: (m) => by[m],
+      getEmotePacks: () => {'': emoji},
+      enableLatex: false,
+    );
     // nothing in it but the words themselves: sent plain
     final plain = _words(html.replaceAll(RegExp(r'<br ?/>\n?'), '\n')) == text;
     final named = <String>{

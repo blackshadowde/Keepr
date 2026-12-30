@@ -10,6 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:vibe/vibe/chat/core_media.dart';
+import 'package:vibe/vibe/home/core_packs_page.dart' show CoreTray;
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -123,7 +126,7 @@ class CoreTextBox extends StatefulWidget {
 }
 
 /// What typing "@…" or ":…" offers.
-typedef _Hint = ({CorePerson? person, Emoji? emoji});
+typedef _Hint = ({CorePerson? person, Emoji? emoji, CorePackPicture? own});
 
 class _CoreTextBoxState extends State<CoreTextBox> {
   VibeMentionController get _text => widget.draft.words;
@@ -138,6 +141,10 @@ class _CoreTextBoxState extends State<CoreTextBox> {
 
   List<CorePerson> _people = const [];
   static List<Emoji>? _emojis;
+
+  /// Emoji from your packs and this chat's.
+  List<CorePackPicture> _own = const [];
+  Map<String, String> get _ownBy => {for (final e in _own) e.code: e.url};
 
   bool _panel = false;
   bool _empty = true;
@@ -171,6 +178,16 @@ class _CoreTextBoxState extends State<CoreTextBox> {
         if (words.isNotEmpty) unawaited(_later(words));
       };
     if (!widget.chat.direct) unawaited(_who());
+    unawaited(_packs());
+  }
+
+  Future<void> _packs() async {
+    try {
+      final all = await CoreTray.emoji(widget.account, widget.chat.id);
+      if (mounted) setState(() => _own = all);
+    } catch (_) {
+      // only the usual emoji
+    }
   }
 
   Future<void> _who() async {
@@ -293,7 +310,12 @@ class _CoreTextBoxState extends State<CoreTextBox> {
           to,
           edit,
           words,
-          how: CoreWrite.read(words, _people, emote: edit.emote),
+          how: CoreWrite.read(
+            words,
+            _people,
+            emote: edit.emote,
+            emoji: _ownBy,
+          ),
         ),
       );
       return;
@@ -338,6 +360,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
           said,
           _people,
           emote: me,
+          emoji: _ownBy,
           extra: {
             if (once) CoreMessage.onceKey: true,
             if (effect != null) VibeEffects.contentKey: effect.id,
@@ -361,7 +384,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     void say(String t) => messenger.showSnackBar(SnackBar(content: Text(t)));
     final writing = caption == null
         ? const CoreWriting()
-        : CoreWrite.read(caption, _people);
+        : CoreWrite.read(caption, _people, emoji: _ownBy);
     final service = ForegroundServices.platformSupported;
     // Keepr goes on while they're made ready, also in the background
     if (service) await ForegroundServices.startService('send_files');
@@ -696,7 +719,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
                   (b.name ?? b.id).toLowerCase(),
                 );
         });
-      return fit.take(30).map((p) => (person: p, emoji: null));
+      return fit.take(30).map((p) => (person: p, emoji: null, own: null));
     }
     final what = _colon.firstMatch(head)?[1]?.toLowerCase();
     if (what == null) return const [];
@@ -716,7 +739,12 @@ class _CoreTextBoxState extends State<CoreTextBox> {
             .indexOf(what)
             .compareTo(b.name.toLowerCase().indexOf(what)),
       );
-    return fit.take(30).map((e) => (person: null, emoji: e));
+    return [
+      for (final e in _own)
+        if (e.code.toLowerCase().contains(what))
+          (person: null, emoji: null, own: e),
+      for (final e in fit) (person: null, emoji: e, own: null),
+    ].take(30);
   }
 
   void _take(_Hint h) {
@@ -726,7 +754,13 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     final p = h.person;
     final from = head.lastIndexOf(p != null ? '@' : ':');
     if (from < 0) return;
-    final word = '${p != null ? CoreWrite.mention(p, _people) : h.emoji!.emoji} ';
+    final own = h.own;
+    final word =
+        '${p != null
+            ? CoreWrite.mention(p, _people)
+            : own != null
+            ? ':${own.code}:'
+            : h.emoji!.emoji} ';
     _text.value = TextEditingValue(
       text: head.substring(0, from) + word + v.text.substring(at),
       selection: TextSelection.collapsed(offset: from + word.length),
@@ -777,12 +811,18 @@ class _CoreTextBoxState extends State<CoreTextBox> {
         children: [
           SizedBox(
             width: 34,
-            child: Text(h.emoji!.emoji, style: const TextStyle(fontSize: 20)),
+            child: h.own != null
+                ? CoreMxcPicture(
+                    account: widget.account,
+                    url: h.own!.url,
+                    size: 26,
+                  )
+                : Text(h.emoji!.emoji, style: const TextStyle(fontSize: 20)),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              h.emoji!.name,
+              h.own?.code ?? h.emoji!.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

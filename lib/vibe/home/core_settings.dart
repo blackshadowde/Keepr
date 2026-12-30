@@ -12,6 +12,7 @@ import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_security.dart';
+import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -106,6 +107,18 @@ class CoreSettingsList extends StatelessWidget {
               'Notifications',
               'notify',
               (_) => CoreNotifyPage(account: account),
+            ),
+            row(
+              Icons.palette_rounded,
+              'Customisation',
+              'style',
+              (_) => CoreStylePage(account: account),
+            ),
+            row(
+              Icons.chat_bubble_rounded,
+              'Chats',
+              'chats',
+              (_) => const CoreChatSettingsPage(),
             ),
             row(
               Icons.emoji_emotions_rounded,

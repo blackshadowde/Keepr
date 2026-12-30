@@ -378,6 +378,9 @@ class _CoreChatPageState extends State<CoreChatPage>
     for (var i = 0; i < all.length; i++) {
       all[i] = _uncut(all[i]);
     }
+    if (AppSettings.hideRedactedEvents.value) {
+      all.removeWhere((x) => x.words.kind == CoreKind.deleted);
+    }
     final typing = _typers.all;
     setState(() {
       _rows = m == null
@@ -717,6 +720,34 @@ class _CoreChatPageState extends State<CoreChatPage>
     chatId: widget.chat.id,
     seen: _rows.where((r) => r.m.key == m.key).firstOrNull?.seen,
   );
+
+  /// Tapped twice: as picked in Settings > Chats.
+  void _twice(CoreMessage m) {
+    final id = m.id;
+    final kind = m.words.kind;
+    if (id == null || kind == CoreKind.deleted || kind == CoreKind.once) return;
+    VibeHaptics.light();
+    final words = m.media != null ? m.caption : m.words.text;
+    switch (AppSettings.doubleTapAction.value) {
+      case 'reply':
+        if (_mayWrite) _reply(m);
+      case 'quote':
+        if (_mayWrite) _reply(m, quote: kind == CoreKind.text);
+      case 'star':
+        VibeStarred.toggle(widget.chat.id, id);
+      case 'copy':
+        if (words.isNotEmpty) Clipboard.setData(ClipboardData(text: words));
+      default:
+        if (!_mayWrite) return;
+        unawaited(
+          coreTry(
+            context,
+            () async =>
+                _shown?.react(m, AppSettings.doubleTapReaction.value),
+          ),
+        );
+    }
+  }
 
   /// A held message: a drop leaves it and becomes the menu.
   void _hold(CoreMessage m) {
@@ -1071,6 +1102,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     onMedia: _media,
     onThread: _inThread ? null : _openThread,
     onHold: _hold,
+    onTwice: _twice,
     onReply: () => _mayWrite && _old == null ? _reply : null,
     onViewed: (m) async {
       await _shown?.viewed(m);
