@@ -22,6 +22,7 @@ import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_directory.dart';
 import 'package:vibe/core/core_inside.dart';
 import 'package:vibe/core/core_keys.dart';
+import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
 import 'package:vibe/core/core_sign_up.dart';
@@ -32,6 +33,7 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/home/core_first.dart';
 import 'package:vibe/vibe/home/core_home.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
+import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
@@ -284,6 +286,12 @@ class _Account extends Fake implements CoreAccount {
   @override
   final _Statuses statuses = _Statuses();
   CorePerson mine = const CorePerson(id: '@ash:x.org', name: 'Ash');
+  final store = <String, Map<String, Object?>>{};
+  @override
+  Future<Map<String, Object?>?> kept(String type) async => store[type];
+  @override
+  Future<void> keep(String type, Map<String, Object?> what) async =>
+      store[type] = what;
   @override
   Future<CorePerson> me() async => mine;
   @override
@@ -1160,6 +1168,59 @@ void main() {
     await tester.tap(find.text('Continue'));
     await settle(tester);
     expect(find.text('Save your recovery key'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stickers: name one, hide a pack, delete one', (tester) async {
+    final account = await home(tester);
+    Map<String, Object?> one(String from) => {
+      'url': 'mxc://x.org/$from',
+      'usage': ['sticker'],
+      'chat.keepr.pack': from,
+      'theirs': 1,
+    };
+    account.store[CorePack.mineType] = {
+      'images': {
+        'cat_1': one('Cats'),
+        'cat_2': one('Cats'),
+        'tea': one('Drinks'),
+      },
+    };
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.tap(find.text('Stickers and emoji'));
+    await settle(tester);
+    await shot(tester, 'k1-packs');
+    expect(find.text('cat_1'), findsOneWidget);
+    expect(find.text('Cats'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('tea'));
+    await settle(tester);
+    await tester.tap(find.text('tea'));
+    await settle(tester);
+    await shot(tester, 'k2-one');
+    await tester.enterText(find.byType(TextField).last, 'cat_1');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Another one has this name'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'green tea');
+    await tester.tap(find.text('Emoji').last);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    CorePack now() => CorePack(account.store[CorePack.mineType]!);
+    expect(now().all.map((p) => p.code), ['cat_1', 'cat_2', 'green-tea']);
+    expect(now().all.last.uses, {'sticker', 'emoticon'});
+
+    await tester.tap(find.text('cat_2'));
+    await settle(tester);
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(now().all.map((p) => p.code), ['cat_1', 'green-tea']);
+    expect(CoreTray.mine(now()).map((p) => p.name), ['Cats', 'Drinks']);
+    await CoreTray.setShown('Cats', false);
+    expect(CoreTray.mine(now()).map((p) => p.name), ['Drinks']);
+    await CoreTray.setShown('Cats', true);
     expect(tester.takeException(), isNull);
   });
 
