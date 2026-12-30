@@ -49,6 +49,7 @@ import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:vibe/vibe/vibe_pending_preview.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
+import 'package:vibe/vibe/vibe_text_sticker.dart';
 import 'package:vibe/vibe/vibe_trail_cursor.dart';
 
 /// What the next message answers or changes.
@@ -431,6 +432,45 @@ class _CoreTextBoxState extends State<CoreTextBox> {
       }
       if (service) await ForegroundServices.stopService('send_files');
     }
+  }
+
+  /// The words as a sticker, in place of the words.
+  Future<void> _worded(String text, VibeTextSticker style) async {
+    final to = _to;
+    if (to == null) return;
+    // the same question as before sending words
+    if (!await VibeBuddy.allowSend(context, text) || !mounted) return;
+    VibeHaptics.light();
+    _quiet();
+    final answer = widget.draft.answer;
+    widget.draft.clear();
+    _text.clear();
+    _keep?.cancel();
+    unawaited(_save(''));
+    // the keyboard can put back the word it was still composing
+    Timer(const Duration(milliseconds: 300), () {
+      if (mounted && _text.text.trim() == text) _text.clear();
+    });
+    widget.onSent();
+    final ok = await coreTry(context, () async {
+      final (bytes, w, h) = await VibeTextStickerBar.render(text, style);
+      await to.sendFile(
+        CoreOutgoing(
+          name: VibeTextStickerBar.nameOf(text),
+          mime: 'image/png',
+          size: bytes.length,
+          bytes: bytes,
+          width: w,
+          height: h,
+          // its own small picture, so it stays see-through
+          small: (bytes: bytes, width: w, height: h, mime: 'image/png'),
+          sticker: true,
+        ),
+        how: CoreWriting(extra: {'chat.keepr.sticker_text': text}),
+        to: answer,
+      );
+    });
+    if (!ok && mounted && _text.text.isEmpty) _text.text = text;
   }
 
   Future<void> _voice(String path, int ms, List<int> wave, String name) async {
@@ -889,7 +929,20 @@ class _CoreTextBoxState extends State<CoreTextBox> {
                     onSend: _voice,
                     onAgain: () => r.recordAgain(),
                   )
-                : _row(r),
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      VibeTextStickerRow(
+                        words: _text,
+                        on: () =>
+                            _to != null &&
+                            _files.isEmpty &&
+                            widget.draft.edit == null,
+                        onPick: _worded,
+                      ),
+                      _row(r),
+                    ],
+                  ),
           ),
         ),
         if (_panel && widget.room != null)

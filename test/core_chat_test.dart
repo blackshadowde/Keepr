@@ -35,6 +35,7 @@ import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
+import 'package:vibe/vibe/chat/core_media.dart' show CoreStill;
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_rich_text.dart';
 import 'package:vibe/vibe/chat/core_side.dart';
@@ -49,8 +50,12 @@ import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
+import 'package:vibe/vibe/vibe_low_data.dart';
+import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
+import 'package:vibe/vibe/vibe_text_sticker.dart';
+import 'package:vibe/vibe/vibe_typing_style.dart';
 
 class _Source extends Fake implements rust.MediaSource {
   final String name;
@@ -84,6 +89,14 @@ class _Messages extends Fake implements CoreMessages {
     '${to == null ? 'send' : 'reply ${to.id}'} $text'
     '${how.people.isEmpty ? '' : ' to ${how.people.join()}'}',
   );
+  final files = <(CoreOutgoing, CoreWriting)>[];
+  @override
+  Future<void> sendFile(
+    CoreOutgoing f, {
+    String? caption,
+    CoreWriting how = const CoreWriting(),
+    CoreMessage? to,
+  }) async => files.add((f, how));
   @override
   Future<void> react(CoreMessage m, String key) async =>
       done.add('react ${m.id} $key');
@@ -181,6 +194,8 @@ class _Keys extends Fake implements CoreKeys {
 }
 
 class _Statuses extends Fake implements CoreStatuses {
+  @override
+  bool Function(String person) mayShow = (_) => true;
   final heard = StreamController<void>.broadcast();
   final all = <String, CoreStatus>{};
   @override
@@ -297,7 +312,17 @@ class _Account extends Fake implements CoreAccount {
     String key = '',
   }) async {
     if (type == CoreLaws.type) rights = content;
+    if (type == VibeTypingStyle.type) {
+      room.set[type] = [
+        ...?room.set[type]?.where((s) => s.key != key),
+        (key: key, sender: _me, content: content),
+      ];
+    }
   }
+
+  @override
+  Future<List<CoreState>> states(String chatId, String type) async =>
+      room.states(type);
 
   @override
   String? address(String chatId) => null;
@@ -627,6 +652,7 @@ void main() {
     List<String> pinned = const [],
     String? unread,
     bool light = false,
+    bool direct = false,
   }) async {
     tester.view.physicalSize = const Size(1200, 2500);
     tester.view.devicePixelRatio = 3;
@@ -658,7 +684,15 @@ void main() {
           builder: (_, child) => VibeNoticeHost(child: child!),
           home: CoreChatPage(
             account: account,
-            chat: const CoreChat(id: '!c', name: 'Sunday walk', members: 3),
+            chat: direct
+                ? const CoreChat(
+                    id: '!c',
+                    name: 'Leo',
+                    members: 2,
+                    direct: true,
+                    person: _leo,
+                  )
+                : const CoreChat(id: '!c', name: 'Sunday walk', members: 3),
           ),
         ),
       ),
@@ -1043,6 +1077,161 @@ void main() {
     expect(find.text('Mia is typing'), findsNothing);
     expect(words('On my way'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('their own typing indicator, and yours', (tester) async {
+    await VibeTypingStyle.keep(
+      const VibeTypingStyle(emojis: ['☕'], text: 'is on it…'),
+    );
+    final a = await chat(tester, direct: true);
+    a.room.set[VibeTypingStyle.type] = [
+      (
+        key: _leo,
+        sender: _leo,
+        content: const {
+          'emojis': ['🔥', '✨'],
+          'text': 'is cooking up a reply…',
+          'animation': 'wave',
+        },
+      ),
+    ];
+    a.room.typing = [_leo];
+    a.room.heard.add(null);
+    // their emojis never stop moving
+    await settle(tester);
+    await shot(tester, '5-typing-own');
+    expect(find.byType(VibeTypingEmojis), findsOneWidget);
+    expect(find.text('is cooking up a reply…'), findsOneWidget);
+    // yours went into this chat when it opened
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    final b = await chat(tester, direct: true);
+    await settle(tester);
+    final mine = b.room.states(VibeTypingStyle.type).single;
+    expect(mine.key, _me);
+    expect(mine.content['text'], 'is on it…');
+    await VibeTypingStyle.keep(const VibeTypingStyle());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('words as a sticker', (tester) async {
+    final a = await chat(tester);
+    await settle(tester);
+    final box = find.byType(TextField).last;
+    await tester.enterText(box, 'Good job');
+    await settle(tester);
+    await shot(tester, 'e2-stickers');
+    final row = find.descendant(
+      of: find.byType(VibeTextStickerRow),
+      matching: find.byType(GestureDetector),
+    );
+    expect(row, findsWidgets);
+    await tester.tap(row.first);
+    await settle(tester);
+    await settle(tester);
+    final (f, how) = a.chat.files.single;
+    expect(f.sticker, isTrue);
+    expect(f.name, 'Good job.png');
+    expect(f.width, greaterThan(50));
+    expect(how.extra['chat.keepr.sticker_text'], 'Good job');
+    expect(tester.widget<TextField>(box).controller!.text, isEmpty);
+    // switched off: only the words
+    await AppSettings.vibeTextStickers.setItem(false);
+    await tester.enterText(box, 'Well done');
+    await settle(tester);
+    expect(row, findsNothing);
+    await tester.enterText(box, '');
+    await AppSettings.vibeTextStickers.setItem(true);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('low data mode, and moving pictures standing still', (
+    tester,
+  ) async {
+    await AppSettings.vibeLowData.setItem(true);
+    final a = await chat(
+      tester,
+      all: [
+        _m('l1', _leo, kind: CoreKind.photo, media: _photo('l1'), at: 1),
+        _m('l2', _me, kind: CoreKind.photo, media: _photo('l2'), at: 90),
+      ],
+    );
+    await settle(tester);
+    await shot(tester, 'l1-low');
+    // theirs waits, yours is there
+    expect(find.byType(VibeLoadButton), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.download_rounded));
+    await settle(tester);
+    expect(find.byType(VibeLoadButton), findsNothing);
+    await AppSettings.vibeLowData.setItem(false);
+
+    final still = find.byWidgetPredicate(
+      (w) => w is Image && w.image is CoreStill,
+    );
+    a.chat.add(
+      _m(
+        'g1',
+        _leo,
+        kind: CoreKind.photo,
+        at: 200,
+        media: CoreMedia(
+          name: 'cat.gif',
+          mime: 'image/gif',
+          animated: true,
+          width: 300,
+          height: 200,
+          source: _Source('g1'),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(still, findsNothing);
+    await AppSettings.autoplayImages.setItem(false);
+    CoreChatSettingsPage.changed.value++;
+    await settle(tester);
+    expect(still, findsOneWidget);
+    await shot(tester, 'l2-still');
+    await AppSettings.autoplayImages.setItem(true);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('what goes to the gallery by itself', () async {
+    final kept = <String>[];
+    VibeMediaSaver.fake = (_, name, photo) async =>
+        kept.add('${photo ? 'photo' : 'video'} $name');
+    void came(
+      String id,
+      Map<String, Object?> c, {
+      Duration ago = Duration.zero,
+    }) => VibeMediaSaver.came(
+      id,
+      c,
+      DateTime.now().subtract(ago),
+      () async => Uint8List(1),
+    );
+    const one = {'msgtype': 'm.image', 'body': 'a.jpg'};
+    // off unless you want it
+    came('0', one);
+    await AppSettings.vibeSaveMedia.setItem(true);
+    came('1', one);
+    came('1', one);
+    came('2', const {'msgtype': 'm.video', 'body': 'b.mp4'});
+    came('3', const {...one, 'chat.keepr.view_once': true});
+    came('4', const {...one, 'chat.keepr.sticker': true});
+    came('5', one, ago: const Duration(hours: 1));
+    came('6', const {'msgtype': 'm.text', 'body': 'hi'});
+    came('7', const {
+      ...one,
+      'info': {'size': 90000000},
+    });
+    await AppSettings.vibeLowData.setItem(true);
+    came('8', one);
+    await AppSettings.vibeLowData.setItem(false);
+    await VibeMediaSaver.inTurn(() async {});
+    expect(kept, ['photo a.jpg', 'video b.mp4']);
+    await AppSettings.vibeSaveMedia.setItem(false);
+    VibeMediaSaver.fake = null;
   });
 
   testWidgets('reading older ones stays put when new ones come', (

@@ -87,16 +87,22 @@ class VibeTypingStyle {
 
   /// [userId]'s style in [room], or null for the normal indicator.
   static VibeTypingStyle? of(Room room, String userId) {
-    final c = room.getState(type, userId)?.content;
+    return read(room.getState(type, userId)?.content);
+  }
+
+  static VibeTypingStyle? read(Map<String, Object?>? c) {
     if (c == null || c.isEmpty) return null;
     final s = VibeTypingStyle.fromContent(c);
     return s.isCustom ? s : null;
   }
 
+  static Future<void> keep(VibeTypingStyle s) =>
+      AppSettings.store.setString(_key, jsonEncode(s.toContent()));
+
   /// Save on this phone and share in my direct chats (where my status may
   /// be seen).
   static Future<void> save(Client client, VibeTypingStyle s) async {
-    await AppSettings.store.setString(_key, jsonEncode(s.toContent()));
+    await keep(s);
     final content = s.isCustom ? s.toContent() : <String, Object?>{};
     for (final r in client.rooms) {
       if (!r.isDirectChat || r.membership != Membership.join) continue;
@@ -180,12 +186,28 @@ class VibeTypingStyle {
     if (other == null || mine().isCustom) return;
     final theirs = of(room, other);
     if (theirs == null) return;
-    final key = 'offered:$other';
+    offerFrom(
+      context,
+      other,
+      room.unsafeGetUserFromMemoryOrFallback(other).calcDisplayname(),
+      theirs,
+      () => VibeTypingStylePage.open(context),
+    );
+  }
+
+  static void offerFrom(
+    BuildContext context,
+    String other,
+    String name,
+    VibeTypingStyle theirs,
+    VoidCallback onSet,
+  ) {
+    if (mine().isCustom) return;
     final told = _told();
+    final key = 'offered:$other';
     if (told[key] != null) return;
     told[key] = '1';
     AppSettings.store.setString(_toldKey, jsonEncode(told));
-    final name = room.unsafeGetUserFromMemoryOrFallback(other).calcDisplayname();
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
@@ -196,7 +218,7 @@ class VibeTypingStyle {
         ),
         action: SnackBarAction(
           label: 'Set yours',
-          onPressed: () => VibeTypingStylePage.open(context),
+          onPressed: onSet,
         ),
       ),
     );
@@ -274,7 +296,10 @@ class _VibeTypingEmojisState extends State<VibeTypingEmojis>
 
 /// Settings > Customisation > Typing indicator.
 class VibeTypingStylePage extends StatefulWidget {
-  const VibeTypingStylePage({super.key});
+  /// The new engine's own way: your name, and how it's shared.
+  final String? name;
+  final Future<void> Function(VibeTypingStyle)? onSave;
+  const VibeTypingStylePage({this.name, this.onSave, super.key});
 
   static Future<void> open(BuildContext context) => Navigator.of(
     context,
@@ -289,6 +314,8 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
 
   Future<void> _set(VibeTypingStyle s) async {
     setState(() => _s = s);
+    final save = widget.onSave;
+    if (save != null) return save(s);
     await VibeTypingStyle.save(Matrix.of(context).client, s);
   }
 
@@ -375,7 +402,8 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final name = Matrix.of(context).client.userID?.localpart ?? 'You';
+    final name =
+        widget.name ?? Matrix.of(context).client.userID?.localpart ?? 'You';
     return Scaffold(
       appBar: AppBar(title: const Text('Typing indicator')),
       body: ListView(

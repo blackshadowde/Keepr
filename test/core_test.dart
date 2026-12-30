@@ -28,11 +28,13 @@ import 'package:vibe/core/core_sign_up.dart';
 import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/chat/core_big_files.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
+import 'package:vibe/vibe/chat/core_typing.dart' show CoreTypingStyle;
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
 import 'package:vibe/vibe/vibe_live_location.dart' show VibeLive;
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
+import 'package:vibe/vibe/vibe_typing_style.dart';
 
 /// Nothing that this server asks for.
 class _Asks extends CoreSignUpAsks {
@@ -762,6 +764,65 @@ void main() {
       expect(moved.place, 'geo:52.2,13.4');
       await there.keep(change(spot, live(3, ended: true)));
       await until('ended', () => find(mj, (x) => x.id == spot && ts(x) == 3));
+
+      // her own typing indicator reaches him, and only counts from her
+      final his = jon.open(id);
+      his.states(VibeTypingStyle.type);
+      await VibeTypingStyle.keep(
+        const VibeTypingStyle(emojis: ['☕'], text: 'is on it…'),
+      );
+      await CoreTypingStyle.share(ida, row(ida, id)!);
+      final style = await until(
+        'her typing indicator',
+        () => CoreTypingStyle.of(his, ida.id),
+      );
+      expect(style.text, 'is on it…');
+      expect(CoreTypingStyle.of(his, jon.id), isNull);
+      await VibeTypingStyle.keep(const VibeTypingStyle());
+      await CoreTypingStyle.share(ida, row(ida, id)!);
+      await until(
+        'the usual dots again',
+        () => CoreTypingStyle.of(his, ida.id) == null ? true : null,
+      );
+      his.close();
+
+      // words sent as a sticker: a picture without a frame
+      final dot = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'
+        '+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      );
+      await mi.sendFile(
+        CoreOutgoing(
+          name: 'Good job.png',
+          mime: 'image/png',
+          size: dot.length,
+          bytes: dot,
+          width: 1,
+          height: 1,
+          sticker: true,
+        ),
+      );
+      final sticker = await until(
+        'the sticker',
+        () => find(mj, (x) => x.words.kind == CoreKind.sticker),
+      );
+      expect(sticker.caption, isEmpty);
+      expect(await jon.media(sticker.media!), dot);
+      // as it goes to the gallery: from what came in
+      final heard = await until(
+        'the news of it',
+        () => news
+            .where((n) => n.content['chat.keepr.sticker'] == true)
+            .firstOrNull,
+      );
+      expect(await jon.fileOf(heard.content), dot);
+      // sent on, it's still that picture
+      expect(await mj.forward(sticker), isTrue);
+      final on = await until(
+        'the sticker again',
+        () => find(mi, (x) => !x.mine && x.media?.name == 'Good job.png'),
+      );
+      expect(await ida.media(on.media!), dot);
 
       // a file in parts
       final big = Uint8List.fromList(

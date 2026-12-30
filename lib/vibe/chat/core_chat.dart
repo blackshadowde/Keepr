@@ -62,6 +62,7 @@ import 'package:vibe/vibe/vibe_emoji_sheet.dart';
 import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/vibe/vibe_sounds.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
+import 'package:vibe/vibe/vibe_typing_style.dart' show VibeTypingStyle;
 import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
 
 class CoreChatPage extends StatefulWidget {
@@ -324,8 +325,10 @@ class _CoreChatPageState extends State<CoreChatPage>
           room.changes.listen((_) {
             _typers.now(room.typing);
             _refresh();
+            _offer(room);
           }),
         );
+        unawaited(CoreTypingStyle.share(_account, widget.chat));
       }
       final m = await _account.messages(
         widget.chat.id,
@@ -352,6 +355,24 @@ class _CoreChatPageState extends State<CoreChatPage>
     } catch (e) {
       if (mounted) setState(() => _problem = e);
     }
+  }
+
+  bool _offered = false;
+
+  /// They have a typing indicator and you don't: offers you one, once.
+  void _offer(CoreRoom room) {
+    final who = widget.chat.person;
+    if (_offered || !mounted || !widget.chat.direct || who == null) return;
+    final theirs = CoreTypingStyle.of(room, who);
+    if (theirs == null) return;
+    _offered = true;
+    VibeTypingStyle.offerFrom(
+      context,
+      who,
+      widget.chat.name,
+      theirs,
+      () => CoreTypingStyle.open(context, _account),
+    );
   }
 
   /// Works the rows out once per change, not while scrolling.
@@ -1352,6 +1373,10 @@ class _CoreChatPageState extends State<CoreChatPage>
                                           )
                                         : null,
                                     names: !widget.chat.direct,
+                                    style:
+                                        widget.chat.direct && typing.length == 1
+                                        ? CoreTypingStyle.of(_room, typing.single)
+                                        : null,
                                   ),
                                   SizedBox(height: _above),
                                 ]),

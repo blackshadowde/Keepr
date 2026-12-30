@@ -34,6 +34,7 @@ import 'package:vibe/vibe/vibe_link_preview.dart' show VibeLinkPreview;
 import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_live_location.dart'
     show VibeCheckInCard, VibeLive;
+import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/vibe/vibe_message.dart'
     show
         VibeBubblePainter,
@@ -977,13 +978,19 @@ class CoreMessageRow extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              CoreMediaPicture(
-                account: host.account,
-                media: media,
+              CoreWaits(
+                message: m,
                 width: size.width,
                 height: size.height,
+                child: CoreMediaPicture(
+                  account: host.account,
+                  media: media,
+                  width: size.width,
+                  height: size.height,
+                ),
               ),
-              if (m.words.kind == CoreKind.video) ...[
+              if (m.words.kind == CoreKind.video &&
+                  (m.mine || !VibeLowData.waits(m.id ?? ''))) ...[
                 Container(
                   width: 54,
                   height: 54,
@@ -1673,11 +1680,16 @@ class _StackState extends State<_Stack> {
                             borderRadius: BorderRadius.circular(12),
                             child: Stack(
                               children: [
-                                CoreMediaPicture(
-                                  account: widget.host.account,
-                                  media: top.media!,
+                                CoreWaits(
+                                  message: top,
                                   width: _w,
                                   height: _h,
+                                  child: CoreMediaPicture(
+                                    account: widget.host.account,
+                                    media: top.media!,
+                                    width: _w,
+                                    height: _h,
+                                  ),
                                 ),
                                 Positioned(
                                   right: 8,

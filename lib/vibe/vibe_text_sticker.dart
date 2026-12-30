@@ -22,57 +22,12 @@ class VibeTextStickerBar extends StatelessWidget {
   final ChatController controller;
   const VibeTextStickerBar(this.controller, {super.key});
 
-  static const int _maxLen = 28;
-
-  static bool _fits(String t) {
-    final s = t.trim();
-    if (s.length < 2 || s.length > _maxLen) return false;
-    if (s.contains('\n') || s.startsWith('/') || s.contains('://')) {
-      return false;
-    }
-    return true;
-  }
-
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller.sendController,
-        builder: (context, v, _) {
-          final text = v.text.trim();
-          final show = AppSettings.vibeTextStickers.value &&
-              _fits(text) &&
-              controller.editEvent == null;
-          return AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.bottomCenter,
-            child: !show
-                ? const SizedBox(width: double.infinity)
-                : SizedBox(
-                    height: 92,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-                      children: [
-                        for (final style in VibeTextSticker.values)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => _send(context, text, style),
-                              child: SizedBox.square(
-                                dimension: 80,
-                                child: CustomPaint(
-                                  painter: _StickerPainter(text, style),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-          );
-        },
-      );
+  Widget build(BuildContext context) => VibeTextStickerRow(
+    words: controller.sendController,
+    on: () => controller.editEvent == null,
+    onPick: (text, style) => _send(context, text, style),
+  );
 
   Future<void> _send(
     BuildContext context,
@@ -91,9 +46,7 @@ class VibeTextStickerBar extends StatelessWidget {
     });
     try {
       final (bytes, sw, sh) = await render(text, style);
-      // the name is the words, so there's no caption under the sticker
-      final name =
-          '${text.replaceAll(RegExp(r'[\\/:*?"<>|\n]'), '').trim()}.png';
+      final name = nameOf(text);
       final file = MatrixImageFile(
         bytes: bytes,
         name: name,
@@ -124,6 +77,10 @@ class VibeTextStickerBar extends StatelessWidget {
       );
     }
   }
+
+  /// The name is the words, so there's no caption under the sticker.
+  static String nameOf(String text) =>
+      '${text.replaceAll(RegExp(r'[\\/:*?"<>|\n]'), '').trim()}.png';
 
   static const int _px = 384;
 
@@ -181,6 +138,72 @@ class VibeTextStickerBar extends StatelessWidget {
     pic2.dispose();
     return (data!.buffer.asUint8List(), w, h);
   }
+}
+
+/// The stickers themselves, for what's in [words].
+class VibeTextStickerRow extends StatelessWidget {
+  final TextEditingController words;
+
+  /// False while there's something else to do with the words (an edit).
+  final bool Function() on;
+  final void Function(String text, VibeTextSticker style) onPick;
+  const VibeTextStickerRow({
+    required this.words,
+    required this.on,
+    required this.onPick,
+    super.key,
+  });
+
+  static const int _maxLen = 28;
+
+  static bool _fits(String t) {
+    final s = t.trim();
+    if (s.length < 2 || s.length > _maxLen) return false;
+    if (s.contains('\n') || s.startsWith('/') || s.contains('://')) {
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: words,
+        builder: (context, v, _) {
+          final text = v.text.trim();
+          final show =
+              AppSettings.vibeTextStickers.value && _fits(text) && on();
+          return AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.bottomCenter,
+            child: !show
+                ? const SizedBox(width: double.infinity)
+                : SizedBox(
+                    height: 92,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                      children: [
+                        for (final style in VibeTextSticker.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => onPick(text, style),
+                              child: SizedBox.square(
+                                dimension: 80,
+                                child: CustomPaint(
+                                  painter: _StickerPainter(text, style),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          );
+        },
+      );
 }
 
 /// Die-cut text stickers (like printed vinyl stickers): bold words with a

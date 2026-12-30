@@ -430,7 +430,8 @@ class CoreMessages implements rust.TimelineListener {
   Future<bool> forward(CoreMessage m) => _guard(() async {
     final type = m.type;
     if (m.secret != null || m.words.kind == CoreKind.once) return false;
-    if (m.words.kind == CoreKind.sticker && m.media != null) {
+    // one sent as a picture goes on as that picture, below
+    if (m.words.kind == CoreKind.sticker && m.media != null && type == null) {
       await _timeline.sendSticker(
         body: m.media!.name,
         url: m.media!.source.url(),

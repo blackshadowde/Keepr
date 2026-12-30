@@ -5,18 +5,22 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_room.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
@@ -96,6 +100,12 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
 
   String get _key => widget.media.source.url();
 
+  /// Moving pictures play by themselves in a chat only when you want that;
+  /// opened, they always do.
+  bool get _plays =>
+      widget.full || (AppSettings.autoplayImages.value && !VibeLowData.on);
+  late bool _played = _plays;
+
   @override
   void initState() {
     super.initState();
@@ -108,7 +118,14 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
     if (old.media.source.url() != _key) {
       _small = _whole = null;
       _failed = false;
+      _played = _plays;
       unawaited(_load());
+    } else if (_played != _plays) {
+      // changed in Settings
+      _played = _plays;
+      if (_played && _whole == null && widget.media.animated) {
+        unawaited(_load());
+      }
     }
   }
 
@@ -125,7 +142,8 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
         setState(() => _small = b);
       }
       // moving pictures only move in the whole file
-      final moves = m.animated && (m.size ?? 0) < 8 * 1024 * 1024;
+      final moves =
+          _plays && m.animated && (m.size ?? 0) < 8 * 1024 * 1024;
       if ((widget.full && _photo) || moves) {
         final b = await widget.account.media(m);
         if (mounted && key == _key) setState(() => _whole = b);
@@ -171,18 +189,24 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
     final wide = widget.width;
     final screen = MediaQuery.sizeOf(context);
     final ratio = MediaQuery.devicePixelRatioOf(context);
-    return Image.memory(
-      bytes,
+    // no larger in memory than it's shown
+    final most = widget.full
+        ? (screen.longestSide * ratio * 1.5).round()
+        : wide != null && wide.isFinite
+        ? (wide * ratio * (widget.fit == BoxFit.cover ? 1.5 : 1)).round()
+        : null;
+    final mime = widget.media.mime;
+    final still =
+        !_plays &&
+        (widget.media.animated || mime == 'image/webp' || mime == 'image/gif');
+    return Image(
+      image: still
+          ? CoreStill(bytes, most)
+          : ResizeImage.resizeIfNeeded(most, null, MemoryImage(bytes)),
       width: wide,
       height: widget.height,
       fit: widget.fit,
       gaplessPlayback: true,
-      // no larger in memory than it's shown
-      cacheWidth: widget.full
-          ? (screen.longestSide * ratio * 1.5).round()
-          : wide != null && wide.isFinite
-          ? (wide * ratio * (widget.fit == BoxFit.cover ? 1.5 : 1)).round()
-          : null,
       errorBuilder: (_, _, _) => Container(
         width: wide,
         height: widget.height,
@@ -190,6 +214,77 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
         alignment: Alignment.center,
         child: Icon(Icons.broken_image_rounded, color: cs.onSurfaceVariant),
       ),
+    );
+  }
+}
+
+/// Only the first picture of a moving one.
+class CoreStill extends ImageProvider<CoreStill> {
+  final Uint8List bytes;
+  final int? most;
+  const CoreStill(this.bytes, this.most);
+
+  @override
+  Future<CoreStill> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(CoreStill key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(_first());
+
+  Future<ImageInfo> _first() async {
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: most,
+      allowUpscaling: false,
+    );
+    try {
+      return ImageInfo(image: (await codec.getNextFrame()).image);
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CoreStill && other.bytes == bytes && other.most == most;
+
+  @override
+  int get hashCode => Object.hash(bytes, most);
+}
+
+/// Low data mode: their photo loads once you tap it.
+class CoreWaits extends StatefulWidget {
+  final CoreMessage message;
+  final double width;
+  final double height;
+  final Widget child;
+  const CoreWaits({
+    required this.message,
+    required this.width,
+    required this.height,
+    required this.child,
+    super.key,
+  });
+
+  @override
+  State<CoreWaits> createState() => _CoreWaitsState();
+}
+
+class _CoreWaitsState extends State<CoreWaits> {
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.message;
+    final id = m.id;
+    if (m.mine || id == null || !VibeLowData.waits(id)) return widget.child;
+    return VibeLoadButton(
+      placeholder: CoreColours(
+        m.media!,
+        width: widget.width,
+        height: widget.height,
+      ),
+      size: m.media!.size,
+      onTap: () => setState(() => VibeLowData.load(id)),
     );
   }
 }

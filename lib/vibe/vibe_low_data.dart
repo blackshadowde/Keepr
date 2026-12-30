@@ -14,9 +14,13 @@ abstract class VibeLowData {
   static final Set<String> _allowed = {};
 
   static bool blocks(Event e) =>
-      on && !_allowed.contains(e.eventId) && e.senderId != e.room.client.userID;
+      waits(e.eventId) && e.senderId != e.room.client.userID;
 
-  static void allow(Event e) => _allowed.add(e.eventId);
+  static void allow(Event e) => load(e.eventId);
+
+  /// The same by a message's id.
+  static bool waits(String id) => on && !_allowed.contains(id);
+  static void load(String id) => _allowed.add(id);
 
   /// Longest side of photos you send.
   static int get sendMaxDimension => on ? 1024 : 1600;
@@ -43,12 +47,35 @@ class _VibeTapToLoadState extends State<VibeTapToLoad> {
   Widget build(BuildContext context) {
     if (!VibeLowData.blocks(widget.event)) return widget.child;
     final size = widget.event.infoMap['size'];
-    return GestureDetector(
+    return VibeLoadButton(
+      placeholder: widget.placeholder,
+      size: size is int ? size : null,
       onTap: () => setState(() => VibeLowData.allow(widget.event)),
+    );
+  }
+}
+
+/// A photo that isn't loaded yet: tap to load it.
+class VibeLoadButton extends StatelessWidget {
+  final Widget placeholder;
+  final int? size;
+  final VoidCallback onTap;
+  const VibeLoadButton({
+    required this.placeholder,
+    required this.size,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = this.size;
+    return GestureDetector(
+      onTap: onTap,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          widget.placeholder,
+          placeholder,
           // a round button in the middle, its size under it
           Semantics(
             button: true,
@@ -69,7 +96,7 @@ class _VibeTapToLoadState extends State<VibeTapToLoad> {
                     size: 24,
                   ),
                 ),
-                if (size is int) ...[
+                if (size != null) ...[
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(

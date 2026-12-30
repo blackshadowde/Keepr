@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/event_extension.dart';
@@ -75,7 +77,7 @@ abstract class VibeMediaSaver {
   /// The Google Play build has no photo-library permission: Android 10+ lets
   /// an app add photos and videos to the gallery without one.
   static Future<bool> requestPermission() async {
-    if (VibeUpdater.fromPlay) return true;
+    if (VibeUpdater.fromPlay || fake != null) return true;
     final p = await PhotoManager.requestPermissionExtend();
     return p.hasAccess;
   }
@@ -86,6 +88,8 @@ abstract class VibeMediaSaver {
     }
     if (e.type != EventTypes.Message) return;
     if (e.senderId == e.room.client.userID) return;
+    // opens one time only: never kept
+    if (e.content['chat.keepr.view_once'] == true) return;
     if (!e.status.isSynced || e.redacted) return;
     final type = e.messageType;
     if (type != MessageTypes.Image && type != MessageTypes.Video) return;
@@ -98,6 +102,45 @@ abstract class VibeMediaSaver {
     _queue = _queue.then((_) => _save(e)).catchError((Object err, StackTrace s) {
       Logs().w('Keepr: could not save media to gallery', err, s);
     });
+  }
+
+  /// The same for a message on the new engine: [file] fetches it.
+  static void came(
+    String id,
+    Map<String, Object?> content,
+    DateTime time,
+    Future<Uint8List> Function() file,
+  ) {
+    if (!AppSettings.vibeSaveMedia.value || AppSettings.vibeLowData.value) {
+      return;
+    }
+    final type = content['msgtype'];
+    if (type != MessageTypes.Image && type != MessageTypes.Video) return;
+    // opens one time only: never kept; stickers aren't photos
+    if (content['chat.keepr.view_once'] == true ||
+        content['chat.keepr.sticker'] == true) {
+      return;
+    }
+    if (DateTime.now().difference(time).inMinutes > 15) return;
+    final info = content['info'];
+    final size = info is Map ? info['size'] : null;
+    if (size is int && size > _maxBytes) return;
+    if (!_done.add(id)) return;
+    final said = content['filename'] ?? content['body'];
+    unawaited(
+      inTurn(() async {
+        if (!await requestPermission()) return;
+        await put(
+          await file(),
+          said is String && said.isNotEmpty
+              ? said.split('/').last
+              : 'keepr_${time.millisecondsSinceEpoch}',
+          photo: type == MessageTypes.Image,
+        );
+      }).catchError((Object err, StackTrace s) {
+        Logs().w('Keepr: could not save media to gallery', err, s);
+      }),
+    );
   }
 
   /// The download button on a photo or video: straight into the phone's
@@ -163,9 +206,22 @@ abstract class VibeMediaSaver {
     final file = await e.downloadAndDecryptAttachment();
     var name = file.name;
     if (name.isEmpty) name = 'vibe_${e.originServerTs.millisecondsSinceEpoch}';
-    if (e.messageType == MessageTypes.Image) {
+    await put(file.bytes, name, photo: e.messageType == MessageTypes.Image);
+  }
+
+  /// Into the gallery. Tests look here instead.
+  @visibleForTesting
+  static Future<void> Function(Uint8List bytes, String name, bool photo)? fake;
+
+  static Future<void> put(
+    Uint8List bytes,
+    String name, {
+    required bool photo,
+  }) async {
+    if (fake case final f?) return f(bytes, name, photo);
+    if (photo) {
       saved(await PhotoManager.editor.saveImage(
-        file.bytes,
+        bytes,
         filename: name,
         title: name,
         relativePath: album,
@@ -173,7 +229,7 @@ abstract class VibeMediaSaver {
     } else {
       final dir = await getTemporaryDirectory();
       final tmp = File('${dir.path}/$name');
-      await tmp.writeAsBytes(file.bytes, flush: true);
+      await tmp.writeAsBytes(bytes, flush: true);
       try {
         saved(await PhotoManager.editor.saveVideo(
           tmp,

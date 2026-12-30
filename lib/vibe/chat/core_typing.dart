@@ -2,12 +2,16 @@
 
 // Who's writing in a chat on the new engine, looking like their next message.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
+import 'package:vibe/core/core_room.dart';
 import 'package:vibe/utils/string_color.dart';
+import 'package:vibe/vibe/home/core_panes.dart' show openCorePage;
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/screens/chat/typing_indicators.dart'
     show VibeTypingDots;
@@ -15,6 +19,7 @@ import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_message.dart'
     show VibeBubblePainter, VibeCardColours, VibeTimeFlow, vibeTime;
 import 'package:vibe/vibe/vibe_text_size.dart';
+import 'package:vibe/vibe/vibe_typing_style.dart';
 
 /// Keeps the dots a moment after someone stops: "stopped" usually comes just
 /// before the message itself.
@@ -66,6 +71,67 @@ class CoreTypers {
   }
 }
 
+/// People's own typing indicators, kept in your direct chats the way today's
+/// Keepr does it, so both show them.
+abstract class CoreTypingStyle {
+  static VibeTypingStyle? of(CoreRoom? room, String person) =>
+      VibeTypingStyle.read(
+        room
+            ?.states(VibeTypingStyle.type)
+            .where((s) => s.key == person && s.sender == person)
+            .firstOrNull
+            ?.content,
+      );
+
+  static Future<void> _put(CoreAccount account, CoreChat chat) async {
+    final who = chat.person;
+    if (!chat.direct || chat.invited || who == null) return;
+    // only for those who may see your status
+    if (!account.statuses.mayShow(who)) return;
+    String sign(VibeTypingStyle? s) =>
+        s == null || !s.isCustom ? '' : jsonEncode(s.toContent());
+    final mine = VibeTypingStyle.mine();
+    try {
+      final there = (await account.states(chat.id, VibeTypingStyle.type))
+          .where((s) => s.key == account.id)
+          .firstOrNull;
+      if (sign(VibeTypingStyle.read(there?.content)) == sign(mine)) return;
+      await account.setState(
+        chat.id,
+        VibeTypingStyle.type,
+        mine.isCustom ? mine.toContent() : const {},
+        key: account.id,
+      );
+    } catch (_) {
+      // the next time this chat opens
+    }
+  }
+
+  /// A direct chat opened: yours goes there if it isn't yet.
+  static Future<void> share(CoreAccount account, CoreChat chat) =>
+      _put(account, chat);
+
+  static Future<void> save(CoreAccount account, VibeTypingStyle s) async {
+    await VibeTypingStyle.keep(s);
+    for (final c in account.chats.all.toList()) {
+      // changed again meanwhile: that one goes round itself
+      if (VibeTypingStyle.mine().toContent().toString() !=
+          s.toContent().toString()) {
+        return;
+      }
+      await _put(account, c);
+    }
+  }
+
+  static void open(BuildContext context, CoreAccount account) => openCorePage(
+    context,
+    (_) => VibeTypingStylePage(
+      name: account.id.split(':').first.substring(1),
+      onSave: (s) => save(account, s),
+    ),
+  );
+}
+
 class CoreTypingRow extends StatelessWidget {
   final CoreAccount account;
   final List<CorePerson> people;
@@ -76,12 +142,16 @@ class CoreTypingRow extends StatelessWidget {
 
   /// Groups say who it is.
   final bool names;
+
+  /// Their own way of showing it, when it's one person who has one.
+  final VibeTypingStyle? style;
   const CoreTypingRow({
     required this.account,
     required this.people,
     required this.names,
     this.joins,
     this.handing = false,
+    this.style,
     super.key,
   });
 
@@ -150,7 +220,26 @@ class _Card extends StatelessWidget {
       2 => '$name and ${_name(people[1])}',
       _ => '$name, ${_name(people[1])} and ${people.length - 2} more',
     };
-    final dots = Row(
+    final style = people.length == 1 ? row.style : null;
+    final dots = style != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (style.emojis.isNotEmpty)
+                VibeTypingEmojis(style)
+              else
+                VibeTypingDots(color: tint, scale: 1.4),
+              if (style.text.isNotEmpty)
+                Text(
+                  style.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: meta),
+                ),
+            ],
+          )
+        : Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         // the others, small, before the dots

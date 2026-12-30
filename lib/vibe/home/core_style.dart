@@ -10,13 +10,16 @@ import 'package:flutter/material.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/account_config.dart';
+import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
+import 'package:vibe/vibe/chat/core_typing.dart' show CoreTypingStyle;
 import 'package:vibe/vibe/home/core_devices.dart' show coreHeading, corePane;
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_bubble_pick.dart';
 import 'package:vibe/vibe/vibe_emoji_sheet.dart';
 import 'package:vibe/vibe/vibe_font.dart';
+import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
@@ -304,6 +307,11 @@ class _CoreStylePageState extends State<CoreStylePage> {
               AppSettings.vibeHaptics,
             ),
             VibeSettingsRow(
+              icon: Icons.more_horiz_rounded,
+              title: 'Typing indicator',
+              onTap: () => CoreTypingStyle.open(context, widget.account),
+            ),
+            VibeSettingsRow(
               icon: Icons.pets_rounded,
               title: 'Typing buddy',
               onTap: () => VibeBuddyPage.open(context),
@@ -341,12 +349,18 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget on(IconData icon, String title, AppSettings<bool> what) =>
+    Widget on(
+      IconData icon,
+      String title,
+      AppSettings<bool> what, {
+      Future<bool> Function()? ask,
+    }) =>
         VibeSwitchRow(
           icon: icon,
           title: title,
           value: what.value,
           onChanged: (v) async {
+            if (ask != null && v && !await ask()) return;
             await what.setItem(v);
             CoreChatSettingsPage.changed.value++;
             if (mounted) setState(() {});
@@ -365,6 +379,18 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
               AppSettings.vibeLowData,
             ),
             on(
+              Icons.gif_box_rounded,
+              'Play GIFs by themselves',
+              AppSettings.autoplayImages,
+            ),
+            if (PlatformInfos.isMobile)
+              on(
+                Icons.photo_library_rounded,
+                'Save media to gallery',
+                AppSettings.vibeSaveMedia,
+                ask: VibeMediaSaver.requestPermission,
+              ),
+            on(
               Icons.delete_outline_rounded,
               'Hide deleted messages',
               AppSettings.hideRedactedEvents,
@@ -373,6 +399,11 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
               Icons.keyboard_return_rounded,
               'Send with Enter',
               AppSettings.sendOnEnter,
+            ),
+            on(
+              Icons.auto_awesome_rounded,
+              'Text stickers while typing',
+              AppSettings.vibeTextStickers,
             ),
             on(
               Icons.more_horiz_rounded,

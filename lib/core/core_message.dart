@@ -342,6 +342,7 @@ class CoreMessage {
     final last = thread?.latestEvent();
     final extra = note == null ? _marks(e) : const <String, Object?>{};
     final mark = extra[_hiddenKey];
+    final words = coreWords(content);
     final m = CoreMessage(
       key: item.uniqueId().id,
       id: id is rust.EventIdEventOrTransactionId ? id.eventId : null,
@@ -349,7 +350,9 @@ class CoreMessage {
       sender: e.sender,
       name: coreName(who),
       picture: corePicture(who),
-      words: coreWords(content),
+      words: type is rust.ImageMessageType && _isSticker(type, extra)
+          ? (kind: CoreKind.sticker, text: words.text)
+          : words,
       html: _html(type),
       emote: type is rust.EmoteMessageType,
       media: coreMedia(kind),
@@ -393,6 +396,19 @@ class CoreMessage {
         ? m._but(words: (kind: CoreKind.once, text: ''), plain: true, secret: m)
         : m;
   }
+
+  /// A sticker sent as a picture: from the keyboard, made of words, or the
+  /// kind of picture stickers usually are. It has no frame, and isn't one of
+  /// the photos.
+  static bool _isSticker(
+    rust.ImageMessageType type,
+    Map<String, Object?> extra,
+  ) =>
+      extra['chat.keepr.sticker'] == true ||
+      (type.content.info?.mimetype == 'image/webp' &&
+          extra[_hiddenKey] == null &&
+          extra[onceKey] == null &&
+          _caption(type).isEmpty);
 
   static rust.SendHandle? _way(rust.EventTimelineItem e) {
     try {

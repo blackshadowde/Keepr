@@ -20,6 +20,7 @@ import 'package:vibe/vibe/chat/core_write.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_disappearing.dart';
 import 'package:vibe/vibe/vibe_live_location.dart';
+import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_view_once.dart' show VibeViewOnce;
@@ -75,7 +76,18 @@ class CoreUpkeep {
 
   /// Someone opened your view-once message: it's deleted for everyone.
   Future<void> _heard(CoreNews n) async {
-    if (n.kind == CoreNewsKind.message && !n.mine) unawaited(_sharing(n));
+    if (n.kind == CoreNewsKind.message && !n.mine) {
+      unawaited(_sharing(n));
+      // photos and videos you get go to the gallery, when you want that
+      if (!n.edit) {
+        VibeMediaSaver.came(
+          n.id,
+          n.content,
+          n.time,
+          () => account.fileOf(n.content),
+        );
+      }
+    }
     if (n.type != VibeViewOnce.viewedType || n.mine) return;
     final id = n.about;
     if (id == null || !_deleting.add(id)) return;
