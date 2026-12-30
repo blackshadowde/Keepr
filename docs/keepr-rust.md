@@ -551,7 +551,15 @@ Nothing dropped. From the home and the chat, moved to a later step:
   follow the finger yet.
 - Step 7: call cards.
 - Step 8: voice channels, the archive's old mark.
-- Step 8, settings of today that the new chats don't follow yet: people's own
-  typing indicators, text stickers while typing, saving media to the gallery,
-  playing GIFs by themselves, the docked chat, the start-up animation, and
-  Storage (limits and clearing).
+- Step 8, settings of today that the new chats don't follow yet: the docked
+  chat, the start-up animation, and Storage (limits and clearing). Also the
+  notification "… has a new typing indicator" (the offer in the chat is there).
+- In since 2026-12-30: own typing indicators (`CoreTypingStyle`, room state
+  `chat.keepr.typing` as today, asked for in the library's patch), text stickers
+  (`VibeTextStickerRow`, shared with today's bar), saving to the gallery
+  (`VibeMediaSaver.came` from `CoreUpkeep`), GIFs that stand still
+  (`CoreStill`), tap to load in low data mode (`CoreWaits`), and pictures that
+  are stickers (`CoreMessage._isSticker`).
+- Only on `keepr-rust` so far: today's `VibeMediaSaver.onEvent` leaves out
+  photos that open once. `vibe-next` still saves them when "Save media to
+  gallery" is on; it needs the same two lines there.

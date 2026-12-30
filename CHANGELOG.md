@@ -5,6 +5,11 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-30
 
+- New engine: your own typing indicator, and other people's, in direct chats ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))
+- New engine: short messages show as stickers above the text box while you type; tap one to send it ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))
+- New engine: photos and videos you get can go to the gallery by themselves, GIFs play by themselves only when you want that, and in low data mode photos load once you tap them ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))
+- New engine: stickers from the keyboard and WebP stickers show without a frame ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))
+- Photos that open only once are never saved to the gallery by themselves ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))
 - New engine: Customisation (themes, message look, wallpaper, font, text size) and Chats settings are on its home ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))
 - New engine: emoji from your packs and the chat's in your words: type : and a part of the name ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))
 - New engine: tapping a message twice does what you picked, deleted messages can be hidden, and Sticker.ly packs can be added from their link ([c52b8d245](https://github.com/blackshadowde/keepr/commit/c52b8d2456d4fb8792d0b8d13a61a1b1e00d9159))

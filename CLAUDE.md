@@ -256,7 +256,8 @@ Last updated: 2026-12-30.
     in the doc. The Matrix side of calls (`core_calls.dart`) and a group's own
     page (`core_group.dart`, `core_laws.dart`) are in (2026-12-29), and what was
     shared in a chat (`core_shared.dart`), sticker packs (`core_packs.dart`),
-    Customisation and chat settings (`core_style.dart`, 2026-12-30) and a plan for moving people over; see "Step 7"
+    Customisation and chat settings (`core_style.dart`, 2026-12-30), typing
+    indicators, text stickers and saving to the gallery, and a plan for moving people over; see "Step 7"
     and "Step 8, so far" there. Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`
