@@ -3,6 +3,11 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-30
+
+- New engine: your stickers and a group's packs can be made and changed: add pictures, import a pack (.zip or .wastickers), save one as a file, name a sticker, choose sticker or emoji, and use a group's pack in all chats. The tray shows your packs one by one, without the hidden ones ([62f91406f](https://github.com/blackshadowde/keepr/commit/62f91406f0ba0faf51fbcf0a9b0aa4ca3ce4b272))
+- New engine: groups' existing sticker packs are found; before, the tray only knew packs made under a newer name ([542026d47](https://github.com/blackshadowde/keepr/commit/542026d473c034f3af1a5832c53048472e7b258d))
+
 ## 2026-12-29
 
 - New engine: a new group or space can have its picture right away ([d37d21ab0](https://github.com/blackshadowde/keepr/commit/d37d21ab0167d51bb9a3ddaee1d08f19e5b3e074))

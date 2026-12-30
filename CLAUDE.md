@@ -130,7 +130,7 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-30.
 
 - On `vibe-next` (2026-12-27), not built yet:
   - Tablets in the normal app: `vibe_panes.dart` (`VibePanes` the frame, used
@@ -255,7 +255,8 @@ Last updated: 2026-12-29.
     also with its screens closed (`CoreHold`); what's left is under "Step 6"
     in the doc. The Matrix side of calls (`core_calls.dart`) and a group's own
     page (`core_group.dart`, `core_laws.dart`) are in (2026-12-29), and what was
-    shared in a chat (`core_shared.dart`); see "Step 7"
+    shared in a chat (`core_shared.dart`), sticker packs (`core_packs.dart`,
+    2026-12-30) and a plan for moving people over; see "Step 7"
     and "Step 8, so far" there. Not in any build yet.
   - Quantum-safe never turned on for anyone before 2026-12-26: servers
     refused the keys (their state key began with "@"). Fixed on `vibe-next`

@@ -459,8 +459,65 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
   out.
 - [x] A picture for a new group or space, on the page that makes it
   (2026-12-29).
-- [ ] Making and changing sticker packs. Next.
+- [x] Making and changing sticker packs, yours and a group's (2026-12-30):
+  `lib/core/core_packs.dart`, `lib/vibe/home/core_packs_page.dart`,
+  `CoreAccount.packs`. The library only asked servers for packs under the new
+  name (`m.room.image_pack`); the patch adds the one everybody uses so far
+  (`im.ponies.room_emotes`). Changes go back under the name a pack had.
+  - Not there yet: emoji from packs inside a message's words (`:name:`), and
+    adding a sticker.ly pack from its link.
 - [ ] Delete group: built, only tried with made-up people.
+
+## Moving people over: the plan (2026-12-30, nothing of it is built)
+
+The aim: after an update Keepr opens as before, with every message readable,
+and nobody types a password if it can be helped. Today's store is never
+changed or deleted by the move, only read.
+
+**The one real choice: a new device or the same one.** The new library can't
+take over the old one's device keys. Transplanting them would need our own
+change deep in the library, and a mistake there breaks reading for others too.
+So the new engine signs in as a *new device*, today's vouches for it, and
+only then signs itself out. Others see no warning, as the new device is
+confirmed by the same person.
+
+1. **Sign in.** Today's Keepr asks the server for a one-time code
+   (`generateLoginToken`, as the QR sign-in does) and the new engine signs in
+   with it. Many servers have that switched off or ask for the password: then
+   the person signs in once more, on a page that says why.
+2. **Confirm.** Today's Keepr has the keys to confirm devices once unlocked:
+   it signs the new one, then hands over the secrets the new one asks for.
+   Not unlocked: the usual unlock page.
+3. **Message keys.** Read from the old store and written into a key file with
+   a random password, in the app's private folder, read in by the new engine
+   (`importRoomKeys`), deleted at once. Then both counts are compared: fewer
+   on the new side stops the move. This is needed even with a key backup, as
+   some keys may never have got there.
+4. **What's only on the phone.**
+   - Settings, hidden and starred messages, themes, fonts, sounds: both
+     engines read the same ones already. Nothing to do.
+   - Drafts: `draft_<chat>`, plain words. To read by the new text box.
+   - Archived chats: from Keepr's own mark to the one the new home uses.
+   - Messages still waiting: sent by today's Keepr before the move; if that
+     doesn't work within a minute, the move waits for the next start.
+   - Quantum-safe keys: stay in the same place; the new device needs a pair of
+     its own, and the others' Keepr has to see it first.
+5. **Switch.** Notifications move to the new device (`pushTo`), then the old
+   one's end. A mark says the new engine is the one to start.
+6. **Afterwards.** Today's device is signed out only after a week without
+   trouble, its store deleted two releases later. Until then "Go back" is
+   possible: the mark is all that changes.
+
+**If it stops half way** (no connection, phone off): each step is marked when
+done and safe to do twice. Until step 5 today's Keepr goes on as if nothing
+had happened.
+
+**How it's tried, in this order:** a made-up old store on the test server
+(both libraries run there); a copy of the owner's test account on his phone,
+never his main one; a few people in a beta; then everyone.
+
+**For the owner to decide:** whether signing in once more is fine where the
+server gives no code, and who tries the beta.
 
 ## Tablets, as built (2026-12-26)
 
@@ -489,5 +546,5 @@ Nothing dropped. From the home and the chat, moved to a later step:
 - From the home: the swipe left opens the last chat once you let go; it doesn't
   follow the finger yet.
 - Step 7: call cards.
-- Step 8: voice channels, the archive's old mark, making and changing sticker
-  packs (sending them works).
+- Step 8: voice channels, the archive's old mark, emoji from packs inside a
+  message's words, sticker.ly links.
