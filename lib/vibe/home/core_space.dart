@@ -164,33 +164,62 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
 
   Future<void> _newChannel() async {
     final text = TextEditingController();
+    var voice = false;
     final name = await showVibeDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New channel'),
-        content: TextField(
-          controller: text,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'channel-name'),
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, text.text),
-            child: const Text('Create'),
-          ),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, again) {
+          Widget kind(String words, IconData icon, bool talk) => Expanded(
+            child: ChoiceChip(
+              avatar: Icon(icon, size: 18),
+              label: Text(words),
+              selected: voice == talk,
+              showCheckmark: false,
+              onSelected: (_) => again(() => voice = talk),
+            ),
+          );
+          return AlertDialog(
+            title: const Text('New channel'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    kind('Text', vibeChannelIcon(), false),
+                    const SizedBox(width: 8),
+                    kind('Voice', vibeChannelIcon('', true), true),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: text,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: voice ? 'voice-chat' : 'channel-name',
+                  ),
+                  onSubmitted: (v) => Navigator.pop(ctx, v),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, text.text),
+                child: const Text('Create'),
+              ),
+            ],
+          );
+        },
       ),
     );
     text.dispose();
     if (name == null || name.trim().isEmpty || !mounted) return;
     if (await coreTry(
       context,
-      () => _account.newChannel(widget.space.id, name.trim()),
+      () => _account.newChannel(widget.space.id, name.trim(), voice: voice),
     )) {
       await _look();
     }
@@ -450,7 +479,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
             ),
           ),
         for (final r in rooms ?? const <CorePlaceRoom>[])
-          if (!VibeLock.isLocked(r.id)) _channel(r, mine[r.id]),
+          if (!r.voice && !VibeLock.isLocked(r.id)) _channel(r, mine[r.id]),
         VibeTreeRow(
           icon: Icons.add_rounded,
           label: 'Add existing group',
@@ -460,13 +489,29 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     );
   }
 
+  /// Channels for talking, below the others. None: no section.
+  Widget? _voices() {
+    final some = [
+      for (final r in _rooms ?? const <CorePlaceRoom>[])
+        if (r.voice && !VibeLock.isLocked(r.id)) r,
+    ];
+    if (some.isEmpty) return null;
+    final mine = {for (final c in _account.chats.all) c.id: c};
+    return VibeTreeSection(
+      title: 'Voice',
+      children: [for (final r in some) _channel(r, mine[r.id])],
+    );
+  }
+
   Widget _channel(CorePlaceRoom r, CoreChat? chat) {
     final cs = Theme.of(context).colorScheme;
     final inIt = chat != null && !chat.invited;
     final last = coreShow(chat?.last).text;
     return VibeTreeRow(
       key: ValueKey(r.id),
-      icon: r.space ? Icons.workspaces_rounded : vibeChannelIcon(r.name),
+      icon: r.space
+          ? Icons.workspaces_rounded
+          : vibeChannelIcon(r.name, r.voice),
       label: chat?.name ?? r.name,
       hint: inIt && last.isNotEmpty ? last : coreMembers(r.members),
       unread: chat?.unread ?? 0,

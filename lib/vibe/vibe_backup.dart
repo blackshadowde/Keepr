@@ -11,6 +11,7 @@ import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:flutter/foundation.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_settings_style.dart' show VibeSettingsStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -556,17 +557,18 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
           _Group(
             children: [
               ListTile(title: Text('Good to know', style: header)),
-              const ListTile(
+              ListTile(
                 title: Text(
                   '• Backups hold the text of your messages: who, when and what. '
                   'Photos, videos and files are not included.\n'
                   '• Without the password nobody can open a backup, not even '
                   'Keepr. If you forget it, that backup can\'t be opened.\n'
-                  '• Automatic backups go to Downloads/Keepr backups and stay '
-                  'there even if you uninstall Keepr. They run when you open Keepr.\n'
+                  '${widget.from != null ? '' : '• Automatic backups go to '
+                  'Downloads/Keepr backups and stay there even if you uninstall '
+                  'Keepr. They run when you open Keepr.\n'}'
                   '• Your encryption keys are backed up separately in '
                   'Encryption & Keys.',
-                  style: TextStyle(fontSize: 13.5, height: 1.4),
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
                 ),
               ),
             ],
@@ -584,11 +586,10 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2E2D32) : Colors.white,
+        color: VibeSettingsStyle.card(context),
         borderRadius: BorderRadius.circular(20),
       ),
       clipBehavior: Clip.antiAlias,

@@ -370,6 +370,12 @@ void main() {
       expect(rooms.single.id, general);
       expect(rooms.single.name, 'general');
       final second = await anna.newChannel(space, 'second');
+      // one for talking is told apart by everyone, and as private
+      final talk = await anna.newChannel(space, 'talk', voice: true);
+      final seen = await ben.lookInside(space);
+      expect({for (final r in seen) r.id: r.voice}[talk], isTrue);
+      expect({for (final r in seen) r.id: r.voice}[second], isFalse);
+      expect(await anna.encrypted(talk), isTrue);
       await until(
         'both channels',
         () => anna.inside.of(space).contains(second) ? true : null,
@@ -2196,15 +2202,15 @@ void main() {
         (r) => r['id'] == id,
       );
       expect(reading['part'], isNull);
-      final said = (reading['m'] as List).cast<Map>();
-      final texts = [for (final x in said) x['b']];
+      final lines = (reading['m'] as List).cast<Map>();
+      final texts = [for (final x in lines) x['b']];
       expect(texts, contains('Hello there'));
       expect(texts, contains('Only in the thread'));
       expect(texts, isNot(contains('Photo: Look at this')));
-      expect([for (final x in said) x['s']], contains(hari));
+      expect([for (final x in lines) x['s']], contains(hari));
       expect(
-        [for (final x in said) x['t'] as int],
-        orderedEquals([for (final x in said) x['t'] as int]..sort()),
+        [for (final x in lines) x['t'] as int],
+        orderedEquals([for (final x in lines) x['t'] as int]..sort()),
       );
 
       // typing, seen by, who people are

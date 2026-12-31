@@ -854,15 +854,43 @@ class CoreAccount
   });
 
   /// A channel in a space. In a private space it's encrypted and everyone in
-  /// the space can join; in a public one anyone can.
+  /// the space can join; in a public one anyone can. [voice]: for talking.
   Future<String> newChannel(
     String spaceId,
     String name, {
     List<String> people = const [],
+    bool voice = false,
   }) => _do(() async {
     final space = await _client.awaitRoomRemoteEcho(roomId: spaceId);
     final open = space.isPublic() ?? false;
-    final id = await _client.createRoom(
+    // the library can't say what a room is for
+    final id = voice
+        ? await _server.newRoom({
+            'name': name,
+            'creation_content': {'type': CorePlaceRoom.voiceType},
+            'preset': open ? 'public_chat' : 'private_chat',
+            'invite': people,
+            'initial_state': [
+              if (!open) ...[
+                {
+                  'type': 'm.room.encryption',
+                  'state_key': '',
+                  'content': {'algorithm': 'm.megolm.v1.aes-sha2'},
+                },
+                {
+                  'type': 'm.room.join_rules',
+                  'state_key': '',
+                  'content': {
+                    'join_rule': 'restricted',
+                    'allow': [
+                      {'type': 'm.room_membership', 'room_id': spaceId},
+                    ],
+                  },
+                },
+              ],
+            ],
+          })
+        : await _client.createRoom(
       request: rust.CreateRoomParameters(
         name: name,
         isEncrypted: !open,

@@ -18,6 +18,7 @@ import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/utils/string_color.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart' show BujjiSpot;
 import 'package:vibe/vibe/chat/core_big_files.dart';
+import 'package:vibe/vibe/chat/core_call.dart';
 import 'package:vibe/vibe/chat/core_link_preview.dart';
 import 'package:vibe/vibe/chat/core_map_card.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
@@ -31,6 +32,7 @@ import 'package:vibe/vibe/vibe_effects.dart';
 import 'package:vibe/vibe/vibe_entrance.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_call.dart' show VibeCall, VibeCallTile;
 import 'package:vibe/vibe/vibe_link_preview.dart' show VibeLinkPreview;
 import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_live_location.dart'
@@ -134,6 +136,7 @@ class CorePlaced {
 
   static bool inCard(CoreMessage m) =>
       m.extra[VibeLive.checkKey] is! Map &&
+      m.extra[VibeCall.key] is! Map &&
       CoreBigFiles.info(m) == null &&
       switch (m.words.kind) {
         CoreKind.text => !(m.html == null && coreOnlyEmoji(m.words.text)),
@@ -1060,6 +1063,22 @@ class CoreMessageRow extends StatelessWidget {
           context,
           host.account,
           VibeLive.geo(at.latitude, at.longitude),
+        ),
+      );
+    }
+    final call = m.extra[VibeCall.key];
+    if (call is Map<String, Object?> && kind == CoreKind.text) {
+      return VibeCallTile(
+        info: call,
+        id: m.id ?? '',
+        time: m.time,
+        onJoin: () => coreCall(
+          context,
+          host.account,
+          host.chat.id,
+          video: call['video'] == true,
+          url: '${call['url']}',
+          message: m.id,
         ),
       );
     }

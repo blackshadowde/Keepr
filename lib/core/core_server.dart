@@ -201,6 +201,14 @@ class CoreServer {
     return j;
   }
 
+  /// Makes a chat with everything set from the start; gives its id.
+  Future<String> newRoom(Map<String, Object?> how) async {
+    final (status, j) = await _ask('POST', ['v3', 'createRoom'], how);
+    final id = j['room_id'];
+    if (status != 200 || id is! String) throw problem(status, j);
+    return id;
+  }
+
   /// A one-time code that signs in another device, and how long it works.
   Future<({String code, Duration time})> code({String? password}) async {
     final j = await _proven(['v1', 'login', 'get_token'], const {}, password);

@@ -37,6 +37,8 @@ import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
+import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/vibe/chat/core_call.dart';
 import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/home/core_home.dart' show openCoreChat;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
@@ -1076,6 +1078,16 @@ class _CoreChatPageState extends State<CoreChatPage>
     final waiting = VibeSendLater.forRoom(id).length;
     final may = _room?.maySet(VibeDisappearing.type) ?? false;
     return [
+        if (_mayWrite && PlatformInfos.isMobile)
+          for (final video in const [false, true])
+            (
+              icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+              title: video ? 'Video call' : 'Voice call',
+              value: null,
+              onTap: () => unawaited(
+                coreCall(context, _account, id, video: video),
+              ),
+            ),
         if (!widget.chat.direct)
           (
             icon: Icons.group_rounded,

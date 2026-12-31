@@ -1135,6 +1135,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a call is a card: Join while it goes on', (tester) async {
+    const link =
+        'https://call.element.io/room/#/x?roomId=!r:x&password=secret';
+    CoreMessage call(String id, String who, Map<String, Object?> what) => _m(
+      id,
+      who,
+      text: 'Video call · join: $link',
+      extra: {'chat.keepr.call': what},
+      time: DateTime.now(),
+    );
+    await chat(
+      tester,
+      all: [
+        _m('w', _leo, text: 'Got a minute?', time: DateTime.now()),
+        call('k1', _leo, const {'url': link, 'video': false, 'ended': true}),
+        call('k2', _leo, const {'url': link, 'video': true}),
+      ],
+    );
+    await settle(tester);
+    expect(find.text('Voice call ended'), findsOneWidget);
+    expect(find.text('Video call'), findsOneWidget);
+    expect(find.text('Join'), findsOneWidget);
+    // the link has the call's key in it: it's never shown
+    expect(words('element.io'), findsNothing);
+    await shot(tester, 'm-call');
+    expect(tester.takeException(), isNull);
+  });
+
+  test("a call's message in the list has no link", () {
+    final s = coreShow((
+      kind: CoreKind.text,
+      text: 'Voice call · join: https://call.element.io/room/#/a?password=b',
+    ));
+    expect((s.icon, s.text), (Icons.call_rounded, 'Voice call'));
+    expect(
+      coreShow((kind: CoreKind.text, text: 'Video call ended')).text,
+      'Video call ended',
+    );
+    const own = 'Voice call at 8?';
+    expect(coreShow((kind: CoreKind.text, text: own)).icon, isNull);
+  });
+
   testWidgets('the day shows while scrolling', (tester) async {
     await chat(
       tester,

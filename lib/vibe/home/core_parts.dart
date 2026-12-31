@@ -60,10 +60,25 @@ Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
   }
 }
 
+/// A call's message without its link; null for any other words.
+({IconData? icon, String text})? _call(String words) {
+  final m = _callWords.firstMatch(words);
+  if (m == null) return null;
+  final video = m[1] == 'Video';
+  return (
+    icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+    text: '${m[1]} call${m[2] ?? ''}',
+  );
+}
+
+final _callWords = RegExp(
+  r'^(Video|Voice) call(?: · join: https://\S+|( ended))$',
+);
+
 /// What a message shows as: an icon for the kind, and its words.
 ({IconData? icon, String text}) coreShow(CoreWords? w) => switch (w?.kind) {
   null || CoreKind.notice || CoreKind.other => (icon: null, text: ''),
-  CoreKind.text => (icon: null, text: w!.text),
+  CoreKind.text => _call(w!.text) ?? (icon: null, text: w.text),
   CoreKind.photo => (icon: Icons.photo_rounded, text: 'Photo'),
   CoreKind.video => (icon: Icons.videocam_rounded, text: 'Video'),
   CoreKind.voice => (icon: Icons.mic_rounded, text: 'Voice message'),

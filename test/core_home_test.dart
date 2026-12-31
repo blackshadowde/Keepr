@@ -262,7 +262,20 @@ class _Tags extends Fake implements CoreTags {
   }
 }
 
+final channels = <String>[];
+
 class _Account extends Fake implements CoreAccount {
+  @override
+  Future<String> newChannel(
+    String spaceId,
+    String name, {
+    List<String> people = const [],
+    bool voice = false,
+  }) async {
+    channels.add('$name $voice');
+    return '!new';
+  }
+
   int taken = 640 << 20;
   (int, int)? limits;
   @override
@@ -454,6 +467,7 @@ class _Account extends Fake implements CoreAccount {
     CorePlaceRoom(id: '!news', name: 'announcements', members: 12, joined: true),
     CorePlaceRoom(id: '!help', name: 'help', members: 9),
     CorePlaceRoom(id: '!vip', name: 'team', members: 4, door: CoreDoor.ask),
+    CorePlaceRoom(id: '!talk', name: 'evening talk', joined: true, voice: true),
   ];
   @override
   Future<List<CorePerson>> members(String chatId) async => const [
@@ -746,7 +760,19 @@ void main() {
     expect(find.text('announcements'), findsOneWidget);
     expect(find.text('Join'), findsOneWidget);
     expect(find.text('Ask'), findsOneWidget);
+    expect(find.text('Voice'), findsOneWidget);
+    expect(find.text('evening talk'), findsOneWidget);
     await shot(tester, '4-space');
+    // a new one, for talking
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Voice'));
+    await settle(tester);
+    await shot(tester, '4-voice');
+    await tester.enterText(find.byType(TextField).last, 'late night');
+    await tester.tap(find.text('Create'));
+    await settle(tester);
+    expect(channels, ['late night true']);
     await tester.tap(find.text('Threads'));
     await settle(tester);
     expect(find.text('Who brings the snacks?'), findsOneWidget);

@@ -17,6 +17,10 @@ class CorePlaceRoom {
   final int members;
   final bool joined;
   final bool space;
+
+  /// A voice channel: a room made for calls, the kind other apps know too.
+  final bool voice;
+  static const voiceType = 'org.matrix.msc3417.call';
   final CoreDoor door;
 
   /// Servers that know it, for joining.
@@ -30,6 +34,7 @@ class CorePlaceRoom {
     this.members = 0,
     this.joined = false,
     this.space = false,
+    this.voice = false,
     this.door = CoreDoor.open,
     this.servers = const [],
   });
@@ -111,6 +116,11 @@ class CoreInside implements rust.SpaceServiceSpaceFiltersListener {
             members: r.numJoinedMembers,
             joined: r.state == rust.Membership.joined,
             space: r.roomType is rust.SpaceRoomType,
+            voice: switch (r.roomType) {
+              rust.CustomRoomType(:final value) =>
+                value == CorePlaceRoom.voiceType,
+              _ => false,
+            },
             door: switch (r.joinRule) {
               rust.KnockJoinRule() ||
               rust.KnockRestrictedJoinRule() => CoreDoor.ask,

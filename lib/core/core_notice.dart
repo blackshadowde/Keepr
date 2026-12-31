@@ -78,6 +78,11 @@ class CoreNotice {
       'm.rtc.notification' || 'org.matrix.msc4075.rtc.notification' =>
         // a group is told, one person's phone rings
         const {'ring', 'notification'}.contains(content['notification_type']),
+      // a call through a link, as Keepr sends it
+      'm.room.message' => switch (content['chat.keepr.call']) {
+        final Map<String, Object?> c => c['ended'] != true,
+        _ => false,
+      },
       _ => false,
     };
     final words = invite || call

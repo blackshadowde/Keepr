@@ -21,6 +21,24 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+/// The chat a call belongs to, whichever engine it's on.
+class VibeCallHost {
+  /// How the others see you in the call.
+  final String name;
+
+  /// Sends a message there as it is; gives its id.
+  final Future<String?> Function(Map<String, Object?> content) send;
+  const VibeCallHost({required this.name, required this.send});
+
+  VibeCallHost.room(Room room)
+    : this(
+        name: room
+            .unsafeGetUserFromMemoryOrFallback(room.client.userID!)
+            .calcDisplayname(),
+        send: room.sendEvent,
+      );
+}
+
 /// Voice and video calls inside Vibe, on Element Call (open source,
 /// MatrixRTC + LiveKit), shown full screen in the app.
 ///
@@ -35,7 +53,8 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 /// like a mirror (the other person always sees you the right way round),
 /// and voice calls switch the camera off before joining.
 abstract class VibeCall {
-  static const _key = 'chat.keepr.call';
+  /// Marks a call's message.
+  static const key = 'chat.keepr.call';
   static const _channel = MethodChannel('vibe/system');
 
   static String get server {
@@ -65,7 +84,7 @@ abstract class VibeCall {
 
   static Map<String, Object?>? info(Event e) {
     // also the old key (sent before the rename, or by the old version)
-    final v = e.content[_key] ?? e.content['chat.vibe.call'];
+    final v = e.content[key] ?? e.content['chat.vibe.call'];
     return v is Map ? Map<String, Object?>.from(v) : null;
   }
 
@@ -90,8 +109,17 @@ abstract class VibeCall {
       return openNative(context, room, video: video);
     }
     if (!context.mounted) return;
-    return _open(context, room, video: video);
+    return _open(context, VibeCallHost.room(room), video: video);
   }
+
+  /// Starts a call, or joins the one behind [url].
+  static Future<void> openAs(
+    BuildContext context,
+    VibeCallHost host, {
+    required bool video,
+    String? url,
+    String? callEventId,
+  }) => _open(context, host, video: video, url: url, callEventId: callEventId);
 
   /// Whether a server has a native call service, per account.
   static final Map<String, bool> _native = {};
@@ -170,11 +198,17 @@ abstract class VibeCall {
     String url, {
     required bool video,
     String? callEventId,
-  }) => _open(context, room, video: video, url: url, callEventId: callEventId);
+  }) => _open(
+    context,
+    VibeCallHost.room(room),
+    video: video,
+    url: url,
+    callEventId: callEventId,
+  );
 
   static Future<void> _open(
     BuildContext context,
-    Room room, {
+    VibeCallHost host, {
     required bool video,
     String? url,
     String? callEventId,
@@ -213,7 +247,7 @@ abstract class VibeCall {
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _VibeCallScreen(
-        room: room,
+        host: host,
         video: video,
         url: url,
         callEventId: callEventId,
@@ -227,32 +261,36 @@ abstract class VibeCall {
   }
 
   /// The caller's link is ready: tell the chat (this rings the others).
-  static Future<String?> _announce(Room room, String url, bool video) async {
+  static Future<String?> _announce(
+    VibeCallHost host,
+    String url,
+    bool video,
+  ) async {
     final data = {'url': url, 'server': server, 'video': video, 'e2ee': true};
-    return room.sendEvent({
+    return host.send({
       'msgtype': MessageTypes.Text,
       'body': '${video ? 'Video' : 'Voice'} call · join: $url',
-      _key: data,
+      key: data,
     });
   }
 
   /// The caller hangs up: the call message is edited to "ended" so the
   /// Join button disappears for everyone.
   static Future<void> _markEnded(
-    Room room,
+    VibeCallHost host,
     String eventId,
     String url,
     bool video,
   ) async {
     final body = '${video ? 'Video' : 'Voice'} call ended';
     try {
-      await room.sendEvent({
+      await host.send({
         'msgtype': MessageTypes.Text,
         'body': '* $body',
         'm.new_content': {
           'msgtype': MessageTypes.Text,
           'body': body,
-          _key: {'url': url, 'server': server, 'video': video, 'ended': true},
+          key: {'url': url, 'server': server, 'video': video, 'ended': true},
         },
         'm.relates_to': {'rel_type': 'm.replace', 'event_id': eventId},
       });
@@ -429,14 +467,45 @@ class VibeCallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = VibeCall.info(event)!;
-    final video = i['video'] == true;
+    return VibeCallTile(
+      info: i,
+      id: event.eventId,
+      time: event.originServerTs,
+      onJoin: () => VibeCall.join(
+        context,
+        event.room,
+        i['url'] as String? ?? '',
+        video: i['video'] == true,
+        callEventId: event.eventId,
+      ),
+    );
+  }
+}
+
+/// How the card looks, on either engine.
+class VibeCallTile extends StatelessWidget {
+  final Map<String, Object?> info;
+  final String id;
+  final DateTime time;
+  final VoidCallback onJoin;
+  const VibeCallTile({
+    required this.info,
+    required this.id,
+    required this.time,
+    required this.onJoin,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final video = info['video'] == true;
     final cs = Theme.of(context).colorScheme;
     return ValueListenableBuilder<Set<String>>(
       valueListenable: VibeCall.done,
       builder: (context, done, _) {
-        final live = !VibeCall.ended(event) &&
-            !done.contains(event.eventId) &&
-            DateTime.now().difference(event.originServerTs).inHours < 3;
+        final live = info['ended'] != true &&
+            !done.contains(id) &&
+            DateTime.now().difference(time).inHours < 3;
         return Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
@@ -472,13 +541,7 @@ class VibeCallCard extends StatelessWidget {
                     backgroundColor: const Color(0xFF23A55A),
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: () => VibeCall.join(
-                    context,
-                    event.room,
-                    i['url'] as String? ?? '',
-                    video: video,
-                    callEventId: event.eventId,
-                  ),
+                  onPressed: onJoin,
                   child: const Text('Join'),
                 ),
               ],
@@ -493,7 +556,7 @@ class VibeCallCard extends StatelessWidget {
 /// The call itself: Element Call, full screen. Vibe fills in the boring
 /// steps (call name, your name, "Join") so it feels like one tap.
 class _VibeCallScreen extends StatefulWidget {
-  final Room room;
+  final VibeCallHost host;
   final bool video;
 
   /// Call link to join; null = start a new call.
@@ -501,7 +564,7 @@ class _VibeCallScreen extends StatefulWidget {
   final String? callEventId;
   final VoidCallback onClosed;
   const _VibeCallScreen({
-    required this.room,
+    required this.host,
     required this.video,
     required this.onClosed,
     this.url,
@@ -585,10 +648,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
   void _minimize() => setState(() => _mini = true);
   void _expand() => setState(() => _mini = false);
 
-  String get _name {
-    final me = widget.room.client.userID!;
-    return widget.room.unsafeGetUserFromMemoryOrFallback(me).calcDisplayname();
-  }
+  String get _name => widget.host.name;
 
   void _inject() {
     final rnd = Random.secure();
@@ -694,7 +754,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
     final link = href.split('&lang=').first;
     _link = link;
     try {
-      _eventId = await VibeCall._announce(widget.room, link, widget.video);
+      _eventId = await VibeCall._announce(widget.host, link, widget.video);
     } catch (e) {
       Logs().w('Keepr call: could not post the call', e);
     }
@@ -715,7 +775,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
       VibeCall.done.value = {...VibeCall.done.value, id};
       final link = _link;
       if (link != null) {
-        VibeCall._markEnded(widget.room, id, link, widget.video);
+        VibeCall._markEnded(widget.host, id, link, widget.video);
       }
     }
     // stop camera and microphone right away
