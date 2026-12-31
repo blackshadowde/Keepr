@@ -165,54 +165,56 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
   Future<void> _newChannel() async {
     var typed = '';
     var voice = false;
+    Widget kinds(void Function(VoidCallback) again) {
+      Widget kind(String words, IconData icon, bool talk) => Expanded(
+        child: ChoiceChip(
+          avatar: Icon(icon, size: 18),
+          label: Text(words),
+          selected: voice == talk,
+          showCheckmark: false,
+          onSelected: (_) => again(() => voice = talk),
+        ),
+      );
+      return Row(
+        children: [
+          kind('Text', vibeChannelIcon(), false),
+          const SizedBox(width: 8),
+          kind('Voice', vibeChannelIcon('', true), true),
+        ],
+      );
+    }
+
     final name = await showVibeDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, again) {
-          Widget kind(String words, IconData icon, bool talk) => Expanded(
-            child: ChoiceChip(
-              avatar: Icon(icon, size: 18),
-              label: Text(words),
-              selected: voice == talk,
-              showCheckmark: false,
-              onSelected: (_) => again(() => voice = talk),
-            ),
-          );
-          return AlertDialog(
-            title: const Text('New channel'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    kind('Text', vibeChannelIcon(), false),
-                    const SizedBox(width: 8),
-                    kind('Voice', vibeChannelIcon('', true), true),
-                  ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('New channel'),
+        content: StatefulBuilder(
+          builder: (_, again) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              kinds(again),
+              const SizedBox(height: 12),
+              TextField(
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: voice ? 'voice-chat' : 'channel-name',
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: voice ? 'voice-chat' : 'channel-name',
-                  ),
-                  onChanged: (v) => typed = v,
-                  onSubmitted: (v) => Navigator.pop(ctx, v),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, typed),
-                child: const Text('Create'),
+                onChanged: (v) => typed = v,
+                onSubmitted: (v) => Navigator.pop(ctx, v),
               ),
             ],
-          );
-        },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, typed),
+            child: const Text('Create'),
+          ),
+        ],
       ),
     );
     if (name == null || name.trim().isEmpty || !mounted) return;

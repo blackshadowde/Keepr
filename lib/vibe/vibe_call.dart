@@ -539,6 +539,7 @@ class VibeCallTile extends StatelessWidget {
                 FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF23A55A),
+                    foregroundColor: Colors.white,
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: onJoin,
