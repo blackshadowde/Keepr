@@ -116,8 +116,10 @@ details).
 
 ## The next bundle (2026-12-31)
 
-- Version code 191, from `vibe-next`. Not tried: whether Google's reviewers can
-  connect now. The proxy is the likely cause, not a proven one.
+- Version code 192 (`keepr-play-3.1.192`), from `vibe-next`. Leave 191 in the
+  internal test: 192 also says what is wrong when a server can't be reached and
+  opens a server's own sign-in page by itself. Not tried: whether Google's
+  reviewers can connect now. The proxy is the likely cause, not a proven one.
 - **Nearby isn't in it** (`VibeNearby.supported`, and the workflow takes out its
   service and Bluetooth permissions): its `connectedDevice` service would need a
   declaration with a video. Add it in a later update.
