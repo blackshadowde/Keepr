@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
@@ -291,7 +292,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await run(tester, 900);
     await g.up();
-    await tester.tapAt(tester.getCenter(find.text('😂')));
+    await tester.tapAt(tester.getCenter(find.byWidgetPredicate(
+        (w) => w is VibeAnimatedEmoji && w.emoji == '😂',
+      )));
     await run(tester, 1200);
     expect(did, ['Copy', '😂']);
 
