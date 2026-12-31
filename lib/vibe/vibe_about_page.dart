@@ -11,7 +11,6 @@ import 'package:vibe/vibe/vibe_credits.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_welcome.dart';
 import 'package:vibe/vibe/vibe_whats_new.dart';
-import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_smooth.dart';
