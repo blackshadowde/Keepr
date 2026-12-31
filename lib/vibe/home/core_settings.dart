@@ -15,6 +15,7 @@ import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_security.dart';
+import 'package:vibe/vibe/home/core_storage.dart';
 import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/vibe_about_page.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
@@ -52,6 +53,9 @@ class CoreSettingsList extends StatelessWidget {
   Future<void> _search(BuildContext context) async {
     final BujjiSetting? s = await VibeSettingsSearch.open(context);
     if (s == null || !context.mounted) return;
+    if (s.name == 'Storage & cache') {
+      return CoreStoragePage.open(context, account);
+    }
     if (s.open case final open?) return open(context);
     final (id, page) = switch (s.route?.replaceFirst('/rooms/settings/', '')) {
       'devices' => ('devices', (BuildContext _) => CoreDevicesPage(account: account)),
@@ -198,6 +202,12 @@ class CoreSettingsList extends StatelessWidget {
               'Chats',
               'chats',
               (_) => const CoreChatSettingsPage(),
+            ),
+            row(
+              Icons.sd_storage_rounded,
+              'Storage',
+              'storage',
+              (_) => CoreStoragePage(account: account),
             ),
             row(
               Icons.emoji_emotions_outlined,

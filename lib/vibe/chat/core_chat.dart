@@ -37,6 +37,7 @@ import 'package:vibe/vibe/chat/core_typing.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
+import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/home/core_home.dart' show openCoreChat;
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/home/core_group.dart';
@@ -271,6 +272,15 @@ class _CoreChatPageState extends State<CoreChatPage>
   CoreAccount get _account => widget.account;
   CoreMessages? get _shown => _old ?? _live;
   bool get _inThread => widget.thread != null;
+
+  /// A chat of its own, not a thread: it can dock.
+  bool get _docks => !_inThread && widget.onClose == null;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_docks) CoreDock.here(this, widget.chat.id, ModalRoute.of(context));
+  }
 
   @override
   void initState() {
@@ -1173,6 +1183,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     CoreChatSettingsPage.changed.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     CoreNotices.gone(this);
+    CoreDock.gone(this);
     _unlit?.cancel();
     _clock?.cancel();
     for (final h in _heard) {
@@ -1290,7 +1301,14 @@ class _CoreChatPageState extends State<CoreChatPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    onPopInvokedWithResult: (gone, _) {
+      if (gone && _docks) CoreDock.closed(this, widget.chat.id);
+    },
+    child: _framed(context),
+  );
+
+  Widget _framed(BuildContext context) {
     final panes = _panes = CorePanes.of(context);
     if (panes == null || widget.onClose != null) {
       return CallbackShortcuts(
@@ -1507,7 +1525,14 @@ class _CoreChatPageState extends State<CoreChatPage>
                   ],
                 ),
               ),
-              _column(pane, _box(context)),
+              _column(
+                pane,
+                CoreDockEdge(
+                  account: _account,
+                  on: _docks && !_wide,
+                  child: _box(context),
+                ),
+              ),
             ],
           ),
           Positioned(

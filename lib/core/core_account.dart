@@ -1400,6 +1400,60 @@ class CoreAccount
           );
   });
 
+  /// What this account takes on the phone, in bytes: opened media, and
+  /// everything else (messages, keys, chats).
+  Future<({int media, int rest})> stored() => _do(() async {
+    final s = await _client.getStoreSizes();
+    return (
+      media: s.mediaStore ?? 0,
+      rest:
+          (s.cryptoStore ?? 0) +
+          (s.stateStore ?? 0) +
+          (s.eventCacheStore ?? 0),
+    );
+  });
+
+  /// How much opened media stays on the phone, and for how long; 0 is no
+  /// limit. The library has limits of its own (400 MB, 60 days) until this is
+  /// called. What's over the limits goes once a day, or [now].
+  Future<void> keepMedia({
+    required int megabytes,
+    required int days,
+    bool now = false,
+  }) => _do(() async {
+    base.MediaRetentionPolicy limits(Duration often) =>
+        base.MediaRetentionPolicy(
+          maxCacheSize: megabytes <= 0 ? null : megabytes << 20,
+          maxFileSize: 100 << 20,
+          lastAccessExpiry: days <= 0 ? null : Duration(days: days),
+          cleanupFrequency: often,
+        );
+    // it cleans up when it's told the limits, if it's time to
+    if (now) {
+      await _client.setMediaRetentionPolicy(policy: limits(Duration.zero));
+    }
+    await _client.setMediaRetentionPolicy(
+      policy: limits(const Duration(days: 1)),
+    );
+  });
+
+  /// Opened media goes; it loads again when it's shown. Set the limits again
+  /// afterwards ([keepMedia]).
+  Future<void> emptyMedia() => _do(() async {
+    await _client.setMediaRetentionPolicy(
+      policy: base.MediaRetentionPolicy(
+        maxCacheSize: 0,
+        cleanupFrequency: Duration.zero,
+      ),
+    );
+    // that happens on the side: wait until it's done
+    for (var i = 0; i < 60; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      final size = (await _client.getStoreSizes()).mediaStore ?? 0;
+      if (size < 1 << 19) break;
+    }
+  });
+
   /// The file of a message that was looked up by itself ([look]).
   Future<Uint8List> fileOf(Map<String, Object?> content) => _do(() {
     final locked = content['file'];

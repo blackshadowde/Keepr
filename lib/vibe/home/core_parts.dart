@@ -182,6 +182,9 @@ class CorePicture extends StatefulWidget {
     super.key,
   });
 
+  /// The pictures kept for scrolling go; they load again when shown.
+  static void forget() => _CorePictureState._kept.clear();
+
   @override
   State<CorePicture> createState() => _CorePictureState();
 }

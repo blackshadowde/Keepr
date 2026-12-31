@@ -36,6 +36,7 @@ import 'package:vibe/core/core_words.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
+import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/chat/core_chat_top.dart';
 import 'package:vibe/vibe/chat/core_media.dart' show CoreStill;
 import 'package:vibe/vibe/chat/core_message_row.dart';
@@ -1046,6 +1047,91 @@ void main() {
     await tester.dragFrom(const Offset(350, 700), const Offset(-200, 0));
     await settle(tester);
     expect(find.byType(CoreChatPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the last chat follows the finger, and goes back down', (
+    tester,
+  ) async {
+    await tablet(tester, const Size(420, 900));
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Back').first);
+    await settle(tester);
+    final finger = await tester.startGesture(const Offset(380, 700));
+    await finger.moveBy(const Offset(-30, 0));
+    await finger.moveBy(const Offset(-105, 0));
+    await tester.pump();
+    await tester.pump();
+    final page = find.byType(CoreChatPage);
+    expect(page, findsOneWidget);
+    final at = tester.getTopLeft(page).dy;
+    expect(at, inInclusiveRange(550, 800));
+    await shot(tester, 'd0-finger');
+    await finger.moveBy(const Offset(-42, 0));
+    await tester.pump();
+    expect(tester.getTopLeft(page).dy, closeTo(at - 90, 2));
+    // back to where it began: it isn't opened
+    await finger.moveBy(const Offset(120, 0));
+    await tester.pump(const Duration(milliseconds: 600));
+    await finger.up();
+    await settle(tester);
+    expect(page, findsNothing);
+    // far enough: it's a page like any other, and closes like one
+    await tester.dragFrom(const Offset(390, 700), const Offset(-300, 0));
+    await settle(tester);
+    expect(tester.getTopLeft(page), Offset.zero);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Back').first);
+    await settle(tester);
+    expect(page, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the chat you leave docks', (tester) async {
+    CoreDock.close();
+    addTearDown(CoreDock.close);
+    final account = await tablet(tester, const Size(420, 900));
+    final page = find.byType(CoreChatPage);
+    final strip = find.byType(CoreDockStrip);
+    Finder of(String name) => find
+        .byWidgetPredicate((w) => w is CoreDockStrip && w.chat.name == name)
+        .hitTestable();
+    await tester.tap(row('Sunday walk'));
+    await settle(tester);
+    // pulled down by its top it closes and waits on the home
+    await tester.dragFrom(const Offset(210, 30), const Offset(0, 600));
+    await settle(tester);
+    expect(page, findsNothing);
+    expect(CoreDock.docked.value, account.chats.all.first.id);
+    expect(strip, findsOneWidget);
+    await shot(tester, 'd1-home');
+
+    // in another chat it's under the text box
+    await tester.tap(row('Meera'));
+    await settle(tester);
+    expect(strip.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await shot(tester, 'd2-chat');
+
+    // tapped, the two change places
+    await tester.tap(strip.hitTestable());
+    await settle(tester);
+    expect(of('Meera'), findsOneWidget);
+    await tester.tap(of('Meera'));
+    await settle(tester);
+    // that chat was still open below: no second page of it
+    expect(find.byType(CoreChatPage, skipOffstage: false), findsOneWidget);
+    expect(of('Sunday walk'), findsOneWidget);
+
+    // put away
+    await tester.tap(find.byTooltip('Put away').hitTestable());
+    await settle(tester);
+    expect(strip, findsNothing);
+    // and closing a chat the usual way docks nothing
+    await tester.tap(find.byTooltip('Back').first);
+    await settle(tester);
+    expect(CoreDock.docked.value, isNull);
     expect(tester.takeException(), isNull);
   });
 

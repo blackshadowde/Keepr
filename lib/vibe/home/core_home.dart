@@ -10,6 +10,7 @@ import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
+import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
 import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
@@ -31,19 +32,34 @@ import 'package:vibe/vibe/vibe_live_map.dart' show VibeLiveBar;
 import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_swipe.dart';
 
 /// Opens a chat; a locked one asks for the phone's unlock first.
 void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) {
   _last[account.id] = chat.id;
+  if (!(CorePanes.of(context)?.wide ?? false) && CoreDock.go(context, chat.id)) {
+    return;
+  }
   openCorePage(
     context,
-    (_) => VibeLockGate(
-      roomId: chat.id,
-      child: CoreChatPage(account: account, chat: chat),
-    ),
+    (_) => _chatPage(account, chat),
     id: chat.id,
     full: true,
   );
+}
+
+Widget _chatPage(CoreAccount account, CoreChat chat) => VibeLockGate(
+  roomId: chat.id,
+  child: CoreChatPage(account: account, chat: chat),
+);
+
+/// A chat that came up under a finger: it's in place already, and closes like
+/// any other.
+class _InPlace extends MaterialPageRoute<void> {
+  _InPlace({required super.builder});
+
+  @override
+  Duration get transitionDuration => Duration.zero;
 }
 
 /// The chat each account had open last: swiping left on the home opens it
@@ -92,7 +108,8 @@ class VibeCoreHome extends StatefulWidget {
   State<VibeCoreHome> createState() => _VibeCoreHomeState();
 }
 
-class _VibeCoreHomeState extends State<VibeCoreHome> {
+class _VibeCoreHomeState extends State<VibeCoreHome>
+    with SingleTickerProviderStateMixin {
   /// How far the list has scrolled: the big title moves into the bar.
   final _lift = ValueNotifier<double>(0);
   final _words = TextEditingController();
@@ -138,6 +155,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
     if (CoreNotices.opener == _fromNotice) CoreNotices.opener = null;
     VibeLock.changes.removeListener(_redraw);
     VibeHomeFilters.changes.removeListener(_onFilters);
+    _coming?.remove();
+    _coming?.dispose();
+    _rise.dispose();
     _lift.dispose();
     _words.dispose();
     super.dispose();
@@ -177,21 +197,75 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
     unawaited(openCoreChatId(context, _account, id));
   }
 
-  double _pulled = 0;
+  // ---- swiping left: the chat you had open last comes up with the finger ----
 
-  /// Swiped left far or fast enough: the chat you had open last.
-  void _pull(DragEndDetails d) {
-    final far = _pulled < -70 && (d.primaryVelocity ?? 0) <= 0;
-    final fast = _pulled < -20 && (d.primaryVelocity ?? 0) < -500;
-    _pulled = 0;
-    // beside the list it's open already
-    if (!(far || fast) || (CorePanes.of(context)?.wide ?? false)) return;
+  /// How far up it is.
+  late final _rise = AnimationController(vsync: this);
+
+  /// It lies over the home until it's in place; then it's a page like any
+  /// other. (A page opened while a finger is down would lose the finger.)
+  OverlayEntry? _coming;
+  bool _pulling = false;
+  CoreChat? _next;
+  Widget? _nextPage;
+
+  CoreChat? _lastChat() {
     final id = _last[_account.id];
     // a chat that was locked since stays behind the title
-    if (id == null || VibeLock.isLocked(id)) return;
-    for (final c in _account.chats.all) {
-      if (c.id == id && !c.invited) return _open(c);
+    if (id == null || VibeLock.isLocked(id)) return null;
+    return _account.chats.all
+        .where((c) => c.id == id && !c.invited)
+        .firstOrNull;
+  }
+
+  void _pull(DragUpdateDetails d) {
+    final by = -d.delta.dx / MediaQuery.sizeOf(context).width;
+    if (_pulling) {
+      _rise.value += by;
+      return;
     }
+    // beside the list it's open already
+    if (by <= 0 || _coming != null || (CorePanes.of(context)?.wide ?? false)) {
+      return;
+    }
+    final chat = _next = _lastChat();
+    if (chat == null) return;
+    _pulling = true;
+    final page = _nextPage = KeyedSubtree(
+      key: GlobalKey(),
+      child: _chatPage(_account, chat),
+    );
+    final coming = _coming = OverlayEntry(
+      builder: (_) => AnimatedBuilder(
+        animation: _rise,
+        builder: (_, child) => VibeRising(t: _rise.value, child: child!),
+        child: VibePageLight(child: page),
+      ),
+    );
+    Overlay.of(context).insert(coming);
+    _rise.value = by;
+  }
+
+  /// Let go: on up when it's far or fast enough, else back down.
+  Future<void> _let(double speed) async {
+    final coming = _coming, page = _nextPage;
+    if (!_pulling || coming == null || page == null) return;
+    _pulling = false;
+    final up = speed < -500 || (_rise.value > .35 && speed < 500);
+    final width = MediaQuery.sizeOf(context).width;
+    await _rise.animateWith(
+      vibeSpringFrom(_rise.value, up ? 1 : 0, -speed / width),
+    );
+    if (!mounted) return;
+    if (up) {
+      if (CoreDock.docked.value == _next?.id) CoreDock.close();
+      unawaited(Navigator.of(context).push(_InPlace(builder: (_) => page)));
+    }
+    coming
+      ..remove()
+      ..dispose();
+    _coming = _nextPage = null;
+    _rise.value = 0;
   }
 
   void _openSpace(CoreChat space) =>
@@ -241,8 +315,15 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
   Widget? _drawn;
   ThemeData? _drawnIn;
 
+  // it steps back a little while the last chat comes up over it
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _rise,
+    builder: (_, child) => VibeSteppedBack(t: _rise.value, child: child!),
+    child: _still(context),
+  );
+
+  Widget _still(BuildContext context) {
     final theme = Theme.of(context);
     final drawn = _drawn;
     final front = ModalRoute.isCurrentOf(context) ?? true;
@@ -296,9 +377,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         maxScaleFactor: 1,
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: (_) => _pulled = 0,
-          onHorizontalDragUpdate: (d) => _pulled += d.delta.dx,
-          onHorizontalDragEnd: _pull,
+          onHorizontalDragUpdate: _pull,
+          onHorizontalDragEnd: (d) => unawaited(_let(d.primaryVelocity ?? 0)),
+          onHorizontalDragCancel: () => unawaited(_let(0)),
           child: SafeArea(
           bottom: false,
           child: Column(
@@ -364,6 +445,8 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
                         ),
                       ),
               ),
+              // the chat you left, one tap away
+              CoreDockEdge(account: _account, on: !(panes?.wide ?? false)),
             ],
           ),
         ),

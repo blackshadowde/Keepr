@@ -10,6 +10,7 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_upkeep.dart';
+import 'package:vibe/vibe/home/core_storage.dart';
 import 'package:vibe/vibe/vibe_connections.dart';
 import 'package:vibe/vibe/vibe_direct.dart';
 import 'package:vibe/vibe/vibe_ntfy.dart';
@@ -146,6 +147,7 @@ class CoreHold {
               .contains(p),
           _ => true,
         };
+    unawaited(CoreStorage.apply(account));
     _upkeep = CoreUpkeep(account);
     _notices = CoreNotices(account);
     // the song you're playing goes out with this account too

@@ -1986,6 +1986,41 @@ void main() {
       expect(sent.words.kind, CoreKind.photo);
       await shown('it is hidden', sent.id!, (x) => x.hidden);
       expect(await gita.media(sent.media!), png);
+
+      // what opened media takes on the phone, and emptying it
+      final big = Uint8List.fromList(
+        List.generate(3 << 20, (i) => (i * 7919) >> 3 & 255),
+      );
+      await gita.keepMedia(megabytes: 0, days: 0);
+      await m.sendFile(
+        CoreOutgoing(
+          name: 'big.bin',
+          mime: 'application/octet-stream',
+          size: big.length,
+          bytes: big,
+        ),
+      );
+      final large = await until(
+        'the big file',
+        () => m.all
+            .where((x) => x.media?.name == 'big.bin' && x.id != null)
+            .firstOrNull,
+      );
+      expect(await gita.media(large.media!), big);
+      expect((await gita.stored()).media, greaterThan(2 << 20));
+      await gita.emptyMedia();
+      expect((await gita.stored()).media, lessThan(1 << 20));
+      expect((await gita.stored()).rest, greaterThan(0));
+      await gita.keepMedia(megabytes: 0, days: 0);
+      expect(await gita.media(large.media!), big);
+      // over the limit it goes at once
+      await gita.keepMedia(megabytes: 1, days: 0, now: true);
+      for (var i = 0; i < 40; i++) {
+        if ((await gita.stored()).media < 2 << 20) break;
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      expect((await gita.stored()).media, lessThan(2 << 20));
+      await gita.keepMedia(megabytes: 0, days: 0);
       await m.sendFile(
         CoreOutgoing(
           name: 'voice.ogg',

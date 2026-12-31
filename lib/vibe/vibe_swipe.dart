@@ -16,6 +16,9 @@ abstract class VibeSwipe {
   static bool pending = false;
   static void Function(PageRoute<dynamic> route)? onRoute;
 
+  /// True while a page closes because it was pulled down by its top.
+  static bool pulled = false;
+
   static void reset() {
     pending = false;
     onRoute = null;
@@ -297,7 +300,9 @@ class _VibeBackSwipeState<T> extends State<_VibeBackSwipe<T>> {
     if (forward) {
       c.animateWith(vibeSpringFrom(c.value, 1.0, velocity));
     } else {
+      VibeSwipe.pulled = _pull;
       nav.pop();
+      VibeSwipe.pulled = false;
       c.animateBackWith(vibeSpringFrom(c.value, 0.0, velocity));
     }
     if (c.isAnimating) {

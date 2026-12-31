@@ -118,7 +118,7 @@ class _WallPictureState extends State<_WallPicture> {
 }
 
 /// One of a few: gives back what was tapped.
-Future<String?> _pick(
+Future<String?> corePick(
   BuildContext context,
   String title,
   Map<String, String> some,
@@ -182,7 +182,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
   }
 
   Future<void> _their() async {
-    final to = await _pick(
+    final to = await corePick(
       context,
       'Their messages',
       _theirs,
@@ -304,6 +304,16 @@ class _CoreStylePageState extends State<CoreStylePage> {
         const SizedBox(height: 10),
         VibeCard(
           children: [
+            on(
+              Icons.vertical_align_bottom_rounded,
+              'Keep the chat you leave docked',
+              AppSettings.vibeChatDock,
+            ),
+            on(
+              Icons.animation_rounded,
+              'Start-up animation',
+              AppSettings.vibeBootIntro,
+            ),
             on(
               Icons.vibration_rounded,
               'Haptic feedback',
@@ -429,7 +439,7 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
                 title: 'What it does',
                 value: _twice[does] ?? _twice['react'],
                 onTap: () async {
-                  final to = await _pick(context, 'Double tap', _twice, does);
+                  final to = await corePick(context, 'Double tap', _twice, does);
                   if (to == null) return;
                   await AppSettings.doubleTapAction.setItem(to);
                   if (mounted) setState(() {});

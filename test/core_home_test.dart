@@ -263,6 +263,19 @@ class _Tags extends Fake implements CoreTags {
 }
 
 class _Account extends Fake implements CoreAccount {
+  int media = 640 << 20;
+  (int, int)? limits;
+  @override
+  Future<({int media, int rest})> stored() async =>
+      (media: media, rest: 48 << 20);
+  @override
+  Future<void> keepMedia({
+    required int megabytes,
+    required int days,
+    bool now = false,
+  }) async => limits = (megabytes, days);
+  @override
+  Future<void> emptyMedia() async => media = 0;
   @override
   late final CoreOnline online = CoreOnline(
     (person) async => there[person],
@@ -1229,6 +1242,28 @@ void main() {
     // whatever was still fading or saving
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('storage: limits, and emptying it', (tester) async {
+    final account = await home(tester);
+    addTearDown(() async {
+      await AppSettings.vibeCacheLimitMb.setItem(0);
+    });
+    await settle(tester);
+    await toSetting(tester, 'Storage');
+    await settle(tester);
+    expect(find.text('640 MB'), findsOneWidget);
+    await shot(tester, 'z1-storage');
+    await tester.tap(find.text('At most'));
+    await settle(tester);
+    await tester.tap(find.text('5 GB'));
+    await settle(tester);
+    expect(account.limits, (5 * 1024, 0));
+    expect(find.text('5 GB'), findsOneWidget);
+    await tester.tap(find.text('Clear photos, videos and files'));
+    await settle(tester);
+    expect(find.text('640 MB'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('stickers: name one, hide a pack, delete one', (tester) async {
