@@ -545,7 +545,15 @@ class _CoreCallPageState extends State<CoreCallPage> {
         ? main == null
               ? _middle(cs)
               : _face(main, label: false)
-        : SafeArea(
+        // always as big as the screen: while the window grows or shrinks it's
+        // only cut
+        : OverflowBox(
+            alignment: Alignment.topCenter,
+            minWidth: mq.size.width,
+            maxWidth: mq.size.width,
+            minHeight: mq.size.height,
+            maxHeight: mq.size.height,
+            child: SafeArea(
             child: Column(
               children: [
                 Padding(
@@ -597,6 +605,7 @@ class _CoreCallPageState extends State<CoreCallPage> {
                 ),
                 Padding(padding: const EdgeInsets.all(12), child: _bar(cs)),
               ],
+            ),
             ),
           );
     return BackButtonListener(

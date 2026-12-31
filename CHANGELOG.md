@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- New engine: calls through your server have their own page: everybody's picture, a small window while you go on chatting, the other camera, and Join in the chat while a call goes on. Off until it's switched on in Settings > Chats ([bd9d2028f](https://github.com/blackshadowde/keepr/commit/bd9d2028f9c366a4935520d2043f565c1ba58ecb))
 - New engine: a chat shows the other person's time also when it's the same as yours, and their status in the bubble under the header (a switch in Customisation) ([e77e54cb7](https://github.com/blackshadowde/keepr/commit/e77e54cb785bd6842ef1c600051644cfc7286f4f))
 - New engine: statuses and group tags reach people whose devices weren't known yet, and are tried again when they couldn't be sent ([e77e54cb7](https://github.com/blackshadowde/keepr/commit/e77e54cb785bd6842ef1c600051644cfc7286f4f))
 - New engine: Backups are in Settings: every chat's words, threads too, in one file locked with a password, and opening one. It says when a chat couldn't be read to its start ([3b3f932b2](https://github.com/blackshadowde/keepr/commit/3b3f932b23694bbab0d91bcf4307cc226d8d27e7))
