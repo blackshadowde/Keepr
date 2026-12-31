@@ -118,6 +118,8 @@ enum AppSettings<T> {
   // strong the light behind the pages is, in percent
   vibeSeeThrough<int>('chat.keepr.see_through', 70),
   vibePageLight<int>('chat.keepr.page_light', 70),
+  // how much of the theme's colour is in pages and cards, in percent
+  vibePageColour<int>('chat.keepr.page_colour', 100),
   // smoothness checks (About): frame timing graph, smooth touch
   vibeFrameGraph<bool>('chat.keepr.frame_graph', false),
   vibeSmoothTouch<bool>('chat.keepr.smooth_touch', false),

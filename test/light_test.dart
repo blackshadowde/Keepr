@@ -42,6 +42,28 @@ void main() {
     );
   });
 
+  test('the theme colour goes into pages, but not into pure black', () {
+    final cs = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF7A5CC0),
+      brightness: Brightness.dark,
+    ).copyWith(surface: _page);
+    const light = VibeLight(colour: 1);
+    final t = light.tint(cs);
+    expect(t.surface.b, greaterThan(cs.surface.b));
+    expect(t.onSurface, cs.onSurface);
+    expect(
+      light.tint(cs.copyWith(surface: Colors.black)).surface,
+      Colors.black,
+    );
+    expect(VibeLight.off.tint(cs), cs);
+    // words stay easy to read on every card
+    for (final c in [t.surface, t.surfaceContainer, t.surfaceContainerHighest]) {
+      final a = cs.onSurfaceVariant.computeLuminance();
+      final b = c.computeLuminance();
+      expect((a + .05) / (b + .05), greaterThan(4.5));
+    }
+  });
+
   testWidgets('pages are clear over the light, questions are not', (
     tester,
   ) async {
