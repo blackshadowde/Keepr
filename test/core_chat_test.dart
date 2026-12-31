@@ -193,6 +193,8 @@ class _Keys extends Fake implements CoreKeys {
   @override
   bool get locked => false;
   @override
+  CoreRecovery get recovery => CoreRecovery.ready;
+  @override
   Stream<void> get changes => const Stream.empty();
 }
 

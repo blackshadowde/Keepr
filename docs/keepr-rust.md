@@ -471,6 +471,24 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
   Chats settings only show what the new chats follow.
 - [x] Delete group (`CoreAccount.endGroup`, 2026-12-30, on a real server).
 
+## Tried by the owner (2026-12-31, 3.1.190)
+
+Ready in 76 ms (today's engine 686 ms), 7 MB of memory, encrypting and reading
+fine. What he found, and what changed since:
+
+- **The app's own look was missing** where it was a stopgap: the dots open your
+  profile again (with your Keepr ID and Settings on it), and Settings is
+  today's page (`core_settings.dart`, phone and tablet).
+- **Small stutters.** Three things were drawn far too often:
+  - The chat built every row again with each tick or message. `_body` in
+    `core_chat.dart` keeps the rows; `CorePlaced.same` says which changed.
+    Whatever isn't a message (settings, names, group tags) empties `_built`.
+  - `CoreMessages._work` made opened and answering messages anew each time,
+    decrypting the quantum-safe ones again. They're kept (`_kept`).
+  - The home was drawn again under an open chat. Now it rests (`_drawn`).
+  Not measured on a phone yet: About, five taps on the version, Frame timing
+  graph.
+
 ## Moving people over: the plan (2026-12-30, nothing of it is built)
 
 The aim: after an update Keepr opens as before, with every message readable,
