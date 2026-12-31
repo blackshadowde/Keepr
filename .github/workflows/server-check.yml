@@ -2,21 +2,23 @@ name: Server check
 on: { push: { branches: [server-check] } }
 permissions: { contents: read }
 jobs:
-  check:
+  android:
     runs-on: ubuntu-24.04
+    strategy: { fail-fast: false, matrix: { api: [29, 33, 35] } }
     steps:
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift || true
       - uses: actions/checkout@v4
-      - name: Plain requests
-        run: |
-          for s in matrix.org unredacted.org matrix.unredacted.org 4d2.org tchncs.de mozilla.org envs.net nope.chat; do
-            echo "=== $s"
-            curl -s -m 20 -w ' [%{http_code}]\n' https://$s/.well-known/matrix/client | cut -c1-300 | tr '\n' ' '; echo
-            b=$(curl -s -m 20 https://$s/.well-known/matrix/client | python3 -c "import json,sys;print(json.load(sys.stdin)['m.homeserver']['base_url'].rstrip('/'))" 2>/dev/null || echo https://$s)
-            for p in client/versions client/v3/login client/v1/auth_metadata client/unstable/org.matrix.msc2965/auth_metadata; do
-              echo "-- $b/$p"; curl -s -m 20 -A 'Dart/3.10 (dart:io)' -w ' [%{http_code}]\n' $b/_matrix/$p | cut -c1-420 | tr '\n' ' '; echo; done
-          done
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
         with: { flutter-version-file: .tool_versions.yaml, cache: true }
-      - run: flutter pub get > /dev/null
-      - name: With Keepr's library
-        run: flutter test test/servers_test.dart -r expanded || true
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          keytool -genkeypair -keystore android/test.jks -alias test -storepass testtest -keypass testtest -keyalg RSA -validity 2 -dname CN=test
+          printf 'storePassword=testtest\nkeyPassword=testtest\nkeyAlias=test\nstoreFile=../test.jks\n' > android/key.properties
+          flutter pub get > /dev/null
+          flutter build apk --release --target-platform android-x64 -t tools/sc/main.dart
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: '${{ matrix.api }}', target: google_apis, arch: x86_64, disable-animations: true, script: bash tools/sc/run.sh }
