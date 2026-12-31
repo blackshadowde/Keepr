@@ -155,6 +155,21 @@ jobs:
             if grep -q "$P" "$M"; then echo "::error::$P still there"; exit 1; fi
           done
           echo "removed READ_MEDIA_IMAGES and READ_MEDIA_VIDEO"
+          # Nearby isn't in the Play version yet (its Bluetooth service needs a
+          # declaration with a video): no service, no Bluetooth permissions.
+          python3 - "$M" <<'PYEOF'
+          import re, sys
+          p = sys.argv[1]
+          s = open(p).read()
+          s, n = re.subn(r'\n[^\n]*<service android:name="app\.keepr\.chat\.nearby\.NearbyService"[^>]*/>', '', s)
+          assert n == 1, "Nearby's service not found"
+          for x in ("BLUETOOTH_ADMIN", "BLUETOOTH_SCAN", "BLUETOOTH_ADVERTISE",
+                    "BLUETOOTH_CONNECT", "FOREGROUND_SERVICE_CONNECTED_DEVICE"):
+              s, n = re.subn(r'\n[^\n]*<uses-permission android:name="android\.permission\.' + x + r'"[^>]*/>', '', s)
+              assert n == 1, x + " not found"
+          open(p, "w").write(s)
+          print("removed Nearby's service and permissions")
+          PYEOF
           # com.vibe.app is taken on Google Play by another developer, so the
           # Play version is its own app: app.vibe.chat. GitHub keeps app.keepr.chat.
           G=android/app/build.gradle.kts
@@ -180,6 +195,30 @@ jobs:
             grep -E "What went wrong|error:|Error:|e: |FAILURE|Could not|Execution failed|> " build.txt | head -40 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
+          # what the finished app asks for, as Google sees it
+          python3 - <<'PYEOF'
+          import glob, re, sys
+          p = [x for x in glob.glob("build/app/intermediates/**/AndroidManifest.xml", recursive=True)
+               if "merged_manifest" in x and "elease" in x]
+          if not p:
+              print("::error::no finished manifest found"); sys.exit(1)
+          s = open(p[0]).read()
+          sdk = int(re.search(r'targetSdkVersion="(\d+)"', s).group(1))
+          print("Target Android level:", sdk)
+          for x in sorted(set(re.findall(r'<uses-permission[^>]*android:name="([^"]+)"', s))):
+              print("Permission:", x)
+          for x in re.findall(r"<service\b[^>]*>", s):
+              t = re.search(r'foregroundServiceType="([^"]+)"', x)
+              if t:
+                  print("Service:", re.search(r'android:name="([^"]+)"', x).group(1), t.group(1))
+          bad = [x for x in ("BLUETOOTH_SCAN", "connectedDevice", "REQUEST_INSTALL_PACKAGES", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO") if x in s]
+          for x in bad:
+              print(f"::error::{x} is in the Play version")
+          if sdk < 36:
+              print("::error::Play wants Android level 36 or higher")
+          if bad or sdk < 36:
+              sys.exit(1)
+          PYEOF
           cp build/app/outputs/bundle/release/app-release.aab "Keepr-$VERSION-play.aab"
           # Play turns away bundles whose libraries don't support 16 KB
           # memory pages, and a folder without libflutter.so can't start.

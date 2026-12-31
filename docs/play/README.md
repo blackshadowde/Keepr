@@ -114,6 +114,30 @@ details).
   library in 3.1.179 supports them, and "Keepr for Google Play" now stops if
   one doesn't. Send a new bundle to every track that still has an old one.
 
+## The next bundle (2026-12-31)
+
+- Version code 191, from `vibe-next`. Not tried: whether Google's reviewers can
+  connect now. The proxy is the likely cause, not a proven one.
+- **Nearby isn't in it** (`VibeNearby.supported`, and the workflow takes out its
+  service and Bluetooth permissions): its `connectedDevice` service would need a
+  declaration with a video. Add it in a later update.
+- The workflow prints what the finished app asks for; the declarations have to
+  match that list.
+- Upload to **Internal testing** first, install it from Play, sign in with the
+  reviewer's account, then promote the same bundle to Production.
+
+What's new (max 500):
+
+```
+• Connects on networks that use a proxy, and tries again by itself
+• New look: soft light and see-through cards, with your theme's colours
+• Tablet layout: chats beside each other
+• Choose one card or separate bubbles for messages
+• New message menu, notices and chat header
+• Save all photos of a stack at once
+• Smoother scrolling and many fixes
+```
+
 ## Data safety (draft)
 
 Keepr sends data only to the Matrix server the user picks, never to the
