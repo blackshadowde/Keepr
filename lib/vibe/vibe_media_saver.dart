@@ -86,6 +86,8 @@ abstract class VibeMediaSaver {
     }
     if (e.type != EventTypes.Message) return;
     if (e.senderId == e.room.client.userID) return;
+    // opens one time only: never kept
+    if (e.content['chat.keepr.view_once'] == true) return;
     if (!e.status.isSynced || e.redacted) return;
     final type = e.messageType;
     if (type != MessageTypes.Image && type != MessageTypes.Video) return;
