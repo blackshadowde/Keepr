@@ -8,15 +8,35 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: What the server says
+      - run: pip install --break-system-packages pillow
+      - name: Small ones
         run: |
-          for c in 1f602 2764_fe0f 2764 1f44d 1f44d_1f3fb 1f44d_1f3fd 1f979 1f970 1f618 1f60a 1f62d 1f525 1f64f 1f64f_1f3fb 1f389 1f97a 263a_fe0f 1f1f4_1f1f2 1f468_200d_1f469_200d_1f467 2764_fe0f_200d_1f525 1fae0 1f499 1f90d; do
-            curl -s -o e.webp -w "PROBE $c %{http_code} %{size_download} %{content_type}\n" https://fonts.gstatic.com/s/e/notoemoji/latest/$c/512.webp
-          done
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .tool_versions.yaml
-          cache: true
-      - run: flutter pub get
-      - run: flutter test test/core_chat_test.dart --plain-name "emojis in the chat move"
+          cat > s.py <<'P'
+          import io,base64,urllib.request
+          from concurrent.futures import ProcessPoolExecutor
+          from PIL import Image
+          L="1f602 2764 1f923 1f44d 1f62d 1f64f 1f618 1f970 1f60d 1f60a 1f389 1f601 1f495 1f97a 1f605 1f525 1f644 1f606 1f917 1f609 1f914 1f631 1f622 1f60e 1f60b 1f61c 1f621 1f624 1f634 1f633 1f62e 1f61e 1f614 1f60f 1f642 1f643 1f600 1f603 1f604 263a 1f973 1f929 1f92d 1f910 1f92f 1f480 1f47b 1f440 1f44b 1f44f 1f4aa 1f91d 1f44c 270c 1f44e 1f91e 1f499 1f49a 1f49b 1f49c 1f5a4 1f90d 1f494 1f496 1f48b 1f490 1f339 1f319 2728 1f4af 1f680 1f382 2615 1f979 1f972 1f971 1f637 1f912 1f607 1f608 1f61a 1f619 1f617 1f61d 1f62a 1f62c 1f926 1f937".split()
+          def one(c):
+              for n in (c,c+"_fe0f"):
+                  try: b=urllib.request.urlopen(f"https://fonts.gstatic.com/s/e/notoemoji/latest/{n}/512.webp",timeout=60).read(); break
+                  except Exception as e: b=None
+              if not b: return c,None,0,0
+              im=Image.open(io.BytesIO(b)); fr=[];du=[]
+              for i in range(im.n_frames):
+                  im.seek(i); im.load(); f=im.convert("RGBA").resize((176,176),Image.LANCZOS); d=im.info.get("duration",33)
+                  fr.append(f); du.append(d)
+              # half the pictures are enough for a slow one of more than 40 a second
+              if sum(du)/len(du)<25:
+                  du=[sum(du[i:i+2]) for i in range(0,len(du),2)]; fr=fr[::2]
+              o=io.BytesIO(); fr[0].save(o,"WEBP",save_all=True,append_images=fr[1:],duration=du,loop=0,quality=55,alpha_quality=70,method=6,minimize_size=False)
+              return c,o.getvalue(),len(fr),sum(du)
+          t=0
+          with ProcessPoolExecutor() as p:
+              for c,b,n,d in p.map(one,L):
+                  if b is None: print("NONE",c); continue
+                  t+=len(b); print("SIZE",c,len(b),n,d)
+                  s=base64.b64encode(b).decode()
+                  for i in range(0,len(s),4000): print("DATA",c,s[i:i+4000])
+          print("TOTAL",t)
+          P
+          python3 s.py
