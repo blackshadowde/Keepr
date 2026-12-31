@@ -6,8 +6,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_backup.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/vibe/buddy/bujji_settings.dart';
+import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_notify.dart';
@@ -17,12 +19,16 @@ import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_security.dart';
 import 'package:vibe/vibe/home/core_storage.dart';
 import 'package:vibe/vibe/home/core_style.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby.dart';
+import 'package:vibe/vibe/nearby/vibe_nearby_pages.dart';
 import 'package:vibe/vibe/vibe_about_page.dart';
+import 'package:vibe/vibe/vibe_backup.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_settings_search.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_starred.dart' show VibeHidden;
 import 'package:vibe/vibe/vibe_support.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_updates_page.dart';
@@ -46,6 +52,18 @@ class CoreSettingsList extends StatelessWidget {
   static void first(BuildContext context, CoreAccount account) =>
       openCorePage(context, (_) => CoreMePage(account: account), id: _me);
 
+  /// Today's page, with these chats.
+  Widget _backups(BuildContext _) => VibeSettingsTheme(
+    child: VibeBackupPage(
+      from: (progress) => CoreBackup.read(
+        account,
+        progress: progress,
+        opener: (chat) => CorePq.opener(account, chat),
+        gone: VibeHidden.ids,
+      ),
+    ),
+  );
+
   Widget _security(BuildContext _) =>
       CoreSecurityPage(account: account, onEnded: onSignOut);
 
@@ -55,6 +73,13 @@ class CoreSettingsList extends StatelessWidget {
     if (s == null || !context.mounted) return;
     if (s.name == 'Storage & cache') {
       return CoreStoragePage.open(context, account);
+    }
+    if (s.name == 'Backups') {
+      return openCorePage(
+        context,
+        _backups,
+        id: '${CorePanes.settings}backups',
+      );
     }
     if (s.open case final open?) return open(context);
     final (id, page) = switch (s.route?.replaceFirst('/rooms/settings/', '')) {
@@ -215,6 +240,19 @@ class CoreSettingsList extends StatelessWidget {
               'packs',
               (_) => CorePacksPage(account: account),
             ),
+            row(Icons.backup_rounded, 'Backups', 'backups', _backups),
+            if (VibeNearby.supported)
+              ValueListenableBuilder<NearbyState>(
+                valueListenable: VibeNearby.state,
+                builder: (context, nearby, _) => row(
+                  Icons.bluetooth_rounded,
+                  'Nearby',
+                  'nearby',
+                  (_) => const VibeNearbyPage(),
+                  value: nearby.on ? 'On' : null,
+                  dot: nearby.on ? VibeSettingsStyle.ok(context) : null,
+                ),
+              ),
           ],
         ),
         VibeSettingsGroup(

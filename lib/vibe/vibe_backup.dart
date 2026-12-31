@@ -206,9 +206,16 @@ abstract class VibeBackup {
   }
 }
 
+/// Gives every chat's messages, saying how far it is.
+typedef VibeBackupFrom =
+    Future<Map<String, Object?>> Function(void Function(String step) progress);
+
 /// Settings > Backups.
 class VibeBackupPage extends StatefulWidget {
-  const VibeBackupPage({super.key});
+  /// The new engine's chats. Without it today's; only those back up by
+  /// themselves, so that two accounts never write over each other's file.
+  final VibeBackupFrom? from;
+  const VibeBackupPage({this.from, super.key});
 
   @override
   State<VibeBackupPage> createState() => _VibeBackupPageState();
@@ -302,16 +309,21 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
   }
 
   Future<void> _backupNow() async {
-    final client = Matrix.of(context).client;
+    final from = widget.from;
+    final client = from == null ? Matrix.of(context).client : null;
     final pw = await _askPassword(title: 'Backup password', confirm: true);
     if (pw == null || !mounted) return;
     Uint8List? bytes;
+    var part = 0;
     try {
       bytes = await _withProgress((step) async {
-        final data = await VibeBackup.collect(
-          client,
-          progress: (s) => step.value = s,
-        );
+        void say(String s) => step.value = s;
+        final data = from != null
+            ? await from(say)
+            : await VibeBackup.collect(client!, progress: say);
+        part = (data['rooms'] as List)
+            .where((r) => r is Map && r['part'] == true)
+            .length;
         step.value = 'Locking the backup…';
         return VibeBackup._seal(data, pw);
       });
@@ -334,6 +346,19 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
               ),
               subtitle: Text('Where should it go?'),
             ),
+            if (part > 0)
+              ListTile(
+                leading: const Icon(Icons.warning_amber_rounded),
+                title: Text(
+                  part == 1
+                      ? '1 chat isn\'t whole'
+                      : '$part chats aren\'t whole',
+                ),
+                subtitle: const Text(
+                  'Their oldest messages couldn\'t be loaded. Try again with a '
+                  'good connection to have them too.',
+                ),
+              ),
             ListTile(
               leading: const Icon(Icons.phone_android_rounded),
               title: const Text('Save on this phone'),
@@ -482,7 +507,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
               ),
             ],
           ),
-          if (PlatformInfos.isAndroid)
+          if (PlatformInfos.isAndroid && widget.from == null)
             _Group(
               children: [
                 ListTile(title: Text('Automatic backup', style: header)),

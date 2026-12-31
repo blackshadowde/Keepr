@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_backup.dart';
 import 'package:vibe/core/core_calls.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_confirm.dart';
@@ -2180,6 +2181,31 @@ void main() {
       }
       expect(threads.single.id, first);
       expect(threads.single.words.text, 'Hello there');
+
+      // a backup has the words of all of it, the thread's too, in order
+      final steps = <String>[];
+      final kept = await CoreBackup.read(
+        gita,
+        progress: steps.add,
+        gone: (_) => {photoId},
+      );
+      expect(jsonDecode(jsonEncode(kept)), kept);
+      expect(kept['user'], gita.id);
+      expect(steps, isNotEmpty);
+      final reading = (kept['rooms'] as List).cast<Map>().singleWhere(
+        (r) => r['id'] == id,
+      );
+      expect(reading['part'], isNull);
+      final said = (reading['m'] as List).cast<Map>();
+      final texts = [for (final x in said) x['b']];
+      expect(texts, contains('Hello there'));
+      expect(texts, contains('Only in the thread'));
+      expect(texts, isNot(contains('Photo: Look at this')));
+      expect([for (final x in said) x['s']], contains(hari));
+      expect(
+        [for (final x in said) x['t'] as int],
+        orderedEquals([for (final x in said) x['t'] as int]..sort()),
+      );
 
       // typing, seen by, who people are
       await ask('PUT', '$api/rooms/$room/typing/${Uri.encodeComponent(hari)}', {

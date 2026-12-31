@@ -1244,6 +1244,18 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('backups: today\'s page, only by hand', (tester) async {
+    await home(tester);
+    await settle(tester);
+    await toSetting(tester, 'Backups');
+    await settle(tester);
+    expect(find.text('Back up now'), findsOneWidget);
+    expect(find.text('Open a backup'), findsOneWidget);
+    expect(find.text('Back up automatically'), findsNothing);
+    await shot(tester, 'z2-backups');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('storage: limits, and emptying it', (tester) async {
     final account = await home(tester);
     addTearDown(() async {
