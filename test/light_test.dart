@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_light.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 
 const _page = Color(0xFF1A191E), _card = Color(0xFF252429);
@@ -125,6 +129,38 @@ void main() {
     expect(scaffold(), Colors.black);
     expect(tester.takeException(), isNull);
   });
-}
 
-final _words = TextEditingController();
+  testWidgets('a living portrait has a black page under a light theme', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.init();
+    late Color page, words;
+    var under = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7A5CC0)),
+          extensions: const [VibeLight(clear: .7, glow: .7)],
+        ),
+        home: VibePageLight(
+          child: VibePortraitTheme(
+            on: true,
+            child: Builder(
+              builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                page = VibeLight.page(context, cs.surface);
+                words = cs.onSurface;
+                under = page.a < 1;
+                return Scaffold(backgroundColor: page);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(under, false);
+    expect(page.computeLuminance(), lessThan(.02));
+    expect(words.computeLuminance(), greaterThan(.5));
+  });
+}
