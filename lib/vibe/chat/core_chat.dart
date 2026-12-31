@@ -38,6 +38,7 @@ import 'package:vibe/vibe/chat/core_upkeep.dart';
 import 'package:vibe/vibe/chat/core_viewer.dart';
 import 'package:vibe/vibe/chat/core_wall.dart';
 import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/vibe/call/core_call_page.dart' show CoreCallStrip;
 import 'package:vibe/vibe/chat/core_call.dart';
 import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/home/core_home.dart' show openCoreChat;
@@ -1085,7 +1086,13 @@ class _CoreChatPageState extends State<CoreChatPage>
               title: video ? 'Video call' : 'Voice call',
               value: null,
               onTap: () => unawaited(
-                coreCall(context, _account, id, video: video),
+                coreCall(
+                  context,
+                  _account,
+                  id,
+                  video: video,
+                  here: widget.chat,
+                ),
               ),
             ),
         if (!widget.chat.direct)
@@ -1555,6 +1562,18 @@ class _CoreChatPageState extends State<CoreChatPage>
               height: top + 64 + (pinned.isEmpty ? 0 : 50),
             ),
           ),
+          if (_live != null && !_inThread && !_searching && PlatformInfos.isMobile)
+            Positioned(
+              top: top + 72 + (pinned.isEmpty ? 0 : 50),
+              left: 0,
+              right: 0,
+              child: _column(
+                pane,
+                Center(
+                  child: CoreCallStrip(account: _account, chat: widget.chat),
+                ),
+              ),
+            ),
           if (widget.chat.direct &&
               widget.chat.person != null &&
               _docks &&

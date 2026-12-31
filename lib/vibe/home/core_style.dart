@@ -398,6 +398,12 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
             ),
             if (PlatformInfos.isMobile)
               on(
+                Icons.call_rounded,
+                'Calls through your server (beta)',
+                AppSettings.vibeNativeCalls,
+              ),
+            if (PlatformInfos.isMobile)
+              on(
                 Icons.photo_library_rounded,
                 'Save media to gallery',
                 AppSettings.vibeSaveMedia,

@@ -95,6 +95,10 @@ abstract class VibeCall {
 
   static bool _inCall = false;
 
+  /// One call at a time, whichever window it's in.
+  static bool get busy => _inCall;
+  static set busy(bool on) => _inCall = on;
+
   /// Start a call from the chat pane ("voice-call" / "video-call"): a
   /// native call when that's switched on and possible here, otherwise (or
   /// with [element]) Element Call.

@@ -235,6 +235,13 @@ class CoreCallRing {
   }
 }
 
+class _Seats implements rust.RoomStateEventsListener {
+  final void Function(List<rust.RoomStateEvent>) heard;
+  _Seats(this.heard);
+  @override
+  void onUpdate(List<rust.RoomStateEvent> events) => heard(events);
+}
+
 /// The calls of an account's chats.
 class CoreCalls implements rust.ToDeviceMessageListener {
   final rust.Client _client;
@@ -282,11 +289,48 @@ class CoreCalls implements rust.ToDeviceMessageListener {
   }
 
   /// Everybody in a chat's call, whoever is in it longest first. You too.
-  Future<List<CoreCallSeat>> seats(String chat) async {
-    final now = DateTime.now();
-    final all = await _room(chat).stateEvents(
+  Future<List<CoreCallSeat>> seats(String chat) async => _read(
+    await _room(chat).stateEvents(
       eventType: events.stateEventTypeFromString(s: CoreCallSeat.type),
+    ),
+  );
+
+  /// The same, whenever someone comes or goes, or their time runs out.
+  Stream<List<CoreCallSeat>> watch(String chat) {
+    rust.TaskHandle? ear;
+    Timer? tick;
+    late final StreamController<List<CoreCallSeat>> out;
+    void look() => unawaited(
+      seats(chat).then((s) {
+        if (!out.isClosed) out.add(s);
+      }, onError: (_) {}),
     );
+    out = StreamController(
+      onListen: () {
+        try {
+          ear = _room(chat).subscribeToStateEvents(
+            eventType: events.stateEventTypeFromString(s: CoreCallSeat.type),
+            listener: _Seats((all) {
+              if (!out.isClosed) out.add(_read(all));
+            }),
+          );
+        } catch (_) {
+          // the chat isn't known (yet): the timer looks again
+        }
+        look();
+        tick = Timer.periodic(const Duration(minutes: 1), (_) => look());
+      },
+      onCancel: () {
+        ear?.cancel();
+        tick?.cancel();
+        unawaited(out.close());
+      },
+    );
+    return out.stream;
+  }
+
+  static List<CoreCallSeat> _read(List<rust.RoomStateEvent> all) {
+    final now = DateTime.now();
     final out = <CoreCallSeat>[];
     for (final e in all) {
       try {
@@ -307,6 +351,9 @@ class CoreCalls implements rust.ToDeviceMessageListener {
   }
 
   bool mine(CoreCallSeat s) => s.person == _me && s.device == _device;
+
+  /// How LiveKit calls this device.
+  String get here => '$_me:$_device';
 
   String get _seat => '_${_me}_${_device}_m.call';
 
