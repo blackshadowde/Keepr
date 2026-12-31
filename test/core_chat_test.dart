@@ -1493,7 +1493,7 @@ void main() {
     a.statuses.heard.add(null);
     await settle(tester);
     // also when it's the same time as here
-    expect(find.textContaining('same time as you'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d.* there$')), findsOneWidget);
     expect(find.text('🌿 On a walk'), findsOneWidget);
     await shot(tester, 'k-status');
     // folded to its emoji, and back
@@ -1509,7 +1509,7 @@ void main() {
     a.statuses.heard.add(null);
     await settle(tester);
     expect(find.textContaining('On a walk'), findsNothing);
-    expect(find.textContaining('same time as you'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d.* there$')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

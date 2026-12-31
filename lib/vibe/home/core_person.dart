@@ -65,14 +65,18 @@ class CoreStatusLine extends StatelessWidget {
   final TextStyle style;
   const CoreStatusLine(this.status, {required this.style, super.key});
 
-  /// The time where they are.
-  static String? clock(BuildContext context, CoreStatus? s) {
+  /// The time where they are; [short] where there's little room.
+  static String? clock(
+    BuildContext context,
+    CoreStatus? s, {
+    bool short = false,
+  }) {
     final t = s?.clock;
     if (t == null || s!.hidden) return null;
     final at = MaterialLocalizations.of(
       context,
     ).formatTimeOfDay(TimeOfDay.fromDateTime(t));
-    return s.zone == DateTime.now().timeZoneOffset.inMinutes
+    return !short && s.zone == DateTime.now().timeZoneOffset.inMinutes
         ? '$at, same time as you'
         : '$at there';
   }

@@ -103,7 +103,7 @@ class CoreIsland extends StatelessWidget {
     if (!encrypted) return 'not encrypted';
     final who = chat.direct ? chat.person : null;
     final status = who == null ? null : account.statuses.of(who);
-    final clock = CoreStatusLine.clock(context, status);
+    final clock = CoreStatusLine.clock(context, status, short: true);
     // a status they wrote says more than being there; with the bubble on it's
     // in there
     if (status != null &&
