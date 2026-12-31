@@ -4,6 +4,7 @@
 // in a pane of its own, and a chat's details beside the chat.
 import 'dart:math' as math;
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:flutter/material.dart';
 
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -57,7 +58,10 @@ class VibePanes extends StatelessWidget {
     );
     final width = mq.size.width - left - edge.horizontal;
     return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      color: VibeLight.page(
+        context,
+        Theme.of(context).colorScheme.surfaceContainerLowest,
+      ),
       child: Row(
         children: [
           SizedBox(
@@ -197,10 +201,13 @@ class _VibeSideState extends State<VibeSide>
         if (!gone && pane != null && widget.open) widget.onClose();
       },
       child: ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: VibeLight.page(
+        context,
+        Theme.of(context).colorScheme.surfaceContainerLowest,
+      ),
         child: AnimatedBuilder(
           animation: _at,
-          child: RepaintBoundary(child: widget.chat),
+          child: RepaintBoundary(child: VibePageLight(child: widget.chat)),
           builder: (context, chat) {
             final t = pane == null ? 0.0 : _at.value;
             return Stack(
@@ -243,7 +250,9 @@ class _VibeSideState extends State<VibeSide>
                           data: media.copyWith(
                             size: Size(wide, media.size.height),
                           ),
-                          child: widget.side(context),
+                          child: VibePageLight(
+                            child: Builder(builder: widget.side),
+                          ),
                         ),
                       ),
                     ),
@@ -268,7 +277,7 @@ class VibeNoChat extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: cs.surface,
+      backgroundColor: VibeLight.page(context, cs.surface),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

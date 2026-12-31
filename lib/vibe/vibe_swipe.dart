@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -117,7 +118,7 @@ class VibePageTransitionsBuilder extends PageTransitionsBuilder {
     // repaint everything on it (that was the stutter when closing a chat).
     final under = _Underneath(
       animation: secondaryAnimation,
-      child: RepaintBoundary(child: child),
+      child: RepaintBoundary(child: VibePageLight(child: child)),
     );
     if (route.isFirst) return under;
     if (VibeSwipe.pending && animation.status == AnimationStatus.forward) {
@@ -395,7 +396,9 @@ class _VibeRiseRoute<T> extends PageRoute<T> {
   ) {
     final page = settings as VibePage<T>;
     return VibeStepBack(
-      child: VibeGlassBackdrop(frost: page.frost, child: page.child),
+      child: VibePageLight(
+        child: VibeGlassBackdrop(frost: page.frost, child: page.child),
+      ),
     );
   }
 
@@ -407,7 +410,7 @@ class _VibeRiseRoute<T> extends PageRoute<T> {
     Widget child,
   ) => AnimatedBuilder(
     animation: animation,
-    child: RepaintBoundary(child: child),
+    child: RepaintBoundary(child: VibePageLight(child: child)),
     builder: (context, child) =>
         VibeRising(t: vibeRiseT(animation), child: child!),
   );
@@ -419,9 +422,12 @@ class _VibePageRoute<T> extends PageRoute<T>
 
   @override
   Widget buildContent(BuildContext context) => VibeStepBack(
-    child: VibeGlassBackdrop(
-      frost: (settings as VibePage<T>).frost,
-      child: (settings as VibePage<T>).child,
+    // stepping back it stays one sheet, with its light
+    child: VibePageLight(
+      child: VibeGlassBackdrop(
+        frost: (settings as VibePage<T>).frost,
+        child: (settings as VibePage<T>).child,
+      ),
     ),
   );
 
@@ -673,7 +679,7 @@ class _SheetPageState extends State<_SheetPage>
                                 ? const NeverScrollableScrollPhysics()
                                 : const ClampingScrollPhysics(),
                           ),
-                          child: widget.child,
+                          child: VibePageLight(child: widget.child),
                         ),
                       ),
                       Positioned(

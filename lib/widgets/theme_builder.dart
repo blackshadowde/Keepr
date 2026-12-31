@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -134,6 +135,7 @@ class ThemeController extends State<ThemeBuilder> {
     // Glass look: a new wallpaper / palette means new colours
     VibeGlass.version.addListener(_glassChanged);
     VibeFont.changes.addListener(_glassChanged);
+    VibeLight.changes.addListener(_glassChanged);
     // Hypr Launcher's theme: now and whenever Vibe comes back
     VibeGlass.followLauncher();
     _life = AppLifecycleListener(
@@ -174,6 +176,7 @@ class ThemeController extends State<ThemeBuilder> {
   void dispose() {
     VibeGlass.version.removeListener(_glassChanged);
     VibeFont.changes.removeListener(_glassChanged);
+    VibeLight.changes.removeListener(_glassChanged);
     _life?.dispose();
     super.dispose();
   }

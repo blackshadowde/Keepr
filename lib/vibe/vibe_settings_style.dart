@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/widgets/layouts/max_width_body.dart';
@@ -16,7 +17,10 @@ abstract class VibeSettingsStyle {
       ? Theme.of(context).colorScheme.surface
       : _dark(context) ? const Color(0xFF1C1B20) : const Color(0xFFFFFFFF);
 
-  static Color card(BuildContext context) => !VibePalette.fixed(context)
+  static Color card(BuildContext context) =>
+      VibeLight.card(context, _card(context));
+
+  static Color _card(BuildContext context) => !VibePalette.fixed(context)
       ? Theme.of(context).colorScheme.surfaceContainer
       : _dark(context) ? const Color(0xFF26252B) : const Color(0xFFF2F3F5);
 
@@ -27,7 +31,10 @@ abstract class VibeSettingsStyle {
   static Color get accent => VibePalette.accent;
 
   /// The small grey tile behind a row's icon, a step darker than the card.
-  static Color tile(BuildContext context) => !VibePalette.fixed(context)
+  static Color tile(BuildContext context) =>
+      VibeLight.card(context, _tile(context));
+
+  static Color _tile(BuildContext context) => !VibePalette.fixed(context)
       ? _dark(context)
             ? Theme.of(context).colorScheme.surfaceContainerHighest
             : Theme.of(context).colorScheme.surfaceContainerHigh
@@ -115,11 +122,11 @@ class VibeSettingsTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final page = VibeSettingsStyle.page(context);
+    final page = VibeLight.page(context, VibeSettingsStyle.page(context));
     return Theme(
       data: theme.copyWith(
         scaffoldBackgroundColor: page,
-        canvasColor: page,
+        canvasColor: VibeSettingsStyle.page(context),
         colorScheme: theme.colorScheme.copyWith(
           // FluffyChat colours section titles with "secondary": Vibgram's are grey.
           secondary: VibeSettingsStyle.text2(context),

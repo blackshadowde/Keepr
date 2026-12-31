@@ -114,6 +114,10 @@ enum AppSettings<T> {
   vibeWallpaperPattern<double>('chat.keepr.wallpaper_pattern', 0.55),
   vibeWallpaperMotion<bool>('chat.keepr.wallpaper_motion', false),
   vibeWallpaperMotionAmount<double>('chat.keepr.wallpaper_motion_amount', 0.5),
+  // glass (Customisation): how much shines through cards and panes, and how
+  // strong the light behind the pages is, in percent
+  vibeSeeThrough<int>('chat.keepr.see_through', 70),
+  vibePageLight<int>('chat.keepr.page_light', 70),
   // smoothness checks (About): frame timing graph, smooth touch
   vibeFrameGraph<bool>('chat.keepr.frame_graph', false),
   vibeSmoothTouch<bool>('chat.keepr.smooth_touch', false),

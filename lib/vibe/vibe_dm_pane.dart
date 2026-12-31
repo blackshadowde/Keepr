@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/vibe_home_filters.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
@@ -197,7 +198,10 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                   hintText: 'Find a chat',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerLowest,
+                  fillColor: VibeLight.card(
+                    context,
+                    theme.colorScheme.surfaceContainerLowest,
+                  ),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
@@ -565,7 +569,7 @@ class _InviteTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Material(
-        color: theme.colorScheme.surfaceContainerHigh,
+        color: VibeLight.card(context, theme.colorScheme.surfaceContainerHigh),
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
           onTap: onTap,

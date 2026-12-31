@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_add_contact.dart';
 import 'package:vibe/vibe/vibe_communities.dart';
 import 'package:vibe/vibe/vibe_dm_finder.dart';
@@ -415,7 +416,7 @@ class _VibeStartPaneState extends State<VibeStartPane> {
               child: FilledButton.tonal(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(46),
-                  backgroundColor: cs.surfaceContainerHigh,
+                  backgroundColor: VibeLight.card(context, cs.surfaceContainerHigh),
                   foregroundColor: cs.onSurface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -506,7 +507,7 @@ class _KindCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         decoration: BoxDecoration(
-          color: cs.surfaceContainerHigh,
+          color: VibeLight.card(context, cs.surfaceContainerHigh),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected ? cs.primary : Colors.transparent,
@@ -584,7 +585,7 @@ class _PlaceCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Material(
-        color: cs.surfaceContainerHigh,
+        color: VibeLight.card(context, cs.surfaceContainerHigh),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -633,7 +634,7 @@ class _PlaceCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: cs.surfaceContainerHigh,
+                          color: VibeLight.card(context, cs.surfaceContainerHigh),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Avatar(
