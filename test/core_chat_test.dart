@@ -916,7 +916,7 @@ void main() {
     expect(find.byType(CoreMePage), findsOneWidget);
     expect(inList, findsNothing);
     await shot(tester, 'ta-settings');
-    await tester.tap(find.text('Security').first);
+    await tester.tap(find.text('Security & encryption').first);
     await settle(tester);
     expect(find.byType(CoreMePage), findsNothing);
     expect(find.text('Privacy'.toUpperCase()), findsOneWidget);

@@ -139,33 +139,57 @@ class CoreMessages implements rust.TimelineListener {
   /// A key came: what couldn't be opened may open now.
   void refresh() {
     if (_closed) return;
+    _kept = Map.identity();
     _all = null;
     _changes.add(null);
   }
 
+  /// Opened and answering messages as they were made last time. While nothing
+  /// about one changed it stays the very same, so its row isn't drawn again.
+  var _kept = Map<CoreMessage, (CoreMessage?, CoreMessage)>.identity();
+  var _read2 = Map<CoreMessage, (String, CoreMessage)>.identity();
+
   List<CoreMessage> _work() {
     final by = <String, CoreMessage>{};
+    final kept = Map<CoreMessage, (CoreMessage?, CoreMessage)>.identity();
+    final read = Map<CoreMessage, (String, CoreMessage)>.identity();
     final out = <CoreMessage>[];
     for (final i in _items) {
       var m = i.message;
       if (m == null) {
         // read up to something that isn't shown: they've read what's above
         if (i.readers.isNotEmpty && out.isNotEmpty) {
-          out.last = out.last.readBy(i.readers);
+          final was = out.last;
+          final who = i.readers.join(' ');
+          final old = _read2[was];
+          final now = old != null && old.$1 == who
+              ? old.$2
+              : was.readBy(i.readers);
+          read[was] = (who, now);
+          out.last = now;
         }
         continue;
       }
-      final seal = m.extra[CoreMessage.sealKey];
-      if (seal is Map<String, Object?> && m.words.kind == CoreKind.text) {
-        m = m.opened(_opener?.call(_chat, m.sender, seal));
-      }
       // an answer shows its message the way the chat does: opened, or only
       // that it opens once
-      final to = by[m.reply?.id];
-      if (to != null) m = m.answering(to);
+      final raw = m;
+      final to = by[raw.reply?.id];
+      final old = _kept[raw];
+      if (old != null && identical(old.$1, to)) {
+        m = old.$2;
+      } else {
+        final seal = raw.extra[CoreMessage.sealKey];
+        if (seal is Map<String, Object?> && raw.words.kind == CoreKind.text) {
+          m = raw.opened(_opener?.call(_chat, raw.sender, seal));
+        }
+        if (to != null) m = m.answering(to);
+      }
+      kept[raw] = (to, m);
       if (m.id != null) by[m.id!] = m;
       out.add(m);
     }
+    _kept = kept;
+    _read2 = read;
     return out;
   }
 

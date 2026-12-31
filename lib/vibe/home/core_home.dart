@@ -14,17 +14,12 @@ import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
 import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
 import 'package:vibe/vibe/chat/core_notices.dart';
-import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
-import 'package:vibe/vibe/home/core_notify.dart';
 import 'package:vibe/vibe/home/core_me.dart';
-import 'package:vibe/vibe/home/core_packs_page.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
-import 'package:vibe/vibe/home/core_security.dart';
-import 'package:vibe/vibe/home/core_style.dart';
 import 'package:vibe/vibe/home/core_settings.dart';
 import 'package:vibe/vibe/home/core_space.dart';
 import 'package:vibe/vibe/home/core_start.dart';
@@ -212,8 +207,8 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
 
   void _me() {
     if (!(CorePanes.of(context)?.wide ?? false)) {
-      unawaited(_sheet());
-      return;
+      // your profile, with the settings on it
+      return CoreMePage.open(context, _account, onSettings: _toSettings);
     }
     setState(() => _settings = true);
     CoreSettingsList.first(context, _account);
@@ -224,105 +219,44 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
     CorePanes.of(context)?.shutSettings();
   }
 
-  Future<void> _sheet() => showVibeSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: VibeSettingsStyle.page(context),
-    builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          widget.numbers,
-          VibeCard(
-            children: [
-              VibeSettingsRow(
-                icon: Icons.person_rounded,
-                title: 'Profile',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreMePage.open(context, _account);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.devices_rounded,
-                title: 'Devices',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreDevicesPage.open(context, _account);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.notifications_none_rounded,
-                title: 'Notifications',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreNotifyPage.open(context, _account);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.palette_rounded,
-                title: 'Customisation',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreStylePage.open(context, _account);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.chat_bubble_rounded,
-                title: 'Chats',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreChatSettingsPage.open(context);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.emoji_emotions_rounded,
-                title: 'Stickers and emoji',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CorePacksPage.open(context, _account);
-                },
-              ),
-              VibeSettingsRow(
-                icon: Icons.shield_rounded,
-                title: 'Security',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  CoreSecurityPage.open(
-                    context,
-                    _account,
-                    onEnded: widget.onSignOut,
-                  );
-                },
-              ),
-            ],
-          ),
-          VibeCard(
-            children: [
-              VibeSettingsRow(
-                icon: Icons.logout_rounded,
-                title: 'Sign out',
-                color: const Color(0xFFDA373C),
-                chevron: false,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  widget.onSignOut();
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
-        ),
+  void _toSettings(BuildContext from) {
+    final home = ModalRoute.of(context);
+    Navigator.of(from).push(
+    MaterialPageRoute<void>(
+      builder: (page) => CoreSettingsList(
+        account: _account,
+        numbers: widget.numbers,
+        onClose: () => Navigator.pop(page),
+        onSignOut: () {
+          Navigator.of(page).popUntil((r) => r == home || r.isFirst);
+          widget.onSignOut();
+        },
       ),
     ),
-  );
+    );
+  }
+
+  /// The home as it was drawn last. Under an open chat it stays that way, and
+  /// catches up when you come back.
+  Widget? _drawn;
+  ThemeData? _drawnIn;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final drawn = _drawn;
+    final front = ModalRoute.isCurrentOf(context) ?? true;
+    if (!front &&
+        drawn != null &&
+        identical(theme, _drawnIn) &&
+        !(CorePanes.of(context)?.wide ?? false)) {
+      return drawn;
+    }
+    _drawnIn = theme;
+    return _drawn = _draw(context);
+  }
+
+  Widget _draw(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final panes = CorePanes.of(context);
     _picked = panes?.picked;

@@ -604,6 +604,29 @@ void main() {
     }
   }
 
+  /// The dots open your profile, the settings are on it.
+  Future<void> toSetting(WidgetTester tester, String page) async {
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((r) => r.isFirst);
+    await settle(tester);
+    await tester.tap(find.byTooltip('More').first);
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Settings'));
+    await settle(tester);
+    await tester.tap(find.text('Settings'));
+    await settle(tester);
+    if (page == 'Devices') await shot(tester, 'a0-settings');
+    await tester.ensureVisible(find.text(page).last);
+    await settle(tester);
+    await tester.tap(find.text(page).last);
+  }
+
   testWidgets('shows the right chats, filters and searches', (tester) async {
     await home(tester);
     await settle(tester);
@@ -751,9 +774,7 @@ void main() {
   testWidgets('devices: confirm this one, sign another out', (tester) async {
     final account = await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Devices'));
+    await toSetting(tester, 'Devices');
     await settle(tester);
     await shot(tester, 'a-devices');
     expect(find.text('Not confirmed'), findsNWidgets(2));
@@ -797,8 +818,6 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
     await settle(tester);
-    await tester.tap(find.text('Profile'));
-    await settle(tester);
     expect(find.text('Ash'), findsWidgets);
     expect(find.text('Save status'), findsNothing);
     await tester.tap(find.byIcon(Icons.edit_rounded));
@@ -830,8 +849,6 @@ void main() {
     final account = await home(tester);
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Profile'));
     await settle(tester);
     await tester.tap(find.byIcon(Icons.edit_rounded));
     await settle(tester);
@@ -870,9 +887,7 @@ void main() {
   testWidgets('a new password', (tester) async {
     final account = await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Security'));
+    await toSetting(tester, 'Security & encryption');
     await settle(tester);
     await tester.ensureVisible(find.text('Change password'));
     await settle(tester);
@@ -1035,9 +1050,7 @@ void main() {
   testWidgets('what notifies', (tester) async {
     final account = await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Notifications'));
+    await toSetting(tester, 'Notifications');
     await settle(tester);
     await shot(tester, 'p-notify');
     bool on(String id) => account.told.singleWhere((r) => r.id == id).on;
@@ -1057,9 +1070,7 @@ void main() {
   testWidgets('security: blocked people, emails, closing', (tester) async {
     final account = await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Security'));
+    await toSetting(tester, 'Security & encryption');
     await settle(tester);
     await shot(tester, 'q-security');
     Future<void> go(String row) async {
@@ -1141,9 +1152,7 @@ void main() {
   testWidgets('a key file', (tester) async {
     await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Security'));
+    await toSetting(tester, 'Security & encryption');
     await settle(tester);
     await tester.ensureVisible(find.text('Key file'));
     await settle(tester);
@@ -1164,9 +1173,7 @@ void main() {
   testWidgets('a new recovery key', (tester) async {
     final account = await home(tester);
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Security'));
+    await toSetting(tester, 'Security & encryption');
     await settle(tester);
     await tester.ensureVisible(find.text('Recovery key'));
     await settle(tester);
@@ -1194,10 +1201,7 @@ void main() {
     final account = await home(tester);
     Future<void> open(String what) async {
       await settle(tester);
-      await tester.tap(find.byTooltip('More').first);
-      await settle(tester);
-      await tester.ensureVisible(find.text(what).last);
-      await tester.tap(find.text(what).last);
+      await toSetting(tester, what);
       await settle(tester);
     }
 
@@ -1243,9 +1247,7 @@ void main() {
       },
     };
     await settle(tester);
-    await tester.tap(find.byTooltip('More').first);
-    await settle(tester);
-    await tester.tap(find.text('Stickers and emoji'));
+    await toSetting(tester, 'Stickers and emoji');
     await settle(tester);
     await shot(tester, 'k1-packs');
     expect(find.text('cat_1'), findsOneWidget);

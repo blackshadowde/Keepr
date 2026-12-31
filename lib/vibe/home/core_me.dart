@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:pretty_qr_code/pretty_qr_code.dart';
+
+import 'package:vibe/config/app_config.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/file_selector.dart';
@@ -29,6 +32,7 @@ import 'package:vibe/vibe/vibe_photo_crop.dart';
 import 'package:vibe/vibe/vibe_security_ui.dart'
     show VibeButton, vibeFieldDecoration;
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/widgets/qr_code_viewer.dart';
 
 enum _Clear {
   hour('1 hour'),
@@ -52,10 +56,19 @@ enum _Clear {
 
 class CoreMePage extends StatefulWidget {
   final CoreAccount account;
-  const CoreMePage({required this.account, super.key});
 
-  static void open(BuildContext context, CoreAccount account) =>
-      openCorePage(context, (_) => CoreMePage(account: account));
+  /// Opens the settings from here; not beside them on a tablet.
+  final void Function(BuildContext context)? onSettings;
+  const CoreMePage({required this.account, this.onSettings, super.key});
+
+  static void open(
+    BuildContext context,
+    CoreAccount account, {
+    void Function(BuildContext context)? onSettings,
+  }) => openCorePage(
+    context,
+    (_) => CoreMePage(account: account, onSettings: onSettings),
+  );
 
   @override
   State<CoreMePage> createState() => _CoreMePageState();
@@ -452,8 +465,48 @@ class _CoreMePageState extends State<CoreMePage> {
                 context,
               ).showSnackBar(const SnackBar(content: Text('Copied')));
             },
-            child: Text(formatDisplayHandle(_account.id)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: Text(
+                    formatDisplayHandle(_account.id),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Icon(Icons.copy_rounded, size: 15, color: cs.onSurfaceVariant),
+              ],
+            ),
           ),
+        ),
+        // your real connection
+        StreamBuilder<CoreSync>(
+          stream: _account.syncs,
+          builder: (context, _) {
+            final on = _account.sync == CoreSync.online;
+            return Text(
+              switch (_account.sync) {
+                CoreSync.online => 'Online',
+                CoreSync.starting => 'Connecting',
+                _ => 'Offline',
+              },
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: on
+                    ? VibeSettingsStyle.ok(context)
+                    : cs.onSurfaceVariant,
+              ),
+            );
+          },
         ),
         const VibeSectionLabel('Status'),
         VibeCard(
@@ -547,6 +600,7 @@ class _CoreMePageState extends State<CoreMePage> {
             ),
           ),
         const SizedBox(height: 12),
+        VibeCard(children: [_IdCard(_account.id)]),
         VibeCard(
           children: [
             VibeSettingsRow(
@@ -586,9 +640,92 @@ class _CoreMePageState extends State<CoreMePage> {
               title: 'Connections',
               onTap: () => VibeScrobblersPage.open(context),
             ),
+            if (widget.onSettings case final open?)
+              VibeSettingsRow(
+                icon: Icons.settings_rounded,
+                title: 'Settings',
+                onTap: () => open(context),
+              ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Your Keepr ID: the code right here, with Share and Copy link.
+class _IdCard extends StatelessWidget {
+  final String id;
+  const _IdCard(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: SizedBox.square(
+              dimension: 112,
+              child: PrettyQrView.data(
+                data: AppConfig.shareLink(id),
+                // dark on white, so any phone can read it
+                decoration: const PrettyQrDecoration(
+                  shape: PrettyQrSmoothSymbol(
+                    roundFactor: 1,
+                    color: Color(0xFF16181D),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Scan or share to chat with you',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => showQrCodeViewer(context, id),
+                      icon: const Icon(Icons.share_rounded, size: 16),
+                      label: const Text('Share'),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'Copy link',
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(text: AppConfig.shareLink(id)),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Link copied')),
+                        );
+                      },
+                      icon: const Icon(Icons.link_rounded, size: 20),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

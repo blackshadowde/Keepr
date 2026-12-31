@@ -4,6 +4,7 @@
 // the picture nested beside the newest one, the time inside.
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -105,6 +106,31 @@ class CorePlaced {
     this.under,
     this.bubbles = false,
   });
+
+  /// Nothing about it changed: its row can stay as it is.
+  bool same(CorePlaced o) =>
+      identical(m, o.m) &&
+      first == o.first &&
+      last == o.last &&
+      cardFirst == o.cardFirst &&
+      cardLast == o.cardLast &&
+      identical(card, o.card) &&
+      day == o.day &&
+      read == o.read &&
+      bubbles == o.bubbles &&
+      identical(under, o.under) &&
+      listEquals(seen, o.seen) &&
+      _sameStack(o);
+
+  bool _sameStack(CorePlaced o) {
+    final a = stack, b = o.stack;
+    if (a == null || b == null) return a == b;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
 
   static bool inCard(CoreMessage m) =>
       m.extra[VibeLive.checkKey] is! Map &&

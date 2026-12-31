@@ -292,6 +292,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     VibeBuddy.changed.addListener(_drafted);
     _heard.add(
       _account.syncs.listen((_) {
+        _built.clear();
         if (mounted) setState(() {});
       }),
     );
@@ -323,8 +324,12 @@ class _CoreChatPageState extends State<CoreChatPage>
         final room = _room = _account.open(widget.chat.id);
         _heard.add(
           room.changes.listen((_) {
+            // someone starting or stopping to type changes no message
+            final typing = room.typing.join(' ');
+            final only = typing != _typed;
+            _typed = typing;
             _typers.now(room.typing);
-            _refresh();
+            _refresh(keep: only);
             _offer(room);
           }),
         );
@@ -338,7 +343,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       if (!mounted) return m.close();
       _live = m..opener = CorePq.opener(_account, widget.chat);
       unawaited(CorePq.publish(_account, widget.chat));
-      _liveHeard = m.changes.listen((_) => _refresh());
+      _liveHeard = m.changes.listen((_) => _refresh(keep: true));
       _refresh();
       await _older();
       _unread = m.unreadFrom;
@@ -375,9 +380,34 @@ class _CoreChatPageState extends State<CoreChatPage>
     );
   }
 
-  /// Works the rows out once per change, not while scrolling.
-  void _refresh() {
+  /// Rows as they were built. One that didn't change is shown as it is: a new
+  /// message or a tick then draws that row, not the whole screen.
+  final _built = <String, (CorePlaced, bool, CorePerson, Widget)>{};
+  String _typed = '';
+
+  Widget _body(CorePlaced p) {
+    final key = p.m.key, lit = _lit == key;
+    final who = _host.person(p.m.sender);
+    final was = _built[key];
+    if (was != null &&
+        was.$2 == lit &&
+        was.$1.same(p) &&
+        was.$3.name == who.name &&
+        was.$3.picture == who.picture) {
+      return was.$4;
+    }
+    final row = p.m.note != null
+        ? CoreNoteRow(p.m)
+        : CoreMessageRow(at: p, host: _host, lit: lit);
+    _built[key] = (p, lit, who, row);
+    return row;
+  }
+
+  /// Works the rows out once per change, not while scrolling. [keep]: only
+  /// messages came or changed, so the rows of the others stay.
+  void _refresh({bool keep = false}) {
     if (!mounted) return;
+    if (!keep) _built.clear();
     final m = _shown;
     final gone = VibeHidden.ids(widget.chat.id);
     final stays = _stays;
@@ -606,7 +636,7 @@ class _CoreChatPageState extends State<CoreChatPage>
           if (!mounted) return m.close();
           _leaveOld();
           _old = m..opener = CorePq.opener(_account, widget.chat);
-          _oldHeard = m.changes.listen((_) => _refresh());
+          _oldHeard = m.changes.listen((_) => _refresh(keep: true));
           _atStart = false;
           _atEnd = false;
           _from = id;
@@ -1189,9 +1219,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     final m = p.m;
     final fresh = _settled && _old == null && _known.add(m.key);
     if (fresh) _play(m);
-    final body = m.note != null
-        ? CoreNoteRow(m)
-        : CoreMessageRow(at: p, host: _host, lit: _lit == m.key);
+    final body = _body(p);
     // the line is above the first unread one
     final line =
         _unreadKnown && !_inThread && _old == null && _unread == m.key;
