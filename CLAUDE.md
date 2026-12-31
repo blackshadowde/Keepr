@@ -132,6 +132,10 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2027-01-01.
 
+- Built, not published (2027-01-01): Keepr 3.1.193 (release run 193 from
+  `keepr-rust` at 4e9ace47a, publish off; artifact `keepr-3.1.193`): the new
+  icons, Lexend, the emojis that come with Keepr, and the call page. The next
+  Play bundle needs a number of 193 or more.
 - Built, not published (2027-01-01): Keepr 3.1.192 (release run 192 from
   `keepr-rust` at d3aca0ee7, publish off; artifact `keepr-3.1.192`): the small
   and medium works, moving emojis, their status and time in a chat. Not the
@@ -146,7 +150,7 @@ Last updated: 2027-01-01.
   ask), made by `tools/fonts/lexend.py`. `VibeFont.own` (Google Sans Flex)
   stands in for characters it lacks.
 - The 67 most used emojis are in `assets/emoji/` (Noto, made smaller,
-  `VibeEmojiFiles.own`); one from the server is up to 1.3 MB. Not in 3.1.192.
+  `VibeEmojiFiles.own`); one from the server is up to 1.3 MB. First in 3.1.193.
 - Emojis stood still since 2026-12-27: `VibeEmojiFiles` waited on itself after
   fetching one (`whenComplete(() => map.remove(…))` hands back a future). Fixed
   on both branches; the Play bundle after 192 will have it.
