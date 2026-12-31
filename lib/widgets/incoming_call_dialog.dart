@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -91,7 +92,7 @@ class _IncomingCallDialogState extends State<IncomingCallDialog> {
             backgroundColor: Colors.red.shade700,
             foregroundColor: Colors.white,
           ),
-          icon: Icon(Icons.call_end_rounded),
+          icon: Icon(KeeprIcons.call_end),
           onPressed: () => context.pop(false),
         ),
         IconButton(
@@ -102,7 +103,7 @@ class _IncomingCallDialogState extends State<IncomingCallDialog> {
             backgroundColor: Colors.green.shade700,
             foregroundColor: Colors.white,
           ),
-          icon: Icon(Icons.call_rounded),
+          icon: Icon(KeeprIcons.call),
           onPressed: () => context.pop(true),
         ),
       ],

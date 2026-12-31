@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -465,7 +466,7 @@ class CoreMessageRow extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.error_outline_rounded, size: 16, color: cs.error),
+                Icon(KeeprIcons.error_outline, size: 16, color: cs.error),
                 const SizedBox(width: 4),
                 Text(
                   'Could not be sent',
@@ -570,7 +571,7 @@ class CoreMessageRow extends StatelessWidget {
       ),
       if (!host.encrypted())
         const Icon(
-          Icons.lock_open_rounded,
+          KeeprIcons.lock_open,
           size: 12,
           color: Colors.redAccent,
         ),
@@ -912,7 +913,7 @@ class CoreMessageRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.place_rounded, color: look.ink),
+              Icon(KeeprIcons.place, color: look.ink),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -933,7 +934,7 @@ class CoreMessageRow extends StatelessWidget {
           spacing: 6,
           children: [
             Icon(
-              Icons.lock_rounded,
+              KeeprIcons.lock,
               size: VibeTextSize.message * 1.05,
               color: look.ink.withValues(alpha: .7),
             ),
@@ -973,7 +974,7 @@ class CoreMessageRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              w.icon ?? Icons.help_outline_rounded,
+              w.icon ?? KeeprIcons.help_outline,
               size: VibeTextSize.message * 1.05,
               color: look.ink.withValues(alpha: .7),
             ),
@@ -1028,7 +1029,7 @@ class CoreMessageRow extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.play_arrow_rounded,
+                    KeeprIcons.play_arrow,
                     color: Colors.white,
                     size: 32,
                   ),
@@ -1497,7 +1498,7 @@ class _Poll extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.poll_rounded, size: 16, color: cs.primary),
+              Icon(KeeprIcons.poll, size: 16, color: cs.primary),
               const SizedBox(width: 6),
               Text(
                 many ? 'POLL · PICK ANY' : 'POLL',
@@ -1579,11 +1580,11 @@ class _Poll extends StatelessWidget {
                   Icon(
                     p.most > 1
                         ? (picked
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded)
+                              ? KeeprIcons.check_box
+                              : KeeprIcons.check_box_outline_blank)
                         : (picked
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_unchecked_rounded),
+                              ? KeeprIcons.radio_button_checked
+                              : KeeprIcons.radio_button_unchecked),
                     size: 20,
                     color: picked ? cs.primary : cs.onSurfaceVariant,
                   ),

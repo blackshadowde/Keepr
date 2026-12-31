@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_numbers.dart';
 
@@ -222,7 +223,7 @@ class _QuotePickerState extends State<_QuotePicker> {
                   for (final n in _numbers.take(8))
                     ActionChip(
                       avatar: Icon(
-                        n.phone ? Icons.dialpad_rounded : Icons.copy_rounded,
+                        n.phone ? KeeprIcons.dialpad : KeeprIcons.copy,
                         size: 16,
                       ),
                       label: Text(n.shown),
@@ -242,7 +243,7 @@ class _QuotePickerState extends State<_QuotePicker> {
                     height: 50,
                     child: FilledButton.tonalIcon(
                       onPressed: _sel.isEmpty ? null : _copy,
-                      icon: const Icon(Icons.copy_rounded),
+                      icon: const Icon(KeeprIcons.copy),
                       label: const Text('Copy'),
                     ),
                   ),
@@ -254,7 +255,7 @@ class _QuotePickerState extends State<_QuotePicker> {
                       height: 50,
                       child: FilledButton.icon(
                         onPressed: _sel.isEmpty ? null : _done,
-                        icon: const Icon(Icons.format_quote_rounded),
+                        icon: const Icon(KeeprIcons.format_quote),
                         label: const Text('Quote'),
                       ),
                     ),

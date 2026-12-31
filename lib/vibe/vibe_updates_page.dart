@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
@@ -101,7 +102,7 @@ class _VibeUpdatesPageState extends State<VibeUpdatesPage> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.refresh_rounded),
+                  : const Icon(KeeprIcons.refresh),
             ),
           ),
         ],
@@ -122,28 +123,28 @@ class _VibeUpdatesPageState extends State<VibeUpdatesPage> {
           final String title;
           final String sub;
           if (r != null) {
-            icon = Icons.system_update_rounded;
+            icon = KeeprIcons.system_update;
             color = const Color(0xFFF23F43);
             title = 'Update available';
             sub = 'Keepr ${r.version}'
                 '${r.size > 0 ? ' · ${(r.size / 1e6).toStringAsFixed(0)} MB' : ''}';
           } else if (busy) {
-            icon = Icons.sync_rounded;
+            icon = KeeprIcons.sync;
             color = _blurple;
             title = 'Checking for updates…';
             sub = 'Asking GitHub for the latest release';
           } else if (_error != null) {
-            icon = Icons.cloud_off_rounded;
+            icon = KeeprIcons.cloud_off;
             color = cs.error;
             title = 'Could not check';
             sub = _error!;
           } else if (last != null) {
-            icon = Icons.check_circle_rounded;
+            icon = KeeprIcons.check_circle;
             color = _green;
             title = 'You\'re up to date';
             sub = 'This is the newest Keepr';
           } else {
-            icon = Icons.help_outline_rounded;
+            icon = KeeprIcons.help_outline;
             color = cs.onSurfaceVariant;
             title = 'Not checked yet';
             sub = 'Tap refresh to check';
@@ -221,7 +222,7 @@ class _VibeUpdatesPageState extends State<VibeUpdatesPage> {
                             foregroundColor: Colors.white,
                           ),
                           onPressed: () => VibeUpdater.install(context, r),
-                          icon: const Icon(Icons.system_update_alt_rounded),
+                          icon: const Icon(KeeprIcons.system_update_alt),
                           label: const Text(
                             'Update now',
                             style: TextStyle(
@@ -237,7 +238,7 @@ class _VibeUpdatesPageState extends State<VibeUpdatesPage> {
                         height: 48,
                         child: OutlinedButton.icon(
                           onPressed: busy ? null : _refresh,
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const Icon(KeeprIcons.refresh),
                           label: const Text('Check for updates'),
                         ),
                       ),
@@ -286,7 +287,7 @@ class _VibeUpdatesPageState extends State<VibeUpdatesPage> {
                       : 'https://github.com/blackshadowde/Keepr/releases',
                   mode: LaunchMode.externalApplication,
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                icon: const Icon(KeeprIcons.open_in_new, size: 18),
                 label: const Text('All releases on GitHub'),
               ),
             ],

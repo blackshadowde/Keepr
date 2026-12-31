@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/vibe/vibe_home_filters.dart';
@@ -196,7 +197,7 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Find a chat',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(KeeprIcons.search),
                   filled: true,
                   fillColor: VibeLight.card(
                     context,
@@ -354,7 +355,7 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        Icons.archive_rounded,
+                                        KeeprIcons.archive,
                                         size: 20,
                                         color: theme.colorScheme.onSurfaceVariant,
                                       ),
@@ -369,7 +370,7 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                                         ),
                                       ),
                                       Icon(
-                                        Icons.chevron_right_rounded,
+                                        KeeprIcons.chevron_right,
                                         color: theme.colorScheme.onSurfaceVariant,
                                       ),
                                     ],
@@ -510,7 +511,7 @@ class _DmTile extends StatelessWidget {
                         ),
                         if (room.isFavourite) ...[
                           const SizedBox(width: 4),
-                          Icon(Icons.push_pin_rounded, size: 13, color: cs.onSurfaceVariant),
+                          Icon(KeeprIcons.push_pin, size: 13, color: cs.onSurfaceVariant),
                         ],
                         const SizedBox(width: 8),
                         Text(
@@ -587,7 +588,7 @@ class _InviteTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                icon: const Icon(KeeprIcons.close, color: Colors.redAccent),
                 tooltip: 'Reject',
                 onPressed: () async {
                   try {
@@ -602,7 +603,7 @@ class _InviteTile extends StatelessWidget {
                 },
               ),
               IconButton(
-                icon: Icon(Icons.check_rounded, color: theme.colorScheme.onSurface),
+                icon: Icon(KeeprIcons.check, color: theme.colorScheme.onSurface),
                 tooltip: 'Accept',
                 onPressed: () async {
                   try {
@@ -657,7 +658,7 @@ class _PreviewText extends StatelessWidget {
             alignment: PlaceholderAlignment.middle,
             child: Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Icon(Icons.reply_rounded, size: size, color: style.color),
+              child: Icon(KeeprIcons.reply, size: size, color: style.color),
             ),
           ),
           TextSpan(text: you ? rest.substring(5) : rest),
@@ -871,7 +872,7 @@ class _UnreadCardState extends State<_UnreadCard> {
                               turns: widget.open ? 0.5 : 0,
                               duration: const Duration(milliseconds: 240),
                               child: Icon(
-                                Icons.expand_more_rounded,
+                                KeeprIcons.expand_more,
                                 size: 22,
                                 color: cs.onSurface,
                               ),

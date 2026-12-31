@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/permission_slider_dialog.dart';
@@ -69,7 +70,7 @@ Future<void> showMemberActionsPopupMenu({
           value: _MemberActions.mention,
           child: Row(
             children: [
-              const Icon(Icons.alternate_email_rounded),
+              const Icon(KeeprIcons.alternate_email),
               const SizedBox(width: 18),
               Text(L10n.of(context).mention),
             ],
@@ -80,7 +81,7 @@ Future<void> showMemberActionsPopupMenu({
           value: _MemberActions.approve,
           child: Row(
             children: [
-              const Icon(Icons.how_to_reg_rounded),
+              const Icon(KeeprIcons.how_to_reg),
               const SizedBox(width: 18),
               Text(L10n.of(context).approve),
             ],
@@ -92,7 +93,7 @@ Future<void> showMemberActionsPopupMenu({
             value: _MemberActions.makeAdmin,
             child: Row(
               children: [
-                const Icon(Icons.admin_panel_settings_rounded),
+                const Icon(KeeprIcons.admin_panel_settings),
                 const SizedBox(width: 18),
                 Text(L10n.of(context).makeAdmin),
               ],
@@ -103,7 +104,7 @@ Future<void> showMemberActionsPopupMenu({
             value: _MemberActions.makeModerator,
             child: Row(
               children: [
-                const Icon(Icons.add_moderator_rounded),
+                const Icon(KeeprIcons.add_moderator),
                 const SizedBox(width: 18),
                 Text(L10n.of(context).makeModerator),
               ],
@@ -114,7 +115,7 @@ Future<void> showMemberActionsPopupMenu({
             value: _MemberActions.removeAdmin,
             child: Row(
               children: [
-                const Icon(Icons.remove_moderator_rounded),
+                const Icon(KeeprIcons.remove_moderator),
                 const SizedBox(width: 18),
                 Text(L10n.of(context).removeAdminRights),
               ],
@@ -125,7 +126,7 @@ Future<void> showMemberActionsPopupMenu({
             value: _MemberActions.removeModerator,
             child: Row(
               children: [
-                const Icon(Icons.remove_moderator_rounded),
+                const Icon(KeeprIcons.remove_moderator),
                 const SizedBox(width: 18),
                 Text(L10n.of(context).removeModeratorRights),
               ],
@@ -139,7 +140,7 @@ Future<void> showMemberActionsPopupMenu({
           enabled: user.canChangeUserPowerLevel,
           child: Row(
             children: [
-              const Icon(Icons.manage_accounts_rounded),
+              const Icon(KeeprIcons.manage_accounts),
               const SizedBox(width: 18),
               Text(
                 user.canChangeUserPowerLevel
@@ -157,7 +158,7 @@ Future<void> showMemberActionsPopupMenu({
           child: Row(
             children: [
               Icon(
-                Icons.person_remove_rounded,
+                KeeprIcons.person_remove,
                 color: theme.colorScheme.onErrorContainer,
               ),
               const SizedBox(width: 18),
@@ -174,7 +175,7 @@ Future<void> showMemberActionsPopupMenu({
           child: Row(
             children: [
               Icon(
-                Icons.block_rounded,
+                KeeprIcons.block,
                 color: theme.colorScheme.onErrorContainer,
               ),
               const SizedBox(width: 18),
@@ -190,7 +191,7 @@ Future<void> showMemberActionsPopupMenu({
           value: _MemberActions.unban,
           child: Row(
             children: [
-              const Icon(Icons.warning_rounded),
+              const Icon(KeeprIcons.warning),
               const SizedBox(width: 18),
               Text(L10n.of(context).unbanFromChat),
             ],
@@ -202,7 +203,7 @@ Future<void> showMemberActionsPopupMenu({
           child: Row(
             children: [
               Icon(
-                Icons.gavel_rounded,
+                KeeprIcons.gavel,
                 color: theme.colorScheme.onErrorContainer,
               ),
               const SizedBox(width: 18),

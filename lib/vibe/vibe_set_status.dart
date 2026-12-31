@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -98,7 +99,7 @@ class VibeThoughtBubble extends StatelessWidget {
                               color: ink,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.add_rounded, size: 17, color: fill),
+                            child: Icon(KeeprIcons.add, size: 17, color: fill),
                           ),
                         ),
                       ),
@@ -345,7 +346,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                 child: const SizedBox(
                   width: 48,
                   height: 48,
-                  child: Icon(Icons.block_rounded, size: 22),
+                  child: Icon(KeeprIcons.block, size: 22),
                 ),
               ),
             ],
@@ -381,7 +382,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
             width: 3,
           ),
         ),
-        child: s == null ? const Icon(Icons.block_rounded, size: 18) : null,
+        child: s == null ? const Icon(KeeprIcons.block, size: 18) : null,
       ),
     );
   }
@@ -618,7 +619,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
               Expanded(
                 child: Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
               ),
-              end ?? Icon(Icons.chevron_right_rounded, color: sub, size: 22),
+              end ?? Icon(KeeprIcons.chevron_right, color: sub, size: 22),
             ],
           ),
         ),
@@ -725,7 +726,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                           shape: BoxShape.circle,
                                           border: Border.all(color: cs.surface, width: 3),
                                         ),
-                                        child: Icon(Icons.photo_camera_rounded, size: 22, color: cs.onPrimary),
+                                        child: Icon(KeeprIcons.photo_camera, size: 22, color: cs.onPrimary),
                                       ),
                                     ),
                                   ),
@@ -752,7 +753,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Icon(Icons.edit_rounded, size: 18, color: sub),
+                                Icon(KeeprIcons.edit, size: 18, color: sub),
                               ],
                             ),
                           ),
@@ -775,7 +776,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Icon(Icons.copy_rounded, size: 15, color: sub),
+                                Icon(KeeprIcons.copy, size: 15, color: sub),
                               ],
                             ),
                           ),
@@ -818,7 +819,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: _emoji.isEmpty
-                                        ? Icon(Icons.sentiment_satisfied_alt_rounded, size: 24, color: sub)
+                                        ? Icon(KeeprIcons.sentiment_satisfied_alt, size: 24, color: sub)
                                         : Text(_emoji, style: const TextStyle(fontSize: 22)),
                                   ),
                                 ),
@@ -849,7 +850,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                           ? null
                                           : IconButton(
                                               tooltip: 'Clear',
-                                              icon: Icon(Icons.close_rounded, size: 18, color: sub),
+                                              icon: Icon(KeeprIcons.close, size: 18, color: sub),
                                               onPressed: () => setState(() {
                                                 _text.clear();
                                                 _emoji = '';
@@ -932,7 +933,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  Icon(Icons.share_rounded, size: 16, color: cs.onPrimary),
+                                                  Icon(KeeprIcons.share, size: 16, color: cs.onPrimary),
                                                   const SizedBox(width: 6),
                                                   Text(
                                                     'Share',
@@ -960,7 +961,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                           onTap: () => _copy(AppConfig.shareLink(userId), 'Link copied'),
                                           child: SizedBox.square(
                                             dimension: 38,
-                                            child: Icon(Icons.copy_rounded, size: 18, color: cs.onSurface),
+                                            child: Icon(KeeprIcons.copy, size: 18, color: cs.onSurface),
                                           ),
                                         ),
                                       ),
@@ -998,12 +999,12 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                           onTap: () => setState(() => _pill = !_pill),
                         ),
                         row(
-                          Icon(Icons.sell_rounded, size: 20, color: cs.onSurface),
+                          Icon(KeeprIcons.sell, size: 20, color: cs.onSurface),
                           'Group tag',
                           onTap: () => VibeMemberTags.pick(context, widget.client),
                         ),
                         row(
-                          Icon(Icons.qr_code_2_rounded, size: 20, color: cs.onSurface),
+                          Icon(KeeprIcons.qr_code_2, size: 20, color: cs.onSurface),
                           'Sign in on another device',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -1019,13 +1020,13 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                       children: [
                         // the music services you share what you play from
                         row(
-                          Icon(Icons.graphic_eq_rounded, size: 20, color: cs.onSurface),
+                          Icon(KeeprIcons.graphic_eq, size: 20, color: cs.onSurface),
                           'Connections',
                           onTap: () => VibeScrobblersPage.open(context),
                         ),
                         if (!widget.beside)
                         row(
-                          Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
+                          Icon(KeeprIcons.settings, size: 20, color: cs.onSurface),
                           'Settings',
                           onTap: () {
                             final router = GoRouter.of(context);
@@ -1122,7 +1123,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                             onTap: () => Navigator.of(context).pop(),
                             child: SizedBox.square(
                               dimension: 44,
-                              child: Icon(Icons.close_rounded, color: _small ? cs.onSurface : Colors.black87),
+                              child: Icon(KeeprIcons.close, color: _small ? cs.onSurface : Colors.black87),
                             ),
                           ),
                         ),

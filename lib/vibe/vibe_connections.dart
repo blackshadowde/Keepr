@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -76,9 +77,9 @@ typedef VibeLookUp = ({bool found, VibeTrack? track, String? problem});
 
 /// The services you can connect. Only your username is needed.
 enum VibeService {
-  listenbrainz('ListenBrainz', Icons.multitrack_audio_rounded, Color(0xFFFFE0C2), Color(0xFF8A4B00), Color(0xFF4A2A07), Color(0xFFFFB870)),
-  lastfm('Last.fm', Icons.graphic_eq_rounded, Color(0xFFFFDAD6), Color(0xFFB3261E), Color(0xFF5C1A15), Color(0xFFFFB4AB)),
-  librefm('Libre.fm', Icons.album_rounded, Color(0xFFD3E8D3), Color(0xFF2B6A35), Color(0xFF173A1D), Color(0xFF9BD5A0));
+  listenbrainz('ListenBrainz', KeeprIcons.multitrack_audio, Color(0xFFFFE0C2), Color(0xFF8A4B00), Color(0xFF4A2A07), Color(0xFFFFB870)),
+  lastfm('Last.fm', KeeprIcons.graphic_eq, Color(0xFFFFDAD6), Color(0xFFB3261E), Color(0xFF5C1A15), Color(0xFFFFB4AB)),
+  librefm('Libre.fm', KeeprIcons.album, Color(0xFFD3E8D3), Color(0xFF2B6A35), Color(0xFF173A1D), Color(0xFF9BD5A0));
 
   final String label;
   final IconData icon;
@@ -756,7 +757,7 @@ class _VibeListeningCardState extends State<VibeListeningCard> with SingleTicker
           colors: [Color(0xFFFFB36B), Color(0xFFE2577B), Color(0xFF4B2A7B)],
         ),
       ),
-      child: Icon(Icons.music_note_rounded, color: Colors.white.withValues(alpha: 0.85)),
+      child: Icon(KeeprIcons.music_note, color: Colors.white.withValues(alpha: 0.85)),
     );
     Widget img;
     if (c == null || c.isEmpty) {
@@ -805,7 +806,7 @@ class _VibeListeningCardState extends State<VibeListeningCard> with SingleTicker
         children: [
           Row(
             children: [
-              Icon(Icons.headphones_rounded, size: 15, color: cs.primary),
+              Icon(KeeprIcons.headphones, size: 15, color: cs.primary),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -901,7 +902,7 @@ class _VibeListeningCardState extends State<VibeListeningCard> with SingleTicker
               child: VibePressable(
                 child: OutlinedButton.icon(
                   onPressed: () => UrlLauncher(context, widget.url!).launchUrl(),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  icon: const Icon(KeeprIcons.open_in_new, size: 16),
                   label: Text('Open on ${widget.via}'),
                 ),
               ),
@@ -970,7 +971,7 @@ class VibeConnectionsCard extends StatelessWidget {
                         ),
                       ),
                       if (mine)
-                        Icon(Icons.chevron_right_rounded, color: cs.onSurfaceVariant)
+                        Icon(KeeprIcons.chevron_right, color: cs.onSurfaceVariant)
                       else if (ready)
                         OutlinedButton(
                           onPressed: () => VibeConnectSheet.show(context, s),
@@ -1032,7 +1033,7 @@ class VibeConnectionsCard extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_rounded, size: 18, color: cs.onSurfaceVariant),
+                      Icon(KeeprIcons.info, size: 18, color: cs.onSurfaceVariant),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -1223,7 +1224,7 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                 onSubmitted: (_) => _check(),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 decoration: InputDecoration(
-                  prefixIcon: Icon(Icons.person_rounded, color: cs.onSurfaceVariant),
+                  prefixIcon: Icon(KeeprIcons.person, color: cs.onSurfaceVariant),
                   suffixIcon: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
@@ -1239,7 +1240,7 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                             padding: const EdgeInsets.all(12),
                             child: Container(
                               decoration: const BoxDecoration(color: Color(0xFF22A55B), shape: BoxShape.circle),
-                              child: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+                              child: const Icon(KeeprIcons.check, size: 18, color: Colors.white),
                             ),
                           )
                         : const SizedBox.shrink(key: ValueKey('none')),
@@ -1306,9 +1307,9 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                 decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(20)),
                 child: Column(
                   children: [
-                    toggle(Icons.person_rounded, 'Show on my profile', 'People you chat with see it', _profile,
+                    toggle(KeeprIcons.person, 'Show on my profile', 'People you chat with see it', _profile,
                         (v) => setState(() => _profile = v)),
-                    toggle(Icons.label_rounded, 'Show in my pill', 'Next to your name on your messages', _pill,
+                    toggle(KeeprIcons.label, 'Show in my pill', 'Next to your name on your messages', _pill,
                         (v) => setState(() => _pill = v)),
                   ],
                 ),
@@ -1340,7 +1341,7 @@ class _VibeConnectSheetState extends State<VibeConnectSheet> {
                         duration: const Duration(milliseconds: 220),
                         transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                         child: _done
-                            ? const Icon(Icons.check_rounded, key: ValueKey('done'), size: 20)
+                            ? const Icon(KeeprIcons.check, key: ValueKey('done'), size: 20)
                             : Text(_mine ? 'Save' : 'Connect', key: const ValueKey('go')),
                       ),
                     ),

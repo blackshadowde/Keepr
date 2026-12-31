@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_add_contact.dart';
 import 'package:vibe/vibe/vibe_communities.dart';
@@ -316,7 +317,7 @@ class _VibeStartPaneState extends State<VibeStartPane> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(KeeprIcons.arrow_back),
                     onPressed: widget.onBack,
                   ),
                   const Text(
@@ -657,7 +658,7 @@ class _PlaceCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          space ? Icons.workspaces_rounded : Icons.chat_bubble_rounded,
+                          space ? KeeprIcons.workspaces : KeeprIcons.chat_bubble,
                           size: 16,
                           color: cs.primary,
                         ),

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -384,12 +385,12 @@ class _FontSheetState extends State<_FontSheet> {
                 if (on)
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Icon(Icons.check_rounded, color: cs.primary),
+                    child: Icon(KeeprIcons.check, color: cs.primary),
                   ),
                 if (f != null && f.id != VibeFont.round.id)
                   IconButton(
                     tooltip: 'Remove ${f.name}',
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(KeeprIcons.delete_outline),
                     onPressed: () async {
                       await VibeFont.remove(f);
                       if (mounted) setState(() {});
@@ -446,7 +447,7 @@ class _FontSheetState extends State<_FontSheet> {
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.add_rounded),
+                    : const Icon(KeeprIcons.add),
                 label: const Text('Add a font file'),
               ),
             ),

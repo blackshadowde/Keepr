@@ -2,6 +2,7 @@
 
 import 'package:async/async.dart' show Result;
 import 'package:collection/collection.dart' show IterableExtension;
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/key_verification/key_verification_dialog.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -198,7 +199,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                 child: Column(
                   mainAxisSize: .min,
                   children: <Widget>[
-                    const Icon(Icons.error_rounded),
+                    const Icon(KeeprIcons.error),
                     Text(snapshot.error.toString()),
                   ],
                 ),
@@ -223,7 +224,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 8.0),
                           child: ListTile(
                             leading: const CircleAvatar(
-                              child: Icon(Icons.info_rounded),
+                              child: Icon(KeeprIcons.info),
                             ),
                             subtitle: Text(
                               L10n.of(
@@ -276,7 +277,7 @@ class _VibeDevicesPageState extends State<VibeDevicesPage> {
                                 backgroundColor:
                                     theme.colorScheme.errorContainer,
                               ),
-                              icon: const Icon(Icons.delete_outline_rounded),
+                              icon: const Icon(KeeprIcons.delete_outline),
                               onPressed: () => removeDevicesAction(
                                 notThisDevice,
                               ),

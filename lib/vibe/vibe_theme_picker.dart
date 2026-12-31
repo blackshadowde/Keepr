@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -23,9 +24,9 @@ class VibeModeSwitch extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final sub = VibeSettingsStyle.text2(context);
     const modes = [
-      (ThemeMode.light, Icons.light_mode_rounded, 'Light'),
-      (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
-      (ThemeMode.system, Icons.contrast_rounded, 'Auto'),
+      (ThemeMode.light, KeeprIcons.light_mode, 'Light'),
+      (ThemeMode.dark, KeeprIcons.dark_mode, 'Dark'),
+      (ThemeMode.system, KeeprIcons.contrast, 'Auto'),
     ];
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -271,7 +272,7 @@ class _ThemeCard extends StatelessWidget {
                               ],
                             ),
                             child: Icon(
-                              Icons.check_rounded,
+                              KeeprIcons.check,
                               size: 15,
                               color: page.onPrimary,
                             ),
@@ -382,7 +383,7 @@ class _AddCard extends StatelessWidget {
                 child: SizedBox(
                   width: 92,
                   height: 148,
-                  child: Icon(Icons.add_rounded, size: 32, color: cs.primary),
+                  child: Icon(KeeprIcons.add, size: 32, color: cs.primary),
                 ),
               ),
             ),
@@ -507,7 +508,7 @@ abstract class VibeThemeEditor {
                           ),
                           child: c.toARGB32() == seed.toARGB32()
                               ? const Icon(
-                                  Icons.check_rounded,
+                                  KeeprIcons.check,
                                   size: 18,
                                   color: Colors.white,
                                 )
@@ -607,13 +608,13 @@ abstract class VibeThemeEditor {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.edit_rounded,
+                icon: KeeprIcons.edit,
                 title: 'Change ${t.name}',
                 chevron: false,
                 onTap: () => Navigator.of(c).pop('edit'),
               ),
               VibeSettingsRow(
-                icon: Icons.delete_outline_rounded,
+                icon: KeeprIcons.delete_outline,
                 title: 'Remove ${t.name}',
                 color: Theme.of(c).colorScheme.error,
                 chevron: false,

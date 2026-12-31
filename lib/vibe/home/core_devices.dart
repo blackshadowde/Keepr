@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
@@ -115,12 +116,12 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
     final n = (d.name ?? '').toLowerCase();
     bool has(List<String> w) => w.any(n.contains);
     return has(['pad', 'tab'])
-        ? Icons.tablet_android_rounded
+        ? KeeprIcons.tablet_android
         : has(['web', 'firefox', 'chrome', 'safari', 'http'])
-        ? Icons.language_rounded
+        ? KeeprIcons.language
         : has(['windows', 'mac', 'linux', 'desktop'])
-        ? Icons.laptop_rounded
-        : Icons.smartphone_rounded;
+        ? KeeprIcons.laptop
+        : KeeprIcons.smartphone;
   }
 
   Future<void> _confirm() async {
@@ -236,21 +237,21 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
             margin: EdgeInsets.zero,
             children: [
               VibeSettingsRow(
-                icon: Icons.edit_rounded,
+                icon: KeeprIcons.edit,
                 title: 'Rename',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, 'name'),
               ),
               if (!d.confirmed)
                 VibeSettingsRow(
-                  icon: Icons.verified_user_rounded,
+                  icon: KeeprIcons.verified_user,
                   title: 'Confirm',
                   chevron: false,
                   onTap: () => Navigator.pop(ctx, 'confirm'),
                 ),
               if (!d.here)
                 VibeSettingsRow(
-                  icon: Icons.logout_rounded,
+                  icon: KeeprIcons.logout,
                   title: 'Sign out',
                   color: _red,
                   chevron: false,
@@ -323,7 +324,7 @@ class _CoreDevicesPageState extends State<CoreDevicesPage> {
             VibeCard(
               children: [
                 VibeSettingsRow(
-                  icon: Icons.logout_rounded,
+                  icon: KeeprIcons.logout,
                   title: 'Sign out all other devices',
                   color: _red,
                   chevron: false,
@@ -529,7 +530,7 @@ class _CorePasswordPaneState extends State<CorePasswordPane> {
           margin: const EdgeInsets.only(top: 4, bottom: 18),
           children: [
             VibeSettingsRow(
-              icon: Icons.devices_rounded,
+              icon: KeeprIcons.devices,
               title: 'Sign out other devices',
               chevron: false,
               trailing: Switch(

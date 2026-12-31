@@ -13,6 +13,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:matrix/matrix.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/account_config.dart';
 import 'package:vibe/utils/file_selector.dart';
@@ -1079,7 +1080,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.music_note_rounded, size: 20, color: cs.primary),
+          Icon(KeeprIcons.music_note, size: 20, color: cs.primary),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: style)),
         ],
@@ -1219,7 +1220,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                         label: 'Your photo',
                         picked: photoOn,
                         onTap: _photo,
-                        icon: Icons.add_photo_alternate_rounded,
+                        icon: KeeprIcons.add_photo_alternate,
                         child: photo == null
                             ? null
                             : moving(photoOn, photoLook(photo)),
@@ -1230,7 +1231,7 @@ class _VibeWallpaperPageState extends State<VibeWallpaperPage> {
                         label: 'Music',
                         picked: VibeWallpaper.music,
                         onTap: () => _pick('music'),
-                        icon: Icons.music_note_rounded,
+                        icon: KeeprIcons.music_note,
                         child: cover == null
                             ? null
                             : moving(
@@ -1438,7 +1439,7 @@ class _Tile extends StatelessWidget {
                               shape: BoxShape.circle,
                               border: Border.all(color: cs.surface, width: 2),
                             ),
-                            child: Icon(Icons.check_rounded, size: 14, color: cs.onPrimary),
+                            child: Icon(KeeprIcons.check, size: 14, color: cs.onPrimary),
                           ),
                         ),
                     ],

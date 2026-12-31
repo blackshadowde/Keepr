@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -492,7 +493,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         hintText: 'Find a chat',
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const Icon(KeeprIcons.search),
         filled: true,
         fillColor: VibeLight.card(context, cs.surfaceContainerHigh),
         isDense: true,
@@ -700,7 +701,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
               child: Row(
                 children: [
                   Icon(
-                    Icons.archive_rounded,
+                    KeeprIcons.archive,
                     size: 20,
                     color: cs.onSurfaceVariant,
                   ),
@@ -715,7 +716,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
                     ),
                   ),
                   Icon(
-                    Icons.chevron_right_rounded,
+                    KeeprIcons.chevron_right,
                     color: cs.onSurfaceVariant,
                   ),
                 ],
@@ -774,11 +775,11 @@ class _Title extends StatelessWidget {
         );
     final buttons = Row(
       children: [
-        button(Icons.more_horiz_rounded, 'More', onMe, false),
+        button(KeeprIcons.more_horiz, 'More', onMe, false),
         const Spacer(),
-        button(Icons.search_rounded, 'Search', onSearch, false),
+        button(KeeprIcons.search, 'Search', onSearch, false),
         const SizedBox(width: 10),
-        button(Icons.add_rounded, 'New chat', onAdd, true),
+        button(KeeprIcons.add, 'New chat', onAdd, true),
       ],
     );
     // a longer line (waiting for connection) is smaller, so it fits
@@ -882,7 +883,7 @@ class _Filters extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 40,
                   child: Icon(
-                    Icons.tune_rounded,
+                    KeeprIcons.tune,
                     size: 19,
                     color: cs.onSurfaceVariant,
                   ),

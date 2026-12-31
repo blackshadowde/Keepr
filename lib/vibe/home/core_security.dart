@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -136,7 +137,7 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
                   chevron: false,
                   trailing: AppSettings.vibeStatusAudience.value == key
                       ? Icon(
-                          Icons.check_rounded,
+                          KeeprIcons.check,
                           color: Theme.of(ctx).colorScheme.primary,
                         )
                       : null,
@@ -316,34 +317,34 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
         title: 'Privacy',
         rows: [
           _switch(
-            Icons.keyboard_rounded,
+            KeeprIcons.keyboard,
             'Show when I type',
             AppSettings.sendTypingNotifications,
           ),
           _switch(
-            Icons.done_all_rounded,
+            KeeprIcons.done_all,
             "Show when I've read",
             AppSettings.sendPublicReadReceipts,
             (on) => _account.openly = on,
           ),
           _switch(
-            Icons.link_rounded,
+            KeeprIcons.link,
             'Link previews',
             AppSettings.vibeLinkPreviews,
           ),
           _switch(
-            Icons.add_link_rounded,
+            KeeprIcons.add_link,
             'Link previews in encrypted chats',
             AppSettings.vibeLinkPreviewsEncrypted,
           ),
           VibeSettingsRow(
-            icon: Icons.mood_rounded,
+            icon: KeeprIcons.mood,
             title: 'Status and local time',
             value: VibePrivacy.audienceLabel(),
             onTap: _audience,
           ),
           VibeSettingsRow(
-            icon: Icons.block_rounded,
+            icon: KeeprIcons.block,
             title: 'Blocked people',
             value: _blocked == null || _blocked == 0 ? null : '$_blocked',
             onTap: () => openCorePage(
@@ -357,28 +358,28 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
         title: 'Encryption',
         rows: [
           VibeSettingsRow(
-            icon: Icons.key_rounded,
+            icon: KeeprIcons.key,
             title: 'Recovery key',
             onTap: () => CoreRecoveryPane.show(context, _account),
           ),
           VibeSettingsRow(
-            icon: Icons.description_rounded,
+            icon: KeeprIcons.description,
             title: 'Key file',
             onTap: () => CoreKeyFilePane.show(context, _account),
           ),
           VibeSettingsRow(
-            icon: Icons.fingerprint_rounded,
+            icon: KeeprIcons.fingerprint,
             title: 'Public keys',
             onTap: _publicKeys,
           ),
           _switch(
-            Icons.shield_rounded,
+            KeeprIcons.shield,
             'Strict encryption for new chats',
             AppSettings.vibeStrictNew,
             (on) => _account.strictly = on,
           ),
           _switch(
-            Icons.enhanced_encryption_rounded,
+            KeeprIcons.enhanced_encryption,
             'Quantum-safe direct chats (beta)',
             AppSettings.vibePqDirect,
             (_) => VibePq.changed.value++,
@@ -389,12 +390,12 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
         title: 'Account',
         rows: [
           VibeSettingsRow(
-            icon: Icons.password_rounded,
+            icon: KeeprIcons.password,
             title: 'Change password',
             onTap: () => CorePasswordPane.show(context, _account),
           ),
           VibeSettingsRow(
-            icon: Icons.mail_outline_rounded,
+            icon: KeeprIcons.mail_outline,
             title: 'Email addresses',
             onTap: () => openCorePage(
               context,
@@ -402,7 +403,7 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
             ),
           ),
           VibeSettingsRow(
-            icon: Icons.delete_outline_rounded,
+            icon: KeeprIcons.delete_outline,
             title: 'Close account',
             color: _red,
             chevron: false,
@@ -491,7 +492,7 @@ class _CoreBlockedPageState extends State<CoreBlockedPage> {
             ).copyWith(
               suffixIcon: IconButton(
                 tooltip: 'Block',
-                icon: const Icon(Icons.block_rounded),
+                icon: const Icon(KeeprIcons.block),
                 onPressed: _block,
               ),
             ),
@@ -738,19 +739,19 @@ class _CoreEmailPageState extends State<CoreEmailPage> {
               for (final a in all)
                 VibeSettingsRow(
                   icon: a.phone
-                      ? Icons.phone_android_rounded
-                      : Icons.mail_outline_rounded,
+                      ? KeeprIcons.phone_android
+                      : KeeprIcons.mail_outline,
                   title: a.address,
                   chevron: false,
                   trailing: IconButton(
                     tooltip: 'Remove',
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(KeeprIcons.delete_outline),
                     color: _red,
                     onPressed: () => _drop(a),
                   ),
                 ),
               VibeSettingsRow(
-                icon: Icons.add_rounded,
+                icon: KeeprIcons.add,
                 title: 'Add an email',
                 chevron: false,
                 onTap: _add,

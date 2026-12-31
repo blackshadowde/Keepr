@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_own_profile.dart';
 import 'package:vibe/vibe/vibe_settings_search.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
@@ -52,7 +53,7 @@ class SettingsView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.devices_rounded,
+                icon: KeeprIcons.devices,
                 title: L10n.of(context).devices,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -60,7 +61,7 @@ class SettingsView extends StatelessWidget {
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.dns_rounded,
+                icon: KeeprIcons.dns,
                 title: 'Your server',
                 value: client.userID?.domain,
                 onTap: () {
@@ -76,7 +77,7 @@ class SettingsView extends StatelessWidget {
                   final url = snapshot.data?.accountManagementUri;
                   if (url == null) return const SizedBox.shrink();
                   return VibeSettingsRow(
-                    icon: Icons.open_in_new_rounded,
+                    icon: KeeprIcons.open_in_new,
                     title: L10n.of(context).manageAccount,
                     onTap: () =>
                         launchUrl(url, mode: LaunchMode.inAppBrowserView),
@@ -84,7 +85,7 @@ class SettingsView extends StatelessWidget {
                 },
               ),
               VibeSettingsRow(
-                icon: Icons.privacy_tip_rounded,
+                icon: KeeprIcons.privacy_tip,
                 title: L10n.of(context).privacy,
                 onTap: () => launchUrlString(AppSettings.privacyPolicy.value),
               ),
@@ -193,7 +194,7 @@ class SettingsView extends StatelessWidget {
                                 ),
                               ),
                               Icon(
-                                Icons.chevron_right_rounded,
+                                KeeprIcons.chevron_right,
                                 size: 22,
                                 color: VibeSettingsStyle.chevron(context),
                               ),
@@ -221,7 +222,7 @@ class SettingsView extends StatelessWidget {
                       child: Row(
                         children: [
                           const SizedBox(width: 18),
-                          Icon(Icons.search_rounded, size: 22, color: sub),
+                          Icon(KeeprIcons.search, size: 22, color: sub),
                           const SizedBox(width: 12),
                           Text(
                             'Search settings',
@@ -242,13 +243,13 @@ class SettingsView extends StatelessWidget {
               title: 'Account',
               rows: [
                 VibeSettingsRow(
-                  icon: Icons.shield_rounded,
+                  icon: KeeprIcons.shield,
                   title: 'Security & sign-in',
                   open: open('security'),
                   onTap: () => context.go('/rooms/settings/security'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.lock_outline_rounded,
+                  icon: KeeprIcons.lock_outline,
                   title: 'Encryption & keys',
                   value: backupOk ? 'Active' : 'Not set up',
                   dot: backupOk
@@ -258,7 +259,7 @@ class SettingsView extends StatelessWidget {
                   onTap: () => context.go('/rooms/settings/vibe-encryption'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.devices_rounded,
+                  icon: KeeprIcons.devices,
                   title: L10n.of(context).devices,
                   onTap: () => _devicesSheet(context),
                 ),
@@ -268,13 +269,13 @@ class SettingsView extends StatelessWidget {
               title: 'App',
               rows: [
                 VibeSettingsRow(
-                  icon: Icons.notifications_none_rounded,
+                  icon: KeeprIcons.notifications_none,
                   title: 'Notifications',
                   open: open('notifications'),
                   onTap: () => context.go('/rooms/settings/notifications'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.palette_rounded,
+                  icon: KeeprIcons.palette,
                   title: 'Customisation',
                   open: open('style'),
                   onTap: () => context.go('/rooms/settings/style'),
@@ -283,7 +284,7 @@ class SettingsView extends StatelessWidget {
                   ValueListenableBuilder<NearbyState>(
                     valueListenable: VibeNearby.state,
                     builder: (context, nearby, _) => VibeSettingsRow(
-                      icon: Icons.bluetooth_rounded,
+                      icon: KeeprIcons.bluetooth,
                       title: 'Nearby',
                       value: nearby.on ? 'On' : null,
                       dot: nearby.on ? VibeSettingsStyle.ok(context) : null,
@@ -291,13 +292,13 @@ class SettingsView extends StatelessWidget {
                     ),
                   ),
                 VibeSettingsRow(
-                  icon: Icons.chat_bubble_outline_rounded,
+                  icon: KeeprIcons.chat_bubble_outline,
                   title: 'Chats & storage',
                   open: open('chat'),
                   onTap: () => context.go('/rooms/settings/chat'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.backup_rounded,
+                  icon: KeeprIcons.backup,
                   title: 'Backups',
                   value: AppSettings.vibeAutoBackup.value == 'off'
                       ? null
@@ -321,7 +322,7 @@ class SettingsView extends StatelessWidget {
                     ValueListenableBuilder<VibeRelease?>(
                       valueListenable: VibeUpdater.pending,
                       builder: (context, update, _) => VibeSettingsRow(
-                        icon: Icons.system_update_rounded,
+                        icon: KeeprIcons.system_update,
                         title: 'Updates',
                         value: update == null ? null : 'Update ready',
                         dot: Theme.of(context).colorScheme.primary,
@@ -329,12 +330,12 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                   VibeSettingsRow(
-                    icon: Icons.favorite_border_rounded,
+                    icon: KeeprIcons.favorite_border,
                     title: 'Support Keepr',
                     onTap: () => VibeSupport.open(context),
                   ),
                   VibeSettingsRow(
-                    icon: Icons.info_outline_rounded,
+                    icon: KeeprIcons.info_outline,
                     title: 'About Keepr',
                     open: open('vibe-about'),
                   onTap: () => context.go('/rooms/settings/vibe-about'),
@@ -348,7 +349,7 @@ class SettingsView extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   VibeSettingsRow(
-                    icon: Icons.logout_rounded,
+                    icon: KeeprIcons.logout,
                     title: 'Sign out',
                     chevron: false,
                     onTap: controller.logoutAction,

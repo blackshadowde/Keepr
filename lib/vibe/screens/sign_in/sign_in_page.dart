@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/vibe/screens/sign_in/view_model/model/public_homeserver_data.dart';
@@ -83,7 +84,7 @@ class SignInPage extends StatelessWidget {
                       ),
                       errorText: state.publicHomeservers.error
                           ?.toLocalizedString(context),
-                      prefixIcon: Icon(Icons.search_rounded, size: 20, color: t2),
+                      prefixIcon: Icon(KeeprIcons.search, size: 20, color: t2),
                       hintText: 'Search or type a server address',
                       hintStyle: TextStyle(fontSize: 15, color: t2),
                     ),
@@ -274,7 +275,7 @@ class _ServerRow extends StatelessWidget {
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: website,
-                        icon: Icon(Icons.open_in_new_rounded, size: 16, color: t2),
+                        icon: Icon(KeeprIcons.open_in_new, size: 16, color: t2),
                         onPressed: () => launchUrlString(website),
                       ),
                     ),
@@ -285,13 +286,13 @@ class _ServerRow extends StatelessWidget {
                       duration: const Duration(milliseconds: 160),
                       child: selected
                           ? Icon(
-                              Icons.check_circle_rounded,
+                              KeeprIcons.check_circle,
                               key: ValueKey(true),
                               size: 22,
                               color: VibeSettingsStyle.accent,
                             )
                           : Icon(
-                              Icons.circle_rounded,
+                              KeeprIcons.circle,
                               key: const ValueKey(false),
                               size: 22,
                               color: VibeSettingsStyle.line(context),

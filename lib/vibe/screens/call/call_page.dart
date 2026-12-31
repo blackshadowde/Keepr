@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:matrix/matrix.dart' show RoomId;
 import 'package:collection/collection.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -87,7 +88,7 @@ class CallPage extends StatelessWidget {
                 centerTitle: true,
                 actions: [
                   IconButton(
-                    icon: Icon(Icons.fullscreen_rounded),
+                    icon: Icon(KeeprIcons.fullscreen),
                     onPressed: () {
                       Matrix.of(context).callPosition.value = mini
                           ? .fullScreen
@@ -103,7 +104,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.camera_rounded),
+                              const Icon(KeeprIcons.camera),
                               Text(L10n.of(context).selectCamera),
                             ],
                           ),
@@ -114,7 +115,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.mic_rounded),
+                              const Icon(KeeprIcons.mic),
                               Text(L10n.of(context).selectMicrophone),
                             ],
                           ),
@@ -125,7 +126,7 @@ class CallPage extends StatelessWidget {
                             mainAxisSize: .min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.speaker_phone_rounded),
+                              const Icon(KeeprIcons.speaker_phone),
                               Text(L10n.of(context).selectSpeaker),
                             ],
                           ),
@@ -408,8 +409,8 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         localParticipant.isMicrophoneEnabled()
-                            ? Icons.mic_rounded
-                            : Icons.mic_off_rounded,
+                            ? KeeprIcons.mic
+                            : KeeprIcons.mic_off,
                       ),
                     ),
                     IconButton(
@@ -420,8 +421,8 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         localParticipant.isCameraEnabled()
-                            ? Icons.videocam_rounded
-                            : Icons.videocam_off_rounded,
+                            ? KeeprIcons.videocam
+                            : KeeprIcons.videocam_off,
                       ),
                     ),
                     if (!PlatformInfos.isMobile) // TODO: Fix on mobile?
@@ -437,8 +438,8 @@ class CallPage extends StatelessWidget {
                         ),
                         icon: Icon(
                           userIsScreensharing
-                              ? Icons.stop_screen_share_rounded
-                              : Icons.screen_share_rounded,
+                              ? KeeprIcons.stop_screen_share
+                              : KeeprIcons.screen_share,
                         ),
                       ),
                     IconButton(
@@ -456,8 +457,8 @@ class CallPage extends StatelessWidget {
                       ),
                       icon: Icon(
                         ownHandRaised
-                            ? Icons.front_hand_rounded
-                            : Icons.front_hand_outlined,
+                            ? KeeprIcons.front_hand
+                            : KeeprIcons.front_hand,
                       ),
                     ),
                   ] else ...[
@@ -485,7 +486,7 @@ class CallPage extends StatelessWidget {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Icon(Icons.call_rounded),
+                                : Icon(KeeprIcons.call),
                             label: Text(
                               viewModel.value.isLoading
                                   ? L10n.of(context).loadingPleaseWait
@@ -505,8 +506,8 @@ class CallPage extends StatelessWidget {
                           : viewModel.togglePreviewMic,
                       icon: Icon(
                         (viewModel.value.startWithAudio)
-                            ? Icons.mic_rounded
-                            : Icons.mic_off_rounded,
+                            ? KeeprIcons.mic
+                            : KeeprIcons.mic_off,
                       ),
                     ),
                     IconButton(
@@ -519,8 +520,8 @@ class CallPage extends StatelessWidget {
                           : null,
                       icon: Icon(
                         !(localVideoTrack?.muted ?? true)
-                            ? Icons.videocam_rounded
-                            : Icons.videocam_off_rounded,
+                            ? KeeprIcons.videocam
+                            : KeeprIcons.videocam_off,
                       ),
                     ),
                   ],
@@ -544,7 +545,7 @@ class CallPage extends StatelessWidget {
                           element: true,
                         );
                       },
-                      icon: const Icon(Icons.open_in_new_rounded),
+                      icon: const Icon(KeeprIcons.open_in_new),
                     ),
                   // hang up: wide and red
                   IconButton(
@@ -559,7 +560,7 @@ class CallPage extends StatelessWidget {
                       ),
                     ).merge(iconButtonStyle),
                     onPressed: () => viewModel.close(context),
-                    icon: Icon(Icons.call_end_rounded),
+                    icon: Icon(KeeprIcons.call_end),
                   ),
                 ],
               ),

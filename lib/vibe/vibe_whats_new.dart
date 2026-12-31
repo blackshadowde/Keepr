@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -197,7 +198,7 @@ abstract class VibeWhatsNew {
                         Navigator.of(ctx).pop();
                         VibeTour.open(context);
                       },
-                      icon: const Icon(Icons.play_circle_outline_rounded),
+                      icon: const Icon(KeeprIcons.play_circle_outline),
                       label: Text(
                         VibeBuddy.on ? "Watch Bujji's tour" : 'Watch the tour',
                       ),
@@ -393,13 +394,13 @@ const vibeTour = (
   channels: <String>['bujji', 'location', 'chats', 'home', 'security'],
   pages: <VibeTourPage>[
     VibeTourPage(
-      Icons.auto_awesome_rounded,
+      KeeprIcons.auto_awesome,
       'Bujji, your typing buddy',
       "That's me! I float above the text box, and now I have a life of my own.",
       short: 'Bujji got a life of its own',
       [
         VibeTourItem(
-          Icons.handyman_rounded,
+          KeeprIcons.handyman,
           'I bring the right thing',
           "A hammer when you pin, a pen while you edit (I keep it until it's sent), a broom when you delete, coffee in the morning, headphones for a voice note.",
           null,
@@ -408,37 +409,37 @@ const vibeTour = (
           'Here I am, above the text box. Tap me, or drag me and let me go.',
         ),
         VibeTourItem(
-          Icons.photo_rounded,
+          KeeprIcons.photo,
           'A life of my own',
           "I hop onto a new photo to look, peek from behind your messages, run over to someone's typing dots and nap on the newest message at night. Start typing and I'm back.",
           null,
           BujjiTourDemos.life,
         ),
         VibeTourItem(
-          Icons.sentiment_satisfied_alt_rounded,
+          KeeprIcons.sentiment_satisfied_alt,
           'Moods',
           'I hug a heart when someone sends love, wink at a hello, go shy when you call me cute and get dizzy if you shake the phone. Poke me too much and I turn my back; hold me to make up.',
         ),
         VibeTourItem(
-          Icons.alternate_email_rounded,
+          KeeprIcons.alternate_email,
           'Ask me',
           '"@bujji remind me to call mom at 6 pm", "@bujji turn on dark mode", "@bujji open notification settings". All on your phone, no AI.',
         ),
         VibeTourItem(
-          Icons.tune_rounded,
+          KeeprIcons.tune,
           'Your pace',
           'Settings, Typing buddy: Lively, Calm (I stay on the text box) or Off.',
         ),
       ],
     ),
     VibeTourPage(
-      Icons.place_rounded,
+      KeeprIcons.place,
       'Location',
       'A brand new map: pinch, turn and tilt it in 3D, light or dark with the app.',
       short: 'A new map, live and check-ins',
       [
         VibeTourItem(
-          Icons.place_outlined,
+          KeeprIcons.place,
           'Send a spot',
           'Your picture is the pin, and the card shows how far it is. Open it for Google Maps, Waze or directions.',
           null,
@@ -447,32 +448,32 @@ const vibeTour = (
           'Tap + and pick Location to send a spot, share live or check in.',
         ),
         VibeTourItem(
-          Icons.share_location_rounded,
+          KeeprIcons.share_location,
           'Live, or a check-in',
           "Share live for 15 minutes, 1 hour or 8 hours, or check in. I tell you when they're close, when they arrive, or if a check-in is missed.",
           null,
           BujjiTourDemos.live,
         ),
         VibeTourItem(
-          Icons.map_rounded,
+          KeeprIcons.map,
           'Everyone on one map',
           "Everyone sharing in a chat, with the time each has left, the way they're heading and their trail.",
         ),
         VibeTourItem(
-          Icons.notifications_rounded,
+          KeeprIcons.notifications,
           'Stop from anywhere',
           "A bar on the home screen shows when you're sharing, and the notification has Stop and +30 min.",
         ),
       ],
     ),
     VibeTourPage(
-      Icons.chat_bubble_rounded,
+      KeeprIcons.chat_bubble,
       'Chats',
       "Bubbles curve round the sender's picture, and a new message grows out of their typing dots.",
       short: 'Hold and slide, threads by the name',
       [
         VibeTourItem(
-          Icons.swipe_rounded,
+          KeeprIcons.swipe,
           'Hold and slide',
           'Hold a message and, without lifting, slide onto an action or a reaction. Let go to pick it.',
           null,
@@ -488,25 +489,25 @@ const vibeTour = (
           "Every thread in this chat is behind this button. Once a chat has a thread, it sits right beside the chat's name.",
         ),
         VibeTourItem(
-          Icons.poll_rounded,
+          KeeprIcons.poll,
           'Polls and View once',
           'Ask with a poll, or send a photo that can be opened only once.',
         ),
         VibeTourItem(
-          Icons.mail_outline_rounded,
+          KeeprIcons.mail_outline,
           'Invites',
           'See who invited you, with Accept and Decline right there.',
         ),
       ],
     ),
     VibeTourPage(
-      Icons.home_rounded,
+      KeeprIcons.home,
       'Home',
       'Everything on one screen.',
       short: 'Filters, and unread as cards',
       [
         VibeTourItem(
-          Icons.dashboard_rounded,
+          KeeprIcons.dashboard,
           'Filters, and unread as cards',
           'A big Chats title with All, Unread, Groups, Direct and Spaces under it, your profile behind the three dots, and unread chats as cards you can answer right there.',
           null,
@@ -517,13 +518,13 @@ const vibeTour = (
       ],
     ),
     VibeTourPage(
-      Icons.shield_rounded,
+      KeeprIcons.shield,
       'Security',
       'Direct chats between Keepr users get an extra post-quantum layer (beta, still being tested).',
       short: 'Post-quantum direct chats (beta)',
       [
         VibeTourItem(
-          Icons.enhanced_encryption_rounded,
+          KeeprIcons.enhanced_encryption,
           'Post-quantum direct chats (beta)',
           'ML-KEM-768 (libcrux, formally verified) inside the normal encryption. Look for the lock beside the name on the chat\'s details page.',
           null,
@@ -532,12 +533,12 @@ const vibeTour = (
           "A lock beside the name on the chat's details page means its new messages get the post-quantum layer.",
         ),
         VibeTourItem(
-          Icons.key_rounded,
+          KeeprIcons.key,
           'A fresh key for every message',
           'With strict encryption, every message gets its own new key.',
         ),
         VibeTourItem(
-          Icons.login_rounded,
+          KeeprIcons.login,
           "Your server's own sign-in",
           "Sign in through your server's page; your sign-in and keys stay in the phone's secure storage.",
         ),
@@ -977,7 +978,7 @@ class _ChannelChip extends StatelessWidget {
               ),
               if (done && !active) ...[
                 const SizedBox(width: 4),
-                Icon(Icons.check_rounded, size: 14, color: cs.primary),
+                Icon(KeeprIcons.check, size: 14, color: cs.primary),
               ],
             ],
           ),
@@ -1193,7 +1194,7 @@ class _TourMessageState extends State<_TourMessage>
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: ActionChip(
-                          avatar: Icon(Icons.touch_app_rounded, size: 16, color: cs.onPrimaryContainer),
+                          avatar: Icon(KeeprIcons.touch_app, size: 16, color: cs.onPrimaryContainer),
                           label: const Text('Show me where'),
                           labelStyle: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer),
                           backgroundColor: cs.primaryContainer,

@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/utils/url_launcher.dart';
@@ -130,7 +131,7 @@ class _LinkSheet extends StatelessWidget {
                       color: cs.primaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.link_rounded, color: cs.onPrimaryContainer),
+                    child: Icon(KeeprIcons.link, color: cs.onPrimaryContainer),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -162,11 +163,11 @@ class _LinkSheet extends StatelessWidget {
                 ],
               ),
             ),
-            action(Icons.open_in_new_rounded, 'Open link', () {
+            action(KeeprIcons.open_in_new, 'Open link', () {
               Navigator.of(context).pop();
               UrlLauncher(outer, url).launchUrl();
             }),
-            action(Icons.copy_rounded, 'Copy link', () async {
+            action(KeeprIcons.copy, 'Copy link', () async {
               Navigator.of(context).pop();
               await Clipboard.setData(ClipboardData(text: url));
               // phones say so themselves
@@ -175,7 +176,7 @@ class _LinkSheet extends StatelessWidget {
                 SnackBar(content: Text(L10n.of(outer).copiedToClipboard)),
               );
             }),
-            action(Icons.share_rounded, 'Share', () {
+            action(KeeprIcons.share, 'Share', () {
               Navigator.of(context).pop();
               VibeShare.share(url, outer);
             }),

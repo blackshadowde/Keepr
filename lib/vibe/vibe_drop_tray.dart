@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 
 /// While photos or files are dragged over a chat: the text box rises into a
@@ -83,7 +84,7 @@ class _VibeDropTrayState extends State<VibeDropTray>
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.move_to_inbox_rounded,
+                  KeeprIcons.move_to_inbox,
                   size: 30,
                   color: cs.primary,
                 ),
@@ -115,8 +116,8 @@ class _VibeDropTrayState extends State<VibeDropTray>
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                _chip(cs, Icons.photo_library_rounded, 'Photos and videos'),
-                _chip(cs, Icons.insert_drive_file_rounded, 'Files'),
+                _chip(cs, KeeprIcons.photo_library, 'Photos and videos'),
+                _chip(cs, KeeprIcons.insert_drive_file, 'Files'),
               ],
             ),
             const SizedBox(height: 10),

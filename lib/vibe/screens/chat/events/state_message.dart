@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -86,7 +87,7 @@ class StateMessage extends StatelessWidget {
                                       onTap: () =>
                                           UtdDialog.show(context, event),
                                       child: Icon(
-                                        Icons.info_rounded,
+                                        KeeprIcons.info,
                                         size: 14,
                                       ),
                                     ),

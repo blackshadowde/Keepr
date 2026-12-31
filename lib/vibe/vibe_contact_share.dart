@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -120,7 +121,7 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Search',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(KeeprIcons.search),
                   isDense: true,
                   filled: true,
                   fillColor: cs.surfaceContainerHighest,
@@ -138,8 +139,8 @@ class _VibeContactShareSheetState extends State<VibeContactShareSheet> {
                 }
               },
               tabs: const [
-                Tab(icon: Icon(Icons.forum_rounded), text: 'Matrix'),
-                Tab(icon: Icon(Icons.contact_phone_rounded), text: 'Phone'),
+                Tab(icon: Icon(KeeprIcons.forum), text: 'Matrix'),
+                Tab(icon: Icon(KeeprIcons.contact_phone), text: 'Phone'),
               ],
             ),
             Expanded(

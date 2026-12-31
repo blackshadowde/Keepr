@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_sign_up.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -91,7 +92,7 @@ class CoreFirstAsks extends CoreSignUpAsks {
         const SizedBox(height: 8),
         for (final l in all)
           TextButton.icon(
-            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            icon: const Icon(KeeprIcons.open_in_new, size: 18),
             label: Text(l.name),
             onPressed: () => _open(l.url),
           ),
@@ -116,7 +117,7 @@ class CoreFirstAsks extends CoreSignUpAsks {
 
   @override
   Future<bool> confirmed(String email, {required bool again}) => _yes(
-    icon: Icons.mark_email_unread_rounded,
+    icon: KeeprIcons.mark_email_unread,
     title: again ? 'Not confirmed yet' : 'Check your email',
     yes: "I've confirmed it",
     content: Text(
@@ -207,8 +208,8 @@ abstract class CoreServerPane {
                           subtitle: Text(s.note),
                           trailing: Icon(
                             s.name == now
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_rounded,
+                                ? KeeprIcons.check_circle
+                                : KeeprIcons.circle,
                             size: 22,
                             color: s.name == now
                                 ? VibeSettingsStyle.accent
@@ -238,7 +239,7 @@ abstract class CoreServerPane {
                         suffixIcon: IconButton(
                           tooltip: 'Use this server',
                           icon: const Icon(
-                            Icons.arrow_forward_rounded,
+                            KeeprIcons.arrow_forward,
                             size: 20,
                           ),
                           onPressed: () =>

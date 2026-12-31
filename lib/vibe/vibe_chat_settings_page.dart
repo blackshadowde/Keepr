@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/config/themes.dart';
@@ -95,13 +96,13 @@ class _VibeChatSettingsPageState extends State<VibeChatSettingsPage> {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.sd_storage_rounded),
+                leading: const Icon(KeeprIcons.sd_storage),
                 title: const Text('Storage & cache'),
                 subtitle: Text(
                   'Cache ${VibeStorage.label(VibeStorage.cacheLimits, AppSettings.vibeCacheLimitMb.value)} · '
                   'keep media ${VibeStorage.label(VibeStorage.keepOptions, AppSettings.vibeKeepMediaDays.value).toLowerCase()}',
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(KeeprIcons.chevron_right),
                 onTap: () async {
                   await VibeStoragePage.open(context);
                   _refresh();
@@ -235,7 +236,7 @@ class _VibeChatSettingsPageState extends State<VibeChatSettingsPage> {
                 onTap: () => context.go('/rooms/settings/chat/emotes'),
                 trailing: const Padding(
                   padding: EdgeInsets.all(16.0),
-                  child: Icon(Icons.chevron_right_outlined),
+                  child: Icon(KeeprIcons.chevron_right),
                 ),
               ),
               SettingsSwitchListTile.adaptive(

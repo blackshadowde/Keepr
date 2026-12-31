@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_photo_crop.dart';
@@ -32,19 +33,19 @@ abstract class VibeOwnProfile {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt_rounded),
+              leading: const Icon(KeeprIcons.camera_alt),
               title: const Text('Take a photo'),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_rounded),
+              leading: const Icon(KeeprIcons.photo),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
             if (hasPhoto)
               ListTile(
                 leading: Icon(
-                  Icons.delete_outline_rounded,
+                  KeeprIcons.delete_outline,
                   color: Theme.of(ctx).colorScheme.error,
                 ),
                 title: Text(

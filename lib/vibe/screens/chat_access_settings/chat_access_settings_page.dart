@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat_access_settings/chat_access_settings_controller.dart';
 import 'package:vibe/utils/vibe_share.dart';
@@ -22,11 +23,11 @@ class ChatAccessSettingsPageView extends StatelessWidget {
     final room = controller.room;
     // each way in as a card; the chosen one is filled
     IconData joinIcon(JoinRules r) => switch (r) {
-      JoinRules.public => Icons.public_rounded,
-      JoinRules.knock => Icons.front_hand_rounded,
-      JoinRules.restricted => Icons.workspaces_rounded,
-      JoinRules.knockRestricted => Icons.workspaces_rounded,
-      _ => Icons.group_rounded,
+      JoinRules.public => KeeprIcons.public,
+      JoinRules.knock => KeeprIcons.front_hand,
+      JoinRules.restricted => KeeprIcons.workspaces,
+      JoinRules.knockRestricted => KeeprIcons.workspaces,
+      _ => KeeprIcons.group,
     };
     Widget choice(JoinRules r) {
       final on = room.joinRules == r;
@@ -68,8 +69,8 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   ),
                   Icon(
                     on
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? KeeprIcons.radio_button_checked
+                        : KeeprIcons.radio_button_unchecked,
                     color: on ? cs.primary : cs.outline,
                   ),
                 ],
@@ -156,7 +157,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                           },
                         ),
                         VibeSettingsRow(
-                          icon: Icons.add_rounded,
+                          icon: KeeprIcons.add,
                           title: L10n.of(context).createNewAddress,
                           onTap: controller.addAlias,
                           last: true,
@@ -170,7 +171,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                             room.id,
                           ),
                           builder: (context, snapshot) => VibeSwitchRow(
-                            icon: Icons.search_rounded,
+                            icon: KeeprIcons.search,
                             value: snapshot.data == Visibility.public,
                             title: L10n.of(context)
                                 .chatCanBeDiscoveredViaSearchOnServer(
@@ -240,18 +241,18 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                   VibeCard(
                     children: [
                       VibeSettingsRow(
-                        icon: Icons.link_rounded,
+                        icon: KeeprIcons.link,
                         title: L10n.of(context).globalChatId,
                         subtitle: room.id,
                         trailing: Icon(
-                          Icons.copy_rounded,
+                          KeeprIcons.copy,
                           size: 20,
                           color: cs.onSurfaceVariant,
                         ),
                         onTap: () => VibeShare.share(room.id, context),
                       ),
                       VibeSettingsRow(
-                        icon: Icons.layers_rounded,
+                        icon: KeeprIcons.layers,
                         title: L10n.of(context).roomVersion,
                         subtitle:
                             room
@@ -261,7 +262,7 @@ class ChatAccessSettingsPageView extends StatelessWidget {
                             'Unknown',
                         trailing: room.canSendEvent(EventTypes.RoomTombstone)
                             ? IconButton(
-                                icon: const Icon(Icons.upgrade_rounded),
+                                icon: const Icon(KeeprIcons.upgrade),
                                 onPressed: controller.updateRoomAction,
                               )
                             : null,
@@ -299,8 +300,8 @@ class _AliasListTile extends StatelessWidget {
 
     return ListTile(
       leading: isCanonicalAlias
-          ? const Icon(Icons.star_rounded)
-          : const Icon(Icons.link_rounded),
+          ? const Icon(KeeprIcons.star)
+          : const Icon(KeeprIcons.link),
       title: InkWell(
         onTap: () => VibeShare.share('https://matrix.to/#/$alias', context),
         child: SelectableText(
@@ -315,7 +316,7 @@ class _AliasListTile extends StatelessWidget {
       trailing: onDelete != null
           ? IconButton(
               color: theme.colorScheme.error,
-              icon: const Icon(Icons.delete_rounded),
+              icon: const Icon(KeeprIcons.delete),
               onPressed: onDelete,
             )
           : null,

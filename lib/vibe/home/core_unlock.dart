@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -25,7 +26,7 @@ class CoreUnlockRow extends StatelessWidget {
   Widget build(BuildContext context) => VibeCard(
     children: [
       VibeSettingsRow(
-        icon: Icons.key_rounded,
+        icon: KeeprIcons.key,
         title: 'Unlock your messages',
         onTap: () => CoreUnlock.show(context, account),
       ),
@@ -152,7 +153,7 @@ class _CoreUnlockState extends State<CoreUnlock> {
                 children: [
                   IconButton(
                     tooltip: 'Paste',
-                    icon: const Icon(Icons.content_paste_rounded),
+                    icon: const Icon(KeeprIcons.content_paste),
                     onPressed: () async {
                       final d = await Clipboard.getData(Clipboard.kTextPlain);
                       final t = d?.text;
@@ -163,8 +164,8 @@ class _CoreUnlockState extends State<CoreUnlock> {
                     tooltip: _hidden ? 'Show' : 'Hide',
                     icon: Icon(
                       _hidden
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
+                          ? KeeprIcons.visibility_off
+                          : KeeprIcons.visibility,
                     ),
                     onPressed: () => setState(() => _hidden = !_hidden),
                   ),

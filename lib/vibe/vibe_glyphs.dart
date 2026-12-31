@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 
 /// Keepr's own monochrome icons for the hold-a-message menu: a fine line
 /// with a soft fill of the same colour behind it, drawn on a 24 grid.
@@ -13,63 +14,30 @@ class VibeGlyph {
 
   /// Fills that stay full strength (dots, a chosen star).
   final List<String> solid;
-  const VibeGlyph({this.lines = const [], this.fills = const [], this.solid = const []});
+  /// One of Keepr's icons instead of shapes, and the same struck through.
+  final IconData? icon, struck;
+  const VibeGlyph({
+    this.lines = const [],
+    this.fills = const [],
+    this.solid = const [],
+    this.icon,
+    this.struck,
+  });
 
-  static const reply = VibeGlyph(
-    fills: ['M10 5.5L3.8 11.6L10 17.7Z'],
-    lines: ['M10 5.5L3.8 11.6L10 17.7', 'M4.6 11.6H13.5C17.1 11.6 20.2 14.4 20.2 18.2V19'],
-  );
-  static const forward = VibeGlyph(
-    fills: ['M14 5.5L20.2 11.6L14 17.7Z'],
-    lines: ['M14 5.5L20.2 11.6L14 17.7', 'M19.4 11.6H10.5C6.9 11.6 3.8 14.4 3.8 18.2V19'],
-  );
-  static const edit = VibeGlyph(
-    fills: ['M15.6 4.6L19.4 8.4L9.2 18.6L4.6 19.4L5.4 14.8Z'],
-    lines: ['M15.6 4.6L19.4 8.4L9.2 18.6L4.6 19.4L5.4 14.8Z', 'M13.4 6.8L17.2 10.6'],
-  );
-  static const select = VibeGlyph(
-    fills: ['rr:7,9.2,10,5.6,1.6'],
-    lines: [
-      'M8 4.2H6.2C5.1 4.2 4.2 5.1 4.2 6.2V8',
-      'M16 4.2H17.8C18.9 4.2 19.8 5.1 19.8 6.2V8',
-      'M8 19.8H6.2C5.1 19.8 4.2 18.9 4.2 17.8V16',
-      'M16 19.8H17.8C18.9 19.8 19.8 18.9 19.8 17.8V16',
-    ],
-  );
-  static const copy = VibeGlyph(
-    fills: ['rr:8.6,8.6,11.4,11.4,3'],
-    lines: ['rr:8.6,8.6,11.4,11.4,3', 'M15.4 8.6V7C15.4 5.3 14.1 4 12.4 4H7C5.3 4 4 5.3 4 7V12.4C4 14.1 5.3 15.4 7 15.4H8.6'],
-  );
-  static const thread = VibeGlyph(
-    fills: ['M4.5 6.5C4.5 5.4 5.4 4.5 6.5 4.5H14C15.1 4.5 16 5.4 16 6.5V11C16 12.1 15.1 13 14 13H9L6 15.6V13H6.5C5.4 13 4.5 12.1 4.5 11Z'],
-    lines: [
-      'M4.5 6.5C4.5 5.4 5.4 4.5 6.5 4.5H14C15.1 4.5 16 5.4 16 6.5V11C16 12.1 15.1 13 14 13H9L6 15.6V13H6.5C5.4 13 4.5 12.1 4.5 11Z',
-      'M18.6 9.4C19.1 9.6 19.5 10.1 19.5 10.7V15.4C19.5 16.2 18.8 16.9 18 16.9V19.4L15 16.9H11.5C10.8 16.9 10.2 16.5 10 15.9',
-    ],
-  );
+  static const reply = VibeGlyph(icon: KeeprIcons.reply);
+  static const forward = VibeGlyph(icon: KeeprIcons.shortcut);
+  static const edit = VibeGlyph(icon: KeeprIcons.edit);
+  static const select = VibeGlyph(icon: KeeprIcons.select_all);
+  static const copy = VibeGlyph(icon: KeeprIcons.copy);
+  static const thread = VibeGlyph(icon: KeeprIcons.forum);
+  static const star = VibeGlyph(icon: KeeprIcons.star_outline);
+  static const starred = VibeGlyph(icon: KeeprIcons.star);
+  static const delete = VibeGlyph(icon: KeeprIcons.delete);
+  static const more = VibeGlyph(icon: KeeprIcons.more_horiz);
   static const pin = VibeGlyph(
-    fills: ['M9.2 4.2H14.8L14.1 9.8L17.2 13.1H6.8L9.9 9.8Z'],
-    lines: ['M9.2 4.2H14.8L14.1 9.8L17.2 13.1H6.8L9.9 9.8Z', 'M12 13.1V20'],
+    icon: KeeprIcons.push_pin,
+    struck: KeeprIcons.push_pin_off,
   );
-  static const star = VibeGlyph(
-    fills: ['M12 3.8L14.5 9L20.2 9.7L16 13.6L17.1 19.3L12 16.5L6.9 19.3L8 13.6L3.8 9.7L9.5 9Z'],
-    lines: ['M12 3.8L14.5 9L20.2 9.7L16 13.6L17.1 19.3L12 16.5L6.9 19.3L8 13.6L3.8 9.7L9.5 9Z'],
-  );
-  static const starred = VibeGlyph(
-    solid: ['M12 3.8L14.5 9L20.2 9.7L16 13.6L17.1 19.3L12 16.5L6.9 19.3L8 13.6L3.8 9.7L9.5 9Z'],
-    lines: ['M12 3.8L14.5 9L20.2 9.7L16 13.6L17.1 19.3L12 16.5L6.9 19.3L8 13.6L3.8 9.7L9.5 9Z'],
-  );
-  static const delete = VibeGlyph(
-    fills: ['M6.4 7.4H17.6L16.8 18.4C16.7 19.3 16 20 15.1 20H8.9C8 20 7.3 19.3 7.2 18.4Z'],
-    lines: [
-      'M6.4 7.4H17.6L16.8 18.4C16.7 19.3 16 20 15.1 20H8.9C8 20 7.3 19.3 7.2 18.4Z',
-      'M4.4 7.4H19.6',
-      'M9.4 7.4V5.6C9.4 4.9 10 4.3 10.7 4.3H13.3C14 4.3 14.6 4.9 14.6 5.6V7.4',
-      'M10.4 11V16.2',
-      'M13.6 11V16.2',
-    ],
-  );
-  static const more = VibeGlyph(solid: ['c:5.6,12,1.7', 'c:12,12,1.7', 'c:18.4,12,1.7']);
 
   static final _paths = <String, Path>{};
 
@@ -157,7 +125,13 @@ class VibeGlyphIcon extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
+  Widget build(BuildContext context) => glyph.icon != null
+      ? Icon(
+          off ? glyph.struck ?? glyph.icon : glyph.icon,
+          size: size,
+          color: color,
+        )
+      : CustomPaint(
     size: Size.square(size),
     painter: _GlyphPainter(glyph, color, off),
   );

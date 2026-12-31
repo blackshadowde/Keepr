@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
@@ -1624,10 +1625,10 @@ class _VibeBuddyPageState extends State<VibeBuddyPage> {
                 : null,
           ),
           ListTile(
-            leading: const Icon(Icons.sticky_note_2_rounded),
+            leading: const Icon(KeeprIcons.sticky_note_2),
             title: Text('${VibeBuddy.name}\'s notes and reminders'),
             subtitle: const Text('Or type @bujji chat in any chat'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(KeeprIcons.chevron_right),
             onTap: () => BujjiChatPage.open(context),
           ),
           const _BujjiModelTile(),
@@ -1839,7 +1840,7 @@ class _BujjiModelTile extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Delete',
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const Icon(KeeprIcons.delete_outline),
                 onPressed: () async {
                   final r = await showOkCancelAlertDialog(
                     context: context,
@@ -1864,7 +1865,7 @@ class _BujjiModelTile extends StatelessWidget {
           );
         }
         return ListTile(
-          leading: const Icon(Icons.manage_search_rounded),
+          leading: const Icon(KeeprIcons.manage_search),
           title: const Text('Understand questions better'),
           subtitle: sub,
           trailing: end,

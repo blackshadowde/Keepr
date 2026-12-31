@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_links.dart';
 import 'package:vibe/vibe/vibe_low_data.dart';
@@ -201,7 +202,7 @@ class VibeLinkPreview extends StatelessWidget {
                           color: brand,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.graphic_eq_rounded, size: 12, color: onBrand),
+                        child: Icon(KeeprIcons.graphic_eq, size: 12, color: onBrand),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -214,7 +215,7 @@ class VibeLinkPreview extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(Icons.open_in_new_rounded, size: 16, color: cs.onSurfaceVariant),
+                      Icon(KeeprIcons.open_in_new, size: 16, color: cs.onSurfaceVariant),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -228,7 +229,7 @@ class VibeLinkPreview extends StatelessWidget {
                           child: image == null
                               ? ColoredBox(
                                   color: brand.withValues(alpha: 0.25),
-                                  child: Icon(Icons.music_note_rounded, color: brand),
+                                  child: Icon(KeeprIcons.music_note, color: brand),
                                 )
                               : MxcImage(
                                   client: event.room.client,
@@ -287,7 +288,7 @@ class VibeLinkPreview extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    icon: const Icon(Icons.play_arrow_rounded),
+                    icon: const Icon(KeeprIcons.play_arrow),
                     label: Text(
                       'Play on $app',
                       style: const TextStyle(fontWeight: FontWeight.w700),
@@ -485,7 +486,7 @@ class VibeLinkPreview extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.link_rounded, size: 14, color: cs.onSurfaceVariant),
+                            Icon(KeeprIcons.link, size: 14, color: cs.onSurfaceVariant),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(

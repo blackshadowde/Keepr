@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_springs.dart';
@@ -662,8 +663,8 @@ class VibeNoticeMark extends StatelessWidget {
           backgroundColor: ink.withValues(alpha: .16),
         ),
       ),
-      VibeNoticeKind.bell => const Icon(Icons.notifications_rounded),
-      VibeNoticeKind.quiet => const Icon(Icons.notifications_off_rounded),
+      VibeNoticeKind.bell => const Icon(KeeprIcons.notifications),
+      VibeNoticeKind.quiet => const Icon(KeeprIcons.notifications_off),
       _ => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 580),

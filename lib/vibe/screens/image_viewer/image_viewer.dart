@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/utils/show_scaffold_dialog.dart';
@@ -151,7 +152,7 @@ class _ImageViewerState extends State<ImageViewer> {
           elevation: 0,
           leading: IconButton(
             style: iconButtonStyle,
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(KeeprIcons.close),
             onPressed: Navigator.of(context).pop,
             color: Colors.white,
             tooltip: L10n.of(context).close,
@@ -160,7 +161,7 @@ class _ImageViewerState extends State<ImageViewer> {
           actions: [
             IconButton(
               style: iconButtonStyle,
-              icon: const Icon(Icons.reply_rounded),
+              icon: const Icon(KeeprIcons.reply),
               onPressed: forwardAction,
               color: Colors.white,
               tooltip: L10n.of(context).share,
@@ -168,7 +169,7 @@ class _ImageViewerState extends State<ImageViewer> {
             const SizedBox(width: 8),
             IconButton(
               style: iconButtonStyle,
-              icon: const Icon(Icons.download_rounded),
+              icon: const Icon(KeeprIcons.download),
               onPressed: () => saveFileAction(context),
               color: Colors.white,
               tooltip: L10n.of(context).downloadFile,
@@ -184,7 +185,7 @@ class _ImageViewerState extends State<ImageViewer> {
                     onPressed: () => shareFileAction(context),
                     tooltip: L10n.of(context).share,
                     color: Colors.white,
-                    icon: Icon(Icons.adaptive.share_outlined),
+                    icon: Icon(KeeprIcons.share),
                   ),
                 ),
               ),
@@ -258,7 +259,7 @@ class _ImageViewerState extends State<ImageViewer> {
                           child: IconButton(
                             style: iconButtonStyle,
                             tooltip: L10n.of(context).previous,
-                            icon: const Icon(Icons.arrow_upward_rounded),
+                            icon: const Icon(KeeprIcons.arrow_upward),
                             onPressed: prevImage,
                           ),
                         ),
@@ -268,7 +269,7 @@ class _ImageViewerState extends State<ImageViewer> {
                           child: IconButton(
                             style: iconButtonStyle,
                             tooltip: L10n.of(context).next,
-                            icon: const Icon(Icons.arrow_downward_rounded),
+                            icon: const Icon(KeeprIcons.arrow_downward),
                             onPressed: nextImage,
                           ),
                         ),

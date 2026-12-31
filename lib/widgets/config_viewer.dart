@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -95,7 +96,7 @@ class _ConfigViewerState extends State<ConfigViewer> {
               onChanged: (value) => setState(() => _searchQuery = value),
               decoration: InputDecoration(
                 hintText: 'Search config key',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const Icon(KeeprIcons.search),
                 border: const OutlineInputBorder(),
                 isDense: true,
                 filled: true,

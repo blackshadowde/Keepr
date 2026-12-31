@@ -5,6 +5,7 @@
 // and its pages open on the right.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_backup.dart';
 import 'package:vibe/core/core_keys.dart';
@@ -138,7 +139,7 @@ class CoreSettingsList extends StatelessWidget {
                       const SizedBox(width: 14),
                       Expanded(child: _Names(account)),
                       Icon(
-                        Icons.chevron_right_rounded,
+                        KeeprIcons.chevron_right,
                         size: 22,
                         color: VibeSettingsStyle.chevron(context),
                       ),
@@ -163,7 +164,7 @@ class CoreSettingsList extends StatelessWidget {
                   child: Row(
                     children: [
                       const SizedBox(width: 18),
-                      Icon(Icons.search_rounded, size: 22, color: sub),
+                      Icon(KeeprIcons.search, size: 22, color: sub),
                       const SizedBox(width: 12),
                       Text(
                         'Search settings',
@@ -188,7 +189,7 @@ class CoreSettingsList extends StatelessWidget {
               title: 'Account',
               rows: [
                 row(
-                  Icons.shield_rounded,
+                  KeeprIcons.shield,
                   'Security & encryption',
                   'security',
                   _security,
@@ -198,7 +199,7 @@ class CoreSettingsList extends StatelessWidget {
                       : Theme.of(context).colorScheme.error,
                 ),
                 row(
-                  Icons.devices_rounded,
+                  KeeprIcons.devices,
                   'Devices',
                   'devices',
                   (_) => CoreDevicesPage(account: account),
@@ -211,41 +212,41 @@ class CoreSettingsList extends StatelessWidget {
           title: 'App',
           rows: [
             row(
-              Icons.notifications_none_rounded,
+              KeeprIcons.notifications_none,
               'Notifications',
               'notify',
               (_) => CoreNotifyPage(account: account),
             ),
             row(
-              Icons.palette_rounded,
+              KeeprIcons.palette,
               'Customisation',
               'style',
               (_) => CoreStylePage(account: account),
             ),
             row(
-              Icons.chat_bubble_outline_rounded,
+              KeeprIcons.chat_bubble_outline,
               'Chats',
               'chats',
               (_) => const CoreChatSettingsPage(),
             ),
             row(
-              Icons.sd_storage_rounded,
+              KeeprIcons.sd_storage,
               'Storage',
               'storage',
               (_) => CoreStoragePage(account: account),
             ),
             row(
-              Icons.emoji_emotions_outlined,
+              KeeprIcons.emoji_emotions,
               'Stickers and emoji',
               'packs',
               (_) => CorePacksPage(account: account),
             ),
-            row(Icons.backup_rounded, 'Backups', 'backups', _backups),
+            row(KeeprIcons.backup, 'Backups', 'backups', _backups),
             if (VibeNearby.supported)
               ValueListenableBuilder<NearbyState>(
                 valueListenable: VibeNearby.state,
                 builder: (context, nearby, _) => row(
-                  Icons.bluetooth_rounded,
+                  KeeprIcons.bluetooth,
                   'Nearby',
                   'nearby',
                   (_) => const VibeNearbyPage(),
@@ -263,7 +264,7 @@ class CoreSettingsList extends StatelessWidget {
               ValueListenableBuilder<VibeRelease?>(
                 valueListenable: VibeUpdater.pending,
                 builder: (context, update, _) => VibeSettingsRow(
-                  icon: Icons.system_update_rounded,
+                  icon: KeeprIcons.system_update,
                   title: 'Updates',
                   value: update == null ? null : 'Update ready',
                   dot: Theme.of(context).colorScheme.primary,
@@ -271,12 +272,12 @@ class CoreSettingsList extends StatelessWidget {
                 ),
               ),
             VibeSettingsRow(
-              icon: Icons.favorite_border_rounded,
+              icon: KeeprIcons.favorite_border,
               title: 'Support Keepr',
               onTap: () => VibeSupport.open(context),
             ),
             row(
-              Icons.info_outline_rounded,
+              KeeprIcons.info_outline,
               'About Keepr',
               'about',
               (_) => const VibeAboutPage(),
@@ -289,7 +290,7 @@ class CoreSettingsList extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               VibeSettingsRow(
-                icon: Icons.logout_rounded,
+                icon: KeeprIcons.logout,
                 title: 'Sign out',
                 chevron: false,
                 onTap: onSignOut,

@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/core/core_account.dart';
@@ -128,7 +129,7 @@ class _CoreStartPageState extends State<CoreStartPage> {
               decoration: _box(
                 ctx,
                 'A link, an address or an ID',
-                Icons.link_rounded,
+                KeeprIcons.link,
               ),
             ),
             const SizedBox(height: 16),
@@ -227,7 +228,7 @@ class _CoreStartPageState extends State<CoreStartPage> {
             for (final r in places)
               CorePlaceRow(account: widget.account, room: r),
             VibeSettingsRow(
-              icon: Icons.travel_explore_rounded,
+              icon: KeeprIcons.travel_explore,
               title: places.isEmpty ? 'Look on other servers' : 'See all',
               onTap: () => CorePublicPage.open(context, widget.account),
             ),
@@ -491,7 +492,7 @@ class _CorePublicPageState extends State<CorePublicPage> {
                 _typing?.cancel();
                 _typing = Timer(const Duration(milliseconds: 400), _look);
               },
-              decoration: _box(context, 'Search', Icons.search_rounded),
+              decoration: _box(context, 'Search', KeeprIcons.search),
             ),
           ),
           SizedBox(
@@ -711,14 +712,14 @@ class _CoreFindPersonState extends State<CoreFindPerson> {
                     _box(
                       context,
                       'Name, or @name:server',
-                      Icons.alternate_email_rounded,
+                      KeeprIcons.alternate_email,
                     ).copyWith(
                       suffixIcon: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
                             tooltip: 'Paste',
-                            icon: const Icon(Icons.content_paste_rounded),
+                            icon: const Icon(KeeprIcons.content_paste),
                             onPressed: () async {
                               final d = await Clipboard.getData(
                                 Clipboard.kTextPlain,
@@ -729,7 +730,7 @@ class _CoreFindPersonState extends State<CoreFindPerson> {
                           ),
                           IconButton(
                             tooltip: 'Scan a code',
-                            icon: const Icon(Icons.qr_code_scanner_rounded),
+                            icon: const Icon(KeeprIcons.qr_code_scanner),
                             onPressed: () =>
                                 Navigator.of(context, rootNavigator: true).push(
                                   MaterialPageRoute<void>(
@@ -916,8 +917,8 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
       chevron: false,
       trailing: Icon(
         _public == value
-            ? Icons.radio_button_checked_rounded
-            : Icons.radio_button_off_rounded,
+            ? KeeprIcons.radio_button_checked
+            : KeeprIcons.radio_button_off,
         color: _public == value ? cs.primary : cs.onSurfaceVariant,
       ),
       onTap: () => setState(() => _public = value),
@@ -948,7 +949,7 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
                     child: SizedBox.square(
                       dimension: 56,
                       child: _picture == null
-                          ? const Icon(Icons.add_a_photo_rounded)
+                          ? const Icon(KeeprIcons.add_a_photo)
                           : Image.memory(
                               _picture!,
                               fit: BoxFit.cover,
@@ -967,8 +968,8 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
                     context,
                     'Name',
                     widget.space
-                        ? Icons.workspaces_rounded
-                        : Icons.groups_rounded,
+                        ? KeeprIcons.workspaces
+                        : KeeprIcons.groups,
                   ),
                 ),
               ),
@@ -979,10 +980,10 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
           children: [
             pick(
               false,
-              Icons.lock_rounded,
+              KeeprIcons.lock,
               widget.space ? 'Private' : 'Private and encrypted',
             ),
-            pick(true, Icons.public_rounded, 'Public'),
+            pick(true, KeeprIcons.public, 'Public'),
           ],
         ),
         if (_public)
@@ -995,7 +996,7 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
               decoration: _box(
                 context,
                 'address',
-                Icons.link_rounded,
+                KeeprIcons.link,
               ).copyWith(suffixText: ':$server'),
             ),
           ),
@@ -1003,7 +1004,7 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.person_add_alt_1_rounded,
+              icon: KeeprIcons.person_add_alt_1,
               title: 'Add someone else',
               onTap: () => CoreFindPerson.show(
                 context,
@@ -1027,8 +1028,8 @@ class _CoreCreatePageState extends State<CoreCreatePage> {
                 chevron: false,
                 trailing: Icon(
                   _picked.contains(p.id)
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_outlined,
+                      ? KeeprIcons.check_circle
+                      : KeeprIcons.circle_outline,
                   color: _picked.contains(p.id)
                       ? cs.primary
                       : cs.onSurfaceVariant,
@@ -1082,31 +1083,31 @@ class CoreHomeEmpty extends StatelessWidget {
       VibeCard(
         children: [
           VibeSettingsRow(
-            icon: Icons.chat_bubble_rounded,
+            icon: KeeprIcons.chat_bubble,
             title: 'Start a chat',
             onTap: () => CoreFindPerson.show(context, account),
           ),
           VibeSettingsRow(
-            icon: Icons.group_rounded,
+            icon: KeeprIcons.group,
             title: 'New group',
             onTap: () => CoreCreatePage.open(context, account),
           ),
           VibeSettingsRow(
-            icon: Icons.travel_explore_rounded,
+            icon: KeeprIcons.travel_explore,
             title: 'Public groups and spaces',
             onTap: () => CorePublicPage.open(context, account),
           ),
           Builder(
             // its own context, so the share sheet rises from this row
             builder: (row) => VibeSettingsRow(
-              icon: Icons.share_rounded,
+              icon: KeeprIcons.share,
               title: 'Send your Keepr link',
               onTap: () => VibeShare.share(AppConfig.shareLink(account.id), row),
             ),
           ),
           if (VibeNearby.supported)
             VibeSettingsRow(
-              icon: Icons.bluetooth_rounded,
+              icon: KeeprIcons.bluetooth,
               title: 'Nearby',
               onTap: () => VibeNearbyPage.open(context),
             ),

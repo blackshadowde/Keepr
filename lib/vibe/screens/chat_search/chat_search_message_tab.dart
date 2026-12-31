@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat_search/search_footer.dart';
@@ -46,7 +47,7 @@ class ChatSearchMessageTab extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.search_rounded,
+              KeeprIcons.search,
               size: 40,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),

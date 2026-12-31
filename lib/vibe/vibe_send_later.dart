@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -233,13 +234,13 @@ abstract class VibeSendLater {
             ),
             for (final o in options)
               ListTile(
-                leading: const Icon(Icons.schedule_send_rounded),
+                leading: const Icon(KeeprIcons.schedule_send),
                 title: Text(o.$1),
                 subtitle: Text(when(ctx, o.$2)),
                 onTap: () => Navigator.pop(ctx, o.$2),
               ),
             ListTile(
-              leading: const Icon(Icons.edit_calendar_rounded),
+              leading: const Icon(KeeprIcons.edit_calendar),
               title: const Text('Pick date & time'),
               onTap: () => Navigator.pop(ctx, 'custom'),
             ),
@@ -328,7 +329,7 @@ abstract class VibeSendLater {
                     ),
                   for (final s in list)
                     ListTile(
-                      leading: const Icon(Icons.schedule_send_rounded),
+                      leading: const Icon(KeeprIcons.schedule_send),
                       title: Text(
                         s.text,
                         maxLines: 2,
@@ -340,12 +341,12 @@ abstract class VibeSendLater {
                         children: [
                           IconButton(
                             tooltip: 'Send now',
-                            icon: const Icon(Icons.send_rounded),
+                            icon: const Icon(KeeprIcons.send),
                             onPressed: () => send(s),
                           ),
                           IconButton(
                             tooltip: 'Delete',
-                            icon: const Icon(Icons.delete_outline_rounded),
+                            icon: const Icon(KeeprIcons.delete_outline),
                             onPressed: () => remove(s.id),
                           ),
                         ],

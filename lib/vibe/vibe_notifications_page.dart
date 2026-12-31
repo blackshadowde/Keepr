@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:convert';
 import 'package:vibe/config/app_config.dart';
@@ -331,7 +332,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
               children: [
                 if (master != null)
                   VibeSwitchRow(
-                    icon: Icons.notifications_none_rounded,
+                    icon: KeeprIcons.notifications_none,
                     title: 'Notifications',
                     subtitle: muted ? 'Off on all your devices' : null,
                     value: !muted,
@@ -340,7 +341,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                 if (PlatformInfos.isAndroid) const VibeSoundTile(),
                 if (kIsWeb)
                   VibeSwitchRow(
-                    icon: Icons.volume_up_rounded,
+                    icon: KeeprIcons.volume_up,
                     title: 'Sound',
                     value: AppSettings.webNotificationSound.value,
                     onChanged: (v) async {
@@ -349,7 +350,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                     },
                   ),
                 VibeSwitchRow(
-                  icon: Icons.visibility_off_rounded,
+                  icon: KeeprIcons.visibility_off,
                   title: 'Hide what they say',
                   subtitle: 'Only "New message", no names or pictures',
                   value: AppSettings.vibeHideNotificationContent.value,
@@ -359,7 +360,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                   },
                 ),
                 VibeSwitchRow(
-                  icon: Icons.picture_in_picture_alt_rounded,
+                  icon: KeeprIcons.picture_in_picture_alt,
                   title: 'Pop-ups for muted chats',
                   subtitle: 'Off: muted chats show no notifications, top pill '
                       'or side pictures',
@@ -390,7 +391,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                 ),
                 if (VibeSoundPack.messageSounds) ...[
                   VibeSwitchRow(
-                    icon: Icons.send_rounded,
+                    icon: KeeprIcons.send,
                     title: 'Sent message sound',
                     subtitle: 'A short sound as your message goes',
                     value: AppSettings.vibeSentSound.value,
@@ -401,7 +402,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                     },
                   ),
                   VibeSwitchRow(
-                    icon: Icons.mark_chat_unread_rounded,
+                    icon: KeeprIcons.mark_chat_unread,
                     title: 'Received message sound',
                     subtitle:
                         'When a message comes into the chat you have open',
@@ -420,10 +421,10 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
               VibeSettingsGroup(
                 title: 'What notifies you',
                 rows: [
-                  rules(Icons.person_outline_rounded, 'Direct chats', direct),
-                  rules(Icons.group_rounded, 'Groups', groups),
-                  rules(Icons.alternate_email_rounded, 'When you are mentioned', mentions),
-                  rules(Icons.call_rounded, 'Calls', calls),
+                  rules(KeeprIcons.person_outline, 'Direct chats', direct),
+                  rules(KeeprIcons.group, 'Groups', groups),
+                  rules(KeeprIcons.alternate_email, 'When you are mentioned', mentions),
+                  rules(KeeprIcons.call, 'Calls', calls),
                 ],
               ),
             if (ownRules.isNotEmpty)
@@ -468,7 +469,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                               L10n.of(context).unableToRegisterDeviceForFirebase,
                             ),
                             leading: VibeIconTile(
-                              Icons.close_rounded,
+                              KeeprIcons.close,
                               color: theme.colorScheme.error,
                             ),
                           );
@@ -477,7 +478,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                       }
                       return ListTile(
                         title: Text(L10n.of(context).unifiedPushDistributors),
-                        leading: const VibeIconTile(Icons.info_rounded),
+                        leading: const VibeIconTile(KeeprIcons.info),
                         subtitle: SelectableText(distributors.join(', ')),
                         trailing: distributors.length >= 2
                             ? IconButton(
@@ -489,7 +490,7 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                                   onNoDistribDialogDismissed:
                                       () {}, // TODO: Implement me
                                 ).onManyDistributorFound(distributors),
-                                icon: const Icon(Icons.edit_rounded),
+                                icon: const Icon(KeeprIcons.edit),
                                 style: IconButton.styleFrom(
                                   backgroundColor:
                                       theme.colorScheme.primaryContainer,
@@ -510,14 +511,14 @@ class _VibeNotificationsPageState extends State<VibeNotificationsPage> {
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
                     VibeSettingsRow(
-                      icon: Icons.rule_rounded,
+                      icon: KeeprIcons.rule,
                       title: 'All rules',
                       subtitle: 'Every notification rule on your account',
                       trailing: AnimatedRotation(
                         turns: _allRules ? 0.25 : 0,
                         duration: const Duration(milliseconds: 200),
                         child: Icon(
-                          Icons.chevron_right_rounded,
+                          KeeprIcons.chevron_right,
                           size: 22,
                           color: VibeSettingsStyle.chevron(context),
                         ),

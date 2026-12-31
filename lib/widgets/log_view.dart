@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -31,11 +32,11 @@ class LogViewerState extends State<LogViewer> {
         leading: BackButton(onPressed: () => context.go('/')),
         actions: [
           IconButton(
-            icon: const Icon(Icons.zoom_in_rounded),
+            icon: const Icon(KeeprIcons.zoom_in),
             onPressed: () => setState(() => fontSize++),
           ),
           IconButton(
-            icon: const Icon(Icons.zoom_out_rounded),
+            icon: const Icon(KeeprIcons.zoom_out),
             onPressed: () => setState(() => fontSize--),
           ),
           VibeMenuButton<Level>(

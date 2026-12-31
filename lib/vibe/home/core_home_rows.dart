@@ -3,6 +3,7 @@
 // The rows of the home list on the new engine.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/utils/date_time_extension.dart';
@@ -100,7 +101,7 @@ class CoreChatRow extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(left: 4),
                               child: Icon(
-                                Icons.push_pin_rounded,
+                                KeeprIcons.push_pin,
                                 size: 13,
                                 color: cs.onSurfaceVariant,
                               ),
@@ -203,7 +204,7 @@ class CoreMuteMark extends StatelessWidget {
               border: Border.all(color: cs.surface, width: 1.5),
             ),
             child: Icon(
-              Icons.notifications_off_rounded,
+              KeeprIcons.notifications_off,
               size: 10,
               color: cs.onSurfaceVariant,
             ),
@@ -305,12 +306,12 @@ class _CoreInviteRowState extends State<CoreInviteRow> {
               else ...[
                 IconButton(
                   tooltip: 'Turn down',
-                  icon: Icon(Icons.close_rounded, color: cs.error),
+                  icon: Icon(KeeprIcons.close, color: cs.error),
                   onPressed: () => _answer(false),
                 ),
                 IconButton(
                   tooltip: 'Accept',
-                  icon: Icon(Icons.check_rounded, color: cs.onSurface),
+                  icon: Icon(KeeprIcons.check, color: cs.onSurface),
                   onPressed: () => _answer(true),
                 ),
               ],
@@ -460,7 +461,7 @@ class _CoreFreshCardState extends State<CoreFreshCard> {
                               turns: widget.open ? .5 : 0,
                               duration: const Duration(milliseconds: 240),
                               child: Icon(
-                                Icons.expand_more_rounded,
+                                KeeprIcons.expand_more,
                                 size: 22,
                                 color: cs.onSurface,
                               ),

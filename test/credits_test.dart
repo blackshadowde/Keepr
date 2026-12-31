@@ -38,6 +38,12 @@ void main() {
     }
     await font.load();
     final icons = Platform.environment['KEEPR_ICONS'];
+    await (FontLoader('KeeprIcons')..addFont(
+          File(
+            'assets/fonts/KeeprIcons.ttf',
+          ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        ))
+        .load();
     if (icons != null) {
       final loader = FontLoader('MaterialIcons')
         ..addFont(

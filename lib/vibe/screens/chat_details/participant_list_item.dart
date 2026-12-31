@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/member_actions_popup_menu_button.dart';
@@ -49,7 +50,7 @@ class ParticipantListItem extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 2.0),
               child: Icon(
-                Icons.verified_rounded,
+                KeeprIcons.verified,
                 color: Theme.of(context).colorScheme.primary,
                 size: 16,
               ),

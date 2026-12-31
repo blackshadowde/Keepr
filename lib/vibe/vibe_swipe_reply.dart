@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -178,7 +179,7 @@ class _VibeSwipeReplyState extends State<VibeSwipeReply>
                         transitionBuilder: (c, a) =>
                             ScaleTransition(scale: a, child: c),
                         child: Icon(
-                          _quote ? Icons.format_quote_rounded : Icons.reply_rounded,
+                          _quote ? KeeprIcons.format_quote : KeeprIcons.reply,
                           key: ValueKey(_quote),
                           color: Theme.of(context).colorScheme.onPrimaryContainer,
                           size: 22,

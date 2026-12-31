@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_direct.dart';
 import 'package:vibe/vibe/vibe_ntfy.dart';
@@ -63,7 +64,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
       subtitle: Text(subtitle),
       isThreeLine: true,
       trailing: Icon(
-        selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+        selected ? KeeprIcons.radio_button_checked : KeeprIcons.radio_button_unchecked,
         color: selected ? cs.primary : null,
       ),
       onTap: _busy ? null : () => _set(mode),
@@ -98,7 +99,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           'Like Vibgram: Keepr stays connected to your server and shows '
               'messages the moment they arrive, with nothing in between. '
               'Shows a small permanent notification (you can hide it below).',
-          Icons.bolt_rounded,
+          KeeprIcons.bolt,
         ),
         _tile(
           'builtin',
@@ -106,7 +107,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           'Keepr keeps its own connection (ntfy). Works without Google '
               'services. Shows a small permanent notification and uses a '
               'little more battery.',
-          Icons.cell_tower_rounded,
+          KeeprIcons.cell_tower,
         ),
         // Without this, stock Android (Pixel) stops Vibe's connection while
         // the phone sleeps and notifications stop coming.
@@ -117,7 +118,7 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
             final ok = snap.data ?? true;
             return ListTile(
               leading: VibeIconTile(
-                ok ? Icons.battery_charging_full_rounded : Icons.battery_alert_rounded,
+                ok ? KeeprIcons.battery_charging_full : KeeprIcons.battery_alert,
                 color: ok ? null : theme.colorScheme.error,
               ),
               title: const Text('Run in the background'),
@@ -137,14 +138,14 @@ class _VibePushModeTilesState extends State<VibePushModeTiles> {
           },
         ),
         ListTile(
-            leading: const VibeIconTile(Icons.notifications_paused_rounded),
+            leading: const VibeIconTile(KeeprIcons.notifications_paused),
             title: const Text('Hide the permanent notification'),
             subtitle: const Text(
               'Keeps the connection, removes the "Connected for '
               'notifications" notification',
             ),
             trailing: Icon(
-              Icons.chevron_right_rounded,
+              KeeprIcons.chevron_right,
               color: VibeSettingsStyle.chevron(context),
             ),
             onTap: () => VibeHideService.open(context),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -307,7 +308,7 @@ class _Demo extends StatelessWidget {
                     color: cs.primary,
                     borderRadius: BorderRadius.circular(5),
                   ),
-                  child: const Icon(Icons.lock_rounded, size: 11, color: Colors.white),
+                  child: const Icon(KeeprIcons.lock, size: 11, color: Colors.white),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -369,7 +370,7 @@ class _Demo extends StatelessWidget {
                           height: 110,
                           color: Colors.white,
                           child: const Icon(
-                            Icons.chat_bubble_rounded,
+                            KeeprIcons.chat_bubble,
                             size: 60,
                             color: Color(0xFF226DFD),
                           ),
@@ -417,10 +418,10 @@ class _Demo extends StatelessWidget {
                         card(118, Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            menuRow(Icons.reply_rounded, 'Reply'),
-                            menuRow(Icons.forum_rounded, 'Create thread',
+                            menuRow(KeeprIcons.reply, 'Reply'),
+                            menuRow(KeeprIcons.forum, 'Create thread',
                                 on: t > 0.52),
-                            menuRow(Icons.copy_rounded, 'Copy'),
+                            menuRow(KeeprIcons.copy, 'Copy'),
                           ],
                         ), alpha: menu, scale: 0.9 + 0.1 * menu),
                     ],
@@ -541,7 +542,7 @@ class _Demo extends StatelessWidget {
                           Text(other,
                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
                           const Spacer(),
-                          Icon(Icons.keyboard_arrow_up_rounded, size: 14, color: cs.primary),
+                          Icon(KeeprIcons.keyboard_arrow_up, size: 14, color: cs.primary),
                         ],
                       ),
                     ),
@@ -608,7 +609,7 @@ class _Demo extends StatelessWidget {
                 if (hit)
                   Text('1 of 3', style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant)),
                 const SizedBox(width: 6),
-                Icon(open ? Icons.keyboard_arrow_up_rounded : Icons.search_rounded, size: 15),
+                Icon(open ? KeeprIcons.keyboard_arrow_up : KeeprIcons.search, size: 15),
               ],
             )),
             if (t < 0.26) _finger(ox + 158, 20, down: t > 0.16),
@@ -629,7 +630,7 @@ class _Demo extends StatelessWidget {
                 Positioned(
                   left: 12,
                   top: 110,
-                  child: Icon(quoteIcon ? Icons.format_quote_rounded : Icons.reply_rounded,
+                  child: Icon(quoteIcon ? KeeprIcons.format_quote : KeeprIcons.reply,
                       size: 18, color: cs.primary),
                 ),
               msg(100, 'Aria', words.join(' '), dx: slide),
@@ -709,7 +710,7 @@ class _Demo extends StatelessWidget {
                     child: i == 3 && grid > 0.6
                         ? const Text('+1',
                             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))
-                        : const Icon(Icons.image_rounded, size: 14, color: Colors.white70),
+                        : const Icon(KeeprIcons.image, size: 14, color: Colors.white70),
                   ),
                 ),
               );
@@ -788,7 +789,7 @@ class _Demo extends StatelessWidget {
               top: 150 - 70 * _seg((t * 2 + i * 0.3) % 1, 0, 1),
               child: Opacity(
                 opacity: drop * (1 - _seg((t * 2 + i * 0.3) % 1, 0.6, 1)),
-                child: Icon(i.isEven ? Icons.music_note_rounded : Icons.graphic_eq_rounded,
+                child: Icon(i.isEven ? KeeprIcons.music_note : KeeprIcons.graphic_eq,
                     size: 20, color: cs.primary),
               ),
             ),
@@ -878,7 +879,7 @@ class _Demo extends StatelessWidget {
                 children: [
                   Transform.rotate(
                     angle: clock * 4 * math.pi,
-                    child: Icon(Icons.refresh_rounded, size: 34, color: cs.primary),
+                    child: Icon(KeeprIcons.refresh, size: 34, color: cs.primary),
                   ),
                   const SizedBox(height: 4),
                   const Text('within 15 min', style: TextStyle(fontSize: 10)),
@@ -949,7 +950,7 @@ class _Demo extends StatelessWidget {
                     if (read)
                       Row(
                         children: [
-                          Icon(Icons.done_all_rounded, size: 12, color: cs.primary),
+                          Icon(KeeprIcons.done_all, size: 12, color: cs.primary),
                           const SizedBox(width: 3),
                           const Text('Read', style: TextStyle(fontSize: 9)),
                         ],
@@ -971,7 +972,7 @@ class _Demo extends StatelessWidget {
                       padding: EdgeInsets.only(top: 2),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline_rounded, size: 11, color: Colors.red),
+                          Icon(KeeprIcons.error_outline, size: 11, color: Colors.red),
                           SizedBox(width: 3),
                           Text('Not sent · Retry',
                               style: TextStyle(fontSize: 9, color: Colors.red)),
@@ -998,7 +999,7 @@ class _Demo extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.pause_circle_filled_rounded, size: 22, color: cs.primary),
+                  Icon(KeeprIcons.pause_circle_filled, size: 22, color: cs.primary),
                   const SizedBox(width: 6),
                   for (var i = 0; i < 16; i++)
                     Container(
@@ -1053,7 +1054,7 @@ class _Demo extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.key_rounded, size: 11, color: key.isEven ? cs.primary : cs.tertiary),
+                    Icon(KeeprIcons.key, size: 11, color: key.isEven ? cs.primary : cs.tertiary),
                     const SizedBox(width: 3),
                     Text('key ${key + 1}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700)),
                   ],
@@ -1107,7 +1108,7 @@ class _Demo extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(th.$1, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
                         const Spacer(),
-                        if (i == 1 && k > 0.5) Icon(Icons.check_circle_rounded, size: 13, color: pick.$3),
+                        if (i == 1 && k > 0.5) Icon(KeeprIcons.check_circle, size: 13, color: pick.$3),
                       ],
                     ),
                   ),
@@ -1267,7 +1268,7 @@ class _Demo extends StatelessWidget {
                 const Expanded(
                   child: Text('Family', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                 ),
-                Icon(Icons.notifications_off_rounded, size: 14, color: cs.onSurfaceVariant),
+                Icon(KeeprIcons.notifications_off, size: 14, color: cs.onSurfaceVariant),
                 const SizedBox(width: 6),
                 if (n > 0)
                   Container(
@@ -1305,7 +1306,7 @@ class _Demo extends StatelessWidget {
           color: cs.primaryContainer,
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Icon(Icons.forum_rounded, size: 12, color: cs.onPrimaryContainer),
+        child: Icon(KeeprIcons.forum, size: 12, color: cs.onPrimaryContainer),
       ),
       const SizedBox(width: 6),
       Expanded(

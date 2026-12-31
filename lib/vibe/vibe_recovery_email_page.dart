@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -127,19 +128,19 @@ class _VibeRecoveryEmailPageState extends State<VibeRecoveryEmailPage> {
                       ListTile(
                         leading: Icon(
                           id.medium == ThirdPartyIdentifierMedium.msisdn
-                              ? Icons.phone_android_rounded
-                              : Icons.mail_outline_rounded,
+                              ? KeeprIcons.phone_android
+                              : KeeprIcons.mail_outline,
                         ),
                         title: Text(id.address),
                         trailing: IconButton(
                           tooltip: l10n.delete,
-                          icon: const Icon(Icons.delete_outline_rounded),
+                          icon: const Icon(KeeprIcons.delete_outline),
                           color: Theme.of(context).colorScheme.error,
                           onPressed: () => _delete(id),
                         ),
                       ),
                     ListTile(
-                      leading: const Icon(Icons.add_rounded),
+                      leading: const Icon(KeeprIcons.add),
                       title: Text(l10n.addEmail),
                       onTap: _add,
                     ),

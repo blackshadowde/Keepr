@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/vibe_share.dart';
@@ -178,8 +179,8 @@ class PublicRoomDialog extends StatelessWidget {
                                                       : 1.0,
                                                   child: Icon(
                                                     copied
-                                                        ? Icons.check_circle_rounded
-                                                        : Icons.copy_rounded,
+                                                        ? KeeprIcons.check_circle
+                                                        : KeeprIcons.copy,
                                                     size: 12,
                                                     color: copied
                                                         ? Colors.green
@@ -247,7 +248,7 @@ class PublicRoomDialog extends StatelessWidget {
                     children: [
                       AdaptiveIconTextButton(
                         label: L10n.of(context).report,
-                        icon: Icons.gavel_rounded,
+                        icon: KeeprIcons.gavel,
                         onTap: () async {
                           Navigator.of(context).pop();
                           final reason = await showTextInputDialog(
@@ -270,13 +271,13 @@ class PublicRoomDialog extends StatelessWidget {
                       ),
                       AdaptiveIconTextButton(
                         label: L10n.of(context).copy,
-                        icon: Icons.copy_outlined,
+                        icon: KeeprIcons.copy,
                         onTap: () =>
                             Clipboard.setData(ClipboardData(text: roomLink!)),
                       ),
                       AdaptiveIconTextButton(
                         label: L10n.of(context).share,
-                        icon: Icons.adaptive.share,
+                        icon: KeeprIcons.share,
                         onTap: () => VibeShare.share(
                           'https://matrix.to/#/$roomLink',
                           context,

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/screens/chat/events/message_content.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -235,7 +236,7 @@ class _OnceViewer extends StatelessWidget {
               left: 8,
               top: 8,
               child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const Icon(KeeprIcons.close, color: Colors.white),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),

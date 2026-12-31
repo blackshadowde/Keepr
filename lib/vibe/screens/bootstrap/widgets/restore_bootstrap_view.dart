@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:vibe/vibe/screens/key_verification/key_verification_dialog.dart';
@@ -128,12 +129,12 @@ class RestoreBootstrapView extends StatelessWidget {
         if (keyVerification != null)
           option(
             lead: confirmed
-                ? tile(Icons.check_rounded, const Color(0xFF2E9E5B), Colors.white)
+                ? tile(KeeprIcons.check, const Color(0xFF2E9E5B), Colors.white)
                 : failed
-                ? tile(Icons.phonelink_erase_rounded, cs.errorContainer, cs.onErrorContainer)
+                ? tile(KeeprIcons.phonelink_erase, cs.errorContainer, cs.onErrorContainer)
                 : VibePulse(
                     color: cs.primary,
-                    child: tile(Icons.smartphone_rounded, cs.primaryContainer, cs.onPrimaryContainer),
+                    child: tile(KeeprIcons.smartphone, cs.primaryContainer, cs.onPrimaryContainer),
                   ),
             title: confirmed ? 'Confirmed' : 'Confirm on your other phone',
             sub: confirmed
@@ -157,7 +158,7 @@ class RestoreBootstrapView extends StatelessWidget {
                   ),
           ),
         option(
-          lead: tile(Icons.key_rounded, cs.primaryContainer, cs.onPrimaryContainer),
+          lead: tile(KeeprIcons.key, cs.primaryContainer, cs.onPrimaryContainer),
           title: 'Use your recovery key',
           sub: 'The one you saved when you set it up',
           below: Column(
@@ -179,8 +180,8 @@ class RestoreBootstrapView extends StatelessWidget {
                   suffix: IconButton(
                     icon: Icon(
                       viewModel.value.obscureText
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
+                          ? KeeprIcons.visibility_off
+                          : KeeprIcons.visibility,
                       color: cs.onSurfaceVariant,
                     ),
                     onPressed: viewModel.toggleObscureText,

@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_dm_pane.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -74,11 +75,11 @@ abstract class VibeHomeFilters {
   };
 
   static IconData icon(VibeHomeFilter f) => switch (f) {
-    VibeHomeFilter.all => Icons.forum_rounded,
-    VibeHomeFilter.unread => Icons.mark_chat_unread_rounded,
-    VibeHomeFilter.groups => Icons.group_rounded,
-    VibeHomeFilter.direct => Icons.person_rounded,
-    VibeHomeFilter.spaces => Icons.workspaces_rounded,
+    VibeHomeFilter.all => KeeprIcons.forum,
+    VibeHomeFilter.unread => KeeprIcons.mark_chat_unread,
+    VibeHomeFilter.groups => KeeprIcons.group,
+    VibeHomeFilter.direct => KeeprIcons.person,
+    VibeHomeFilter.spaces => KeeprIcons.workspaces,
   };
 
   /// Hold a filter (or tap the sliders at the end of the row).
@@ -176,7 +177,7 @@ class _EditFiltersState extends State<_EditFilters> {
                                 width: 52,
                                 height: 58,
                                 child: Icon(
-                                  Icons.drag_indicator_rounded,
+                                  KeeprIcons.drag_indicator,
                                   color: sub,
                                 ),
                               ),
@@ -222,7 +223,7 @@ class _EditFiltersState extends State<_EditFilters> {
                             onPressed: _shown.length < 2
                                 ? null
                                 : () => _change(() => _shown.remove(f)),
-                            icon: const Icon(Icons.remove_circle_rounded),
+                            icon: const Icon(KeeprIcons.remove_circle),
                           ),
                           const SizedBox(width: 4),
                         ],
@@ -250,7 +251,7 @@ class _EditFiltersState extends State<_EditFilters> {
                                 icon: VibeHomeFilters.icon(f),
                                 title: VibeHomeFilters.label(f),
                                 trailing: Icon(
-                                  Icons.add_circle_rounded,
+                                  KeeprIcons.add_circle,
                                   color: cs.primary,
                                 ),
                                 onTap: () => _change(() => _shown.add(f)),

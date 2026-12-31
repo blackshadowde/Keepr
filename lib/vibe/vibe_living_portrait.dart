@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/config/themes.dart';
@@ -726,7 +727,7 @@ class _PickState extends State<_Pick> {
                       IconButton.filledTonal(
                         tooltip: 'Close',
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(KeeprIcons.close),
                       ),
                       const SizedBox(width: 10),
                       const Text(

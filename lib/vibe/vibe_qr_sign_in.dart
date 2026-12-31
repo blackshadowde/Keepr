@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
@@ -189,7 +190,7 @@ class _VibeQrShowPageState extends State<VibeQrShowPage> {
               child: IconButton.filledTonal(
                 tooltip: 'Back',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const Icon(KeeprIcons.arrow_back),
               ),
             ),
             const SizedBox(height: 14),
@@ -241,7 +242,7 @@ class _VibeQrShowPageState extends State<VibeQrShowPage> {
                           child: _loading
                               ? const CircularProgressIndicator()
                               : Icon(
-                                  Icons.qr_code_2_rounded,
+                                  KeeprIcons.qr_code_2,
                                   size: 96,
                                   color: Colors.black12,
                                 ),
@@ -318,7 +319,7 @@ class _VibeQrShowPageState extends State<VibeQrShowPage> {
                 minimumSize: const Size.fromHeight(50),
               ),
               onPressed: _loading ? null : _make,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(KeeprIcons.refresh),
               label: const Text('New code'),
             ),
           ],
@@ -396,7 +397,7 @@ class _ScanPageState extends State<_ScanPage> {
                     ),
                     tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(KeeprIcons.close),
                   ),
                   IconButton.filled(
                     style: IconButton.styleFrom(
@@ -409,7 +410,7 @@ class _ScanPageState extends State<_ScanPage> {
                       setState(() => _light = !_light);
                     },
                     icon: Icon(
-                      _light ? Icons.flash_off_rounded : Icons.flash_on_rounded,
+                      _light ? KeeprIcons.flash_off : KeeprIcons.flash_on,
                     ),
                   ),
                 ],

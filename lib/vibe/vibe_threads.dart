@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 
 /// Threads made from a message (long-press > Create thread). They are
@@ -221,7 +222,7 @@ abstract class VibeThreads {
               // any thread can be closed, pinned or not
               trailing: IconButton(
                 tooltip: 'Close thread',
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(KeeprIcons.close),
                 onPressed: () => confirmClose(context, room.id, id),
               ),
               onTap: () {
@@ -278,7 +279,7 @@ abstract class VibeThreads {
   }
 
   /// The thread icon: a filled bubble pair on the theme's own colour.
-  static const IconData icon = Icons.forum_rounded;
+  static const IconData icon = KeeprIcons.forum;
 
   static Widget badge(BuildContext context, {double size = 34}) {
     final cs = Theme.of(context).colorScheme;

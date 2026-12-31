@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat/chat.dart';
@@ -33,7 +34,7 @@ class ReplyDisplay extends StatelessWidget {
         onTap: () => controller.quotePartAction(reply),
         child: Row(
           children: [
-            Icon(Icons.format_quote_rounded, color: cs.primary, size: 26),
+            Icon(KeeprIcons.format_quote, color: cs.primary, size: 26),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -117,7 +118,7 @@ class ReplyDisplay extends StatelessWidget {
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: L10n.of(context).close,
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const Icon(KeeprIcons.close, size: 20),
                         onPressed: controller.cancelReplyEventAction,
                       ),
                     ),

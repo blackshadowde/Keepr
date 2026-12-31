@@ -9,6 +9,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -1053,7 +1054,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       onOpen: () {},
       here: [
         (
-          icon: Icons.photo_library_rounded,
+          icon: KeeprIcons.photo_library,
           title: 'Shared',
           value: null,
           onTap: () async {
@@ -1082,7 +1083,7 @@ class _CoreChatPageState extends State<CoreChatPage>
         if (_mayWrite && PlatformInfos.isMobile)
           for (final video in const [false, true])
             (
-              icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+              icon: video ? KeeprIcons.videocam : KeeprIcons.call,
               title: video ? 'Video call' : 'Voice call',
               value: null,
               onTap: () => unawaited(
@@ -1097,14 +1098,14 @@ class _CoreChatPageState extends State<CoreChatPage>
             ),
         if (!widget.chat.direct)
           (
-            icon: Icons.group_rounded,
+            icon: KeeprIcons.group,
             title: 'Group',
             value: '${widget.chat.members}',
             onTap: () => CoreGroupPage.open(context, _account, widget.chat),
           ),
         if (may || stays != null)
           (
-            icon: Icons.timer_rounded,
+            icon: KeeprIcons.timer,
             title: 'Disappearing messages',
             value: VibeDisappearing.label(stays),
             onTap: !may
@@ -1119,14 +1120,14 @@ class _CoreChatPageState extends State<CoreChatPage>
                   }),
           ),
         (
-          icon: Icons.schedule_send_rounded,
+          icon: KeeprIcons.schedule_send,
           title: 'Scheduled messages',
           value: waiting == 0 ? null : '$waiting',
           onTap: () => showCoreScheduled(context, _account, id),
         ),
         if (missing != null)
           (
-            icon: Icons.shield_rounded,
+            icon: KeeprIcons.shield,
             title: 'Quantum-safe (beta)',
             value: !VibePq.wantedIn(id)
                 ? 'Off'

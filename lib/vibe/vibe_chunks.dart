@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:vibe/utils/size_string.dart';
@@ -361,7 +362,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inventory_2_rounded, size: 15, color: cs.outline),
+            Icon(KeeprIcons.inventory_2, size: 15, color: cs.outline),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -400,7 +401,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.inventory_2_rounded,
+                  KeeprIcons.inventory_2,
                   color: Colors.white,
                 ),
               ),
@@ -465,7 +466,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _play,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    icon: const Icon(KeeprIcons.play_arrow, size: 20),
                     label: const Text('Play'),
                   ),
                 ),
@@ -475,7 +476,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: () => joined.save(context),
-                    icon: const Icon(Icons.download_rounded, size: 18),
+                    icon: const Icon(KeeprIcons.download, size: 18),
                     label: const Text('Save'),
                   ),
                 ),
@@ -483,7 +484,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: () => joined.share(context),
-                    icon: const Icon(Icons.share_rounded, size: 18),
+                    icon: const Icon(KeeprIcons.share, size: 18),
                     label: const Text('Share'),
                   ),
                 ),
@@ -499,7 +500,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _play,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    icon: const Icon(KeeprIcons.play_arrow, size: 20),
                     label: const Text('Play'),
                   ),
                 ),
@@ -507,7 +508,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _join,
-                    icon: const Icon(Icons.download_rounded, size: 18),
+                    icon: const Icon(KeeprIcons.download, size: 18),
                     label: const Text('Save'),
                   ),
                 ),
@@ -522,7 +523,7 @@ class _VibeChunkCardState extends State<VibeChunkCard> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _join,
-                icon: const Icon(Icons.download_rounded, size: 18),
+                icon: const Icon(KeeprIcons.download, size: 18),
                 label: const Text('Download & save'),
               ),
             ),
@@ -623,7 +624,7 @@ class _ChunkVideoPageState extends State<_ChunkVideoPage> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(KeeprIcons.close),
               ),
             ),
           ],

@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart' show Logs;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
@@ -152,7 +153,7 @@ class VibeSaveAllButton extends StatelessWidget {
                   )
                 else
                   Icon(
-                    saved ? Icons.check_rounded : Icons.download_rounded,
+                    saved ? KeeprIcons.check : KeeprIcons.download,
                     size: 18,
                     color: ink,
                   ),

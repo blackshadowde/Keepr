@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -257,7 +258,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                 ),
                 const SizedBox(height: 8),
                 _Choice(
-                  icon: Icons.flag_rounded,
+                  icon: KeeprIcons.flag,
                   title: 'When I get to the pin',
                   sub: 'Checks in by itself when you arrive',
                   filled: true,
@@ -275,7 +276,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                   ),
                 ),
               _Choice(
-                icon: Icons.timer_rounded,
+                icon: KeeprIcons.timer,
                 title: 'After a timer',
                 sub: 'You confirm you are OK when it ends',
                 filled: place == null,
@@ -519,13 +520,13 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                           children: [
                             if (me != null)
                               VibeMapButton(
-                                icon: Icons.my_location_rounded,
+                                icon: KeeprIcons.my_location,
                                 tip: 'Where I am',
                                 onTap: _toMe,
                               ),
                             const SizedBox(height: 12),
                             VibeMapButton(
-                              icon: Icons.view_in_ar_rounded,
+                              icon: KeeprIcons.view_in_ar,
                               tip: _tilted ? 'Flat' : '3D',
                               onTap: () {
                                 setState(() => _tilted = !_tilted);
@@ -561,7 +562,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                                   )
                                 else
                                   Icon(
-                                    Icons.place_rounded,
+                                    KeeprIcons.place,
                                     size: 20,
                                     color: cs.primary,
                                   ),
@@ -624,7 +625,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                           ),
                         ),
                         onPressed: spot == null || isSending ? null : sendAction,
-                        icon: const Icon(Icons.place_rounded),
+                        icon: const Icon(KeeprIcons.place),
                         label: Text(
                           _approx ? 'Send roughly where' : 'Send this spot',
                         ),
@@ -642,7 +643,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                             Row(
                               children: [
                                 Icon(
-                                  Icons.sensors_rounded,
+                                  KeeprIcons.sensors,
                                   size: 20,
                                   color: cs.primary,
                                 ),
@@ -697,7 +698,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                                 foregroundColor: cs.onSurface,
                               ),
                               onPressed: pos == null ? null : _checkIn,
-                              icon: Icon(Icons.flag_rounded, color: cs.primary),
+                              icon: Icon(KeeprIcons.flag, color: cs.primary),
                               label: const Text('Check in'),
                             ),
                           ),
@@ -718,7 +719,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                                     children: [
                                       const SizedBox(width: 14),
                                       Icon(
-                                        Icons.radio_button_checked_rounded,
+                                        KeeprIcons.radio_button_checked,
                                         size: 20,
                                         color: cs.onSurfaceVariant,
                                       ),
@@ -893,14 +894,14 @@ Future<DateTime?> _pickUntil(
             const SizedBox(height: 12),
             for (final (label, d) in choices)
               _Choice(
-                icon: Icons.schedule_rounded,
+                icon: KeeprIcons.schedule,
                 title: label,
                 sub: 'Until ${VibeLive.time(DateTime.now().add(d).millisecondsSinceEpoch)}',
                 filled: false,
                 onTap: () => Navigator.of(c).pop(d),
               ),
             _Choice(
-              icon: Icons.edit_calendar_rounded,
+              icon: KeeprIcons.edit_calendar,
               title: 'Until…',
               sub: 'Pick the time',
               filled: false,

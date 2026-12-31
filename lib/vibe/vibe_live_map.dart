@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:matrix/matrix.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:vibe/utils/string_color.dart';
@@ -375,7 +376,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                           Row(
                             children: [
                               VibeMapButton(
-                                icon: Icons.arrow_back_rounded,
+                                icon: KeeprIcons.arrow_back,
                                 tip: 'Back',
                                 onTap: () => Navigator.of(context).pop(),
                               ),
@@ -390,7 +391,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: VibeMapButton(
-                              icon: Icons.fit_screen_rounded,
+                              icon: KeeprIcons.fit_screen,
                               tip: 'Fit everyone',
                               onTap: () {
                                 _follow = null;
@@ -402,7 +403,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: VibeMapButton(
-                              icon: Icons.my_location_rounded,
+                              icon: KeeprIcons.my_location,
                               tip: 'Find me',
                               onTap: () {
                                 _follow = null;
@@ -507,7 +508,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
             ),
             if (mine && VibeLive.sharing(s.eventId)) ...[
               ActionChip(
-                avatar: const Icon(Icons.add_rounded, size: 18),
+                avatar: const Icon(KeeprIcons.add, size: 18),
                 label: const Text('30 min'),
                 shape: const StadiumBorder(),
                 onPressed: () {
@@ -529,7 +530,7 @@ class _VibeLiveMapState extends State<VibeLiveMap> {
                   'https://www.google.com/maps/dir/?api=1&destination=${s.at.latitude},${s.at.longitude}',
                   mode: LaunchMode.externalApplication,
                 ),
-                icon: const Icon(Icons.directions_rounded),
+                icon: const Icon(KeeprIcons.directions),
               ),
           ],
         ),
@@ -684,8 +685,8 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                               size: const Size.square(48),
                               child: _Place(
                                 icon: (s.name ?? '').toLowerCase() == 'home'
-                                    ? Icons.home_rounded
-                                    : Icons.flag_rounded,
+                                    ? KeeprIcons.home
+                                    : KeeprIcons.flag,
                               ),
                             ),
                           if (me != null)
@@ -707,7 +708,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: VibeMapButton(
-                          icon: Icons.arrow_back_rounded,
+                          icon: KeeprIcons.arrow_back,
                           tip: 'Back',
                           onTap: () => Navigator.of(context).pop(),
                         ),
@@ -749,7 +750,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(
-                              late ? Icons.priority_high_rounded : Icons.flag_rounded,
+                              late ? KeeprIcons.priority_high : KeeprIcons.flag,
                               color: late ? cs.error : green,
                             ),
                           ),
@@ -841,7 +842,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                                   if (mounted) setState(() {});
                                 });
                               },
-                              icon: const Icon(Icons.schedule_rounded),
+                              icon: const Icon(KeeprIcons.schedule),
                               label: const Text('+15 min'),
                             ),
                           ),
@@ -854,7 +855,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                                 shape: const StadiumBorder(),
                               ),
                               onPressed: _here,
-                              icon: const Icon(Icons.check_circle_rounded),
+                              icon: const Icon(KeeprIcons.check_circle),
                               label: Text(
                                 dest == null || late ? "I'm OK" : "I'm here",
                               ),
@@ -947,7 +948,7 @@ class _VibeCheckInViewState extends State<VibeCheckInView> {
                         shape: const StadiumBorder(),
                       ),
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.check_circle_rounded, size: 18),
+                      icon: const Icon(KeeprIcons.check_circle, size: 18),
                       label: const Text('Done'),
                     ),
                   ],
@@ -1038,7 +1039,7 @@ class _ArrivedBadge extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
+            child: const Icon(KeeprIcons.check, color: Colors.white, size: 40),
           ),
         ),
       ),
@@ -1225,7 +1226,7 @@ class VibeLiveBar extends StatelessWidget {
                           }
                         },
                         icon: Icon(
-                          isLive ? Icons.stop_rounded : Icons.check_rounded,
+                          isLive ? KeeprIcons.stop : KeeprIcons.check,
                           size: 16,
                         ),
                         label: Text(isLive ? 'Stop' : "I'm here"),

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -778,7 +779,7 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
               style: IconButton.styleFrom(
                 backgroundColor: cs.onSurface.withValues(alpha: .08),
               ),
-              icon: Icon(Icons.add_rounded, size: 20, color: cs.onSurface),
+              icon: Icon(KeeprIcons.add, size: 20, color: cs.onSurface),
               onPressed: () => _close(widget.onAllEmoji),
             ),
           ),

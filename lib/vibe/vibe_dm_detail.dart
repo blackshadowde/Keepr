@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/vibe/vibe_quiet_mail.dart';
 import 'package:vibe/vibe/vibe_activity_card.dart';
@@ -269,7 +270,7 @@ class VibeDmDetail extends StatelessWidget {
                                       child: Tooltip(
                                         message: 'Verified',
                                         child: Icon(
-                                          Icons.verified_rounded,
+                                          KeeprIcons.verified,
                                           size: 20,
                                           color: cs.primary,
                                         ),
@@ -284,7 +285,7 @@ class VibeDmDetail extends StatelessWidget {
                                       child: Tooltip(
                                         message: 'Quantum-safe (beta)',
                                         child: Icon(
-                                          Icons.enhanced_encryption_rounded,
+                                          KeeprIcons.enhanced_encryption,
                                           size: 18,
                                           color: cs.primary,
                                         ),
@@ -343,7 +344,7 @@ class VibeDmDetail extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 6),
                                         Icon(
-                                          Icons.copy_rounded,
+                                          KeeprIcons.copy,
                                           size: 13,
                                           color: VibeSettingsStyle.text2(
                                             context,
@@ -421,7 +422,7 @@ class VibeDmDetail extends StatelessWidget {
                     if (room.canSendDefaultMessages) ...[
                       Expanded(
                         child: pill(
-                          Icons.call_rounded,
+                          KeeprIcons.call,
                           'Call',
                           () => VibeCall.startFrom(context, room, video: false),
                         ),
@@ -429,7 +430,7 @@ class VibeDmDetail extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: pill(
-                          Icons.videocam_rounded,
+                          KeeprIcons.videocam,
                           'Video',
                           () => VibeCall.startFrom(context, room, video: true),
                         ),
@@ -441,8 +442,8 @@ class VibeDmDetail extends StatelessWidget {
                       room: room,
                       builder: (context, muted) => VibeRoundButton(
                         icon: muted
-                            ? Icons.notifications_off_rounded
-                            : Icons.notifications_rounded,
+                            ? KeeprIcons.notifications_off
+                            : KeeprIcons.notifications,
                         tooltip: muted ? 'Unmute' : 'Mute',
                         onTap: () async {
                           final messenger = ScaffoldMessenger.of(context);
@@ -466,7 +467,7 @@ class VibeDmDetail extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     VibeRoundButton(
-                      icon: Icons.search_rounded,
+                      icon: KeeprIcons.search,
                       tooltip: 'Search this chat',
                       onTap: () => context.go('/rooms/${room.id}/search'),
                     ),
@@ -488,7 +489,7 @@ class VibeDmDetail extends StatelessWidget {
                     margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     children: [
                       VibeSettingsRow(
-                        icon: Icons.chat_bubble_rounded,
+                        icon: KeeprIcons.chat_bubble,
                         title: 'Chat',
                         value: unread > 0
                             ? '$unread new'
@@ -538,7 +539,7 @@ class VibeDmDetail extends StatelessWidget {
                                   trailing: IconButton(
                                     tooltip: 'Close thread',
                                     icon: const Icon(
-                                      Icons.close_rounded,
+                                      KeeprIcons.close,
                                       size: 18,
                                     ),
                                     onPressed: () => VibeThreads.confirmClose(
@@ -563,28 +564,28 @@ class VibeDmDetail extends StatelessWidget {
                 children: [
                   _MediaStrip(room: room, onAll: () => open(_Kind.media)),
                   VibeSettingsRow(
-                    icon: Icons.description_rounded,
+                    icon: KeeprIcons.description,
                     title: 'Files',
                     onTap: () => open(_Kind.files),
                   ),
                   VibeSettingsRow(
-                    icon: Icons.link_rounded,
+                    icon: KeeprIcons.link,
                     title: 'Links',
                     onTap: () => open(_Kind.links),
                   ),
                   VibeSettingsRow(
-                    icon: Icons.mic_rounded,
+                    icon: KeeprIcons.mic,
                     title: 'Voice messages',
                     onTap: () => open(_Kind.voice),
                   ),
                   VibeSettingsRow(
-                    icon: Icons.star_rounded,
+                    icon: KeeprIcons.star,
                     title: 'Starred',
                     onTap: () => open(_Kind.starred),
                   ),
                   if (common.isNotEmpty)
                     VibeSettingsRow(
-                      icon: Icons.diamond_rounded,
+                      icon: KeeprIcons.diamond,
                       title: 'In ${common.join(', ')}',
                       chevron: false,
                     ),
@@ -597,14 +598,14 @@ class VibeDmDetail extends StatelessWidget {
                 VibeCard(
                   children: [
                     VibeSettingsRow(
-                      icon: Icons.group_rounded,
+                      icon: KeeprIcons.group,
                       title: 'Members',
                       value: '${VibeGroups.memberCount(room)}',
                       onTap: () => VibeGroups.showMembers(context, room),
                     ),
                     if (room.canInvite)
                       VibeSettingsRow(
-                        icon: Icons.person_add_alt_rounded,
+                        icon: KeeprIcons.person_add_alt,
                         title: 'Invite people',
                         onTap: () => VibeGroups.showInvite(context, room),
                       ),
@@ -615,20 +616,20 @@ class VibeDmDetail extends StatelessWidget {
                   children: [
                     if (room.canChangeStateEvent(EventTypes.RoomAvatar))
                       VibeSettingsRow(
-                        icon: Icons.image_rounded,
+                        icon: KeeprIcons.image,
                         title: 'Group picture',
                         onTap: () => VibeGroupEdit.changePicture(context, room),
                       ),
                     if (room.canChangeStateEvent(EventTypes.RoomName))
                       VibeSettingsRow(
-                        icon: Icons.edit_rounded,
+                        icon: KeeprIcons.edit,
                         title: 'Rename group',
                         onTap: () => VibeGroups.rename(context, room),
                       ),
                     VibeSettingsRow(
                       icon: VibeGroups.isPublic(room)
-                          ? Icons.public_rounded
-                          : Icons.lock_rounded,
+                          ? KeeprIcons.public
+                          : KeeprIcons.lock,
                       title: 'Privacy',
                       value: VibeGroups.isPublic(room) ? 'Public' : 'Private',
                       onTap: () => VibeGroupEdit.privacy(context, room),
@@ -644,7 +645,7 @@ class VibeDmDetail extends StatelessWidget {
                   margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
                   children: [
                     VibeSettingsRow(
-                      icon: Icons.logout_rounded,
+                      icon: KeeprIcons.logout,
                       title: 'Leave group',
                       color: cs.error,
                       chevron: false,
@@ -652,7 +653,7 @@ class VibeDmDetail extends StatelessWidget {
                     ),
                     if (VibeGroups.canDelete(room))
                       VibeSettingsRow(
-                        icon: Icons.delete_outline_rounded,
+                        icon: KeeprIcons.delete_outline,
                         title: 'Delete group',
                         color: cs.error,
                         chevron: false,
@@ -680,14 +681,14 @@ class VibeDmDetail extends StatelessWidget {
               child: Row(
                 children: [
                   VibeRoundButton(
-                    icon: Icons.arrow_back_rounded,
+                    icon: KeeprIcons.arrow_back,
                     tooltip: 'Back',
                     onTap: onBack,
                   ),
                   const Spacer(),
                   if (!invited)
                     VibeRoundButton(
-                      icon: Icons.more_horiz_rounded,
+                      icon: KeeprIcons.more_horiz,
                       tooltip: 'More',
                       onTap: () => VibeChatActions.show(
                         context,
@@ -794,7 +795,7 @@ class _MediaStripState extends State<_MediaStrip> {
       // none on the phone yet: a plain Media row
       if (media.isEmpty) {
         return VibeSettingsRow(
-          icon: Icons.photo_library_rounded,
+          icon: KeeprIcons.photo_library,
           title: 'Media',
           onTap: widget.onAll,
         );
@@ -886,7 +887,7 @@ class VibePaneHeader extends StatelessWidget {
                   height: 32,
                   child: IconButton(
                     padding: EdgeInsets.zero,
-                    icon: Icon(Icons.add_rounded, size: 20, color: muted),
+                    icon: Icon(KeeprIcons.add, size: 20, color: muted),
                     onPressed: onAdd,
                   ),
                 ),
@@ -1114,8 +1115,8 @@ class _VibeMuteRowState extends State<VibeMuteRow> {
     label: _muted ? 'unmute-${widget.what}' : 'mute-${widget.what}',
     subtitle: _muted ? 'Muted · no notifications' : 'Notifications on',
     subtitleIcon: _muted
-        ? Icons.notifications_off_rounded
-        : Icons.notifications_rounded,
+        ? KeeprIcons.notifications_off
+        : KeeprIcons.notifications,
     onTap: _toggle,
   );
 }
@@ -1521,7 +1522,7 @@ class _DmSheetState extends State<_DmSheet> {
                   if (e.messageType == MessageTypes.Video)
                     const Center(
                       child: Icon(
-                        Icons.play_circle_fill_rounded,
+                        KeeprIcons.play_circle_fill,
                         color: Colors.white,
                         size: 34,
                       ),
@@ -1550,7 +1551,7 @@ class _DmSheetState extends State<_DmSheet> {
         return ListTile(
           leading: CircleAvatar(
             backgroundColor: VibePalette.accent.withAlpha(0x33),
-            child: const Icon(Icons.link_rounded, color: Color(0xFF8C96F6)),
+            child: const Icon(KeeprIcons.link, color: Color(0xFF8C96F6)),
           ),
           title: Text(host, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
@@ -1603,8 +1604,8 @@ class _DmSheetState extends State<_DmSheet> {
             backgroundColor: VibePalette.accent.withAlpha(0x33),
             child: Icon(
               e.messageType == MessageTypes.Audio
-                  ? Icons.music_note_outlined
-                  : Icons.insert_drive_file_rounded,
+                  ? KeeprIcons.music_note
+                  : KeeprIcons.insert_drive_file,
               color: const Color(0xFF8C96F6),
             ),
           ),
@@ -1655,7 +1656,7 @@ class _DmSheetState extends State<_DmSheet> {
       trailing: widget.kind == _Kind.starred
           ? IconButton(
               tooltip: 'Unstar',
-              icon: const Icon(Icons.star_rounded, color: Color(0xFFFAA61A)),
+              icon: const Icon(KeeprIcons.star, color: Color(0xFFFAA61A)),
               onPressed: () async {
                 await VibeStarred.toggle(widget.room.id, id);
                 if (mounted) setState(() => _ids = List.of(_ids)..remove(id));
@@ -1752,18 +1753,18 @@ class _ChatSettingsState extends State<_ChatSettings> {
           children: [
             if (VibePalette.isGlass)
               VibeSettingsRow(
-                icon: Icons.wallpaper_rounded,
+                icon: KeeprIcons.wallpaper,
                 title: 'Chat wallpaper',
                 onTap: () => VibeGlassChat.choose(context, room),
               ),
             VibeSettingsRow(
-              icon: Icons.lock_rounded,
+              icon: KeeprIcons.lock,
               title: L10n.of(context).encryption,
               value: lock,
               onTap: () => context.go('/rooms/${room.id}/encryption'),
             ),
             VibeSettingsRow(
-              icon: Icons.timer_rounded,
+              icon: KeeprIcons.timer,
               title: 'Disappearing messages',
               value: VibeDisappearing.label(VibeDisappearing.of(room)?.duration),
               onTap: () async {
@@ -1772,7 +1773,7 @@ class _ChatSettingsState extends State<_ChatSettings> {
               },
             ),
             VibeSettingsRow(
-              icon: Icons.schedule_send_rounded,
+              icon: KeeprIcons.schedule_send,
               title: 'Scheduled messages',
               value: scheduled == 0 ? null : '$scheduled',
               onTap: () => VibeSendLater.showList(context, room),
@@ -1786,14 +1787,14 @@ class _ChatSettingsState extends State<_ChatSettings> {
             children: [
               if (other != null)
                 VibeSettingsRow(
-                  icon: Icons.block_rounded,
+                  icon: KeeprIcons.block,
                   title: blocked ? 'Unblock $name' : 'Block $name',
                   color: cs.error,
                   chevron: false,
                   onTap: () => _block(other, blocked),
                 ),
               VibeSettingsRow(
-                icon: Icons.logout_rounded,
+                icon: KeeprIcons.logout,
                 title: L10n.of(context).leave,
                 color: cs.error,
                 chevron: false,

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:async/async.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/error_reporter.dart';
 import 'package:vibe/utils/file_description.dart';
@@ -82,8 +83,8 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                     }
                   },
                   icon: audioPlayer.playing && !audioPlayer.isAtEndPosition
-                      ? const Icon(Icons.pause_outlined)
-                      : const Icon(Icons.play_arrow_outlined),
+                      ? const Icon(KeeprIcons.pause)
+                      : const Icon(KeeprIcons.play_arrow),
                 ),
               ),
               content: StreamBuilder(
@@ -113,7 +114,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                       ).clearMaterialBanners();
                     });
                   },
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(KeeprIcons.close),
                 ),
               ],
             ),
@@ -382,8 +383,8 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                                             ScaleTransition(scale: a, child: c),
                                         child: Icon(
                                           playing
-                                              ? Icons.pause_rounded
-                                              : Icons.play_arrow_rounded,
+                                              ? KeeprIcons.pause
+                                              : KeeprIcons.play_arrow,
                                           key: ValueKey(playing),
                                           color: theme.colorScheme.onPrimary,
                                           size: 24,

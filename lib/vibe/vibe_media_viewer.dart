@@ -2,6 +2,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_sticker.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -137,12 +138,12 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
           mainAxisSize: MainAxisSize.min,
           children: [
             VibeSettingsRow(
-              icon: Icons.photo_rounded,
+              icon: KeeprIcons.photo,
               title: 'Save this photo',
               onTap: () => Navigator.of(ctx).pop(false),
             ),
             VibeSettingsRow(
-              icon: Icons.photo_library_rounded,
+              icon: KeeprIcons.photo_library,
               title: 'Save all ${events.length}',
               onTap: () => Navigator.of(ctx).pop(true),
             ),
@@ -184,7 +185,7 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    icon: const Icon(KeeprIcons.close, color: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
@@ -213,14 +214,14 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
                   ),
                   IconButton(
                     icon: const Icon(
-                      Icons.download_rounded,
+                      KeeprIcons.download,
                       color: Colors.white,
                     ),
                     tooltip: 'Save to gallery',
                     onPressed: () => _save(event),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.share_rounded, color: Colors.white),
+                    icon: const Icon(KeeprIcons.share, color: Colors.white),
                     tooltip: 'Share',
                     onPressed: () => event.shareFile(context),
                   ),
@@ -336,7 +337,7 @@ class _VibeMediaViewerState extends State<VibeMediaViewer> {
                                 if (e.messageType == MessageTypes.Video)
                                   const Center(
                                     child: Icon(
-                                      Icons.play_circle_fill_rounded,
+                                      KeeprIcons.play_circle_fill,
                                       color: Colors.white,
                                       size: 22,
                                     ),

@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -446,7 +447,7 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
                             child: i < _s.emojis.length
                                 ? Text(_s.emojis[i],
                                     style: const TextStyle(fontSize: 30))
-                                : Icon(Icons.add_rounded,
+                                : Icon(KeeprIcons.add,
                                     color: i == _s.emojis.length
                                         ? cs.onSurfaceVariant
                                         : cs.outlineVariant),
@@ -490,13 +491,13 @@ class _VibeTypingStylePageState extends State<VibeTypingStylePage> {
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () => _set(VibeTypingStyle.random()),
-            icon: const Icon(Icons.casino_rounded),
+            icon: const Icon(KeeprIcons.casino),
             label: const Text('Surprise me'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _set(const VibeTypingStyle()),
-            icon: const Icon(Icons.block_rounded),
+            icon: const Icon(KeeprIcons.block),
             label: const Text('Reset'),
           ),
         ],

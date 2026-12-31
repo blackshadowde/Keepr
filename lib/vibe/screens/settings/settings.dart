@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/utils/platform_infos.dart';
@@ -100,19 +101,19 @@ class SettingsController extends State<Settings> {
           value: AvatarAction.camera,
           label: l10n.openCamera,
           isDefaultAction: true,
-          icon: const Icon(Icons.camera_alt_rounded),
+          icon: const Icon(KeeprIcons.camera_alt),
         ),
       AdaptiveModalAction(
         value: AvatarAction.file,
         label: l10n.openGallery,
-        icon: const Icon(Icons.photo_rounded),
+        icon: const Icon(KeeprIcons.photo),
       ),
       if (profile?.avatarUrl != null)
         AdaptiveModalAction(
           value: AvatarAction.remove,
           label: l10n.removeYourAvatar,
           isDestructive: true,
-          icon: const Icon(Icons.delete_rounded),
+          icon: const Icon(KeeprIcons.delete),
         ),
     ];
     final action = actions.length == 1

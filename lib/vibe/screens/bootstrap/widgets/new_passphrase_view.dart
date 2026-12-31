@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:vibe/vibe/vibe_security_ui.dart';
@@ -37,8 +38,8 @@ class NewPassphraseView extends StatelessWidget {
     Widget eye() => IconButton(
       icon: Icon(
         v.obscureText
-            ? Icons.visibility_off_rounded
-            : Icons.visibility_rounded,
+            ? KeeprIcons.visibility_off
+            : KeeprIcons.visibility,
         color: cs.onSurfaceVariant,
       ),
       onPressed: viewModel.toggleObscureText,
@@ -48,7 +49,7 @@ class NewPassphraseView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         VibeHeader(
-          icon: Icons.lock_outline_rounded,
+          icon: KeeprIcons.lock_outline,
           title: 'Protect your messages',
           description: L10n.of(context).newPassphraseDescription,
         ),
@@ -147,7 +148,7 @@ class _Requirement extends StatelessWidget {
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
             child: Icon(
-              checked ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+              checked ? KeeprIcons.check_circle : KeeprIcons.radio_button_unchecked,
               key: ValueKey(checked),
               size: 20,
               color: checked ? cs.primary : cs.outline,

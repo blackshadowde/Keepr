@@ -14,6 +14,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/utils/platform_infos.dart';
@@ -463,29 +464,29 @@ class _CoreCallPageState extends State<CoreCallPage> {
           spacing: 10,
           children: [
             if (failed)
-              round(Icons.refresh_rounded, 'Try again', _again)
+              round(KeeprIcons.refresh, 'Try again', _again)
             else ...[
               round(
-                _line.mic ? Icons.mic_rounded : Icons.mic_off_rounded,
+                _line.mic ? KeeprIcons.mic : KeeprIcons.mic_off,
                 _line.mic ? 'Mute' : 'Unmute',
                 on ? () => set(_line.setMic(!_line.mic)) : null,
                 lit: !_line.mic,
               ),
               round(
                 _line.camera
-                    ? Icons.videocam_rounded
-                    : Icons.videocam_off_rounded,
+                    ? KeeprIcons.videocam
+                    : KeeprIcons.videocam_off,
                 _line.camera ? 'Camera off' : 'Camera on',
                 on ? () => unawaited(_camera()) : null,
               ),
               if (_line.camera)
                 round(
-                  Icons.flip_camera_android_rounded,
+                  KeeprIcons.flip_camera_android,
                   'Other camera',
                   () => set(_line.flip()),
                 ),
               round(
-                Icons.volume_up_rounded,
+                KeeprIcons.volume_up,
                 _line.loud ? 'Speaker off' : 'Speaker on',
                 on ? () => set(_line.setLoud(!_line.loud)) : null,
                 lit: _line.loud,
@@ -501,7 +502,7 @@ class _CoreCallPageState extends State<CoreCallPage> {
                 shape: const StadiumBorder(),
               ),
               onPressed: _hangUp,
-              icon: Icon(failed ? Icons.close_rounded : Icons.call_end_rounded),
+              icon: Icon(failed ? KeeprIcons.close : KeeprIcons.call_end),
             ),
           ],
         ),
@@ -553,7 +554,7 @@ class _CoreCallPageState extends State<CoreCallPage> {
                     children: [
                       IconButton(
                         tooltip: 'Keep chatting',
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                        icon: const Icon(KeeprIcons.keyboard_arrow_down),
                         onPressed: () => setState(() => _small = true),
                       ),
                       Expanded(
@@ -701,7 +702,7 @@ class _Face extends StatelessWidget {
                     children: [
                       if (muted)
                         Icon(
-                          Icons.mic_off_rounded,
+                          KeeprIcons.mic_off,
                           size: 15,
                           color: cs.onSurfaceVariant,
                           semanticLabel: '$name is muted',
@@ -765,7 +766,7 @@ class _CoreCallStripState extends State<CoreCallStrip> {
               spacing: 10,
               children: [
                 Icon(
-                  Icons.call_rounded,
+                  KeeprIcons.call,
                   size: 18,
                   color: cs.onPrimaryContainer,
                 ),

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/buddy/bujji.dart';
 import 'package:vibe/vibe/buddy/bujji_live.dart';
 import 'package:vibe/vibe/vibe_live_location.dart';
@@ -151,7 +152,7 @@ class BujjiToday extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right_rounded,
+                  KeeprIcons.chevron_right,
                   size: 20,
                   color: cs.onSurfaceVariant,
                 ),
@@ -191,7 +192,7 @@ class BujjiToday extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    first.yearly ? Icons.cake_rounded : Icons.alarm_rounded,
+                    first.yearly ? KeeprIcons.cake : KeeprIcons.alarm,
                     size: 18,
                     color: cs.onSecondaryContainer,
                   ),
@@ -209,7 +210,7 @@ class BujjiToday extends StatelessWidget {
                     ),
                   ),
                   Icon(
-                    Icons.chevron_right_rounded,
+                    KeeprIcons.chevron_right,
                     size: 20,
                     color: cs.onSecondaryContainer,
                   ),
@@ -362,7 +363,7 @@ class _BujjiQuickState extends State<BujjiQuick> {
               ),
               IconButton(
                 tooltip: 'Notes and reminders',
-                icon: const Icon(Icons.sticky_note_2_rounded),
+                icon: const Icon(KeeprIcons.sticky_note_2),
                 onPressed: _openChat,
               ),
             ],
@@ -417,7 +418,7 @@ class _BujjiQuickState extends State<BujjiQuick> {
                 borderSide: BorderSide.none,
               ),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.send_rounded),
+                icon: const Icon(KeeprIcons.send),
                 color: cs.primary,
                 onPressed: _send,
               ),

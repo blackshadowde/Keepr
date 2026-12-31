@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_stickers.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -97,7 +98,7 @@ class StickerPickerDialogState extends State<StickerPickerDialog> {
                     fontWeight: FontWeight.normal,
                   ),
                   floatingLabelBehavior: FloatingLabelBehavior.never,
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(KeeprIcons.search),
                 ),
                 onChanged: (s) => setState(() => searchFilter = s),
               ),
@@ -142,7 +143,7 @@ class StickerPickerDialogState extends State<StickerPickerDialog> {
                           context,
                           AppConfig.howDoIGetStickersTutorial,
                         ).launchUrl(),
-                        icon: const Icon(Icons.explore_rounded),
+                        icon: const Icon(KeeprIcons.explore),
                         label: Text(L10n.of(context).discover),
                       ),
                     ],

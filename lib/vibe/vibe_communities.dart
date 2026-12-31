@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:async';
@@ -177,7 +178,7 @@ abstract class VibeCommunities {
                 children: [
                   Expanded(
                     child: ChoiceChip(
-                      avatar: const Icon(Icons.chat_bubble_rounded, size: 18),
+                      avatar: const Icon(KeeprIcons.chat_bubble, size: 18),
                       label: const Text('Text'),
                       selected: !voice,
                       showCheckmark: false,
@@ -187,7 +188,7 @@ abstract class VibeCommunities {
                   const SizedBox(width: 8),
                   Expanded(
                     child: ChoiceChip(
-                      avatar: const Icon(Icons.volume_up_rounded, size: 18),
+                      avatar: const Icon(KeeprIcons.volume_up, size: 18),
                       label: const Text('Voice'),
                       selected: voice,
                       showCheckmark: false,
@@ -503,8 +504,8 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
               ListTile(
                 leading: Icon(
                   muted
-                      ? Icons.notifications_rounded
-                      : Icons.notifications_off_rounded,
+                      ? KeeprIcons.notifications
+                      : KeeprIcons.notifications_off,
                 ),
                 title: Text(muted ? 'Unmute channel' : 'Mute channel'),
                 onTap: () => Navigator.pop(ctx, 'mute'),
@@ -512,7 +513,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             if (canRemove)
               ListTile(
                 leading: const Icon(
-                  Icons.remove_circle_outline_rounded,
+                  KeeprIcons.remove_circle_outline,
                   color: Color(0xFFDA373C),
                 ),
                 title: const Text(
@@ -680,7 +681,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                   for (final c in text) ..._rows(context, c),
                   if (canAdd)
                     VibeTreeRow(
-                      icon: Icons.add_rounded,
+                      icon: KeeprIcons.add,
                       label: 'Add existing group',
                       onTap: () => VibeCommunities.addExisting(context, space),
                     ),
@@ -791,7 +792,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                     ),
                     if (space.canInvite)
                       VibeRoundButton(
-                        icon: Icons.person_add_alt_1_rounded,
+                        icon: KeeprIcons.person_add_alt_1,
                         tooltip: 'Invite',
                         onTap: () => VibeGroups.showInvite(context, space),
                       ),
@@ -820,43 +821,43 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
                 title: 'Community',
                 children: [
                   VibeTreeRow(
-                    icon: Icons.group_rounded,
+                    icon: KeeprIcons.group,
                     label: 'Members',
                     meta: '${VibeGroups.memberCount(space)}',
                     onTap: () => VibeGroups.showMembers(context, space),
                   ),
                   if (space.canInvite)
                     VibeTreeRow(
-                      icon: Icons.person_add_alt_rounded,
+                      icon: KeeprIcons.person_add_alt,
                       label: 'Invite people',
                       onTap: () => VibeGroups.showInvite(context, space),
                     ),
                   if (space.canChangeStateEvent(EventTypes.RoomAvatar))
                     VibeTreeRow(
-                      icon: Icons.image_rounded,
+                      icon: KeeprIcons.image,
                       label: 'Community picture',
                       onTap: () => VibeGroupEdit.changePicture(context, space),
                     ),
                   if (space.canChangeStateEvent(EventTypes.RoomName))
                     VibeTreeRow(
-                      icon: Icons.edit_rounded,
+                      icon: KeeprIcons.edit,
                       label: 'Rename community',
                       onTap: () => VibeGroups.rename(context, space),
                     ),
                   VibeTreeRow(
-                    icon: isPublic ? Icons.public_rounded : Icons.lock_rounded,
+                    icon: isPublic ? KeeprIcons.public : KeeprIcons.lock,
                     label: 'Privacy',
                     meta: isPublic ? 'Public' : 'Private',
                     onTap: () => VibeGroupEdit.privacy(context, space),
                   ),
                   VibeTreeRow(
-                    icon: Icons.logout_rounded,
+                    icon: KeeprIcons.logout,
                     label: 'Leave community',
                     onTap: _leave,
                   ),
                   if (VibeGroups.canDelete(space))
                     VibeTreeRow(
-                      icon: Icons.delete_outline_rounded,
+                      icon: KeeprIcons.delete_outline,
                       label: 'Delete community',
                       color: cs.error,
                       iconColor: cs.error,
@@ -919,7 +920,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             future: local.getEventById(EventId(id)),
             builder: (context, snap) => VibeTreeRow(
               nested: true,
-              icon: Icons.subdirectory_arrow_right_rounded,
+              icon: KeeprIcons.subdirectory_arrow_right,
               label: VibeThreads.nameOf(local.id, id, snap.data),
               onTap: () {
                 VibeThreads.openNext(local.id, id);
@@ -1000,7 +1001,7 @@ class _VibeCommunityPaneState extends State<VibeCommunityPane> {
             ),
           ),
         VibeTreeRow(
-          icon: Icons.group_rounded,
+          icon: KeeprIcons.group,
           label: 'See everyone',
           onTap: () => VibeGroups.showMembers(context, space),
         ),

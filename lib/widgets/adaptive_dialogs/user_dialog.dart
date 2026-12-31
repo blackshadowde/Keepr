@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -134,8 +135,8 @@ class UserDialog extends StatelessWidget {
                                                 : 1.0,
                                             child: Icon(
                                               copied
-                                                  ? Icons.check_circle_rounded
-                                                  : Icons.copy_rounded,
+                                                  ? KeeprIcons.check_circle
+                                                  : KeeprIcons.copy,
                                               size: 12,
                                               color: copied
                                                   ? Colors.green
@@ -203,7 +204,7 @@ class UserDialog extends StatelessWidget {
                 children: [
                   AdaptiveIconTextButton(
                     label: L10n.of(context).block,
-                    icon: Icons.block_rounded,
+                    icon: KeeprIcons.block,
                     onTap: client.userID == profile.userId
                         ? null
                         : () {
@@ -217,7 +218,7 @@ class UserDialog extends StatelessWidget {
                   ),
                   AdaptiveIconTextButton(
                     label: L10n.of(context).report,
-                    icon: Icons.gavel_rounded,
+                    icon: KeeprIcons.gavel,
                     onTap: client.userID == profile.userId
                         ? null
                         : () async {
@@ -241,7 +242,7 @@ class UserDialog extends StatelessWidget {
                   ),
                   AdaptiveIconTextButton(
                     label: L10n.of(context).share,
-                    icon: Icons.adaptive.share,
+                    icon: KeeprIcons.share,
                     onTap: () => VibeShare.share(
                       'https://matrix.to/#/${profile.userId}',
                       context,

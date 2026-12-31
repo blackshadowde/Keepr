@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -56,26 +57,26 @@ class UserDeviceListItem extends StatelessWidget {
               actions: [
                 AdaptiveModalAction(
                   value: UserDeviceListItemAction.rename,
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const Icon(KeeprIcons.edit),
                   label: L10n.of(context).changeDeviceName,
                 ),
                 if (!isOwnDevice && keys != null) ...{
                   AdaptiveModalAction(
                     value: UserDeviceListItemAction.verify,
-                    icon: const Icon(Icons.verified_rounded),
+                    icon: const Icon(KeeprIcons.verified),
                     label: L10n.of(context).verifyStart,
                   ),
                   if (!keys.blocked)
                     AdaptiveModalAction(
                       value: UserDeviceListItemAction.block,
-                      icon: const Icon(Icons.block_outlined),
+                      icon: const Icon(KeeprIcons.block),
                       label: L10n.of(context).blockDevice,
                       isDestructive: true,
                     ),
                   if (keys.blocked)
                     AdaptiveModalAction(
                       value: UserDeviceListItemAction.unblock,
-                      icon: const Icon(Icons.block_rounded),
+                      icon: const Icon(KeeprIcons.block),
                       label: L10n.of(context).unblockDevice,
                       isDestructive: true,
                     ),
@@ -83,7 +84,7 @@ class UserDeviceListItem extends StatelessWidget {
                 if (!isOwnDevice)
                   AdaptiveModalAction(
                     value: UserDeviceListItemAction.remove,
-                    icon: const Icon(Icons.delete_rounded),
+                    icon: const Icon(KeeprIcons.delete),
                     label: L10n.of(context).delete,
                     isDestructive: true,
                   ),

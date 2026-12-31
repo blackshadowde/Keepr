@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -401,10 +402,10 @@ class _Strip extends StatelessWidget {
                           IconButton(
                             tooltip: 'Close',
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(KeeprIcons.close, size: 18),
                             onPressed: VibeChatDock.close,
                           ),
-                          Icon(Icons.keyboard_arrow_up_rounded, color: cs.primary),
+                          Icon(KeeprIcons.keyboard_arrow_up, color: cs.primary),
                         ],
                       );
                     },

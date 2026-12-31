@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_keys.dart';
@@ -137,7 +138,7 @@ class _PaneState extends State<_Pane> {
           children: [
             Center(
               child: VibeHeroIcon(
-                _over ? Icons.restart_alt_rounded : Icons.key_rounded,
+                _over ? KeeprIcons.restart_alt : KeeprIcons.key,
                 size: 60,
               ),
             ),
@@ -292,7 +293,7 @@ class _CoreKeyPageState extends State<CoreKeyPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
                 children: [
-                  const Center(child: VibeHeroIcon(Icons.key_rounded, size: 76)),
+                  const Center(child: VibeHeroIcon(KeeprIcons.key, size: 76)),
                   const SizedBox(height: 22),
                   const Text(
                     'Save your recovery key',
@@ -344,7 +345,7 @@ class _CoreKeyPageState extends State<CoreKeyPage> {
                       Expanded(
                         child: FilledButton.tonalIcon(
                           style: tall,
-                          icon: const Icon(Icons.copy_rounded, size: 20),
+                          icon: const Icon(KeeprIcons.copy, size: 20),
                           label: const Text('Copy'),
                           onPressed: () => VibeShare.share(
                             widget.recoveryKey,
@@ -358,8 +359,8 @@ class _CoreKeyPageState extends State<CoreKeyPage> {
                           style: tall,
                           icon: Icon(
                             _filed
-                                ? Icons.check_rounded
-                                : Icons.save_alt_rounded,
+                                ? KeeprIcons.check
+                                : KeeprIcons.save_alt,
                             size: 20,
                           ),
                           label: const Text('Save to files'),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
@@ -108,7 +109,7 @@ class VibeMuteBadge extends StatelessWidget {
                 border: Border.all(color: cs.surface, width: 1.5),
               ),
               child: Icon(
-                Icons.notifications_off_rounded,
+                KeeprIcons.notifications_off,
                 size: size * 0.62,
                 color: cs.onSurfaceVariant,
               ),

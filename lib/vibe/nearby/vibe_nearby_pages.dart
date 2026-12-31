@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/nearby/vibe_nearby.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -89,7 +90,7 @@ class _StartState extends State<_Start> {
         leadingWidth: 68,
         leading: Center(
           child: VibeRoundButton(
-            icon: Icons.arrow_back_rounded,
+            icon: KeeprIcons.arrow_back,
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -122,19 +123,19 @@ class _StartState extends State<_Start> {
                   const VibeCard(
                     children: [
                       VibeSettingsRow(
-                        icon: Icons.wifi_off_rounded,
+                        icon: KeeprIcons.wifi_off,
                         title: 'No internet needed',
                         subtitle: 'Phones talk over Bluetooth',
                         wrap: true,
                       ),
                       VibeSettingsRow(
-                        icon: Icons.route_rounded,
+                        icon: KeeprIcons.route,
                         title: 'Messages hop',
                         subtitle: 'Through other phones to reach people further away',
                         wrap: true,
                       ),
                       VibeSettingsRow(
-                        icon: Icons.lock_outline_rounded,
+                        icon: KeeprIcons.lock_outline,
                         title: 'Nothing goes to a server',
                         subtitle: 'Your Keepr account isn\'t used here',
                         wrap: true,
@@ -197,14 +198,14 @@ class _NameRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => VibeSettingsRow(
-    icon: Icons.edit_rounded,
+    icon: KeeprIcons.edit,
     title: nick,
     subtitle: shuffle ? 'Your name nearby' : 'Your name nearby, never your Keepr name',
     onTap: () => _edit(context),
     trailing: shuffle
         ? IconButton(
             tooltip: 'Another name',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(KeeprIcons.refresh),
             onPressed: () async => VibeNearby.setNick(await VibeNearby.randomName()),
           )
         : null,
@@ -243,7 +244,7 @@ class _Rings extends StatelessWidget {
             left: 51 * k, top: 51 * k, right: 51 * k, bottom: 51 * k,
             child: DecoratedBox(
               decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary),
-              child: Icon(Icons.bluetooth_rounded, color: cs.onPrimary, size: 24 * k),
+              child: Icon(KeeprIcons.bluetooth, color: cs.onPrimary, size: 24 * k),
             ),
           ),
           for (var i = 0; i < n; i++)
@@ -338,7 +339,7 @@ class _HomeState extends State<_Home> {
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: VibeRoundButton(
-            icon: Icons.tune_rounded,
+            icon: KeeprIcons.tune,
             tooltip: 'Nearby settings',
             onTap: () => _push(context, const VibeNearbySettings()),
           ),
@@ -367,7 +368,7 @@ class _HomeState extends State<_Home> {
                   s.on
                       ? FilledButton.tonalIcon(
                           onPressed: _busy ? null : () => _toggle(false),
-                          icon: const Icon(Icons.stop_rounded, size: 18),
+                          icon: const Icon(KeeprIcons.stop, size: 18),
                           label: const Text('Stop'),
                         )
                       : FilledButton(
@@ -381,13 +382,13 @@ class _HomeState extends State<_Home> {
         ),
         if (s.on && s.locationOff)
           const _Strip(
-            Icons.location_off_rounded,
+            KeeprIcons.location_off,
             'Location is off. Some phones only find others over Bluetooth with Location on.',
           ),
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.groups_rounded,
+              icon: KeeprIcons.groups,
               title: 'Everyone nearby',
               subtitle: last == null ? 'An open room for everyone around you' : '${last.mine ? 'You' : last.nick}: ${last.text}',
               trailing: unreadRoom > 0 ? _Count(unreadRoom) : null,
@@ -409,7 +410,7 @@ class _HomeState extends State<_Home> {
             children: [
               for (final w in s.waiting)
                 VibeSettingsRow(
-                  icon: Icons.schedule_send_rounded,
+                  icon: KeeprIcons.schedule_send,
                   title: '${w.count} ${w.count == 1 ? 'message' : 'messages'} for ${w.nick}',
                   subtitle: w.carriers > 0
                       ? 'Out of range. ${w.carriers} ${w.carriers == 1 ? 'phone carries' : 'phones carry'} them, for up to a day'
@@ -419,7 +420,7 @@ class _HomeState extends State<_Home> {
                 ),
               if (s.carrying > 0)
                 VibeSettingsRow(
-                  icon: Icons.luggage_rounded,
+                  icon: KeeprIcons.luggage,
                   title: 'Carrying ${s.carrying} sealed ${s.carrying == 1 ? 'note' : 'notes'}',
                   subtitle: 'For people out of range. Only they can open them.',
                   wrap: true,
@@ -480,7 +481,7 @@ class _PersonRow extends StatelessWidget {
       subtitle: p.favourite ? '${p.where} · Favourite' : p.where,
       trailing: unread > 0
           ? _Count(unread)
-          : Icon(Icons.chat_bubble_outline_rounded, size: 20, color: VibeSettingsStyle.chevron(context)),
+          : Icon(KeeprIcons.chat_bubble_outline, size: 20, color: VibeSettingsStyle.chevron(context)),
       onTap: () => _push(context, VibeNearbyChat(p.id)),
     );
   }
@@ -682,7 +683,7 @@ class _InputState extends State<_Input> {
                   onTap: _send,
                   child: SizedBox.square(
                     dimension: 48,
-                    child: Icon(Icons.arrow_upward_rounded, color: widget.enabled ? cs.onPrimary : cs.outline),
+                    child: Icon(KeeprIcons.arrow_upward, color: widget.enabled ? cs.onPrimary : cs.outline),
                   ),
                 ),
               ),
@@ -700,7 +701,7 @@ PreferredSizeWidget _bar(BuildContext context, {required Widget picture, require
       automaticallyImplyLeading: false,
       leadingWidth: 68,
       leading: Center(
-        child: VibeRoundButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).maybePop()),
+        child: VibeRoundButton(icon: KeeprIcons.arrow_back, onTap: () => Navigator.of(context).maybePop()),
       ),
       titleSpacing: 0,
       title: Row(
@@ -776,13 +777,13 @@ class _VibeNearbyRoomState extends State<VibeNearbyRoom> with WidgetsBindingObse
       return Scaffold(
         appBar: _bar(
           context,
-          picture: const VibeIconTile(Icons.groups_rounded),
+          picture: const VibeIconTile(KeeprIcons.groups),
           title: 'Everyone nearby',
           sub: !s.on ? 'Nearby is off' : around == 0 ? 'No one around yet' : '$around around you',
         ),
         body: Column(
           children: [
-            const _Strip(Icons.lock_open_rounded, 'Not encrypted: anyone nearby can read this room'),
+            const _Strip(KeeprIcons.lock_open, 'Not encrypted: anyone nearby can read this room'),
             Expanded(child: _Thread(msgs, room: true)),
             _Input(
               hint: s.on ? 'Message everyone nearby' : 'Turn on Nearby to write',
@@ -819,13 +820,13 @@ class _VibeNearbyChatState extends State<VibeNearbyChat> with WidgetsBindingObse
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(p?.favourite == true ? Icons.star_rounded : Icons.star_outline_rounded),
+              leading: Icon(p?.favourite == true ? KeeprIcons.star : KeeprIcons.star_outline),
               title: Text(p?.favourite == true ? 'Remove from favourites' : 'Add to favourites'),
               subtitle: const Text('Favourites may leave more messages with your phone to carry'),
               onTap: () => Navigator.of(c).pop('fav'),
             ),
             ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: Theme.of(c).colorScheme.error),
+              leading: Icon(KeeprIcons.delete_outline, color: Theme.of(c).colorScheme.error),
               title: Text('Delete this chat', style: TextStyle(color: Theme.of(c).colorScheme.error)),
               onTap: () => Navigator.of(c).pop('delete'),
             ),
@@ -871,7 +872,7 @@ class _VibeNearbyChatState extends State<VibeNearbyChat> with WidgetsBindingObse
           actions: [
             IconButton(
               tooltip: 'More',
-              icon: const Icon(Icons.more_vert_rounded),
+              icon: const Icon(KeeprIcons.more_vert),
               onPressed: () => _more(p),
             ),
             const SizedBox(width: 6),
@@ -879,11 +880,11 @@ class _VibeNearbyChatState extends State<VibeNearbyChat> with WidgetsBindingObse
         ),
         body: Column(
           children: [
-            const _Strip(Icons.lock_rounded, 'Only you two can read this. It never goes to a server.'),
+            const _Strip(KeeprIcons.lock, 'Only you two can read this. It never goes to a server.'),
             Expanded(child: _Thread(msgs, room: false)),
             if (!here)
               _Strip(
-                Icons.schedule_send_rounded,
+                KeeprIcons.schedule_send,
                 p?.keepr == false
                     ? '$nick is out of range. Messages wait here and go when they are back.'
                     : '$nick is out of range. Messages wait and hop on when a phone comes by.',
@@ -923,7 +924,7 @@ class VibeNearbySettings extends StatelessWidget {
           VibeCard(
             children: [
               VibeSwitchRow(
-                icon: Icons.bluetooth_rounded,
+                icon: KeeprIcons.bluetooth,
                 title: 'Nearby',
                 subtitle: 'On while Keepr runs, with a notification you can stop it from',
                 value: s.wanted,
@@ -937,14 +938,14 @@ class VibeNearbySettings extends StatelessWidget {
                 },
               ),
               VibeSwitchRow(
-                icon: Icons.logout_rounded,
+                icon: KeeprIcons.logout,
                 title: 'Stop when I leave Keepr',
                 subtitle: 'Saves battery; messages can\'t hop through you then',
                 value: s.stopOnLeave,
                 onChanged: VibeNearby.setStopOnLeave,
               ),
               VibeSwitchRow(
-                icon: Icons.diversity_3_rounded,
+                icon: KeeprIcons.diversity_3,
                 title: 'Talk to bitchat phones too',
                 subtitle: 'They use the same open format, so more people can reach you',
                 value: s.others,
@@ -956,7 +957,7 @@ class VibeNearbySettings extends StatelessWidget {
             children: [
               _NameRow(s.nick),
               VibeSettingsRow(
-                icon: Icons.star_outline_rounded,
+                icon: KeeprIcons.star_outline,
                 title: 'Favourites',
                 subtitle: 'People you trust to carry your messages',
                 value: favs > 0 ? '$favs' : null,
@@ -967,7 +968,7 @@ class VibeNearbySettings extends StatelessWidget {
           VibeCard(
             children: [
               VibeSettingsRow(
-                icon: Icons.delete_forever_rounded,
+                icon: KeeprIcons.delete_forever,
                 color: Theme.of(context).colorScheme.error,
                 title: 'Wipe Nearby',
                 subtitle: 'Your keys, messages and anything waiting to reach someone',

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
@@ -133,7 +134,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 value: ChatPopupMenuActions.details,
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded),
+                    const Icon(KeeprIcons.info_outline),
                     const SizedBox(width: 12),
                     Text(L10n.of(context).chatDetails),
                   ],
@@ -143,7 +144,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.search,
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded),
+                  const Icon(KeeprIcons.search),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).search),
                 ],
@@ -155,8 +156,8 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 children: [
                   Icon(
                     !VibeMute.isMuted(widget.room)
-                        ? Icons.notifications_off_rounded
-                        : Icons.notifications_rounded,
+                        ? KeeprIcons.notifications_off
+                        : KeeprIcons.notifications,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -173,7 +174,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 value: ChatPopupMenuActions.wallpaper,
                 child: Row(
                   children: [
-                    Icon(Icons.wallpaper_rounded),
+                    Icon(KeeprIcons.wallpaper),
                     SizedBox(width: 12),
                     Text('Chat wallpaper'),
                   ],
@@ -183,7 +184,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.encryption,
               child: Row(
                 children: [
-                  const Icon(Icons.lock_rounded),
+                  const Icon(KeeprIcons.lock),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).encryption),
                 ],
@@ -193,7 +194,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.disappearing,
               child: Row(
                 children: [
-                  const Icon(Icons.timer_rounded),
+                  const Icon(KeeprIcons.timer),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -222,7 +223,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.scheduled,
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_send_rounded),
+                  const Icon(KeeprIcons.schedule_send),
                   const SizedBox(width: 12),
                   Text(
                     'Scheduled messages'
@@ -235,7 +236,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               value: ChatPopupMenuActions.leave,
               child: Row(
                 children: [
-                  const Icon(Icons.delete_rounded),
+                  const Icon(KeeprIcons.delete),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).leave),
                 ],

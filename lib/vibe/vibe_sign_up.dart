@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/vibe/vibe_server_trouble.dart';
@@ -342,7 +343,7 @@ mixin VibeSignUpMixin<T extends StatefulWidget> on State<T> {
             const SizedBox(height: 8),
             for (final l in links)
               TextButton.icon(
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                icon: const Icon(KeeprIcons.open_in_new, size: 18),
                 label: Text(l.name),
                 onPressed: () => launchUrl(
                   Uri.parse(l.url),
@@ -410,7 +411,7 @@ mixin VibeSignUpMixin<T extends StatefulWidget> on State<T> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.mark_email_unread_rounded, size: 36),
+        icon: const Icon(KeeprIcons.mark_email_unread, size: 36),
         title: const Text('Check your email'),
         content: Text(
           'We sent a link to $email.\n\nOpen it, tap the confirm link, '
@@ -527,7 +528,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               autocorrect: false,
               decoration: deco(
                 'Username',
-                Icons.alternate_email_rounded,
+                KeeprIcons.alternate_email,
               ).copyWith(helperText: 'Your address: @username:$suHost'),
             ),
             const SizedBox(height: 14),
@@ -537,10 +538,10 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               obscureText: !suShowPass,
               decoration: deco(
                 'Password',
-                Icons.lock_outline_rounded,
+                KeeprIcons.lock_outline,
                 suffix: IconButton(
                   icon: Icon(
-                    suShowPass ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                    suShowPass ? KeeprIcons.visibility_off : KeeprIcons.visibility,
                   ),
                   onPressed: () => setState(() => suShowPass = !suShowPass),
                 ),
@@ -551,7 +552,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               controller: suPass2,
               enabled: !suBusy,
               obscureText: !suShowPass,
-              decoration: deco('Repeat password', Icons.lock_outline_rounded),
+              decoration: deco('Repeat password', KeeprIcons.lock_outline),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -561,7 +562,7 @@ class _VibeSignUpPageState extends State<VibeSignUpPage>
               autocorrect: false,
               decoration: deco(
                 'Email (if the server asks)',
-                Icons.mail_outline_rounded,
+                KeeprIcons.mail_outline,
               ),
             ),
             const SizedBox(height: 22),

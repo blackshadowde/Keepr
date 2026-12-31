@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/size_string.dart';
 import 'package:flutter/material.dart';
@@ -91,7 +92,7 @@ class VibeLoadButton extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.download_rounded,
+                    KeeprIcons.download,
                     color: Colors.white,
                     size: 24,
                   ),

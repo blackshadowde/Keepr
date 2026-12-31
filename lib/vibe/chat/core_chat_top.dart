@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -162,7 +163,7 @@ class CoreIsland extends StatelessWidget {
                       if (back) ...[
                         VibeHeaderTiles([
                           round(
-                            Icons.arrow_back_rounded,
+                            KeeprIcons.arrow_back,
                             'Back',
                             () => Navigator.of(context).maybePop(),
                           ),
@@ -222,7 +223,7 @@ class CoreIsland extends StatelessWidget {
                       if (!thread)
                         VibeHeaderTiles([
                         round(
-                          Icons.search_rounded,
+                          KeeprIcons.search,
                           'Search',
                           onSearch,
                           lit: on == CoreSide.search,
@@ -234,7 +235,7 @@ class CoreIsland extends StatelessWidget {
                           lit: on == CoreSide.threads || on == CoreSide.thread,
                         ),
                         round(
-                          Icons.more_horiz_rounded,
+                          KeeprIcons.more_horiz,
                           'More',
                           onMore,
                           lit: on == CoreSide.details,
@@ -243,7 +244,7 @@ class CoreIsland extends StatelessWidget {
                       if (onClose != null) ...[
                         const SizedBox(width: 6),
                         VibeHeaderTiles([
-                          round(Icons.close_rounded, 'Close', onClose!),
+                          round(KeeprIcons.close, 'Close', onClose!),
                         ]),
                       ],
                     ],
@@ -361,7 +362,7 @@ class CoreSearchIsland extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 14),
-              Icon(Icons.search_rounded, size: 20, color: cs.onSurfaceVariant),
+              Icon(KeeprIcons.search, size: 20, color: cs.onSurfaceVariant),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
@@ -400,17 +401,17 @@ class CoreSearchIsland extends StatelessWidget {
                   ),
                 ),
               IconButton(
-                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                icon: const Icon(KeeprIcons.keyboard_arrow_up),
                 tooltip: 'Older',
                 onPressed: count == 0 ? null : onOlder,
               ),
               IconButton(
-                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                icon: const Icon(KeeprIcons.keyboard_arrow_down),
                 tooltip: 'Newer',
                 onPressed: at == 0 ? null : onNewer,
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(KeeprIcons.close),
                 tooltip: 'Close search',
                 onPressed: onClose,
               ),
@@ -448,10 +449,10 @@ class CoreAnswering extends StatelessWidget {
         children: [
           Icon(
             editing
-                ? Icons.edit_rounded
+                ? KeeprIcons.edit
                 : quote == null
-                ? Icons.reply_rounded
-                : Icons.format_quote_rounded,
+                ? KeeprIcons.reply
+                : KeeprIcons.format_quote,
             color: cs.primary,
             size: 22,
           ),
@@ -488,7 +489,7 @@ class CoreAnswering extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Close',
-            icon: const Icon(Icons.close_rounded, size: 20),
+            icon: const Icon(KeeprIcons.close, size: 20),
             onPressed: onClose,
           ),
         ],
@@ -625,7 +626,7 @@ class _CorePinnedBarState extends State<CorePinnedBar> {
             child: Row(
               children: [
                 const SizedBox(width: 14),
-                Icon(Icons.push_pin_rounded, size: 18, color: cs.primary),
+                Icon(KeeprIcons.push_pin, size: 18, color: cs.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -696,7 +697,7 @@ class CoreJumpButton extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 44,
                   child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
+                    KeeprIcons.keyboard_arrow_down,
                     size: 26,
                     color: cs.onSecondaryContainer,
                     semanticLabel: 'Jump to present',

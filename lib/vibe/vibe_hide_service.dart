@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +19,7 @@ abstract class VibeHideService {
     final ok = await showVibeDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.notifications_paused_rounded, size: 32),
+        icon: const Icon(KeeprIcons.notifications_paused, size: 32),
         title: const Text('Hide the permanent notification'),
         content: const Text(
           'Android shows it so Keepr may stay connected in the background. '

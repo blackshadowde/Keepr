@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -261,20 +262,20 @@ class _CoreMePageState extends State<CoreMePage> {
           child: VibeCard(
             children: [
               VibeSettingsRow(
-                icon: Icons.camera_alt_rounded,
+                icon: KeeprIcons.camera_alt,
                 title: 'Take a photo',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, 'camera'),
               ),
               VibeSettingsRow(
-                icon: Icons.photo_rounded,
+                icon: KeeprIcons.photo,
                 title: 'Choose from gallery',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, 'gallery'),
               ),
               if (has)
                 VibeSettingsRow(
-                  icon: Icons.delete_outline_rounded,
+                  icon: KeeprIcons.delete_outline,
                   title: 'Remove photo',
                   color: Theme.of(ctx).colorScheme.error,
                   chevron: false,
@@ -420,7 +421,7 @@ class _CoreMePageState extends State<CoreMePage> {
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : const Icon(Icons.photo_camera_rounded, size: 22),
+                            : const Icon(KeeprIcons.photo_camera, size: 22),
                       ),
                     ),
                   ],
@@ -451,7 +452,7 @@ class _CoreMePageState extends State<CoreMePage> {
                       ),
                     ),
                   ),
-                  Icon(Icons.edit_rounded, size: 18, color: cs.onSurfaceVariant),
+                  Icon(KeeprIcons.edit, size: 18, color: cs.onSurfaceVariant),
                 ],
               ),
             ),
@@ -481,7 +482,7 @@ class _CoreMePageState extends State<CoreMePage> {
                     ),
                   ),
                 ),
-                Icon(Icons.copy_rounded, size: 15, color: cs.onSurfaceVariant),
+                Icon(KeeprIcons.copy, size: 15, color: cs.onSurfaceVariant),
               ],
             ),
           ),
@@ -529,7 +530,7 @@ class _CoreMePageState extends State<CoreMePage> {
                           });
                         },
                         icon: _emoji.isEmpty
-                            ? const Icon(Icons.add_reaction_rounded)
+                            ? const Icon(KeeprIcons.add_reaction)
                             : Text(
                                 _emoji,
                                 style: const TextStyle(fontSize: 22),
@@ -604,7 +605,7 @@ class _CoreMePageState extends State<CoreMePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.badge_rounded,
+              icon: KeeprIcons.badge,
               title: 'Show my name in a pill',
               trailing: Switch(
                 value: _pill,
@@ -617,7 +618,7 @@ class _CoreMePageState extends State<CoreMePage> {
               builder: (context, _) {
                 final tag = _account.tags.mine;
                 return VibeSettingsRow(
-                  icon: Icons.sell_rounded,
+                  icon: KeeprIcons.sell,
                   title: 'Group tag',
                   trailing: tag == null
                       ? null
@@ -627,7 +628,7 @@ class _CoreMePageState extends State<CoreMePage> {
               },
             ),
             VibeSettingsRow(
-              icon: Icons.qr_code_2_rounded,
+              icon: KeeprIcons.qr_code_2,
               title: 'Sign in on another device',
               onTap: () => Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute<void>(
@@ -636,13 +637,13 @@ class _CoreMePageState extends State<CoreMePage> {
               ),
             ),
             VibeSettingsRow(
-              icon: Icons.graphic_eq_rounded,
+              icon: KeeprIcons.graphic_eq,
               title: 'Connections',
               onTap: () => VibeScrobblersPage.open(context),
             ),
             if (widget.onSettings case final open?)
               VibeSettingsRow(
-                icon: Icons.settings_rounded,
+                icon: KeeprIcons.settings,
                 title: 'Settings',
                 onTap: () => open(context),
               ),
@@ -704,7 +705,7 @@ class _IdCard extends StatelessWidget {
                   children: [
                     FilledButton.icon(
                       onPressed: () => showQrCodeViewer(context, id),
-                      icon: const Icon(Icons.share_rounded, size: 16),
+                      icon: const Icon(KeeprIcons.share, size: 16),
                       label: const Text('Share'),
                     ),
                     IconButton.filledTonal(
@@ -717,7 +718,7 @@ class _IdCard extends StatelessWidget {
                           const SnackBar(content: Text('Link copied')),
                         );
                       },
-                      icon: const Icon(Icons.link_rounded, size: 20),
+                      icon: const Icon(KeeprIcons.link, size: 20),
                     ),
                   ],
                 ),
@@ -763,7 +764,7 @@ class _Colour extends StatelessWidget {
             width: 3,
           ),
         ),
-        child: s == null ? const Icon(Icons.block_rounded, size: 18) : null,
+        child: s == null ? const Icon(KeeprIcons.block, size: 18) : null,
       ),
     );
   }

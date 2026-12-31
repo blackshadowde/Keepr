@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -441,8 +442,8 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
                 tooltip: _shown ? 'Hide password' : 'Show password',
                 icon: Icon(
                   _shown
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
+                      ? KeeprIcons.visibility_off
+                      : KeeprIcons.visibility,
                   size: 20,
                   color: muted,
                 ),
@@ -478,7 +479,7 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
                               onPressed: busy
                                   ? null
                                   : () => Navigator.of(context).pop(),
-                              icon: const Icon(Icons.arrow_back_rounded),
+                              icon: const Icon(KeeprIcons.arrow_back),
                             )
                           : const SizedBox.shrink(),
                       // the server, small, at the top right
@@ -493,7 +494,7 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.dns_rounded, size: 15, color: muted),
+                                Icon(KeeprIcons.dns, size: 15, color: muted),
                                 const SizedBox(width: 6),
                                 Text(
                                   CoreFirstPage.pretty(_server),
@@ -504,7 +505,7 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
                                   ),
                                 ),
                                 Icon(
-                                  Icons.keyboard_arrow_down_rounded,
+                                  KeeprIcons.keyboard_arrow_down,
                                   size: 18,
                                   color: muted,
                                 ),
@@ -751,7 +752,7 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
                         TextButton.icon(
                           onPressed: busy ? null : _scan,
                           icon: Icon(
-                            Icons.qr_code_scanner_rounded,
+                            KeeprIcons.qr_code_scanner,
                             size: 18,
                             color: muted,
                           ),

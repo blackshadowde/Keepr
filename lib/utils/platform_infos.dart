@@ -5,6 +5,7 @@
 
 import 'dart:io';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -66,7 +67,7 @@ abstract class PlatformInfos {
         Text(l10n.versionWithNumber(version)),
         TextButton.icon(
           onPressed: () => launchUrlString(AppConfig.sourceCodeUrl),
-          icon: const Icon(Icons.source_rounded),
+          icon: const Icon(KeeprIcons.source),
           label: Text(l10n.sourceCode),
         ),
         Builder(
@@ -76,7 +77,7 @@ abstract class PlatformInfos {
                 context.go('/logs');
                 Navigator.of(innerContext).pop();
               },
-              icon: const Icon(Icons.list_rounded),
+              icon: const Icon(KeeprIcons.list),
               label: Text(l10n.logs),
             );
           },
@@ -88,7 +89,7 @@ abstract class PlatformInfos {
                 context.go('/configs');
                 Navigator.of(innerContext).pop();
               },
-              icon: const Icon(Icons.settings_applications_rounded),
+              icon: const Icon(KeeprIcons.settings_applications),
               label: Text(l10n.advancedConfigs),
             );
           },

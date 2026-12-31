@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -249,7 +250,7 @@ class _Menu extends StatelessWidget {
                           width: 48,
                           height: 48,
                           child: Icon(
-                            Icons.sentiment_satisfied_alt_rounded,
+                            KeeprIcons.sentiment_satisfied_alt,
                             size: 22,
                           ),
                         ),
@@ -268,7 +269,7 @@ class _Menu extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Icon(
-                      Icons.arrow_back_rounded,
+                      KeeprIcons.arrow_back,
                       size: 20,
                       color: cs.onSurfaceVariant,
                     ),
@@ -313,7 +314,7 @@ class _Menu extends StatelessWidget {
               ),
             ),
             if (canSend)
-              item(Icons.reply_rounded, 'Reply', () {
+              item(KeeprIcons.reply, 'Reply', () {
                 _close();
                 controller.replyAction(replyTo: event);
               }),
@@ -342,31 +343,31 @@ class _Menu extends StatelessWidget {
             }.contains(event.messageType))
               VibeNewHint(
                 id: 'quote_part',
-                child: item(Icons.select_all_rounded, 'Select text', () {
+                child: item(KeeprIcons.select_all, 'Select text', () {
                   _close();
                   controller.quotePartAction(event);
                 }),
               ),
             if (canEdit)
-              item(Icons.edit_rounded, 'Edit', _edit, color: _blue),
+              item(KeeprIcons.edit, 'Edit', _edit, color: _blue),
             item(
-              Icons.shortcut_rounded,
+              KeeprIcons.shortcut,
               'Forward',
               () => _withSelection(controller.forwardEventsAction),
             ),
-            item(Icons.copy_rounded, 'Copy Text', () {
+            item(KeeprIcons.copy, 'Copy Text', () {
               _close();
               controller.withOne(event, controller.copyEventsAction);
             }),
             item(
-              starred ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              starred ? KeeprIcons.bookmark : KeeprIcons.bookmark_border,
               starred ? 'Remove Bookmark' : 'Bookmark Message',
               () {
                 _close();
                 VibeStarred.toggle(event.room.id, event.eventId);
               },
             ),
-            item(Icons.info_outline_rounded, 'Info', () {
+            item(KeeprIcons.info_outline, 'Info', () {
               _close();
               controller.showEventInfo(event);
             }),
@@ -378,7 +379,7 @@ class _Menu extends StatelessWidget {
             ),
             if (canRedact)
               item(
-                Icons.block_rounded,
+                KeeprIcons.block,
                 'Delete for Everyone',
                 () {
                   _close();
@@ -388,14 +389,14 @@ class _Menu extends StatelessWidget {
               ),
             if (event.senderId != event.room.client.userID)
               item(
-                Icons.flag_rounded,
+                KeeprIcons.flag,
                 'Report',
                 () => _withSelection(controller.reportEventAction),
                 color: _red,
                 subtitle: 'Sends it to your server\'s admins.',
               ),
             item(
-              Icons.delete_outline_rounded,
+              KeeprIcons.delete_outline,
               'Hide on this device',
               () async {
                 _close();

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_hidden_media.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:math';
@@ -131,8 +132,8 @@ class EventVideoPlayer extends StatelessWidget {
                     Center(
                       child: CircleAvatar(
                         child: supportsVideoPlayer
-                            ? const Icon(Icons.play_arrow_rounded)
-                            : const Icon(Icons.file_download_rounded),
+                            ? const Icon(KeeprIcons.play_arrow)
+                            : const Icon(KeeprIcons.file_download),
                       ),
                     ),
                     if (duration != null)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -121,7 +122,7 @@ abstract class VibeSupport {
                       Navigator.of(sheet).pop();
                       open(ctx);
                     },
-                    icon: const Icon(Icons.favorite_rounded),
+                    icon: const Icon(KeeprIcons.favorite),
                     label: const Text(
                       'Support Keepr',
                       style: TextStyle(
@@ -264,7 +265,7 @@ class VibeSupportPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.copy_rounded, size: 20),
+                    const Icon(KeeprIcons.copy, size: 20),
                     const SizedBox(width: 6),
                     const Text('Copy'),
                   ],
@@ -281,7 +282,7 @@ class VibeSupportPage extends StatelessWidget {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => VibeSupport.payWithApp(context),
-              icon: const Icon(Icons.account_balance_wallet_rounded),
+              icon: const Icon(KeeprIcons.account_balance_wallet),
               label: const Text(
                 'Pay with a UPI app',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

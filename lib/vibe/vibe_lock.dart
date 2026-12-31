@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -127,7 +128,7 @@ abstract class VibeLock {
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(
                 children: [
-                  Icon(Icons.lock_outline_rounded, size: 22),
+                  Icon(KeeprIcons.lock_outline, size: 22),
                   SizedBox(width: 10),
                   Text(
                     'Locked chats',
@@ -219,7 +220,7 @@ class _VibeLockGateState extends State<VibeLockGate> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline_rounded, size: 64, color: cs.onSurfaceVariant),
+            Icon(KeeprIcons.lock_outline, size: 64, color: cs.onSurfaceVariant),
             const SizedBox(height: 16),
             const Text(
               'This chat is locked',
@@ -232,7 +233,7 @@ class _VibeLockGateState extends State<VibeLockGate> {
                 foregroundColor: Colors.white,
               ),
               onPressed: _unlock,
-              icon: const Icon(Icons.fingerprint_rounded),
+              icon: const Icon(KeeprIcons.fingerprint),
               label: const Text('Unlock'),
             ),
           ],

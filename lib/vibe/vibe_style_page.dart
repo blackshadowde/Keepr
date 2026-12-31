@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -173,17 +174,17 @@ class _VibeStylePageState extends State<VibeStylePage> {
               for (final (v, icon, title, sub) in const [
                 (
                   'own',
-                  Icons.palette_rounded,
+                  KeeprIcons.palette,
                   'Their own colour',
                   'Each person in a soft tone of the colour of their name',
                 ),
                 (
                   'theme',
-                  Icons.format_color_fill_rounded,
+                  KeeprIcons.format_color_fill,
                   "The theme's second colour",
                   'Everyone in the same colour from the theme',
                 ),
-                ('plain', Icons.crop_square_rounded, 'Plain', 'A quiet grey'),
+                ('plain', KeeprIcons.crop_square, 'Plain', 'A quiet grey'),
               ])
                 VibeSettingsRow(
                   icon: icon,
@@ -192,7 +193,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
                   wrap: true,
                   trailing: v == now
                       ? Icon(
-                          Icons.check_rounded,
+                          KeeprIcons.check,
                           color: Theme.of(c).colorScheme.primary,
                         )
                       : const SizedBox(width: 24),
@@ -219,13 +220,13 @@ class _VibeStylePageState extends State<VibeStylePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               VibeSettingsRow(
-                icon: Icons.image_rounded,
+                icon: KeeprIcons.image,
                 title: 'Pick another picture',
                 chevron: false,
                 onTap: () => Navigator.of(c).pop('pick'),
               ),
               VibeSettingsRow(
-                icon: Icons.delete_outline_rounded,
+                icon: KeeprIcons.delete_outline,
                 title: 'Remove the wallpaper',
                 color: Theme.of(c).colorScheme.error,
                 chevron: false,
@@ -291,7 +292,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
           children: [
             if (dark)
               VibeSwitchRow(
-                icon: Icons.circle_rounded,
+                icon: KeeprIcons.circle,
                 title: 'Pure black',
                 subtitle: 'Black backgrounds in dark mode',
                 value: tc.pureBlack,
@@ -305,7 +306,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
                 },
               ),
             VibeSettingsRow(
-              icon: Icons.palette_rounded,
+              icon: KeeprIcons.palette,
               title: 'Your own theme',
               subtitle: 'Pick one colour, Keepr makes the rest',
               onTap: () => VibeThemeEditor.open(context),
@@ -336,14 +337,14 @@ class _VibeStylePageState extends State<VibeStylePage> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 VibeSettingsRow(
-                  icon: Icons.group_rounded,
+                  icon: KeeprIcons.group,
                   title: 'Their messages',
                   subtitle: _theirLabel(AppSettings.vibeTheirColour.value),
                   onTap: pickTheirColour,
                 ),
                 // Keepr's own wallpapers, or your photo
                 VibeSettingsRow(
-                  icon: Icons.image_rounded,
+                  icon: KeeprIcons.image,
                   title: 'Chat wallpaper',
                   subtitle: "Keepr's own, or your photo",
                   value: wallpaper,
@@ -362,7 +363,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               VibeSettingsRow(
-                icon: Icons.font_download_rounded,
+                icon: KeeprIcons.font_download,
                 title: 'Font',
                 value: VibeFont.picked?.name ?? 'Default',
                 onTap: () async {
@@ -428,17 +429,17 @@ class _VibeStylePageState extends State<VibeStylePage> {
               setting: AppSettings.vibeBootIntro,
             ),
             ListTile(
-              leading: const Icon(Icons.more_horiz_rounded),
+              leading: const Icon(KeeprIcons.more_horiz),
               title: const Text('Typing indicator'),
               subtitle: const Text('What people see while you type'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(KeeprIcons.chevron_right),
               onTap: () => VibeTypingStylePage.open(context),
             ),
             ListTile(
-              leading: const Icon(Icons.pets_rounded),
+              leading: const Icon(KeeprIcons.pets),
               title: const Text('Typing buddy'),
               subtitle: const Text('Bujji: outfits, on or off'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(KeeprIcons.chevron_right),
               onTap: () => VibeBuddyPage.open(context),
             ),
 

@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/app_lock.dart';
 import 'package:flutter/material.dart';
@@ -162,7 +163,7 @@ class _LockScreenState extends State<LockScreen> {
                         border: Border.all(color: cs.primary, width: 3),
                       ),
                       child: Icon(
-                        Icons.lock_rounded,
+                        KeeprIcons.lock,
                         size: 38,
                         color: cs.primary,
                       ),
@@ -238,8 +239,8 @@ class _LockScreenState extends State<LockScreen> {
                                     (snapshot.data ?? []).contains(
                                           BiometricType.face,
                                         )
-                                        ? Icons.face_unlock_rounded
-                                        : Icons.fingerprint_rounded,
+                                        ? KeeprIcons.face_unlock
+                                        : KeeprIcons.fingerprint,
                                     size: 30,
                                     color: cs.primary,
                                   ),
@@ -255,7 +256,7 @@ class _LockScreenState extends State<LockScreen> {
                               setState(_textEditingController.clear),
                           child: key(
                             Icon(
-                              Icons.backspace_rounded,
+                              KeeprIcons.backspace,
                               size: 26,
                               color: cs.onSurface,
                             ),

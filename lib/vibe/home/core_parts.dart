@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -66,7 +67,7 @@ Future<bool> coreTry(BuildContext context, Future<void> Function() work) async {
   if (m == null) return null;
   final video = m[1] == 'Video';
   return (
-    icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+    icon: video ? KeeprIcons.videocam : KeeprIcons.call,
     text: '${m[1]} call${m[2] ?? ''}',
   );
 }
@@ -79,22 +80,22 @@ final _callWords = RegExp(
 ({IconData? icon, String text}) coreShow(CoreWords? w) => switch (w?.kind) {
   null || CoreKind.notice || CoreKind.other => (icon: null, text: ''),
   CoreKind.text => _call(w!.text) ?? (icon: null, text: w.text),
-  CoreKind.photo => (icon: Icons.photo_rounded, text: 'Photo'),
-  CoreKind.video => (icon: Icons.videocam_rounded, text: 'Video'),
-  CoreKind.voice => (icon: Icons.mic_rounded, text: 'Voice message'),
-  CoreKind.audio => (icon: Icons.music_note_rounded, text: w!.text),
-  CoreKind.file => (icon: Icons.description_rounded, text: w!.text),
-  CoreKind.location => (icon: Icons.place_rounded, text: 'Location'),
-  CoreKind.sticker => (icon: Icons.emoji_emotions_rounded, text: 'Sticker'),
-  CoreKind.poll => (icon: Icons.poll_rounded, text: w!.text),
-  CoreKind.deleted => (icon: Icons.delete_rounded, text: 'Deleted message'),
-  CoreKind.once => (icon: Icons.looks_one_rounded, text: 'View once'),
+  CoreKind.photo => (icon: KeeprIcons.photo, text: 'Photo'),
+  CoreKind.video => (icon: KeeprIcons.videocam, text: 'Video'),
+  CoreKind.voice => (icon: KeeprIcons.mic, text: 'Voice message'),
+  CoreKind.audio => (icon: KeeprIcons.music_note, text: w!.text),
+  CoreKind.file => (icon: KeeprIcons.description, text: w!.text),
+  CoreKind.location => (icon: KeeprIcons.place, text: 'Location'),
+  CoreKind.sticker => (icon: KeeprIcons.emoji_emotions, text: 'Sticker'),
+  CoreKind.poll => (icon: KeeprIcons.poll, text: w!.text),
+  CoreKind.deleted => (icon: KeeprIcons.delete, text: 'Deleted message'),
+  CoreKind.once => (icon: KeeprIcons.looks_one, text: 'View once'),
   CoreKind.sealed => (
-    icon: Icons.shield_rounded,
+    icon: KeeprIcons.shield,
     text: 'Quantum-safe message',
   ),
   CoreKind.locked => (
-    icon: Icons.lock_rounded,
+    icon: KeeprIcons.lock,
     text: "Can't be read on this device yet",
   ),
 };

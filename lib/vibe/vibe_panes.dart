@@ -4,6 +4,7 @@
 // in a pane of its own, and a chat's details beside the chat.
 import 'dart:math' as math;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:flutter/material.dart';
 
@@ -300,7 +301,7 @@ class VibeNoChat extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(KeeprIcons.add),
                 label: const Text('New chat'),
                 style: FilledButton.styleFrom(minimumSize: const Size(148, 52)),
                 onPressed: () => start.value++,

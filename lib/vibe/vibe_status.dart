@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'dart:convert';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
@@ -567,7 +568,7 @@ class _VibeStatusLineState extends State<VibeStatusLine> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          Icons.headphones_rounded,
+          KeeprIcons.headphones,
           size: (widget.style?.fontSize ?? 12.5) + 2,
           color: Theme.of(context).colorScheme.primary,
         ),

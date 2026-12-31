@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -81,7 +82,7 @@ class ChatInputRow extends StatelessWidget {
                         onPressed: controller.deleteErrorEventsAction,
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.delete_forever_rounded),
+                            const Icon(KeeprIcons.delete_forever),
                             Text(L10n.of(context).delete),
                           ],
                         ),
@@ -95,7 +96,7 @@ class ChatInputRow extends StatelessWidget {
                         onPressed: controller.forwardEventsAction,
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.keyboard_arrow_left_rounded),
+                            const Icon(KeeprIcons.keyboard_arrow_left),
                             Text(L10n.of(context).forward),
                           ],
                         ),
@@ -114,7 +115,7 @@ class ChatInputRow extends StatelessWidget {
                                   child: Row(
                                     children: <Widget>[
                                       Text(L10n.of(context).reply),
-                                      const Icon(Icons.keyboard_arrow_right_rounded),
+                                      const Icon(KeeprIcons.keyboard_arrow_right),
                                     ],
                                   ),
                                 ),
@@ -128,7 +129,7 @@ class ChatInputRow extends StatelessWidget {
                                     children: <Widget>[
                                       Text(L10n.of(context).tryToSendAgain),
                                       const SizedBox(width: 4),
-                                      const Icon(Icons.send_outlined, size: 16),
+                                      const Icon(KeeprIcons.send, size: 16),
                                     ],
                                   ),
                                 ),
@@ -253,8 +254,8 @@ class ChatInputRow extends StatelessWidget {
                                 dimension: 40,
                                 child: Icon(
                                   controller.showEmojiPicker
-                                      ? Icons.keyboard_rounded
-                                      : Icons.add_rounded,
+                                      ? KeeprIcons.keyboard
+                                      : KeeprIcons.add,
                                   key: ValueKey(controller.showEmojiPicker),
                                   size: 26,
                                 ),
@@ -312,7 +313,7 @@ class ChatInputRow extends StatelessWidget {
                                 foregroundColor: theme.colorScheme.onPrimary,
                                 fixedSize: const Size(48, 48),
                               ),
-                              icon: const Icon(Icons.mic_none_rounded, size: 24),
+                              icon: const Icon(KeeprIcons.mic_none, size: 24),
                             ),
                           )
                         // Long-press: send with effect / send later. No
@@ -328,7 +329,7 @@ class ChatInputRow extends StatelessWidget {
                               foregroundColor: theme.colorScheme.onPrimary,
                               fixedSize: const Size(48, 48),
                             ),
-                            icon: const Icon(Icons.send_rounded, size: 22),
+                            icon: const Icon(KeeprIcons.send, size: 22),
                           ),
                   ),
                   const SizedBox(width: 8),

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -112,7 +113,7 @@ class _RedSign extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Icon(
-        Icons.warning_amber_rounded,
+        KeeprIcons.warning_amber,
         size: 26,
         color: cs.onErrorContainer,
       ),

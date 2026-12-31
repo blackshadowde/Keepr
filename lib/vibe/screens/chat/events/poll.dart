@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:async/async.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -85,7 +86,7 @@ class PollWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.poll_rounded, size: 16, color: cs.primary),
+              Icon(KeeprIcons.poll, size: 16, color: cs.primary),
               const SizedBox(width: 6),
               Text(
                 multi ? 'POLL · PICK ANY' : 'POLL',
@@ -168,11 +169,11 @@ class PollWidget extends StatelessWidget {
                             Icon(
                               picked
                                   ? (multi
-                                        ? Icons.check_box_rounded
-                                        : Icons.radio_button_checked_rounded)
+                                        ? KeeprIcons.check_box
+                                        : KeeprIcons.radio_button_checked)
                                   : (multi
-                                        ? Icons.check_box_outline_blank_rounded
-                                        : Icons.radio_button_unchecked_rounded),
+                                        ? KeeprIcons.check_box_outline_blank
+                                        : KeeprIcons.radio_button_unchecked),
                               size: 20,
                               color: picked ? cs.primary : cs.onSurfaceVariant,
                             ),

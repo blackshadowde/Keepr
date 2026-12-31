@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
@@ -380,7 +381,7 @@ class _LoginState extends State<Login> {
                         ? null
                         : [AutofillHints.username],
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.account_box_rounded),
+                      prefixIcon: const Icon(KeeprIcons.account_box),
                       errorText: usernameError,
                       errorStyle: const TextStyle(color: Color(0xFFF23F42)),
                       hintText: '@username:domain',
@@ -402,15 +403,15 @@ class _LoginState extends State<Login> {
                     obscureText: !showPassword,
                     onSubmitted: (_) => login(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_rounded),
+                      prefixIcon: const Icon(KeeprIcons.lock),
                       errorText: passwordError,
                       errorStyle: const TextStyle(color: Color(0xFFF23F42)),
                       suffixIcon: IconButton(
                         onPressed: toggleShowPassword,
                         icon: Icon(
                           showPassword
-                              ? Icons.visibility_off_rounded
-                              : Icons.visibility_rounded,
+                              ? KeeprIcons.visibility_off
+                              : KeeprIcons.visibility,
                           color: Colors.black,
                         ),
                       ),
@@ -442,7 +443,7 @@ class _LoginState extends State<Login> {
                       minimumSize: const Size.fromHeight(50),
                     ),
                     onPressed: loading ? null : scanQr,
-                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    icon: const Icon(KeeprIcons.qr_code_scanner),
                     label: const Text('Scan QR code'),
                   ),
                 ),

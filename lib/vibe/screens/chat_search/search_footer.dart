@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class SearchFooter extends StatelessWidget {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Icon(Icons.arrow_downward_rounded),
+                  : const Icon(KeeprIcons.arrow_downward),
               label: Text(L10n.of(context).searchMore),
             ),
           ],

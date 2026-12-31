@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_text_sticker.dart';
 import 'package:vibe/vibe/vibe_stickers.dart';
 import 'package:vibe/vibe/vibe_emoji_pack.dart';
@@ -121,7 +122,7 @@ class EmotesSettingsView extends StatelessWidget {
                               horizontal: 4.0,
                             ),
                             child: FilterChip(
-                              label: const Icon(Icons.add_rounded, size: 20),
+                              label: const Icon(KeeprIcons.add, size: 20),
                               onSelected: controller.showSave
                                   ? null
                                   : (_) => controller.createImagePack(),
@@ -196,7 +197,7 @@ class EmotesSettingsView extends StatelessWidget {
                     suffixIcon: attributionUrl == null
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.link_rounded),
+                            icon: const Icon(KeeprIcons.link),
                             onPressed: () => UrlLauncher(
                               context,
                               attributionUrl.toString(),
@@ -214,7 +215,7 @@ class EmotesSettingsView extends StatelessWidget {
                     minimumSize: const Size.fromHeight(50),
                   ),
                   onPressed: controller.createStickers,
-                  icon: const Icon(Icons.upload_rounded),
+                  icon: const Icon(KeeprIcons.upload),
                   label: Text(L10n.of(context).createSticker),
                 ),
               ),
@@ -228,7 +229,7 @@ class EmotesSettingsView extends StatelessWidget {
                       minimumSize: const Size.fromHeight(50),
                     ),
                     onPressed: controller.addVibePack,
-                    icon: const Icon(Icons.auto_awesome_rounded),
+                    icon: const Icon(KeeprIcons.auto_awesome),
                     label: const Text('Add Keepr animated emoji pack'),
                   ),
                 ),
@@ -245,7 +246,7 @@ class EmotesSettingsView extends StatelessWidget {
                           children: [
                             for (final name in VibeStickers.packNames(client))
                               VibeSwitchRow(
-                                icon: Icons.sticky_note_2_rounded,
+                                icon: KeeprIcons.sticky_note_2,
                                 title: name,
                                 value: !hidden.contains(name),
                                 onChanged: (v) async {
@@ -269,7 +270,7 @@ class EmotesSettingsView extends StatelessWidget {
                       minimumSize: const Size.fromHeight(50),
                     ),
                     onPressed: controller.addTeluguPack,
-                    icon: const Icon(Icons.translate_rounded),
+                    icon: const Icon(KeeprIcons.translate),
                     label: const Text('Add Keepr Telugu sticker pack'),
                   ),
                 ),
@@ -282,7 +283,7 @@ class EmotesSettingsView extends StatelessWidget {
                       minimumSize: const Size.fromHeight(50),
                     ),
                     onPressed: () => controller.addVibePack(love: true),
-                    icon: const Icon(Icons.favorite_rounded),
+                    icon: const Icon(KeeprIcons.favorite),
                     label: const Text('Add Keepr love pack'),
                   ),
                 ),
@@ -291,7 +292,7 @@ class EmotesSettingsView extends StatelessWidget {
               VibeCard(
                 children: [
                   VibeSwitchRow(
-                    icon: Icons.public_rounded,
+                    icon: KeeprIcons.public,
                     title: L10n.of(context).enableEmotesGlobally,
                     value: controller.isGloballyActive(client),
                     onChanged: controller.setIsGloballyActive,

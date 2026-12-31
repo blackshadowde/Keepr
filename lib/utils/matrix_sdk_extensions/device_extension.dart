@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:flutter/material.dart';
 
 import 'package:matrix/matrix.dart';
@@ -10,10 +11,10 @@ import 'package:matrix/matrix.dart';
 IconData _getIconFromName(String displayname) {
   final name = displayname.toLowerCase();
   if ({'android'}.any(name.contains)) {
-    return Icons.phone_android_rounded;
+    return KeeprIcons.phone_android;
   }
   if ({'ios', 'ipad', 'iphone', 'ipod'}.any(name.contains)) {
-    return Icons.phone_iphone_rounded;
+    return KeeprIcons.phone_iphone;
   }
   if ({
     'web',
@@ -25,12 +26,12 @@ IconData _getIconFromName(String displayname) {
     'safari',
     'opera',
   }.any(name.contains)) {
-    return Icons.web_rounded;
+    return KeeprIcons.web;
   }
   if ({'desktop', 'windows', 'macos', 'linux', 'ubuntu'}.any(name.contains)) {
-    return Icons.desktop_mac_rounded;
+    return KeeprIcons.desktop_mac;
   }
-  return Icons.device_unknown_rounded;
+  return KeeprIcons.device_unknown;
 }
 
 extension DeviceExtension on Device {

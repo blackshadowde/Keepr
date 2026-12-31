@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -140,7 +141,7 @@ class CoreSidePage extends StatelessWidget {
               Expanded(child: title),
               const SizedBox(width: 8),
               VibeRoundButton(
-                icon: Icons.close_rounded,
+                icon: KeeprIcons.close,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 onTap: onClose,
               ),
@@ -400,7 +401,7 @@ class CoreFound extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: 'Search this chat',
-          prefixIcon: const Icon(Icons.search_rounded),
+          prefixIcon: const Icon(KeeprIcons.search),
           filled: true,
           fillColor: cs.surfaceContainerHigh,
           isDense: true,

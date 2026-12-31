@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
@@ -452,7 +453,7 @@ class _ImportSheetState extends State<_ImportSheet> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(KeeprIcons.search),
                 hintText: 'Search the gallery',
                 isDense: true,
               ),
@@ -468,7 +469,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                     child: TextButton.icon(
                       onPressed: () =>
                           setState(() => _gallery = VibeHydeImport.gallery()),
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: const Icon(KeeprIcons.refresh),
                       label: const Text('Couldn\'t load the gallery. Retry'),
                     ),
                   );
@@ -505,7 +506,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: VibeHydeImport.isImported(id)
-                          ? Icon(Icons.check_circle_rounded, color: cs.primary)
+                          ? Icon(KeeprIcons.check_circle, color: cs.primary)
                           : null,
                       onTap: () => _import(t.link, fallback: t.colors),
                     );

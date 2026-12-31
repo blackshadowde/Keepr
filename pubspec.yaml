@@ -134,6 +134,11 @@ flutter:
     - assets/fonts/GoogleSansFlex-OFL.txt
     - assets/fonts/OpenRunde-OFL.txt
   fonts:
+    # Keepr's own icons, made by tools/icons/font.py
+    - family: KeeprIcons
+      fonts:
+        - asset: assets/fonts/KeeprIcons.ttf
+
     # Google Sans Flex (SIL Open Font License, assets/fonts/GoogleSansFlex-OFL.txt),
     # fully rounded, one file per weight
     - family: GoogleSansFlex

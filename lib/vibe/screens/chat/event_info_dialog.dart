@@ -5,6 +5,7 @@
 
 import 'dart:convert';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/adaptive_bottom_sheet.dart';
@@ -141,16 +142,16 @@ class EventInfoDialog extends StatelessWidget {
                   subtitle: event.senderId,
                 ),
               VibeSettingsRow(
-                icon: Icons.done_rounded,
+                icon: KeeprIcons.done,
                 title: 'Sent',
                 subtitle: at(event.originServerTs),
               ),
               VibeSettingsRow(
                 icon: status.isError
-                    ? Icons.error_outline_rounded
+                    ? KeeprIcons.error_outline
                     : status.isSending
-                    ? Icons.schedule_rounded
-                    : Icons.done_all_rounded,
+                    ? KeeprIcons.schedule
+                    : KeeprIcons.done_all,
                 color: status.isError ? cs.error : null,
                 title: status.isError
                     ? "Couldn't be sent"
@@ -160,7 +161,7 @@ class EventInfoDialog extends StatelessWidget {
               ),
               if (names.isNotEmpty)
                 VibeSettingsRow(
-                  icon: Icons.visibility_rounded,
+                  icon: KeeprIcons.visibility,
                   title: 'Seen by',
                   wrap: true,
                   subtitle: [
@@ -176,8 +177,8 @@ class EventInfoDialog extends StatelessWidget {
             children: [
               VibeSettingsRow(
                 icon: originalSource != null
-                    ? Icons.lock_rounded
-                    : Icons.lock_open_rounded,
+                    ? KeeprIcons.lock
+                    : KeeprIcons.lock_open,
                 title: originalSource != null ? 'Encrypted' : 'Not encrypted',
                 subtitle: originalSource == null
                     ? 'People who run the server can read it'
@@ -195,8 +196,8 @@ class EventInfoDialog extends StatelessWidget {
                     final sealed = VibePq.sealed(event);
                     return VibeSettingsRow(
                       icon: sealed == true
-                          ? Icons.enhanced_encryption_rounded
-                          : Icons.lock_outline_rounded,
+                          ? KeeprIcons.enhanced_encryption
+                          : KeeprIcons.lock_outline,
                       title: sealed == null
                           ? 'Quantum-safe (beta): no'
                           : 'Quantum-safe (beta): yes',
@@ -210,7 +211,7 @@ class EventInfoDialog extends StatelessWidget {
                   },
                 ),
               VibeSettingsRow(
-                icon: Icons.code_rounded,
+                icon: KeeprIcons.code,
                 title: 'Technical details',
                 subtitle: 'For reporting a problem',
                 last: true,

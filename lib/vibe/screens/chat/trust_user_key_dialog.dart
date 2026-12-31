@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/key_verification/key_verification_dialog.dart';
@@ -43,7 +44,7 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
     builder: (context) => AlertDialog.adaptive(
       title: Center(
         child: Icon(
-          Icons.lock_rounded,
+          KeeprIcons.lock,
           size: 32,
           color: theme.colorScheme.primary,
         ),

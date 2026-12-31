@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:file_picker/file_picker.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/utils/error_reporter.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/utils/platform_infos.dart';
@@ -259,7 +260,7 @@ class BootstrapViewModel extends ValueNotifier<BootstrapViewModelState> {
         backgroundColor: cs.inverseSurface,
         content: Row(
           children: [
-            Icon(Icons.check_circle_rounded, size: 20, color: cs.inversePrimary),
+            Icon(KeeprIcons.check_circle, size: 20, color: cs.inversePrimary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

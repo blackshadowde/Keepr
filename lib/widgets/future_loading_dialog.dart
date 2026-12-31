@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:async/async.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -103,7 +104,7 @@ class _WaitingState<T> extends State<_Waiting<T>> {
     if (problem != null) {
       return AlertDialog(
         title: Icon(
-          Icons.error_outline_rounded,
+          KeeprIcons.error_outline,
           size: 48,
           color: Theme.of(context).colorScheme.error,
         ),

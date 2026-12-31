@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat/trust_user_key_dialog.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
@@ -191,7 +192,7 @@ class _StartPollBottomSheetState extends State<StartPollBottomSheet> {
                       ? null
                       : IconButton(
                           tooltip: 'Remove',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(KeeprIcons.close),
                           onPressed: () => setState(() {
                             _answers.remove(_answers[i]..dispose());
                             _updateCanCreate();
@@ -203,7 +204,7 @@ class _StartPollBottomSheetState extends State<StartPollBottomSheet> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.tonalIcon(
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(KeeprIcons.add),
               onPressed: _answers.length < maxAnswers
                   ? () => setState(() {
                       _answers.add(TextEditingController());

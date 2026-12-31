@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -380,17 +381,17 @@ class _Nothing extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: [
                   tile(
-                    Icons.add_rounded,
+                    KeeprIcons.add,
                     'New chat',
                     () => CoreStartPage.open(context, account),
                   ),
                   tile(
-                    Icons.group_add_rounded,
+                    KeeprIcons.group_add,
                     'New group',
                     () => CoreCreatePage.open(context, account),
                   ),
                   tile(
-                    Icons.person_search_rounded,
+                    KeeprIcons.person_search,
                     'Find people',
                     () => CoreFindPerson.show(context, account),
                   ),

@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart' show CoreSticker;
@@ -500,7 +501,7 @@ class _CorePacksPageState extends State<CorePacksPage> {
                       padding: const EdgeInsets.only(right: 8),
                       child: ActionChip(
                         tooltip: 'New pack',
-                        label: const Icon(Icons.add_rounded, size: 20),
+                        label: const Icon(KeeprIcons.add, size: 20),
                         onPressed: busy ? null : _newPack,
                       ),
                     ),
@@ -525,25 +526,25 @@ class _CorePacksPageState extends State<CorePacksPage> {
           if (_may && (mine || packs.isNotEmpty))
             VibeCard(
               children: [
-                row(Icons.add_photo_alternate_rounded, 'Add pictures', _create),
-                row(Icons.folder_zip_rounded, 'Import a pack', _import),
-                row(Icons.link_rounded, 'Import from a link', _link),
+                row(KeeprIcons.add_photo_alternate, 'Add pictures', _create),
+                row(KeeprIcons.folder_zip, 'Import a pack', _import),
+                row(KeeprIcons.link, 'Import from a link', _link),
                 if (all.isNotEmpty)
-                  row(Icons.download_rounded, 'Save as a file', _export),
-                if (!mine) row(Icons.edit_rounded, 'Pack name', _rename),
+                  row(KeeprIcons.download, 'Save as a file', _export),
+                if (!mine) row(KeeprIcons.edit, 'Pack name', _rename),
               ],
             )
           else if (all.isNotEmpty)
             VibeCard(
               children: [
-                row(Icons.download_rounded, 'Save as a file', _export),
+                row(KeeprIcons.download, 'Save as a file', _export),
               ],
             ),
           if (!mine && all.isNotEmpty)
             VibeCard(
               children: [
                 VibeSwitchRow(
-                  icon: Icons.public_rounded,
+                  icon: KeeprIcons.public,
                   title: 'Use in all chats',
                   value: _isEverywhere,
                   onChanged: busy ? null : _setEverywhere,
@@ -557,7 +558,7 @@ class _CorePacksPageState extends State<CorePacksPage> {
               children: [
                 for (final from in _pack.froms)
                   VibeSwitchRow(
-                    icon: Icons.sticky_note_2_rounded,
+                    icon: KeeprIcons.sticky_note_2,
                     title: from,
                     value: !CoreTray.hidden().contains(from),
                     onChanged: (v) async {
@@ -608,18 +609,18 @@ class _CorePacksPageState extends State<CorePacksPage> {
     final some = [
       if (!_pack.has(VibeEmojiPack.emotes.keys.first))
         row(
-          Icons.auto_awesome_rounded,
+          KeeprIcons.auto_awesome,
           'Keepr animated emoji',
           () => _keepr(VibeEmojiPack.emotes, 'Vibey'),
         ),
       if (!_pack.has(VibeEmojiPack.lovePack.keys.first))
         row(
-          Icons.favorite_rounded,
+          KeeprIcons.favorite,
           'Keepr love pack',
           () => _keepr(VibeEmojiPack.lovePack, 'Love'),
         ),
       if (!_pack.froms.contains(VibeTeluguPack.name))
-        row(Icons.translate_rounded, 'Keepr Telugu stickers', _telugu),
+        row(KeeprIcons.translate, 'Keepr Telugu stickers', _telugu),
     ];
     return some.isEmpty
         ? const []

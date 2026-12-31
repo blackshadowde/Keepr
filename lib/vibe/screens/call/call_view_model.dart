@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/screens/call/call_cooler.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/call_kit_params.dart';
@@ -585,8 +586,8 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
                       children: [
                         Icon(
                           device.deviceId == activeDeviceId
-                              ? Icons.check_circle_rounded
-                              : Icons.circle_rounded,
+                              ? KeeprIcons.check_circle
+                              : KeeprIcons.circle,
                         ),
                         Expanded(
                           child: Text(
@@ -644,8 +645,8 @@ class CallViewModel extends ValueNotifier<CallViewModelState> {
               children: [
                 Icon(
                   preferSpeaker
-                      ? Icons.check_circle_rounded
-                      : Icons.circle_rounded,
+                      ? KeeprIcons.check_circle
+                      : KeeprIcons.circle,
                 ),
                 Expanded(
                   child: Text(

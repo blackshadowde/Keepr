@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_activity_card.dart';
 import 'package:vibe/vibe/vibe_living_portrait.dart';
 import 'package:vibe/vibe/vibe_dm_finder.dart';
@@ -250,7 +251,7 @@ class _SheetState extends State<_Sheet> {
                 IconButton.filledTonal(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const Icon(KeeprIcons.arrow_back),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -384,7 +385,7 @@ class _SheetState extends State<_Sheet> {
                   children: [
                     Expanded(
                       child: _Seg(
-                        icon: Icons.chat_bubble_rounded,
+                        icon: KeeprIcons.chat_bubble,
                         label: 'Message',
                         background: cs.primary,
                         color: cs.onPrimary,
@@ -395,8 +396,8 @@ class _SheetState extends State<_Sheet> {
                     Expanded(
                       child: _Seg(
                         icon: blocked
-                            ? Icons.do_not_disturb_off_rounded
-                            : Icons.block_rounded,
+                            ? KeeprIcons.do_not_disturb_off
+                            : KeeprIcons.block,
                         label: blocked ? 'Unblock' : 'Block',
                         background: blocked
                             ? cs.surfaceContainerHighest

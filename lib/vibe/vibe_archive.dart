@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -97,7 +98,7 @@ class _ArchiveSheetState extends State<_ArchiveSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Row(
                 children: [
-                  Icon(Icons.archive_rounded, color: t1, size: 22),
+                  Icon(KeeprIcons.archive, color: t1, size: 22),
                   const SizedBox(width: 10),
                   Text(
                     'Archived chats',

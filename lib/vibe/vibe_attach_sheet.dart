@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_contact_share.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -324,7 +325,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                 // Android's photo picker needs no access
                 FilledButton.tonalIcon(
                   onPressed: _pickSystem,
-                  icon: const Icon(Icons.photo_library_rounded),
+                  icon: const Icon(KeeprIcons.photo_library),
                   label: const Text('Choose from all photos'),
                 ),
               ],
@@ -355,7 +356,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.photo_library_rounded,
+                            KeeprIcons.photo_library,
                             size: 28,
                             color: cs.onSurface,
                           ),
@@ -396,7 +397,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      Icons.photo_camera_rounded,
+                      KeeprIcons.photo_camera,
                       size: 40,
                       color: cs.onSurfaceVariant,
                     ),
@@ -429,7 +430,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                   height: 60,
                   child: FilledButton.icon(
                     onPressed: _sendSelected,
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(KeeprIcons.add),
                     label: Text('Add ${_selected.length}'),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
@@ -457,7 +458,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _Action(
-                          icon: Icons.photo_rounded,
+                          icon: KeeprIcons.photo,
                           label: 'Photos',
                           active: true,
                           onTap: VibeUpdater.fromPlay
@@ -469,12 +470,12 @@ class _AttachSheetState extends State<_AttachSheet> {
                           ),
                         ),
                         _Action(
-                          icon: Icons.person_outline_rounded,
+                          icon: KeeprIcons.person_outline,
                           label: 'Contacts',
                           onTap: _contacts,
                         ),
                         _Action(
-                          icon: Icons.attach_file_rounded,
+                          icon: KeeprIcons.attach_file,
                           label: 'Files',
                           onTap: () {
                             Navigator.of(context).pop();
@@ -482,7 +483,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           },
                         ),
                         _Action(
-                          icon: Icons.poll_rounded,
+                          icon: KeeprIcons.poll,
                           label: 'Poll',
                           onTap: () {
                             Navigator.of(context).pop();
@@ -490,7 +491,7 @@ class _AttachSheetState extends State<_AttachSheet> {
                           },
                         ),
                         _Action(
-                          icon: Icons.location_on_rounded,
+                          icon: KeeprIcons.location_on,
                           label: 'Location',
                           onTap: () {
                             Navigator.of(context).pop();
@@ -587,7 +588,7 @@ class _Tile extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.videocam_rounded, size: 13, color: Colors.white),
+                        const Icon(KeeprIcons.videocam, size: 13, color: Colors.white),
                         const SizedBox(width: 3),
                         Text(
                           _fmt(asset.videoDuration),

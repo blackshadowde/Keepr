@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:matrix/matrix.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -955,7 +956,7 @@ class VibeStopButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.stop_rounded, size: 16, color: cs.error),
+              Icon(KeeprIcons.stop, size: 16, color: cs.error),
               const SizedBox(width: 4),
               Text(
                 label,
@@ -1041,25 +1042,25 @@ class VibeCheckInCard extends StatelessWidget {
           final (IconData icon, String title, String sub, Color tint) =
               switch (state) {
                 'arrived' => (
-                  Icons.where_to_vote_rounded,
+                  KeeprIcons.where_to_vote,
                   'Arrived',
                   'Got to $name',
                   const Color(0xFF34C759),
                 ),
                 'ended' => (
-                  Icons.check_circle_rounded,
+                  KeeprIcons.check_circle,
                   'Check-in ended',
                   'All good',
                   cs.primary,
                 ),
                 'missed' => (
-                  Icons.warning_amber_rounded,
+                  KeeprIcons.warning_amber,
                   'Missed check-in',
                   'No answer since ${VibeLive.time(until)}',
                   cs.error,
                 ),
                 _ => (
-                  Icons.shield_moon_rounded,
+                  KeeprIcons.shield_moon,
                   late ? 'Check-in is late' : 'Check-in',
                   c['kind'] == 'arrive'
                       ? 'Will check in on reaching $name by ${VibeLive.time(until)}'
@@ -1324,7 +1325,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                             Row(
                               children: [
                                 VibeMapButton(
-                                  icon: Icons.arrow_back_rounded,
+                                  icon: KeeprIcons.arrow_back,
                                   tip: 'Back',
                                   onTap: () => Navigator.of(context).pop(),
                                 ),
@@ -1354,7 +1355,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: VibeMapButton(
-                                icon: Icons.layers_rounded,
+                                icon: KeeprIcons.layers,
                                 tip: 'Map style',
                                 onTap: () => _map.currentState?.nextStyle(),
                               ),
@@ -1363,7 +1364,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: VibeMapButton(
-                                icon: Icons.gps_fixed_rounded,
+                                icon: KeeprIcons.gps_fixed,
                                 tip: 'Show both',
                                 onTap: _fit,
                               ),
@@ -1461,7 +1462,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                               onPressed: () => _open(
                                 'https://www.google.com/maps/search/?api=1&query=${at.latitude},${at.longitude}',
                               ),
-                              icon: const Icon(Icons.map_rounded),
+                              icon: const Icon(KeeprIcons.map),
                               label: const Text('Google Maps'),
                             ),
                           ),
@@ -1476,7 +1477,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                               onPressed: () => _open(
                                 'https://waze.com/ul?ll=${at.latitude},${at.longitude}&navigate=yes',
                               ),
-                              icon: const Icon(Icons.navigation_rounded),
+                              icon: const Icon(KeeprIcons.navigation),
                               label: const Text('Waze'),
                             ),
                           ),
@@ -1488,7 +1489,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                               backgroundColor: cs.surfaceContainerHigh,
                             ),
                             onPressed: () => _copy(context, at),
-                            icon: const Icon(Icons.copy_rounded),
+                            icon: const Icon(KeeprIcons.copy),
                           ),
                         ],
                       ),
@@ -1498,7 +1499,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                         runSpacing: 8,
                         children: [
                           ActionChip(
-                            avatar: const Icon(Icons.directions_rounded, size: 18),
+                            avatar: const Icon(KeeprIcons.directions, size: 18),
                             label: const Text('Directions'),
                             onPressed: () => UrlLauncher(
                               context,
@@ -1507,7 +1508,7 @@ class _VibeMapViewState extends State<VibeMapView> {
                           ),
                           Builder(
                             builder: (context) => ActionChip(
-                              avatar: const Icon(Icons.share_rounded, size: 18),
+                              avatar: const Icon(KeeprIcons.share, size: 18),
                               label: const Text('Share'),
                               onPressed: () => VibeShare.share(
                                 '$title\nhttps://www.openstreetmap.org/?mlat=${at.latitude}&mlon=${at.longitude}#map=16/${at.latitude}/${at.longitude}',

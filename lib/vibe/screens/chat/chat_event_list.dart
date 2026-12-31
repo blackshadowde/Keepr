@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_date_pill.dart';
 import 'package:collection/collection.dart';
 import 'package:vibe/config/themes.dart';
@@ -235,7 +236,7 @@ class ChatEventList extends StatelessWidget {
                               : controller.requestFuture,
                           icon: timeline.isRequestingFuture
                               ? CircularProgressIndicator.adaptive(strokeWidth: 2)
-                              : const Icon(Icons.arrow_downward_rounded),
+                              : const Icon(KeeprIcons.arrow_downward),
                           label: Text(L10n.of(context).loadMore),
                         ),
                       ),
@@ -282,7 +283,7 @@ class ChatEventList extends StatelessWidget {
                             : controller.requestHistory,
                         icon: timeline.isRequestingHistory
                             ? CircularProgressIndicator.adaptive(strokeWidth: 2)
-                            : const Icon(Icons.arrow_upward_rounded),
+                            : const Icon(KeeprIcons.arrow_upward),
                         label: Text(L10n.of(context).loadMore),
                       ),
                     );

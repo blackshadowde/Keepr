@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/config/app_config.dart';
@@ -91,7 +92,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                   final data = snapshot.data;
                   if (error != null) {
                     return ListTile(
-                      leading: const Icon(Icons.error_rounded),
+                      leading: const Icon(KeeprIcons.error),
                       title: Text(
                         error.toLocalizedString(
                           context,
@@ -110,7 +111,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                   final contacts = data.contacts;
                   if (supportPage == null && contacts == null) {
                     return ListTile(
-                      leading: const Icon(Icons.error_rounded),
+                      leading: const Icon(KeeprIcons.error),
                       title: Text(
                         L10n.of(context).noContactInformationProvided,
                         style: const TextStyle(fontSize: 14),
@@ -161,7 +162,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                       mainAxisAlignment: .center,
                       children: [
                         Icon(
-                          Icons.error_rounded,
+                          KeeprIcons.error,
                           color: theme.colorScheme.error,
                         ),
                         const SizedBox(height: 12),
@@ -219,7 +220,7 @@ class _VibeHomeserverPageState extends State<VibeHomeserverPage> {
                       mainAxisAlignment: .center,
                       children: [
                         Icon(
-                          Icons.error_rounded,
+                          KeeprIcons.error,
                           color: theme.colorScheme.error,
                         ),
                         const SizedBox(height: 12),

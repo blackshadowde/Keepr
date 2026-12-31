@@ -14,6 +14,7 @@ import 'package:mime/mime.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_compress/video_compress.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/utils/custom_image_resizer.dart';
 import 'package:vibe/utils/ogg_opus_remuxer.dart';
@@ -248,19 +249,19 @@ class _ChoiceState extends State<_Choice> {
         child: VibeCard(
           children: [
             row(
-              Icons.looks_one_rounded,
+              KeeprIcons.looks_one,
               'View once',
               _c.once,
               (v) => CoreFileChoice(full: _c.full, once: v, hidden: _c.hidden),
             ),
             row(
-              Icons.visibility_off_rounded,
+              KeeprIcons.visibility_off,
               'Hide until tapped',
               _c.hidden,
               (v) => CoreFileChoice(full: _c.full, once: _c.once, hidden: v),
             ),
             row(
-              Icons.hd_rounded,
+              KeeprIcons.hd,
               'Full quality',
               _c.full,
               (v) => CoreFileChoice(full: v, once: _c.once, hidden: _c.hidden),

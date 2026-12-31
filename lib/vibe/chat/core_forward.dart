@@ -3,6 +3,7 @@
 // Sending a message on to other chats, on the new engine.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -75,7 +76,7 @@ class _PickState extends State<_Pick> {
                   onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
                   decoration: InputDecoration(
                     hintText: 'Search',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(KeeprIcons.search),
                     filled: true,
                     fillColor: VibeSettingsStyle.card(context),
                     isDense: true,
@@ -103,8 +104,8 @@ class _PickState extends State<_Pick> {
                       title: c.name,
                       trailing: Icon(
                         on
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
+                            ? KeeprIcons.check_circle
+                            : KeeprIcons.radio_button_unchecked,
                         color: on ? cs.primary : cs.outline,
                       ),
                       onTap: () {

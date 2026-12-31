@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:matrix/matrix_api_lite/utils/logs.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 
 /// Square crop for profile and chat pictures: a square box you move and
@@ -113,7 +114,7 @@ class _VibePhotoCropState extends State<VibePhotoCrop> {
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Cancel',
-                    icon: const Icon(Icons.close_rounded, color: white),
+                    icon: const Icon(KeeprIcons.close, color: white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const Expanded(
@@ -163,7 +164,7 @@ class _VibePhotoCropState extends State<VibePhotoCrop> {
                   IconButton(
                     tooltip: 'Rotate',
                     icon: const Icon(
-                      Icons.rotate_90_degrees_ccw_rounded,
+                      KeeprIcons.rotate_90_degrees_ccw,
                       color: white,
                     ),
                     onPressed: _busy

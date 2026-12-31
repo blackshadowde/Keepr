@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_thread_layer.dart';
@@ -132,14 +133,14 @@ class ChatView extends StatelessWidget {
                 automaticallyImplyLeading: false,
                 leading: controller.selectMode
                     ? IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(KeeprIcons.close),
                         onPressed: controller.clearSelectedEvents,
                         tooltip: L10n.of(context).close,
                         color: theme.colorScheme.onTertiaryContainer,
                       )
                     : activeThreadId != null
                     ? IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded),
+                        icon: const Icon(KeeprIcons.arrow_back),
                         onPressed: controller.closeThread,
                         tooltip: L10n.of(context).backToMainChat,
                       )
@@ -167,7 +168,7 @@ class ChatView extends StatelessWidget {
                               : _BackUnread(controller.room, plain: true),
                           actions: [
                             IconButton(
-                              icon: const Icon(Icons.search_rounded),
+                              icon: const Icon(KeeprIcons.search),
                               tooltip: 'Search this chat',
                               onPressed: controller.startSearch,
                             ),
@@ -177,7 +178,7 @@ class ChatView extends StatelessWidget {
                               // settings, all in one
                               IconButton(
                                 tooltip: 'More',
-                                icon: const Icon(Icons.more_vert_rounded),
+                                icon: const Icon(KeeprIcons.more_vert),
                                 onPressed: controller.openDetails,
                               ),
                             ],
@@ -195,7 +196,7 @@ class ChatView extends StatelessWidget {
                       controller.activeThreadId != null) ...[
                     IconButton(
                       tooltip: 'Rename thread',
-                      icon: const Icon(Icons.edit_rounded),
+                      icon: const Icon(KeeprIcons.edit),
                       onPressed: () async {
                         final id = controller.activeThreadId!;
                         final root = await controller.room.getEventById(EventId(id));
@@ -210,14 +211,14 @@ class ChatView extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: 'Close thread',
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(KeeprIcons.close),
                       onPressed: controller.closeThreadForGood,
                     ),
                   ],
                   if (controller.selectMode) ...[
                     if (controller.canEditSelectedEvents)
                       IconButton(
-                        icon: const Icon(Icons.edit_rounded),
+                        icon: const Icon(KeeprIcons.edit),
                         tooltip: L10n.of(context).edit,
                         onPressed: controller.editSelectedEventAction,
                       ),
@@ -225,14 +226,14 @@ class ChatView extends StatelessWidget {
                         controller.activeThreadId == null &&
                         controller.room.canSendDefaultMessages)
                       IconButton(
-                        icon: const Icon(Icons.message_rounded),
+                        icon: const Icon(KeeprIcons.message),
                         tooltip: L10n.of(context).replyInThread,
                         onPressed: () => controller.enterThread(
                           controller.selectedEvents.single.eventId,
                         ),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.copy_rounded),
+                      icon: const Icon(KeeprIcons.copy),
                       tooltip: L10n.of(context).copyToClipboard,
                       onPressed: controller.copyEventsAction,
                     ),
@@ -243,8 +244,8 @@ class ChatView extends StatelessWidget {
                                 controller.room.id,
                                 controller.selectedEvents.single.eventId,
                               )
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
+                              ? KeeprIcons.star
+                              : KeeprIcons.star_border,
                         ),
                         tooltip: 'Star message',
                         onPressed: () {
@@ -257,7 +258,7 @@ class ChatView extends StatelessWidget {
                       ),
                     if (controller.canRedactSelectedEvents)
                       IconButton(
-                        icon: const Icon(Icons.delete_rounded),
+                        icon: const Icon(KeeprIcons.delete),
                         tooltip: L10n.of(context).redactMessage,
                         onPressed: controller.redactEventsAction,
                       ),
@@ -283,7 +284,7 @@ class ChatView extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: .min,
                                 children: [
-                                  const Icon(Icons.push_pin_rounded),
+                                  const Icon(KeeprIcons.push_pin),
                                   const SizedBox(width: 12),
                                   Text(L10n.of(context).pinMessage),
                                 ],
@@ -297,7 +298,7 @@ class ChatView extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: .min,
                                 children: [
-                                  const Icon(Icons.download_rounded),
+                                  const Icon(KeeprIcons.download),
                                   const SizedBox(width: 12),
                                   Text(L10n.of(context).downloadFile),
                                 ],
@@ -308,7 +309,7 @@ class ChatView extends StatelessWidget {
                             child: Row(
                               mainAxisSize: .min,
                               children: [
-                                const Icon(Icons.info_rounded),
+                                const Icon(KeeprIcons.info),
                                 const SizedBox(width: 12),
                                 Text(L10n.of(context).messageInfo),
                               ],
@@ -321,7 +322,7 @@ class ChatView extends StatelessWidget {
                                 mainAxisSize: .min,
                                 children: [
                                   const Icon(
-                                    Icons.shield_rounded,
+                                    KeeprIcons.shield,
                                     color: Colors.red,
                                   ),
                                   const SizedBox(width: 12),
@@ -344,7 +345,7 @@ class ChatView extends StatelessWidget {
                         ChatAppBarListTile(
                           leading: IconButton(
                             color: theme.colorScheme.onSurfaceVariant,
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const Icon(KeeprIcons.close),
                             tooltip: L10n.of(context).close,
                             onPressed: () {
                               controller.discardScrollUpBannerEventId();
@@ -550,7 +551,7 @@ class ChatView extends StatelessWidget {
                                 ),
                                 child: controller.room.isExtinct
                                     ? ElevatedButton.icon(
-                                        icon: const Icon(Icons.chevron_right_rounded),
+                                        icon: const Icon(KeeprIcons.chevron_right),
                                         label: Text(
                                           L10n.of(context).enterNewChat,
                                         ),
@@ -572,7 +573,7 @@ class ChatView extends StatelessWidget {
                                                     theme.colorScheme.error,
                                               ),
                                               icon: const Icon(
-                                                Icons.close_rounded,
+                                                KeeprIcons.close,
                                               ),
                                               onPressed:
                                                   controller.declineInvite,
@@ -589,7 +590,7 @@ class ChatView extends StatelessWidget {
                                                 ),
                                               ),
                                               icon: const Icon(
-                                                Icons.check_rounded,
+                                                KeeprIcons.check,
                                               ),
                                               onPressed: controller.joinChat,
                                               label: Text(
@@ -628,7 +629,7 @@ class ChatView extends StatelessWidget {
                                                           .error,
                                                     ),
                                                     icon: const Icon(
-                                                      Icons.archive_rounded,
+                                                      KeeprIcons.archive,
                                                     ),
                                                     onPressed:
                                                         controller.leaveChat,
@@ -644,7 +645,7 @@ class ChatView extends StatelessWidget {
                                                           ),
                                                     ),
                                                     icon: const Icon(
-                                                      Icons.forum_rounded,
+                                                      KeeprIcons.forum,
                                                     ),
                                                     onPressed:
                                                         controller.recreateChat,
@@ -724,7 +725,7 @@ class ChatView extends StatelessWidget {
                                         child: SizedBox.square(
                                           dimension: 44,
                                           child: Icon(
-                                            Icons.keyboard_arrow_down_rounded,
+                                            KeeprIcons.keyboard_arrow_down,
                                             size: 26,
                                             color: cs.onSecondaryContainer,
                                             semanticLabel: 'Jump to present',
@@ -948,7 +949,7 @@ class _SearchIsland extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 14),
-              Icon(Icons.search_rounded, size: 20, color: cs.onSurfaceVariant),
+              Icon(KeeprIcons.search, size: 20, color: cs.onSurfaceVariant),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
@@ -979,19 +980,19 @@ class _SearchIsland extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                icon: const Icon(KeeprIcons.keyboard_arrow_up),
                 tooltip: 'Older',
                 onPressed: hits.isEmpty ? null : () => controller.searchStep(1),
               ),
               IconButton(
-                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                icon: const Icon(KeeprIcons.keyboard_arrow_down),
                 tooltip: 'Newer',
                 onPressed: hits.isEmpty
                     ? null
                     : () => controller.searchStep(-1),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(KeeprIcons.close),
                 tooltip: 'Close search',
                 onPressed: controller.stopSearch,
               ),

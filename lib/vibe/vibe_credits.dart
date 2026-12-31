@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_app_info.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 
@@ -160,7 +161,7 @@ class VibeCreditsSheet extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 5),
                                 Icon(
-                                  Icons.arrow_outward_rounded,
+                                  KeeprIcons.arrow_outward,
                                   size: 16,
                                   color: cs.surface,
                                 ),

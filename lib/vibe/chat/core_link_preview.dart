@@ -3,6 +3,7 @@
 // The card of a link in a message, on the new engine.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -192,7 +193,7 @@ class _CoreWithPreviewState extends State<CoreWithPreview> {
                           spacing: 4,
                           children: [
                             Icon(
-                              Icons.link_rounded,
+                              KeeprIcons.link,
                               size: 14,
                               color: cs.onSurfaceVariant,
                             ),

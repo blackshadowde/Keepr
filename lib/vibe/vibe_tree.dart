@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// Back and "more" along the top of a middle pane (person or community).
@@ -16,14 +17,14 @@ class VibeTreeTop extends StatelessWidget {
       child: Row(
         children: [
           VibeRoundButton(
-            icon: Icons.arrow_back_rounded,
+            icon: KeeprIcons.arrow_back,
             tooltip: 'Back',
             onTap: onBack,
           ),
           const Spacer(),
           if (onMore != null)
             VibeRoundButton(
-              icon: Icons.more_vert_rounded,
+              icon: KeeprIcons.more_vert,
               tooltip: 'Settings',
               onTap: onMore,
             ),
@@ -95,7 +96,7 @@ class _VibeTreeSectionState extends State<VibeTreeSection> {
                         AnimatedOpacity(
                           opacity: _open ? 0 : 1,
                           duration: const Duration(milliseconds: 180),
-                          child: Icon(Icons.expand_more_rounded, size: 18, color: sub),
+                          child: Icon(KeeprIcons.expand_more, size: 18, color: sub),
                         ),
                       ],
                     ),
@@ -114,7 +115,7 @@ class _VibeTreeSectionState extends State<VibeTreeSection> {
                     tooltip: 'Add',
                     onPressed: widget.onAdd,
                     icon: Icon(
-                      Icons.add_rounded,
+                      KeeprIcons.add,
                       size: 22,
                       color: VibeSettingsStyle.text(context),
                     ),
@@ -199,7 +200,7 @@ class VibeTreeRow extends StatelessWidget {
                   else
                     leading ??
                         VibeIconTile(
-                          icon ?? Icons.chat_bubble_rounded,
+                          icon ?? KeeprIcons.chat_bubble,
                           color: iconColor,
                         ),
                   const SizedBox(width: 14),

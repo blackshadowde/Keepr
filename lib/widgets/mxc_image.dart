@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/client_download_content_extension.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_file_extension.dart';
@@ -223,7 +224,7 @@ class _MxcImageState extends State<MxcImage> {
                     child: Material(
                       color: Theme.of(context).colorScheme.surfaceContainer,
                       child: Icon(
-                        Icons.broken_image_rounded,
+                        KeeprIcons.broken_image,
                         size: min(widget.height ?? 64, 64),
                         color: Theme.of(context).colorScheme.onSurface,
                       ),

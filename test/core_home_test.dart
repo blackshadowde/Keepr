@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_swipe.dart' show VibePageTransitionsBuilder;
 import 'package:vibe/config/setting_keys.dart';
@@ -551,6 +552,12 @@ void main() {
       await loader.load();
     }
     final icons = Platform.environment['KEEPR_ICONS'];
+    await (FontLoader('KeeprIcons')..addFont(
+          File(
+            'assets/fonts/KeeprIcons.ttf',
+          ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        ))
+        .load();
     if (icons != null) {
       final loader = FontLoader('MaterialIcons')
         ..addFont(File(icons).readAsBytes().then((b) => ByteData.sublistView(b)));
@@ -764,7 +771,7 @@ void main() {
     expect(find.text('evening talk'), findsOneWidget);
     await shot(tester, '4-space');
     // a new one, for talking
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.byIcon(KeeprIcons.add).first);
     await settle(tester);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Voice'));
     await settle(tester);
@@ -859,7 +866,7 @@ void main() {
     await settle(tester);
     expect(find.text('Ash'), findsWidgets);
     expect(find.text('Save status'), findsNothing);
-    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await tester.tap(find.byIcon(KeeprIcons.edit));
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'Ashish');
     await tester.tap(find.text('Save'));
@@ -889,11 +896,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.byTooltip('More').first);
     await settle(tester);
-    await tester.tap(find.byIcon(Icons.edit_rounded));
+    await tester.tap(find.byIcon(KeeprIcons.edit));
     await settle(tester);
     // red, beside "no colour"
     await tester.tapAt(
-      tester.getCenter(find.byIcon(Icons.block_rounded).last) +
+      tester.getCenter(find.byIcon(KeeprIcons.block).last) +
           const Offset(44, 0),
     );
     await settle(tester);

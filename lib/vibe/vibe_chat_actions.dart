@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_tap_icon.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -180,8 +181,8 @@ class _SheetState extends State<_Sheet> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _RoundAction(
-                  icon: Icons.push_pin_rounded,
-                  offIcon: Icons.push_pin_rounded,
+                  icon: KeeprIcons.push_pin,
+                  offIcon: KeeprIcons.push_pin,
                   on: _pinned,
                   label: _pinned ? 'Unpin' : 'Pin',
                   onTap: () => _run(
@@ -191,8 +192,8 @@ class _SheetState extends State<_Sheet> {
                   ),
                 ),
                 _RoundAction(
-                  icon: Icons.notifications_off_rounded,
-                  offIcon: Icons.notifications_rounded,
+                  icon: KeeprIcons.notifications_off,
+                  offIcon: KeeprIcons.notifications,
                   on: _muted,
                   label: _muted ? 'Unmute' : 'Mute',
                   onTap: () => _run(
@@ -204,8 +205,8 @@ class _SheetState extends State<_Sheet> {
                   ),
                 ),
                 _RoundAction(
-                  icon: Icons.unarchive_rounded,
-                  offIcon: Icons.archive_rounded,
+                  icon: KeeprIcons.unarchive,
+                  offIcon: KeeprIcons.archive,
                   on: _archived,
                   label: _archived ? 'Unarchive' : 'Archive',
                   onTap: () => _run(
@@ -232,7 +233,7 @@ class _SheetState extends State<_Sheet> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.chat_bubble_rounded, color: t1),
+                    leading: Icon(KeeprIcons.chat_bubble, color: t1),
                     title: Text(
                       room.isSpace ? 'Open community' : 'Open chat',
                       style: TextStyle(color: t1),
@@ -242,7 +243,7 @@ class _SheetState extends State<_Sheet> {
                   if (!room.isSpace)
                   ListTile(
                     leading: Icon(
-                      locked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                      locked ? KeeprIcons.lock_open : KeeprIcons.lock,
                       color: t1,
                     ),
                     title: Text(
@@ -259,7 +260,7 @@ class _SheetState extends State<_Sheet> {
                   ),
                   ListTile(
                     leading: const Icon(
-                      Icons.delete_rounded,
+                      KeeprIcons.delete,
                       color: Color(0xFFDA373C),
                     ),
                     title: Text(
@@ -270,7 +271,7 @@ class _SheetState extends State<_Sheet> {
                   ),
                   if (room.isUnread)
                     ListTile(
-                      leading: Icon(Icons.mark_chat_read_rounded, color: t1),
+                      leading: Icon(KeeprIcons.mark_chat_read, color: t1),
                       title: Text(
                         'Mark as read',
                         style: TextStyle(color: t1),
@@ -337,7 +338,7 @@ class _RoundAction extends StatelessWidget {
                   child: VibeTapIcon(
                     key: ValueKey(on),
                     // the bell rings, everything else pops
-                    kind: icon == Icons.notifications_off_rounded
+                    kind: icon == KeeprIcons.notifications_off
                         ? VibeTap.ring
                         : VibeTap.pop,
                     child: Icon(on ? icon : offIcon, color: fg, size: 26),

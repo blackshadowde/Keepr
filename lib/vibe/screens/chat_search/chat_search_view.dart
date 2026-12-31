@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/chat_search/chat_search_files_tab.dart';
@@ -62,7 +63,7 @@ class ChatSearchView extends StatelessWidget {
                       ),
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const Icon(KeeprIcons.arrow_back),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -82,7 +83,7 @@ class ChatSearchView extends StatelessWidget {
                           contentPadding: const EdgeInsets.symmetric(
                             vertical: 13,
                           ),
-                          prefixIcon: const Icon(Icons.search_rounded),
+                          prefixIcon: const Icon(KeeprIcons.search),
                           filled: true,
                           fillColor: cs.surfaceContainerHigh,
                           border: OutlineInputBorder(

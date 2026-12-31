@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -268,7 +269,7 @@ class CoreDockStrip extends StatelessWidget {
                         tooltip: 'Put away',
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
-                          Icons.close_rounded,
+                          KeeprIcons.close,
                           size: 18,
                           color: cs.onSurfaceVariant,
                         ),

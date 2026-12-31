@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
@@ -18,12 +19,12 @@ class FileSendStatusIndicator extends StatelessWidget {
         children: [
           switch (fileSendingStatus) {
             FileSendingStatus.generatingThumbnail => Icon(
-              Icons.compress_rounded,
+              KeeprIcons.compress,
               size: 18,
             ),
-            FileSendingStatus.encrypting => Icon(Icons.lock_rounded, size: 18),
+            FileSendingStatus.encrypting => Icon(KeeprIcons.lock, size: 18),
             FileSendingStatus.uploading => Icon(
-              Icons.upload_rounded,
+              KeeprIcons.upload,
               size: 18,
             ),
           },

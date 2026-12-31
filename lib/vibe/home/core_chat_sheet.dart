@@ -3,6 +3,7 @@
 // Holding a chat in the home list, the archive and the locked chats.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
@@ -328,7 +329,7 @@ class _SheetState extends State<_Sheet> {
               if (!widget.space)
                 _Round(
                   on: _pinned,
-                  icon: Icons.push_pin_rounded,
+                  icon: KeeprIcons.push_pin,
                   label: _pinned ? 'Unpin' : 'Pin',
                   onTap: () => _flip(
                     () => _pinned = !_pinned,
@@ -338,8 +339,8 @@ class _SheetState extends State<_Sheet> {
               _Round(
                 on: _muted,
                 icon: _muted
-                    ? Icons.notifications_off_rounded
-                    : Icons.notifications_rounded,
+                    ? KeeprIcons.notifications_off
+                    : KeeprIcons.notifications,
                 label: _muted ? 'Unmute' : 'Mute',
                 onTap: () => _flip(
                   () => _muted = !_muted,
@@ -352,8 +353,8 @@ class _SheetState extends State<_Sheet> {
                 _Round(
                   on: _archived,
                   icon: _archived
-                      ? Icons.unarchive_rounded
-                      : Icons.archive_rounded,
+                      ? KeeprIcons.unarchive
+                      : KeeprIcons.archive,
                   label: _archived ? 'Unarchive' : 'Archive',
                   onTap: () => _flip(
                     () => _archived = !_archived,
@@ -367,7 +368,7 @@ class _SheetState extends State<_Sheet> {
             children: [
               if (widget.here.isEmpty)
                 row(
-                  Icons.chat_bubble_rounded,
+                  KeeprIcons.chat_bubble,
                   widget.space ? 'Open space' : 'Open chat',
                   'open',
                 ),
@@ -382,15 +383,15 @@ class _SheetState extends State<_Sheet> {
                       : () => _pick(r.onTap!),
                 ),
               if (chat.fresh)
-                row(Icons.mark_chat_read_rounded, 'Mark as read', 'read'),
+                row(KeeprIcons.mark_chat_read, 'Mark as read', 'read'),
               if (!widget.space)
                 row(
-                  locked ? Icons.lock_open_rounded : Icons.lock_rounded,
+                  locked ? KeeprIcons.lock_open : KeeprIcons.lock,
                   locked ? 'Unlock chat' : 'Lock chat',
                   'lock',
                 ),
               row(
-                chat.direct ? Icons.delete_rounded : Icons.logout_rounded,
+                chat.direct ? KeeprIcons.delete : KeeprIcons.logout,
                 chat.direct ? 'Delete chat' : 'Leave',
                 'leave',
                 color: red,

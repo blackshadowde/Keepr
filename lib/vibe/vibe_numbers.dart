@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -140,7 +141,7 @@ abstract class VibeNumbers {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
-                          Icons.dialpad_rounded,
+                          KeeprIcons.dialpad,
                           color: cs.onPrimaryContainer,
                         ),
                       ),
@@ -159,11 +160,11 @@ abstract class VibeNumbers {
                     ],
                   ),
                 ),
-                action(Icons.call_rounded, 'Call', () {
+                action(KeeprIcons.call, 'Call', () {
                   Navigator.of(sheet).pop();
                   launchUrl(Uri(scheme: 'tel', path: n.copy));
                 }),
-                action(Icons.copy_rounded, 'Copy number', () {
+                action(KeeprIcons.copy, 'Copy number', () {
                   Navigator.of(sheet).pop();
                   copy(context, n.copy);
                 }),

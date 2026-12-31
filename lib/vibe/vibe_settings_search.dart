@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/buddy/bujji_settings.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
@@ -43,11 +44,11 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
   }
 
   static IconData _iconOf(String page) => switch (page) {
-    'Notifications' => Icons.notifications_none_rounded,
-    'Customisation' => Icons.palette_rounded,
-    'Chats & storage' => Icons.chat_bubble_outline_rounded,
-    'Security & sign-in' => Icons.shield_rounded,
-    _ => Icons.settings_rounded,
+    'Notifications' => KeeprIcons.notifications_none,
+    'Customisation' => KeeprIcons.palette,
+    'Chats & storage' => KeeprIcons.chat_bubble_outline,
+    'Security & sign-in' => KeeprIcons.shield,
+    _ => KeeprIcons.settings,
   };
 
   List<BujjiSetting> _find(String q) {
@@ -72,7 +73,7 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
         leadingWidth: 68,
         leading: Center(
           child: VibeRoundButton(
-            icon: Icons.arrow_back_rounded,
+            icon: KeeprIcons.arrow_back,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onTap: () => Navigator.of(context).pop(),
           ),
@@ -90,7 +91,7 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
             child: Row(
               children: [
                 const SizedBox(width: 16),
-                Icon(Icons.search_rounded, size: 22, color: sub),
+                Icon(KeeprIcons.search, size: 22, color: sub),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -116,7 +117,7 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
                 if (q.isNotEmpty)
                   IconButton(
                     tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-                    icon: Icon(Icons.close_rounded, size: 20, color: sub),
+                    icon: Icon(KeeprIcons.close, size: 20, color: sub),
                     onPressed: () => setState(_text.clear),
                   )
                 else

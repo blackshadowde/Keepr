@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -105,7 +106,7 @@ class _ChatPermissionsSettingsState extends State<ChatPermissionsSettings> {
             return Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.info_rounded),
+                  leading: const Icon(KeeprIcons.info),
                   subtitle: const Text(
                     'Choose who can do each thing in this chat: everyone, '
                     'moderators and admins, or admins only.',

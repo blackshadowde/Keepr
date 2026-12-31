@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_room.dart';
@@ -174,7 +175,7 @@ class _CoreViewerState extends State<CoreViewer> {
     children: [
       IconButton(
         tooltip: 'Close',
-        icon: const Icon(Icons.close_rounded, color: Colors.white),
+        icon: const Icon(KeeprIcons.close, color: Colors.white),
         onPressed: () => Navigator.of(context).pop(),
       ),
       Expanded(
@@ -200,13 +201,13 @@ class _CoreViewerState extends State<CoreViewer> {
       ),
       IconButton(
         tooltip: 'Save to gallery',
-        icon: const Icon(Icons.download_rounded, color: Colors.white),
+        icon: const Icon(KeeprIcons.download, color: Colors.white),
         onPressed: () =>
             CoreMediaDo.save(context, widget.account, media, gallery: true),
       ),
       IconButton(
         tooltip: 'Share',
-        icon: const Icon(Icons.share_rounded, color: Colors.white),
+        icon: const Icon(KeeprIcons.share, color: Colors.white),
         onPressed: () => CoreMediaDo.share(context, widget.account, media),
       ),
     ],
@@ -325,7 +326,7 @@ class _CoreViewerState extends State<CoreViewer> {
                   if (m.words.kind == CoreKind.video)
                     const Center(
                       child: Icon(
-                        Icons.play_circle_fill_rounded,
+                        KeeprIcons.play_circle_fill,
                         color: Colors.white,
                         size: 22,
                       ),
@@ -516,7 +517,7 @@ class _VideoState extends State<CoreVideo> {
               fixedSize: const Size(68, 68),
             ),
             icon: Icon(
-              value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              value.isPlaying ? KeeprIcons.pause : KeeprIcons.play_arrow,
               size: 38,
             ),
           ),

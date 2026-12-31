@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:mime/mime.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:vibe/utils/platform_infos.dart';
@@ -391,7 +392,7 @@ class _PendingState extends State<_Pending>
               File(f.path),
               fit: BoxFit.cover,
               cacheWidth: 192,
-              errorBuilder: (_, _, _) => const Icon(Icons.image_rounded),
+              errorBuilder: (_, _, _) => const Icon(KeeprIcons.image),
             )
           : FutureBuilder(
               future: f.readAsBytes(),
@@ -401,7 +402,7 @@ class _PendingState extends State<_Pending>
                       fit: BoxFit.cover,
                       cacheWidth: 192,
                       errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image_rounded),
+                          const Icon(KeeprIcons.image),
                     )
                   : const SizedBox.shrink(),
             );
@@ -413,7 +414,7 @@ class _PendingState extends State<_Pending>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              video ? Icons.movie_rounded : Icons.insert_drive_file_rounded,
+              video ? KeeprIcons.movie : KeeprIcons.insert_drive_file,
               size: 22,
             ),
             Text(
@@ -440,7 +441,7 @@ class _PendingState extends State<_Pending>
             child: Padding(
               padding: EdgeInsets.all(4),
               child: Icon(
-                Icons.play_arrow_rounded,
+                KeeprIcons.play_arrow,
                 size: 18,
                 color: Colors.white,
               ),
@@ -543,7 +544,7 @@ class _PendingState extends State<_Pending>
                                       child: Padding(
                                         padding: const EdgeInsets.all(3),
                                         child: Icon(
-                                          Icons.close_rounded,
+                                          KeeprIcons.close,
                                           size: 14,
                                           color: cs.onInverseSurface,
                                         ),

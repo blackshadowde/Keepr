@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:mime/mime.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/screens/chat/send_file_dialog.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -211,7 +212,7 @@ class _VibePendingPreviewState extends State<VibePendingPreview> {
               shown: _bars && _pull == 0,
               child: Row(
                 children: [
-                  _tool(Icons.close_rounded, 'Close', _close),
+                  _tool(KeeprIcons.close, 'Close', _close),
                   if (_files.length > 1)
                     Padding(
                       padding: const EdgeInsets.only(left: 12),
@@ -227,18 +228,18 @@ class _VibePendingPreviewState extends State<VibePendingPreview> {
                     ),
                   const Spacer(),
                   if (_isPhoto(_now)) ...[
-                    _tool(Icons.crop_rotate_rounded, 'Crop or draw', _crop),
+                    _tool(KeeprIcons.crop_rotate, 'Crop or draw', _crop),
                     const SizedBox(width: 8),
                   ],
                   if (widget.onOptions != null) ...[
                     _tool(
-                      Icons.tune_rounded,
+                      KeeprIcons.tune,
                       'Quality, view once, hidden',
                       _options,
                     ),
                     const SizedBox(width: 8),
                   ],
-                  _tool(Icons.delete_rounded, 'Remove', _remove),
+                  _tool(KeeprIcons.delete, 'Remove', _remove),
                 ],
               ),
             ),
@@ -335,8 +336,8 @@ class _Thumbs extends StatelessWidget {
         ? _picture(f, fit: BoxFit.cover, width: 180)
         : Icon(
             _isVideo(f)
-                ? Icons.movie_rounded
-                : Icons.insert_drive_file_rounded,
+                ? KeeprIcons.movie
+                : KeeprIcons.insert_drive_file,
             color: Colors.white70,
             size: 22,
           );
@@ -344,7 +345,7 @@ class _Thumbs extends StatelessWidget {
 }
 
 const _broken = Center(
-  child: Icon(Icons.broken_image_rounded, color: Colors.white54, size: 48),
+  child: Icon(KeeprIcons.broken_image, color: Colors.white54, size: 48),
 );
 
 /// The picture itself, no larger in memory than it's shown.
@@ -560,7 +561,7 @@ class _VideoState extends State<_Video> {
               fixedSize: const Size(68, 68),
             ),
             icon: Icon(
-              v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              v.isPlaying ? KeeprIcons.pause : KeeprIcons.play_arrow,
               size: 38,
             ),
           ),
@@ -606,8 +607,8 @@ class _File extends StatelessWidget {
         children: [
           Icon(
             _isVideo(file)
-                ? Icons.movie_rounded
-                : Icons.insert_drive_file_rounded,
+                ? KeeprIcons.movie
+                : KeeprIcons.insert_drive_file,
             color: Colors.white70,
             size: 72,
           ),

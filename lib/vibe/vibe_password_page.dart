@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -112,13 +113,13 @@ class _VibePasswordPageState extends State<VibePasswordPage> {
               _field(
                 _old,
                 l10n.pleaseEnterYourCurrentPassword,
-                Icons.lock_rounded,
+                KeeprIcons.lock,
                 _oldError,
                 autofocus: true,
               ),
               const SizedBox(height: 12),
-              _field(_new1, l10n.newPassword, Icons.lock_reset_rounded, _new1Error),
-              _field(_new2, l10n.repeatPassword, Icons.repeat_rounded, _new2Error),
+              _field(_new1, l10n.newPassword, KeeprIcons.lock_reset, _new1Error),
+              _field(_new2, l10n.repeatPassword, KeeprIcons.repeat, _new2Error),
               const SizedBox(height: 12),
               FilledButton(
                 style: FilledButton.styleFrom(

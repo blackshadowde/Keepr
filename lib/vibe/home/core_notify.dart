@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_server.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
@@ -108,7 +109,7 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
             margin: EdgeInsets.zero,
             children: [
               VibeSettingsRow(
-                icon: Icons.restart_alt_rounded,
+                icon: KeeprIcons.restart_alt,
                 title: 'Back to the usual setting',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, true),
@@ -136,19 +137,19 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
     final off = master.any((r) => r.on);
     final what = [
       _row(
-        Icons.person_outline_rounded,
+        KeeprIcons.person_outline,
         'Direct chats',
         _of(['.m.rule.room_one_to_one', '.m.rule.encrypted_room_one_to_one']),
         off,
       ),
       _row(
-        Icons.group_rounded,
+        KeeprIcons.group,
         'Groups',
         _of(['.m.rule.message', '.m.rule.encrypted']),
         off,
       ),
       _row(
-        Icons.alternate_email_rounded,
+        KeeprIcons.alternate_email,
         'When you are mentioned',
         _of([
           '.m.rule.is_user_mention',
@@ -157,9 +158,9 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
         ]),
         off,
       ),
-      _row(Icons.call_rounded, 'Calls', _of(['.m.rule.call']), off),
+      _row(KeeprIcons.call, 'Calls', _of(['.m.rule.call']), off),
       _row(
-        Icons.mail_outline_rounded,
+        KeeprIcons.mail_outline,
         'Invites',
         _of(['.m.rule.invite_for_me']),
         off,
@@ -176,7 +177,7 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
           VibeCard(
             children: [
               VibeSwitchRow(
-                icon: Icons.notifications_none_rounded,
+                icon: KeeprIcons.notifications_none,
                 title: 'Notifications',
                 value: !off,
                 onChanged: _busy ? null : (v) => _set(master, !v),

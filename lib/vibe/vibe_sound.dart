@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/file_selector.dart';
@@ -127,12 +128,12 @@ class VibeSoundTile extends StatefulWidget {
 class _VibeSoundTileState extends State<VibeSoundTile> {
   @override
   Widget build(BuildContext context) => VibeSettingsRow(
-    icon: Icons.volume_up_rounded,
+    icon: KeeprIcons.volume_up,
     title: 'Sound',
     subtitle: VibeSound.label,
     trailing: IconButton(
       tooltip: 'Play',
-      icon: const Icon(Icons.play_arrow_rounded),
+      icon: const Icon(KeeprIcons.play_arrow),
       onPressed: VibeSound.test,
     ),
     onTap: () async {

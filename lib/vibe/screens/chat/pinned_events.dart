@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'dart:async';
 
@@ -44,7 +45,7 @@ class PinnedEvents extends StatelessWidget {
                 .map(
                   (event) => AdaptiveModalAction(
                     value: event?.eventId ?? '',
-                    icon: const Icon(Icons.push_pin_outlined),
+                    icon: const Icon(KeeprIcons.push_pin),
                     label:
                         event
                             ?.vibeBodyFallback(
@@ -94,7 +95,7 @@ class PinnedEvents extends StatelessWidget {
             splashRadius: 18,
             iconSize: 18,
             color: theme.colorScheme.primary,
-            icon: const Icon(Icons.push_pin_rounded),
+            icon: const Icon(KeeprIcons.push_pin),
             tooltip: L10n.of(context).unpin,
             onPressed: controller.room.canSendEvent(EventTypes.RoomPinnedEvents)
                 ? () => controller.unpinEvent(pinnedEventIds.last)

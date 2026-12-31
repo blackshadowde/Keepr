@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -126,7 +127,7 @@ class _CoreKeyFilePaneState extends State<CoreKeyFilePane> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Center(
-              child: VibeHeroIcon(Icons.description_rounded, size: 60),
+              child: VibeHeroIcon(KeeprIcons.description, size: 60),
             ),
             const SizedBox(height: 14),
             Text(

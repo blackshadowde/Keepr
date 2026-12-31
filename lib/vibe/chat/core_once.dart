@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_words.dart';
@@ -194,7 +195,7 @@ class _Once extends StatelessWidget {
               top: 8,
               child: IconButton(
                 tooltip: 'Close',
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const Icon(KeeprIcons.close, color: Colors.white),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),

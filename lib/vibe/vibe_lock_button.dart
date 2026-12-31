@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_tap_icon.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_trust.dart';
@@ -106,7 +107,7 @@ class _VibeLockButtonState extends State<VibeLockButton> {
                             color: color,
                             size: 18,
                           )
-                        : Icon(Icons.lock_open_rounded, size: 17, color: color),
+                        : Icon(KeeprIcons.lock_open, size: 17, color: color),
                   ),
                 ),
               ),

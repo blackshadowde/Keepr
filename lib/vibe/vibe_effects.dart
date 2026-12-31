@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_view_once.dart';
 import 'dart:math' as math;
@@ -411,19 +412,19 @@ class _SendOptionsSheet extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.schedule_send_rounded, color: t1),
+                    leading: Icon(KeeprIcons.schedule_send, color: t1),
                     title: Text('Send later', style: TextStyle(color: t1)),
-                    trailing: Icon(Icons.chevron_right_rounded, color: t2),
+                    trailing: Icon(KeeprIcons.chevron_right, color: t2),
                     onTap: () => Navigator.of(context).pop('later'),
                   ),
                   ListTile(
-                    leading: Icon(Icons.looks_one_rounded, color: t1),
+                    leading: Icon(KeeprIcons.looks_one, color: t1),
                     title: Text('View once', style: TextStyle(color: t1)),
                     subtitle: Text(
                       'Opens one time, then turns to dust',
                       style: TextStyle(color: t2, fontSize: 12.5),
                     ),
-                    trailing: Icon(Icons.chevron_right_rounded, color: t2),
+                    trailing: Icon(KeeprIcons.chevron_right, color: t2),
                     onTap: () => Navigator.of(context).pop('once'),
                   ),
                 ],

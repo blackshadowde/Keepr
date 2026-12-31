@@ -17,6 +17,7 @@ import 'package:matrix/src/models/timeline_chunk.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/vibe_message.dart';
@@ -45,6 +46,7 @@ void main() {
         ],
       ),
       ('MaterialIcons', [?Platform.environment['KEEPR_ICONS']]),
+      ('KeeprIcons', ['assets/fonts/KeeprIcons.ttf']),
     ]) {
       final loader = FontLoader(family);
       for (final f in files) {
@@ -187,7 +189,7 @@ void main() {
       });
     }
     expect(first, isNull);
-    expect(find.byIcon(Icons.download_rounded), findsWidgets);
+    expect(find.byIcon(KeeprIcons.download), findsWidgets);
     expect(find.textContaining('Same place, last year'), findsOneWidget);
     expect(find.textContaining('3 photos'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

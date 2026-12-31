@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/new_private_chat/qr_scanner_modal.dart';
 import 'package:vibe/utils/adaptive_bottom_sheet.dart';
@@ -195,7 +196,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                     fontWeight: FontWeight.normal,
                   ),
                   prefixIcon: searchResponse == null
-                      ? const Icon(Icons.search_rounded)
+                      ? const Icon(KeeprIcons.search)
                       : FutureBuilder(
                           future: searchResponse,
                           builder: (context, snapshot) {
@@ -211,13 +212,13 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 ),
                               );
                             }
-                            return const Icon(Icons.search_rounded);
+                            return const Icon(KeeprIcons.search);
                           },
                         ),
                   suffixIcon: controller.text.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.clear_rounded),
+                          icon: const Icon(KeeprIcons.clear),
                           onPressed: () {
                             controller.clear();
                             searchUsers();
@@ -263,7 +264,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                   theme.colorScheme.secondaryContainer,
                               foregroundColor:
                                   theme.colorScheme.onSecondaryContainer,
-                              child: Icon(Icons.adaptive.share_outlined),
+                              child: Icon(KeeprIcons.share),
                             ),
                             title: Text(L10n.of(context).shareInviteLink),
                             onTap: inviteAction,
@@ -274,7 +275,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                   theme.colorScheme.tertiaryContainer,
                               foregroundColor:
                                   theme.colorScheme.onTertiaryContainer,
-                              child: const Icon(Icons.group_add_rounded),
+                              child: const Icon(KeeprIcons.group_add),
                             ),
                             title: Text(L10n.of(context).createGroup),
                             onTap: () => context.go('/rooms/newgroup'),
@@ -287,7 +288,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 foregroundColor:
                                     theme.colorScheme.onPrimaryContainer,
                                 child: const Icon(
-                                  Icons.qr_code_scanner_rounded,
+                                  KeeprIcons.qr_code_scanner,
                                 ),
                               ),
                               title: Text(L10n.of(context).scanQrCode),
@@ -359,7 +360,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                                 const SizedBox(height: 12),
                                 OutlinedButton.icon(
                                   onPressed: searchUsers,
-                                  icon: const Icon(Icons.refresh_rounded),
+                                  icon: const Icon(KeeprIcons.refresh),
                                   label: Text(L10n.of(context).tryAgain),
                                 ),
                               ],
@@ -374,7 +375,7 @@ class _NewPrivateChatState extends State<NewPrivateChat> {
                             return Column(
                               mainAxisAlignment: .center,
                               children: [
-                                const Icon(Icons.search_rounded, size: 86),
+                                const Icon(KeeprIcons.search, size: 86),
                                 Padding(
                                   padding: const EdgeInsets.all(16.0),
                                   child: Text(

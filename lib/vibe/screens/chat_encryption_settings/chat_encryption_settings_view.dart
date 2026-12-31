@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -43,7 +44,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
         builder: (context, _) => Scaffold(
           appBar: AppBar(
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(KeeprIcons.arrow_back),
               onPressed: () => context.go('/rooms/${controller.roomId!}'),
             ),
             title: const Text(
@@ -136,7 +137,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                                   switchRow,
                                   for (final m in waiting)
                                     VibeSettingsRow(
-                                      icon: Icons.phonelink_lock_rounded,
+                                      icon: KeeprIcons.phonelink_lock,
                                       title: m.name,
                                       chevron: false,
                                       wrap: true,
@@ -187,7 +188,7 @@ class ChatEncryptionSettingsView extends StatelessWidget {
                         child: TextButton.icon(
                           onPressed: () =>
                               launchUrlString(AppConfig.encryptionTutorial),
-                          icon: const Icon(Icons.help_outline_rounded, size: 18),
+                          icon: const Icon(KeeprIcons.help_outline, size: 18),
                           label: const Text('How encryption works'),
                         ),
                       ),
@@ -224,19 +225,19 @@ class _Summary extends StatelessWidget {
     final String body;
     if (!room.encrypted) {
       color = _red;
-      icon = Icons.lock_open_rounded;
+      icon = KeeprIcons.lock_open;
       title = 'This chat isn\'t encrypted';
       body = 'The server can read these messages. Turn on encryption below.';
     } else if (allVerified) {
       color = _green;
-      icon = Icons.lock_rounded;
+      icon = KeeprIcons.lock;
       title = 'End-to-end encrypted and verified';
       body =
           'Only the people here can read these messages, and you\'ve '
           'confirmed it\'s really them.';
     } else {
       color = _amber;
-      icon = Icons.lock_rounded;
+      icon = KeeprIcons.lock;
       title = 'End-to-end encrypted';
       body =
           'Only the people here can read these messages — not even the '
@@ -326,7 +327,7 @@ class _VerifyCard extends StatelessWidget {
                           'it\'s really them',
               ),
               trailing: verified
-                  ? const Icon(Icons.verified_user_rounded, color: _green, size: 22)
+                  ? const Icon(KeeprIcons.verified_user, color: _green, size: 22)
                   : SizedBox(
                       height: 32,
                       child: FilledButton(
@@ -369,12 +370,12 @@ class _Person extends StatelessWidget {
     final unsure = VibeTrust.unsure(keys).length;
     final open = controller.uncollapsedUserId == user.id;
     final (String trust, Color trustColor, IconData trustIcon) = master == null
-        ? ('No keys yet', VibeSettingsStyle.text2(context), Icons.help_outline_rounded)
+        ? ('No keys yet', VibeSettingsStyle.text2(context), KeeprIcons.help_outline)
         : master.verified && unsure == 0
-        ? ('Verified', _green, Icons.verified_user_rounded)
+        ? ('Verified', _green, KeeprIcons.verified_user)
         : master.verified
-        ? ('$unsure not verified', _amber, Icons.gpp_maybe_rounded)
-        : ('Not verified', _amber, Icons.gpp_maybe_rounded);
+        ? ('$unsure not verified', _amber, KeeprIcons.gpp_maybe)
+        : ('Not verified', _amber, KeeprIcons.gpp_maybe);
     final me = user.id == room.client.userID;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,7 +416,7 @@ class _Person extends StatelessWidget {
                 turns: open ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
                 child: Icon(
-                  Icons.keyboard_arrow_down_rounded,
+                  KeeprIcons.keyboard_arrow_down,
                   color: VibeSettingsStyle.text2(context),
                 ),
               ),

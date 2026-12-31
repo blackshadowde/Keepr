@@ -5,6 +5,7 @@
 
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -233,7 +234,7 @@ class _NewGroupState extends State<NewGroup> {
               child: CircleAvatar(
                 radius: Avatar.defaultSize,
                 child: avatar == null
-                    ? const Icon(Icons.add_a_photo_rounded)
+                    ? const Icon(KeeprIcons.add_a_photo)
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(90),
                         child: Image.memory(
@@ -254,7 +255,7 @@ class _NewGroupState extends State<NewGroup> {
                 autocorrect: false,
                 readOnly: loading,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.people_rounded),
+                  prefixIcon: const Icon(KeeprIcons.people),
                   labelText: createGroupType == CreateGroupType.space
                       ? L10n.of(context).spaceName
                       : L10n.of(context).groupName,
@@ -264,7 +265,7 @@ class _NewGroupState extends State<NewGroup> {
             const SizedBox(height: 16),
             SwitchListTile.adaptive(
               contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-              secondary: const Icon(Icons.public_rounded),
+              secondary: const Icon(KeeprIcons.public),
               title: Text(
                 createGroupType == CreateGroupType.space
                     ? L10n.of(context).spaceIsPublic
@@ -281,7 +282,7 @@ class _NewGroupState extends State<NewGroup> {
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 32,
                       ),
-                      secondary: const Icon(Icons.search_rounded),
+                      secondary: const Icon(KeeprIcons.search),
                       title: Text(L10n.of(context).groupCanBeFoundViaSearch),
                       value: groupCanBeFound,
                       onChanged: loading
@@ -300,7 +301,7 @@ class _NewGroupState extends State<NewGroup> {
                         horizontal: 32,
                       ),
                       secondary: Icon(
-                        Icons.lock_rounded,
+                        KeeprIcons.lock,
                         color: theme.colorScheme.onSurface,
                       ),
                       title: Text(
@@ -321,7 +322,7 @@ class _NewGroupState extends State<NewGroup> {
                       ),
                       trailing: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Icon(Icons.info_rounded),
+                        child: Icon(KeeprIcons.info),
                       ),
                       subtitle: Text(L10n.of(context).newSpaceDescription),
                     )
@@ -352,7 +353,7 @@ class _NewGroupState extends State<NewGroup> {
                   ? const SizedBox.shrink()
                   : ListTile(
                       leading: Icon(
-                        Icons.warning_rounded,
+                        KeeprIcons.warning,
                         color: theme.colorScheme.error,
                       ),
                       title: Text(

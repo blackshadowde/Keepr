@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/core/core_phone.dart';
@@ -133,7 +134,7 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
                               height: 64,
                               color: cs.primary,
                               child: Icon(
-                                Icons.chat_bubble_rounded,
+                                KeeprIcons.chat_bubble,
                                 size: 32,
                                 color: cs.onPrimary,
                               ),
@@ -228,12 +229,12 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
               title: 'Updates',
               rows: [
                 VibeSettingsRow(
-                  icon: Icons.system_update_rounded,
+                  icon: KeeprIcons.system_update,
                   title: 'Get updates in SideStore',
                   onTap: () => _openStore('sidestore'),
                 ),
                 VibeSettingsRow(
-                  icon: Icons.system_update_rounded,
+                  icon: KeeprIcons.system_update,
                   title: 'Get updates in AltStore',
                   onTap: () => _openStore('altstore'),
                 ),
@@ -243,12 +244,12 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
             title: 'Keepr',
             rows: [
               VibeSettingsRow(
-                icon: Icons.auto_awesome_rounded,
+                icon: KeeprIcons.auto_awesome,
                 title: "What's new",
                 onTap: () => VibeTour.open(context),
               ),
               VibeSettingsRow(
-                icon: Icons.verified_user_rounded,
+                icon: KeeprIcons.verified_user,
                 title: 'How Keepr keeps you safe',
                 onTap: () => showVibeDialog<void>(
                   context: context,
@@ -264,22 +265,22 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
             title: 'Project',
             rows: [
               VibeSettingsRow(
-                icon: Icons.language_rounded,
+                icon: KeeprIcons.language,
                 title: 'Website',
                 onTap: () => web('https://get-keepr.github.io'),
               ),
               VibeSettingsRow(
-                icon: Icons.code_rounded,
+                icon: KeeprIcons.code,
                 title: 'Source code',
                 onTap: () => web(VibeAppInfo.githubUrl),
               ),
               VibeSettingsRow(
-                icon: Icons.favorite_rounded,
+                icon: KeeprIcons.favorite,
                 title: 'Credits',
                 onTap: () => VibeCreditsSheet.show(context),
               ),
               VibeSettingsRow(
-                icon: Icons.description_rounded,
+                icon: KeeprIcons.description,
                 title: 'Open-source licences',
                 onTap: () => showLicensePage(
                   context: context,
@@ -298,7 +299,7 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 VibeSwitchRow(
-                  icon: Icons.speed_rounded,
+                  icon: KeeprIcons.speed,
                   title: 'Frame timing graph',
                   subtitle:
                       'How long each frame takes, at the top of every '
@@ -310,7 +311,7 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
                   },
                 ),
                 VibeSwitchRow(
-                  icon: Icons.touch_app_rounded,
+                  icon: KeeprIcons.touch_app,
                   title: 'Smooth touch',
                   subtitle:
                       "Evens out your finger's path to the screen's frames. "
@@ -324,7 +325,7 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
                 ),
                 if (CorePhone.able)
                   VibeSettingsRow(
-                    icon: Icons.bolt_rounded,
+                    icon: KeeprIcons.bolt,
                     title: 'Try the new engine',
                     onTap: () => VibeCoreTrialPage.open(context),
                   ),

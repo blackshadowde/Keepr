@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_status.dart';
 import 'package:vibe/vibe/home/core_confirm_pane.dart';
@@ -108,7 +109,7 @@ class CoreStatusLine extends StatelessWidget {
       spacing: 5,
       children: [
         Icon(
-          Icons.headphones_rounded,
+          KeeprIcons.headphones,
           size: (style.fontSize ?? 14) + 2,
           color: Theme.of(context).colorScheme.primary,
         ),
@@ -240,10 +241,10 @@ class _PersonState extends State<_Person> {
         clipBehavior: Clip.antiAlias,
         child: VibeSettingsRow(
           icon: sure
-              ? Icons.verified_user_rounded
+              ? KeeprIcons.verified_user
               : t.changed || t.unsure > 0
-              ? Icons.gpp_maybe_rounded
-              : Icons.shield_rounded,
+              ? KeeprIcons.gpp_maybe
+              : KeeprIcons.shield,
           title: sure
               ? 'Confirmed'
               : t.changed
@@ -355,7 +356,7 @@ class _PersonState extends State<_Person> {
               IconButton.filledTonal(
                 tooltip: 'Back',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const Icon(KeeprIcons.arrow_back),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -436,7 +437,7 @@ class _PersonState extends State<_Person> {
                 spacing: 6,
                 children: [
                   _Half(
-                    icon: Icons.chat_bubble_rounded,
+                    icon: KeeprIcons.chat_bubble,
                     label: 'Message',
                     color: cs.primary,
                     ink: cs.onPrimary,
@@ -444,8 +445,8 @@ class _PersonState extends State<_Person> {
                   ),
                   _Half(
                     icon: _blocked
-                        ? Icons.do_not_disturb_off_rounded
-                        : Icons.block_rounded,
+                        ? KeeprIcons.do_not_disturb_off
+                        : KeeprIcons.block,
                     label: _blocked ? 'Unblock' : 'Block',
                     color: _blocked
                         ? cs.surfaceContainerHighest

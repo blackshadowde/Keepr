@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_mute.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -112,7 +113,7 @@ class ChatAppBarTitle extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: Icon(
-                          Icons.verified_rounded,
+                          KeeprIcons.verified,
                           size: 17,
                           color: Theme.of(context).colorScheme.primary,
                         ),
@@ -146,8 +147,8 @@ class ChatAppBarTitle extends StatelessWidget {
                         children: [
                           Icon(
                             room.encrypted
-                                ? Icons.lock_outline_rounded
-                                : Icons.lock_open_rounded,
+                                ? KeeprIcons.lock_outline
+                                : KeeprIcons.lock_open,
                             size: 12,
                             color: room.encrypted ? cs.primary : cs.error,
                           ),
@@ -381,7 +382,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                         ? [
                             if (calls)
                               round(
-                                Icons.videocam_rounded,
+                                KeeprIcons.videocam,
                                 'Video call',
                                 () => VibeCall.startFrom(
                                   context,
@@ -394,7 +395,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                         : [
                             if (calls)
                               round(
-                                Icons.call_rounded,
+                                KeeprIcons.call,
                                 'Call',
                                 () => VibeCall.startFrom(
                                   context,
@@ -402,7 +403,7 @@ class _ChatTitlePillState extends State<ChatTitlePill> {
                                   video: false,
                                 ),
                               ),
-                            round(Icons.more_horiz_rounded, 'More', _toggle),
+                            round(KeeprIcons.more_horiz, 'More', _toggle),
                           ],
                   ),
                 ),

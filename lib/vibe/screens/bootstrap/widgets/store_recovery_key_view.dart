@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:vibe/utils/vibe_share.dart';
@@ -59,7 +60,7 @@ class _StoreRecoveryKeyViewState extends State<StoreRecoveryKeyView> {
                 color: cs.primaryContainer,
               ),
               child: Icon(
-                Icons.key_rounded,
+                KeeprIcons.key,
                 size: 38,
                 color: cs.onPrimaryContainer,
               ),
@@ -118,7 +119,7 @@ class _StoreRecoveryKeyViewState extends State<StoreRecoveryKeyView> {
               child: FilledButton.icon(
                 style: tonal,
                 onPressed: () => VibeShare.share(key, context, copyOnly: true),
-                icon: const Icon(Icons.copy_rounded, size: 20),
+                icon: const Icon(KeeprIcons.copy, size: 20),
                 label: Text(L10n.of(context).copy),
               ),
             ),
@@ -129,8 +130,8 @@ class _StoreRecoveryKeyViewState extends State<StoreRecoveryKeyView> {
                     viewModel.toggleRecoveryKeyDownloaded(true, context),
                 icon: Icon(
                   viewModel.value.recoveryKeyDownloaded
-                      ? Icons.check_rounded
-                      : Icons.save_alt_rounded,
+                      ? KeeprIcons.check
+                      : KeeprIcons.save_alt,
                   size: 20,
                 ),
                 label: const Text('Save to files'),

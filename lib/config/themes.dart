@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
@@ -107,6 +108,10 @@ abstract class VibeThemes {
           borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
         ),
         contentPadding: const EdgeInsets.all(12),
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(KeeprIcons.arrow_back),
+        closeButtonIconBuilder: (_) => const Icon(KeeprIcons.close),
       ),
       chipTheme: ChipThemeData(
         showCheckmark: false,

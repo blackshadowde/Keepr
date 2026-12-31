@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:convert';
@@ -349,7 +350,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
             ),
             if (part > 0)
               ListTile(
-                leading: const Icon(Icons.warning_amber_rounded),
+                leading: const Icon(KeeprIcons.warning_amber),
                 title: Text(
                   part == 1
                       ? '1 chat isn\'t whole'
@@ -361,13 +362,13 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                 ),
               ),
             ListTile(
-              leading: const Icon(Icons.phone_android_rounded),
+              leading: const Icon(KeeprIcons.phone_android),
               title: const Text('Save on this phone'),
               subtitle: const Text('Downloads/Keepr backups'),
               onTap: () => Navigator.of(ctx).pop('phone'),
             ),
             ListTile(
-              leading: const Icon(Icons.cloud_upload_rounded),
+              leading: const Icon(KeeprIcons.cloud_upload),
               title: const Text('Google Drive or another app'),
               onTap: () => Navigator.of(ctx).pop('share'),
             ),
@@ -491,7 +492,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
             children: [
               ListTile(title: Text('Chat backup', style: header)),
               ListTile(
-                leading: const Icon(Icons.backup_rounded),
+                leading: const Icon(KeeprIcons.backup),
                 title: const Text('Back up now'),
                 subtitle: const Text(
                   'Every chat\'s messages in one file, locked with a password',
@@ -499,7 +500,7 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                 onTap: _backupNow,
               ),
               ListTile(
-                leading: const Icon(Icons.folder_open_rounded),
+                leading: const Icon(KeeprIcons.folder_open),
                 title: const Text('Open a backup'),
                 subtitle: const Text(
                   'Read old chats from a backup file, even if the server deleted them',
@@ -513,27 +514,27 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
               children: [
                 ListTile(title: Text('Automatic backup', style: header)),
                 ListTile(
-                  leading: const Icon(Icons.update_rounded),
+                  leading: const Icon(KeeprIcons.update),
                   title: const Text('Back up automatically'),
                   subtitle: Text(switch (auto) {
                     'daily' => 'Every day · keeps the last 3',
                     'weekly' => 'Every week · keeps the last 3',
                     _ => 'Off',
                   }),
-                  trailing: const Icon(Icons.chevron_right_outlined),
+                  trailing: const Icon(KeeprIcons.chevron_right),
                   onTap: _pickAuto,
                 ),
                 ListTile(
-                  leading: const Icon(Icons.add_to_drive_rounded),
+                  leading: const Icon(KeeprIcons.add_to_drive),
                   title: const Text('Back up to Google Drive'),
                   subtitle: Text(
                     _cloud ?? 'Off · automatic backups stay on this phone',
                   ),
                   trailing: _cloud == null
-                      ? const Icon(Icons.chevron_right_outlined)
+                      ? const Icon(KeeprIcons.chevron_right)
                       : IconButton(
                           tooltip: 'Stop',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(KeeprIcons.close),
                           onPressed: () async {
                             await AppSettings.vibeBackupCloudUri.setItem('');
                             if (mounted) setState(() => _cloud = null);
@@ -543,13 +544,13 @@ class _VibeBackupPageState extends State<VibeBackupPage> {
                 ),
                 if (auto != 'off')
                   ListTile(
-                    leading: const Icon(Icons.password_rounded),
+                    leading: const Icon(KeeprIcons.password),
                     title: const Text('Change backup password'),
                     onTap: _changePassword,
                   ),
                 if (auto != 'off' && result.isNotEmpty)
                   ListTile(
-                    leading: const Icon(Icons.info_rounded),
+                    leading: const Icon(KeeprIcons.info),
                     title: Text(result),
                   ),
               ],
@@ -713,10 +714,10 @@ class VibeBackupViewer extends StatelessWidget {
           final r = rooms[i];
           final msgs = (r['m'] as List? ?? const []).whereType<Map>().toList();
           return ListTile(
-            leading: Icon(r['dm'] == true ? Icons.person_rounded : Icons.group_rounded),
+            leading: Icon(r['dm'] == true ? KeeprIcons.person : KeeprIcons.group),
             title: Text('${r['name'] ?? 'Chat'}'),
             subtitle: Text('${msgs.length} messages'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(KeeprIcons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => _BackupChat(

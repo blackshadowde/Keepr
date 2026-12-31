@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:collection/collection.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -533,7 +534,7 @@ class HtmlMessage extends StatelessWidget {
                   children: [
                     WidgetSpan(
                       child: Icon(
-                        obscure ? Icons.arrow_right_rounded : Icons.arrow_drop_down_rounded,
+                        obscure ? KeeprIcons.arrow_right : KeeprIcons.arrow_drop_down,
                         size: fontSize * 1.2,
                         color: textColor,
                       ),
@@ -714,7 +715,7 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
           child: TextButton.icon(
             onPressed: () => setState(() => _expanded = !_expanded),
             style: TextButton.styleFrom(foregroundColor: widget.linkColor),
-            icon: Icon(_expanded ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded),
+            icon: Icon(_expanded ? KeeprIcons.arrow_drop_up : KeeprIcons.arrow_drop_down),
             label: Text(_expanded ? l10n.showLess : l10n.showMore),
           ),
         ),

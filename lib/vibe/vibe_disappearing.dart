@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:async';
 
@@ -117,8 +118,8 @@ abstract class VibeDisappearing {
                 children: [
                   Icon(
                     o.$1 == current
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? KeeprIcons.radio_button_checked
+                        : KeeprIcons.radio_button_unchecked,
                     size: 20,
                   ),
                   const SizedBox(width: 12),

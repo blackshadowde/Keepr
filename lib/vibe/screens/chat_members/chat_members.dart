@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/widgets/matrix.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
@@ -148,7 +149,7 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
           if (room.canInvite)
             IconButton(
               onPressed: () => context.go('/rooms/${room.id}/invite'),
-              icon: const Icon(Icons.person_add_rounded),
+              icon: const Icon(KeeprIcons.person_add),
             ),
         ],
       ),
@@ -162,12 +163,12 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
                   child: Column(
                     mainAxisSize: .min,
                     children: [
-                      const Icon(Icons.error_outline_rounded),
+                      const Icon(KeeprIcons.error_outline),
                       Text(error.toLocalizedString(context)),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: refreshMembers,
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const Icon(KeeprIcons.refresh),
                         label: Text(L10n.of(context).tryAgain),
                       ),
                     ],
@@ -217,7 +218,7 @@ class _ChatMembersPageState extends State<ChatMembersPage> {
                                 color: theme.colorScheme.onPrimaryContainer,
                                 fontWeight: FontWeight.normal,
                               ),
-                              prefixIcon: const Icon(Icons.search_rounded),
+                              prefixIcon: const Icon(KeeprIcons.search),
                               hintText: L10n.of(context).search,
                             ),
                           ),

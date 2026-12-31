@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_emoji_files.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:http/http.dart' as http;
@@ -648,6 +649,7 @@ void main() {
         );
     final icons = Platform.environment['KEEPR_ICONS'];
     if (icons != null) await font('MaterialIcons', icons);
+    await font('KeeprIcons', 'assets/fonts/KeeprIcons.ttf');
     // something to see where a photo is
     final r = ui.PictureRecorder();
     ui.Canvas(r).drawRect(
@@ -1172,7 +1174,7 @@ void main() {
       kind: CoreKind.text,
       text: 'Voice call · join: https://call.element.io/room/#/a?password=b',
     ));
-    expect((s.icon, s.text), (Icons.call_rounded, 'Voice call'));
+    expect((s.icon, s.text), (KeeprIcons.call, 'Voice call'));
     expect(
       coreShow((kind: CoreKind.text, text: 'Video call ended')).text,
       'Video call ended',
@@ -1433,7 +1435,7 @@ void main() {
     await shot(tester, 'l1-low');
     // theirs waits, yours is there
     expect(find.byType(VibeLoadButton), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.download_rounded));
+    await tester.tap(find.byIcon(KeeprIcons.download));
     await settle(tester);
     expect(find.byType(VibeLoadButton), findsNothing);
     await AppSettings.vibeLowData.setItem(false);
@@ -1920,7 +1922,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Tomorrow');
     await settle(tester);
-    await tester.longPress(find.byIcon(Icons.send_rounded));
+    await tester.longPress(find.byIcon(KeeprIcons.send));
     await settle(tester);
     await shot(tester, 'e-options');
     expect(find.text('Send with effect'), findsOneWidget);
@@ -1977,7 +1979,7 @@ void main() {
     // asked something: it answers here and nothing is sent
     await tester.enterText(find.byType(TextField), '@bujji what can you do');
     await settle(tester);
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byIcon(KeeprIcons.send));
     await settle(tester);
     await settle(tester);
     expect(a.chat.done.where((d) => d.startsWith('send')), isEmpty);

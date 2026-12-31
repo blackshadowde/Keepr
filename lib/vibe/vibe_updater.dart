@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_whats_new.dart';
 import 'dart:async';
@@ -468,7 +469,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             FilledButton.icon(
               style: buttonStyle,
               onPressed: _start,
-              icon: const Icon(Icons.system_update_alt_rounded),
+              icon: const Icon(KeeprIcons.system_update_alt),
               label: const Text(
                 'Update now',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -596,7 +597,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                       color: blurple.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.rocket_launch_rounded, color: blurple),
+                    child: Icon(KeeprIcons.rocket_launch, color: blurple),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/vibe/screens/chat/events/file_send_status_indicator.dart';
 import 'package:vibe/utils/file_description.dart';
@@ -63,7 +64,7 @@ class MessageDownloadContent extends StatelessWidget {
                     CircleAvatar(
                       backgroundColor: textColor.withAlpha(32),
                       child: Icon(
-                        Icons.file_download_rounded,
+                        KeeprIcons.file_download,
                         color: textColor,
                       ),
                     ),

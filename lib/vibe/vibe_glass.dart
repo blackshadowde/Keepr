@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/services.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -856,7 +857,7 @@ class VibeGlassSettings extends StatelessWidget {
                 child: path == null
                     ? ColoredBox(
                         color: theme.colorScheme.surfaceContainerHighest,
-                        child: const Icon(Icons.wallpaper_rounded),
+                        child: const Icon(KeeprIcons.wallpaper),
                       )
                     : Image.file(File(path), fit: BoxFit.cover),
               ),
@@ -871,7 +872,7 @@ class VibeGlassSettings extends StatelessWidget {
                 ? null
                 : IconButton(
                     tooltip: 'Remove',
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(KeeprIcons.close),
                     onPressed: () => VibeGlass.remove(),
                   ),
             onTap: () => _pick(context),
@@ -948,7 +949,7 @@ class VibeGlassSettings extends StatelessWidget {
                     ),
                   ),
                 ActionChip(
-                  avatar: const Icon(Icons.add_rounded, size: 18),
+                  avatar: const Icon(KeeprIcons.add, size: 18),
                   label: const Text('Import a HyDE theme'),
                   onPressed: () => VibeHydeImport.open(context),
                 ),
@@ -976,13 +977,13 @@ abstract class VibeGlassChat {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.wallpaper_rounded),
+              leading: const Icon(KeeprIcons.wallpaper),
               title: const Text('Choose a picture for this chat'),
               onTap: () => Navigator.of(c).pop('pick'),
             ),
             if (has)
               ListTile(
-                leading: const Icon(Icons.layers_clear_rounded),
+                leading: const Icon(KeeprIcons.layers_clear),
                 title: const Text('Use the app wallpaper'),
                 onTap: () => Navigator.of(c).pop('remove'),
               ),
@@ -1064,7 +1065,7 @@ class _HydeGalleryState extends State<_HydeGallery> {
                     onPressed: () => setState(
                       () => _walls = VibeGlass.hydeWalls(widget.palette),
                     ),
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(KeeprIcons.refresh),
                     label: const Text('Couldn\'t load the wallpapers. Retry'),
                   ),
                 );
@@ -1101,7 +1102,7 @@ class _HydeGalleryState extends State<_HydeGallery> {
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: theme.colorScheme.surfaceContainerHighest,
-                              child: const Icon(Icons.image_rounded),
+                              child: const Icon(KeeprIcons.image),
                             ),
                           ),
                         ),

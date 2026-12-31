@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/buddy/bujji_home.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
@@ -788,7 +789,7 @@ Row(
                 BujjiSpot(
                   id: 'tour.profile',
                   child: round(
-                    Icons.more_horiz_rounded,
+                    KeeprIcons.more_horiz,
                     'Your profile',
                     VibeLight.card(context, cs.surfaceContainerHigh),
                     cs.onSurface,
@@ -797,7 +798,7 @@ Row(
                 ),
                 const Spacer(),
                 round(
-                  Icons.search_rounded,
+                  KeeprIcons.search,
                   'Search',
                   VibeLight.card(context, cs.surfaceContainerHigh),
                   cs.onSurface,
@@ -805,7 +806,7 @@ Row(
                 ),
                 const SizedBox(width: 10),
                 round(
-                  Icons.add_rounded,
+                  KeeprIcons.add,
                   'New chat',
                   cs.primary,
                   cs.onPrimary,
@@ -964,7 +965,7 @@ class _Filters extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 40,
                   child: Icon(
-                    Icons.tune_rounded,
+                    KeeprIcons.tune,
                     size: 19,
                     color: cs.onSurfaceVariant,
                   ),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_status.dart';
@@ -73,8 +74,8 @@ class _VibePrivacyTilesState extends State<VibePrivacyTiles> {
                 children: [
                   Icon(
                     AppSettings.vibeStatusAudience.value == o.$1
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? KeeprIcons.radio_button_checked
+                        : KeeprIcons.radio_button_unchecked,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -177,7 +178,7 @@ class _VibePrivacyTilesState extends State<VibePrivacyTiles> {
             '${VibePrivacy.audienceLabel()}. People who can\'t see it see '
             'no status and not your time.',
           ),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(KeeprIcons.chevron_right),
           onTap: _pickAudience,
         ),
       ],

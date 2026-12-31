@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_room.dart';
@@ -52,14 +53,14 @@ Future<void> showCoreMessagePane(
                 children: [
                   if (m.send == CoreSend.failed)
                     VibeSettingsRow(
-                      icon: Icons.refresh_rounded,
+                      icon: KeeprIcons.refresh,
                       title: 'Try again',
                       chevron: false,
                       onTap: () => done('again'),
                     ),
                   if (m.send != CoreSend.sent)
                     VibeSettingsRow(
-                      icon: Icons.delete_rounded,
+                      icon: KeeprIcons.delete,
                       title: "Don't send",
                       color: const Color(0xFFDA373C),
                       chevron: false,
@@ -67,14 +68,14 @@ Future<void> showCoreMessagePane(
                     ),
                   if (m.mine && m.poll != null && !m.poll!.ended && whole)
                     VibeSettingsRow(
-                      icon: Icons.flag_rounded,
+                      icon: KeeprIcons.flag,
                       title: 'End poll',
                       chevron: false,
                       onTap: () => done('end'),
                     ),
                   if (whole && words.isNotEmpty && kind != CoreKind.locked)
                     VibeSettingsRow(
-                      icon: Icons.content_copy_rounded,
+                      icon: KeeprIcons.content_copy,
                       title: 'Copy',
                       chevron: false,
                       onTap: () => done('copy'),
@@ -90,13 +91,13 @@ Future<void> showCoreMessagePane(
                     ),
                   if (media != null && kind != CoreKind.sticker) ...[
                     VibeSettingsRow(
-                      icon: Icons.download_rounded,
+                      icon: KeeprIcons.download,
                       title: gallery ? 'Save to gallery' : 'Save',
                       chevron: false,
                       onTap: () => done('save'),
                     ),
                     VibeSettingsRow(
-                      icon: Icons.share_rounded,
+                      icon: KeeprIcons.share,
                       title: 'Share',
                       chevron: false,
                       onTap: () => done('share'),
@@ -105,35 +106,35 @@ Future<void> showCoreMessagePane(
                   if (whole)
                     VibeSettingsRow(
                       icon: starred
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                          ? KeeprIcons.star
+                          : KeeprIcons.star_outline,
                       title: starred ? 'Unstar' : 'Star',
                       chevron: false,
                       onTap: () => done('star'),
                     ),
                   if (m.id != null)
                     VibeSettingsRow(
-                      icon: Icons.visibility_off_rounded,
+                      icon: KeeprIcons.visibility_off,
                       title: 'Hide on this device',
                       chevron: false,
                       onTap: () => done('hide'),
                     ),
                   if (m.sealed != null)
                     VibeSettingsRow(
-                      icon: Icons.shield_rounded,
+                      icon: KeeprIcons.shield,
                       title: 'Quantum-safe (beta)',
                       value: m.sealed! ? 'Yes' : 'Not opened',
                       chevron: false,
                     ),
                   if (seen != null && seen.isNotEmpty)
                     VibeSettingsRow(
-                      icon: Icons.visibility_rounded,
+                      icon: KeeprIcons.visibility,
                       title: 'Seen by',
                       value: '${seen.length}',
                       onTap: () => done('seen'),
                     ),
                   VibeSettingsRow(
-                    icon: Icons.schedule_rounded,
+                    icon: KeeprIcons.schedule,
                     title: m.mine ? 'Sent' : 'From ${coreWho(m)}',
                     value: DateFormat('d MMM y, HH:mm').format(m.time),
                     chevron: false,

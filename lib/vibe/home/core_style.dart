@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
@@ -139,7 +140,7 @@ Future<String?> corePick(
               chevron: false,
               trailing: e.key == now
                   ? Icon(
-                      Icons.check_rounded,
+                      KeeprIcons.check,
                       color: Theme.of(ctx).colorScheme.primary,
                     )
                   : null,
@@ -217,7 +218,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
           children: [
             if (dark)
               VibeSwitchRow(
-                icon: Icons.circle_rounded,
+                icon: KeeprIcons.circle,
                 title: 'Pure black',
                 value: tc.pureBlack,
                 onChanged: (v) {
@@ -230,7 +231,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
                 },
               ),
             VibeSettingsRow(
-              icon: Icons.palette_rounded,
+              icon: KeeprIcons.palette,
               title: 'Your own theme',
               onTap: () => VibeThemeEditor.open(context),
             ),
@@ -244,7 +245,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.group_rounded,
+              icon: KeeprIcons.group,
               title: 'Their messages',
               value: _theirs[AppSettings.vibeTheirColour.value],
               onTap: _their,
@@ -252,7 +253,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
             ListenableBuilder(
               listenable: Listenable.merge([_wall, VibeWallpaper.version]),
               builder: (context, _) => VibeSettingsRow(
-                icon: Icons.image_rounded,
+                icon: KeeprIcons.image,
                 title: 'Chat wallpaper',
                 value: VibeWallpaper.label(_wall.config),
                 onTap: () => VibeWallpaperPage.open(context, host: _wall),
@@ -260,7 +261,7 @@ class _CoreStylePageState extends State<CoreStylePage> {
             ),
             if (VibeFont.supported)
               VibeSettingsRow(
-                icon: Icons.font_download_rounded,
+                icon: KeeprIcons.font_download,
                 title: 'Font',
                 value: VibeFont.picked?.name ?? 'Default',
                 onTap: () async {
@@ -305,27 +306,27 @@ class _CoreStylePageState extends State<CoreStylePage> {
         VibeCard(
           children: [
             on(
-              Icons.vertical_align_bottom_rounded,
+              KeeprIcons.vertical_align_bottom,
               'Keep the chat you leave docked',
               AppSettings.vibeChatDock,
             ),
             on(
-              Icons.animation_rounded,
+              KeeprIcons.animation,
               'Start-up animation',
               AppSettings.vibeBootIntro,
             ),
             on(
-              Icons.vibration_rounded,
+              KeeprIcons.vibration,
               'Haptic feedback',
               AppSettings.vibeHaptics,
             ),
             VibeSettingsRow(
-              icon: Icons.more_horiz_rounded,
+              icon: KeeprIcons.more_horiz,
               title: 'Typing indicator',
               onTap: () => CoreTypingStyle.open(context, widget.account),
             ),
             VibeSettingsRow(
-              icon: Icons.pets_rounded,
+              icon: KeeprIcons.pets,
               title: 'Typing buddy',
               onTap: () => VibeBuddyPage.open(context),
             ),
@@ -387,50 +388,50 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
         VibeCard(
           children: [
             on(
-              Icons.data_saver_on_rounded,
+              KeeprIcons.data_saver_on,
               'Low data mode',
               AppSettings.vibeLowData,
             ),
             on(
-              Icons.gif_box_rounded,
+              KeeprIcons.gif_box,
               'Play GIFs by themselves',
               AppSettings.autoplayImages,
             ),
             if (PlatformInfos.isMobile)
               on(
-                Icons.call_rounded,
+                KeeprIcons.call,
                 'Calls through your server (beta)',
                 AppSettings.vibeNativeCalls,
               ),
             if (PlatformInfos.isMobile)
               on(
-                Icons.photo_library_rounded,
+                KeeprIcons.photo_library,
                 'Save media to gallery',
                 AppSettings.vibeSaveMedia,
                 ask: VibeMediaSaver.requestPermission,
               ),
             on(
-              Icons.delete_outline_rounded,
+              KeeprIcons.delete_outline,
               'Hide deleted messages',
               AppSettings.hideRedactedEvents,
             ),
             on(
-              Icons.keyboard_return_rounded,
+              KeeprIcons.keyboard_return,
               'Send with Enter',
               AppSettings.sendOnEnter,
             ),
             on(
-              Icons.auto_awesome_rounded,
+              KeeprIcons.auto_awesome,
               'Text stickers while typing',
               AppSettings.vibeTextStickers,
             ),
             on(
-              Icons.bubble_chart_rounded,
+              KeeprIcons.bubble_chart,
               'Status bubble in chats',
               AppSettings.vibeStatusBubble,
             ),
             on(
-              Icons.more_horiz_rounded,
+              KeeprIcons.more_horiz,
               'Show when you type',
               AppSettings.sendTypingNotifications,
             ),
@@ -440,13 +441,13 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
         VibeCard(
           children: [
             on(
-              Icons.touch_app_rounded,
+              KeeprIcons.touch_app,
               'Double tap',
               AppSettings.doubleTapToReact,
             ),
             if (twice)
               VibeSettingsRow(
-                icon: Icons.bolt_rounded,
+                icon: KeeprIcons.bolt,
                 title: 'What it does',
                 value: _twice[does] ?? _twice['react'],
                 onTap: () async {
@@ -458,7 +459,7 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
               ),
             if (twice && does == 'react')
               VibeSettingsRow(
-                icon: Icons.add_reaction_rounded,
+                icon: KeeprIcons.add_reaction,
                 title: 'Reaction',
                 trailing: Text(
                   AppSettings.doubleTapReaction.value,

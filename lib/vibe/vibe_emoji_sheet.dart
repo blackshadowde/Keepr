@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
@@ -98,7 +99,7 @@ class _SheetState extends State<_Sheet> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 22, color: t2),
+          Icon(KeeprIcons.search, size: 22, color: t2),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -124,7 +125,7 @@ class _SheetState extends State<_Sheet> {
               },
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Icon(Icons.close_rounded, size: 20, color: t2),
+                child: Icon(KeeprIcons.close, size: 20, color: t2),
               ),
             ),
         ],

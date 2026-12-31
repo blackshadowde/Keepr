@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -27,11 +28,11 @@ import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_starred.dart';
 
 enum CoreShared {
-  media(Icons.photo_library_rounded, 'Media', 'No photos or videos yet'),
-  files(Icons.description_rounded, 'Files', 'No files yet'),
-  links(Icons.link_rounded, 'Links', 'No links yet'),
-  voice(Icons.mic_rounded, 'Voice messages', 'No voice messages yet'),
-  starred(Icons.star_rounded, 'Starred', 'No starred messages yet');
+  media(KeeprIcons.photo_library, 'Media', 'No photos or videos yet'),
+  files(KeeprIcons.description, 'Files', 'No files yet'),
+  links(KeeprIcons.link, 'Links', 'No links yet'),
+  voice(KeeprIcons.mic, 'Voice messages', 'No voice messages yet'),
+  starred(KeeprIcons.star, 'Starred', 'No starred messages yet');
 
   final IconData icon;
   final String title;
@@ -367,7 +368,7 @@ class _CoreSharedListState extends State<CoreSharedList> {
                   if (video)
                     const Center(
                       child: Icon(
-                        Icons.play_circle_fill_rounded,
+                        KeeprIcons.play_circle_fill,
                         color: Colors.white,
                         size: 34,
                       ),
@@ -393,7 +394,7 @@ class _CoreSharedListState extends State<CoreSharedList> {
         return GestureDetector(
           onLongPress: () => _jump(m.id),
           child: VibeSettingsRow(
-            icon: Icons.link_rounded,
+            icon: KeeprIcons.link,
             // the whole address: where it really goes
             title: url,
             subtitle: _about(m),
@@ -440,7 +441,7 @@ class _CoreSharedListState extends State<CoreSharedList> {
     final s = _stars[id];
     return VibeSettingsRow(
       key: ValueKey(id),
-      icon: Icons.star_rounded,
+      icon: KeeprIcons.star,
       title: s?.words.replaceAll('\n', ' ') ??
           (_stars.containsKey(id) ? 'Message not available' : '…'),
       subtitle: s == null
@@ -449,7 +450,7 @@ class _CoreSharedListState extends State<CoreSharedList> {
       chevron: false,
       trailing: IconButton(
         tooltip: 'Unstar',
-        icon: const Icon(Icons.close_rounded),
+        icon: const Icon(KeeprIcons.close),
         onPressed: () async {
           await VibeStarred.toggle(widget.chat.id, id);
           if (mounted) setState(() => _ids = VibeStarred.ids(widget.chat.id));

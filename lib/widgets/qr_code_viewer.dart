@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/l10n/l10n.dart';
@@ -69,7 +70,7 @@ class QrCodeViewer extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: Colors.black.withAlpha(128),
           ),
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(KeeprIcons.close),
           onPressed: Navigator.of(context).pop,
           color: Colors.white,
           tooltip: L10n.of(context).close,
@@ -80,7 +81,7 @@ class QrCodeViewer extends StatelessWidget {
             style: IconButton.styleFrom(
               backgroundColor: Colors.black.withAlpha(128),
             ),
-            icon: Icon(Icons.adaptive.share_outlined),
+            icon: Icon(KeeprIcons.share),
             onPressed: () => VibeShare.share(
               content.startsWith('@')
                   ? 'Chat with me on Keepr: $inviteLink'
@@ -95,7 +96,7 @@ class QrCodeViewer extends StatelessWidget {
             style: IconButton.styleFrom(
               backgroundColor: Colors.black.withAlpha(128),
             ),
-            icon: const Icon(Icons.download_rounded),
+            icon: const Icon(KeeprIcons.download),
             onPressed: () => _save(context),
             color: Colors.white,
             tooltip: L10n.of(context).downloadFile,

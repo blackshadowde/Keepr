@@ -321,6 +321,7 @@ void main() {
       await font('GoogleSansFlex', 'assets/fonts/GoogleSansFlex-Regular.ttf');
       final icons = Platform.environment['KEEPR_ICONS'];
       if (icons != null) await font('MaterialIcons', icons);
+      await font('KeeprIcons', 'assets/fonts/KeeprIcons.ttf');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMessageHandler(
             'dev.flutter.pigeon.wakelock_plus_platform_interface'

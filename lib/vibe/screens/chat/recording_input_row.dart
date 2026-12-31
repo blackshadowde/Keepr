@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/screens/chat/recording_view_model.dart';
@@ -139,7 +140,7 @@ class RecordingInputRow extends StatelessWidget {
                                 builder: (context, at, _) => Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.headphones_rounded, size: 16, color: cs.primary),
+                                    Icon(KeeprIcons.headphones, size: 16, color: cs.primary),
                                     const SizedBox(width: 8),
                                     Text(
                                       '${fmt(state.reviewLength * at)} / ${fmt(state.reviewLength)}',
@@ -185,7 +186,7 @@ class RecordingInputRow extends StatelessWidget {
                             foregroundColor: cs.onSurface,
                           ),
                           onPressed: live ? state.pause : state.resume,
-                          icon: Icon(live ? Icons.pause_rounded : Icons.mic_rounded, size: 20),
+                          icon: Icon(live ? KeeprIcons.pause : KeeprIcons.mic, size: 20),
                         ),
                       ),
                     ),
@@ -215,7 +216,7 @@ class RecordingInputRow extends StatelessWidget {
                                         : const [],
                                   ),
                                   child: Icon(
-                                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                    playing ? KeeprIcons.pause : KeeprIcons.play_arrow,
                                     color: cs.onPrimary,
                                     size: 30,
                                   ),
@@ -235,7 +236,7 @@ class RecordingInputRow extends StatelessWidget {
                                   ? [BoxShadow(color: cs.primary.withValues(alpha: 0.18), spreadRadius: 8)]
                                   : const [],
                             ),
-                            child: Icon(Icons.mic_rounded, color: cs.onSurface, size: 28),
+                            child: Icon(KeeprIcons.mic, color: cs.onSurface, size: 28),
                           ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -316,8 +317,8 @@ class RecordingInputRow extends StatelessWidget {
                   bg: cs.secondaryContainer,
                   onTap: state.cancel,
                   child: review
-                      ? label(Icons.delete_outline_rounded, l10n.delete, cs.onSecondaryContainer)
-                      : label(Icons.close_rounded, l10n.cancel, cs.onSecondaryContainer),
+                      ? label(KeeprIcons.delete_outline, l10n.delete, cs.onSecondaryContainer)
+                      : label(KeeprIcons.close, l10n.cancel, cs.onSecondaryContainer),
                 ),
                 const SizedBox(width: 10),
                 pill(
@@ -332,8 +333,8 @@ class RecordingInputRow extends StatelessWidget {
                     }
                   },
                   child: review
-                      ? label(Icons.replay_rounded, 'Retake', cs.onSecondaryContainer)
-                      : label(Icons.stop_rounded, 'Stop', cs.onPrimary),
+                      ? label(KeeprIcons.replay, 'Retake', cs.onSecondaryContainer)
+                      : label(KeeprIcons.stop, 'Stop', cs.onPrimary),
                 ),
                 const SizedBox(width: 10),
                 pill(
@@ -341,7 +342,7 @@ class RecordingInputRow extends StatelessWidget {
                   bg: review ? cs.primary : cs.primaryContainer,
                   glow: review,
                   onTap: () => state.stopAndSend(onSend),
-                  child: label(Icons.send_rounded, 'Send', review ? cs.onPrimary : cs.onPrimaryContainer),
+                  child: label(KeeprIcons.send, 'Send', review ? cs.onPrimary : cs.onPrimaryContainer),
                 ),
               ],
             ),

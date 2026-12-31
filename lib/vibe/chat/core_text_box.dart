@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/home/core_packs_page.dart' show CoreTray;
 import 'package:vibe/core/core_packs.dart';
@@ -1015,7 +1016,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
                       padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
                       child: Row(
                         children: [
-                          Icon(Icons.tune_rounded, size: 16, color: cs.primary),
+                          Icon(KeeprIcons.tune, size: 16, color: cs.primary),
                           const SizedBox(width: 6),
                           Text(
                             _how.words,
@@ -1045,7 +1046,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
                           child: SizedBox.square(
                             dimension: 40,
                             child: Icon(
-                              _panel ? Icons.keyboard_rounded : Icons.add_rounded,
+                              _panel ? KeeprIcons.keyboard : KeeprIcons.add,
                               size: 26,
                             ),
                           ),
@@ -1081,10 +1082,10 @@ class _CoreTextBoxState extends State<CoreTextBox> {
             onLongPress: speak ? r.startRecording : _more,
             icon: Icon(
               speak
-                  ? Icons.mic_none_rounded
+                  ? KeeprIcons.mic_none
                   : edit != null
-                  ? Icons.check_rounded
-                  : Icons.send_rounded,
+                  ? KeeprIcons.check
+                  : KeeprIcons.send,
               size: 23,
               semanticLabel: speak
                   ? null

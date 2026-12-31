@@ -8,6 +8,7 @@ import 'package:async/async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/date_time_extension.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -56,13 +57,13 @@ void main() {
     );
     ask(red: true);
     await settle(tester);
-    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(find.byIcon(KeeprIcons.warning_amber), findsOneWidget);
     await tester.tap(find.text('Leave'));
     await settle(tester);
     expect(said, OkCancelResult.ok);
     ask();
     await settle(tester);
-    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    expect(find.byIcon(KeeprIcons.warning_amber), findsNothing);
     await tester.tap(find.text('Cancel'));
     await settle(tester);
     expect(said, OkCancelResult.cancel);
@@ -145,7 +146,7 @@ void main() {
 
     start(() async => throw const FormatException('no'));
     await settle(tester);
-    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+    expect(find.byIcon(KeeprIcons.error_outline), findsOneWidget);
     await tester.tap(find.text('Close'));
     await settle(tester);
     expect(got?.error, isFormatException);

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/utils/vibe_share.dart';
 import 'package:vibe/vibe/nearby/vibe_nearby.dart';
 import 'package:vibe/vibe/nearby/vibe_nearby_pages.dart';
@@ -49,7 +50,7 @@ class VibeHomeEmpty extends StatelessWidget {
           children: [
             Expanded(
               child: _Tile(
-                icon: Icons.chat_bubble_outline_rounded,
+                icon: KeeprIcons.chat_bubble_outline,
                 title: 'Start a chat',
                 sub: 'Find someone by their name',
                 main: true,
@@ -59,7 +60,7 @@ class VibeHomeEmpty extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _Tile(
-                icon: Icons.person_add_alt_rounded,
+                icon: KeeprIcons.person_add_alt,
                 title: 'Add a friend',
                 sub: 'By their Keepr name or code',
                 onTap: () => VibeAddContact.show(context),
@@ -73,7 +74,7 @@ class VibeHomeEmpty extends StatelessWidget {
           children: [
             Expanded(
               child: _Tile(
-                icon: Icons.group_rounded,
+                icon: KeeprIcons.group,
                 title: 'New group',
                 sub: 'A chat for a few people',
                 onTap: () => context.go('/rooms/newgroup'),
@@ -84,7 +85,7 @@ class VibeHomeEmpty extends StatelessWidget {
               child: Builder(
                 // its own context, so the share sheet rises from this tile
                 builder: (tile) => _Tile(
-                  icon: Icons.share_rounded,
+                  icon: KeeprIcons.share,
                   title: 'Invite friends',
                   sub: 'Send your Keepr link',
                   onTap: () => VibeShare.shareInviteLink(tile),
@@ -97,7 +98,7 @@ class VibeHomeEmpty extends StatelessWidget {
         if (VibeNearby.supported) ...[
           const SizedBox(height: 10),
           _Tile(
-            icon: Icons.bluetooth_rounded,
+            icon: KeeprIcons.bluetooth,
             title: 'Nearby',
             sub: 'Chat with phones around you, no internet needed',
             onTap: () => VibeNearbyPage.open(context),

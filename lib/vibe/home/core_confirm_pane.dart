@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
@@ -94,7 +95,7 @@ class _CoreConfirmPaneState extends State<CoreConfirmPane> {
         ? (_c.device ?? 'your other device')
         : formatDisplayHandle(_c.person!);
     final pictures = _c.pictures;
-    var hero = Icons.shield_rounded;
+    var hero = KeeprIcons.shield;
     var wait = false;
     String title;
     String? words;
@@ -174,12 +175,12 @@ class _CoreConfirmPaneState extends State<CoreConfirmPane> {
         }
       case CoreConfirmStep.done:
         title = 'Confirmed';
-        hero = Icons.verified_user_rounded;
+        hero = KeeprIcons.verified_user;
         buttons.add(VibeButton(label: 'Done', onPressed: _shut));
       case CoreConfirmStep.failed:
         title = "It didn't work";
         words = 'It was called off, or took too long.';
-        hero = Icons.gpp_maybe_rounded;
+        hero = KeeprIcons.gpp_maybe;
         buttons.addAll([
           if (_c.own)
             VibeButton(

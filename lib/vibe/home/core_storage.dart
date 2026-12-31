@@ -4,6 +4,7 @@
 // emptying it. The same choices as today's Keepr, kept in the same place.
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
@@ -109,13 +110,13 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.photo_library_rounded,
+              icon: KeeprIcons.photo_library,
               title: 'Photos, videos and files',
               value: used == null ? '…' : VibeStorage.formatBytes(used.media),
               chevron: false,
             ),
             VibeSettingsRow(
-              icon: Icons.chat_bubble_outline_rounded,
+              icon: KeeprIcons.chat_bubble_outline,
               title: 'Messages and keys',
               value: used == null ? '…' : VibeStorage.formatBytes(used.rest),
               chevron: false,
@@ -126,7 +127,7 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.sd_storage_rounded,
+              icon: KeeprIcons.sd_storage,
               title: 'Size limit',
               value: VibeStorage.label(
                 VibeStorage.cacheLimits,
@@ -140,7 +141,7 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
               ),
             ),
             VibeSettingsRow(
-              icon: Icons.history_rounded,
+              icon: KeeprIcons.history,
               title: 'Keep for',
               value: VibeStorage.label(
                 VibeStorage.keepOptions,
@@ -154,7 +155,7 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
               ),
             ),
             VibeSettingsRow(
-              icon: Icons.memory_rounded,
+              icon: KeeprIcons.memory,
               title: 'Memory for smooth scrolling',
               value: VibeStorage.label(
                 memory,
@@ -173,7 +174,7 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
         VibeCard(
           children: [
             VibeSettingsRow(
-              icon: Icons.delete_sweep_rounded,
+              icon: KeeprIcons.delete_sweep,
               title: 'Clear photos, videos and files',
               color: red,
               chevron: false,

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:convert';
@@ -120,7 +121,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
 
     var title = L10n.of(context).verifyTitle;
     String? subtitle;
-    Widget hero = const VibeHeroIcon(Icons.shield_rounded, size: 64);
+    Widget hero = const VibeHeroIcon(KeeprIcons.shield, size: 64);
     Widget? body;
     final buttons = <Widget>[];
 
@@ -161,7 +162,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
       case KeyVerificationState.askSSSS:
         // prompt the user for their ssss passphrase / key
         textEditingController = TextEditingController();
-        hero = const VibeHeroIcon(Icons.vpn_key_rounded, size: 64);
+        hero = const VibeHeroIcon(KeeprIcons.vpn_key, size: 64);
         subtitle = L10n.of(context).askSSSSSign;
         body = TextField(
           controller: textEditingController,
@@ -319,7 +320,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
         break;
       case KeyVerificationState.done:
         title = L10n.of(context).verifySuccess;
-        hero = const VibeHeroIcon(Icons.verified_user_rounded, size: 64);
+        hero = const VibeHeroIcon(KeeprIcons.verified_user, size: 64);
         buttons.add(
           VibeButton(
             label: L10n.of(context).close,
@@ -339,7 +340,7 @@ class KeyVerificationPageState extends State<KeyVerificationDialog> {
             shape: BoxShape.circle,
             color: cs.error.withAlpha(36),
           ),
-          child: Icon(Icons.close_rounded, size: 44, color: cs.error),
+          child: Icon(KeeprIcons.close, size: 44, color: cs.error),
         );
         buttons.add(
           VibeButton(

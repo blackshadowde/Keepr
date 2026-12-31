@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/vibe/vibe_quiet_mail.dart';
 import 'package:vibe/vibe/vibe_status.dart';
@@ -111,7 +112,7 @@ class _VibeLiveLineState extends State<VibeLiveLine> {
               .where((x) => x.isNotEmpty)
               .join(' · '),
           lit,
-          icon: Icons.music_note_rounded,
+          icon: KeeprIcons.music_note,
         );
       } else {
         final clock = _clock(s?.tzOffsetMin);

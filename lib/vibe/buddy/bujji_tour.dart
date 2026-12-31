@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/buddy/bujji_life.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
@@ -127,12 +128,12 @@ class _Tools extends StatefulWidget {
 
 class _ToolsState extends State<_Tools> with _Steps<_Tools> {
   static const _all = [
-    (BuddyProp.hammer, BuddyMood.proud, Icons.push_pin_outlined, 'Pinning'),
-    (BuddyProp.pen, BuddyMood.curious, Icons.edit_rounded, 'Editing, until it\'s sent'),
-    (BuddyProp.broom, BuddyMood.idle, Icons.delete_outline_rounded, 'Deleting'),
-    (BuddyProp.coffee, BuddyMood.sleepy, Icons.wb_sunny_rounded, 'Good morning'),
-    (BuddyProp.headphones, BuddyMood.happy, Icons.headphones_rounded, 'A voice note'),
-    (BuddyProp.umbrella, BuddyMood.curious, Icons.umbrella_rounded, 'Rain in the chat'),
+    (BuddyProp.hammer, BuddyMood.proud, KeeprIcons.push_pin, 'Pinning'),
+    (BuddyProp.pen, BuddyMood.curious, KeeprIcons.edit, 'Editing, until it\'s sent'),
+    (BuddyProp.broom, BuddyMood.idle, KeeprIcons.delete_outline, 'Deleting'),
+    (BuddyProp.coffee, BuddyMood.sleepy, KeeprIcons.wb_sunny, 'Good morning'),
+    (BuddyProp.headphones, BuddyMood.happy, KeeprIcons.headphones, 'A voice note'),
+    (BuddyProp.umbrella, BuddyMood.curious, KeeprIcons.umbrella, 'Rain in the chat'),
   ];
   @override
   int get steps => _all.length;
@@ -153,7 +154,7 @@ class _ToolsState extends State<_Tools> with _Steps<_Tools> {
             decoration: BoxDecoration(color: cs.surface, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                Icon(Icons.push_pin_rounded, size: 15, color: cs.primary),
+                Icon(KeeprIcons.push_pin, size: 15, color: cs.primary),
                 const SizedBox(width: 6),
                 Text('Dinner at 8, Paradise', style: TextStyle(fontSize: 12.5, color: cs.onSurface)),
               ],
@@ -371,7 +372,7 @@ class _LiveState extends State<_Live> with _Steps<_Live> {
           child: Row(
             children: [
               for (final (i, t) in const ['15 min', '1 hour', '8 hours'].indexed) ...[
-                _chip(context, Icons.schedule_rounded, t, on: i == step),
+                _chip(context, KeeprIcons.schedule, t, on: i == step),
                 const SizedBox(width: 6),
               ],
             ],
@@ -399,7 +400,7 @@ class _LiveState extends State<_Live> with _Steps<_Live> {
                   ],
                 ),
                 const SizedBox(width: 10),
-                const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF2E9E5B)),
+                const Icon(KeeprIcons.check_circle, size: 20, color: Color(0xFF2E9E5B)),
               ],
             ),
           ),
@@ -435,9 +436,9 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
   }
 
   static const _acts = [
-    (Icons.reply_rounded, 'Reply'),
-    (Icons.copy_rounded, 'Copy'),
-    (Icons.push_pin_outlined, 'Pin'),
+    (KeeprIcons.reply, 'Reply'),
+    (KeeprIcons.copy, 'Copy'),
+    (KeeprIcons.push_pin, 'Pin'),
     (VibeThreads.icon, 'Thread'),
   ];
 
@@ -537,7 +538,7 @@ class _Threads extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.close_rounded, size: 17, color: cs.onSurfaceVariant),
+          Icon(KeeprIcons.close, size: 17, color: cs.onSurfaceVariant),
         ],
       ),
     );
@@ -548,7 +549,7 @@ class _Threads extends StatelessWidget {
           top: 10,
           child: Row(
             children: [
-              round(Icons.arrow_back_rounded),
+              round(KeeprIcons.arrow_back),
               const SizedBox(width: 6),
               Container(
                 height: 40,
@@ -641,9 +642,9 @@ class _Home extends StatelessWidget {
               const SizedBox(width: 8),
               Text('You', style: TextStyle(fontWeight: FontWeight.w800, color: cs.onSurface)),
               const Spacer(),
-              Icon(Icons.search_rounded, size: 20, color: cs.onSurface),
+              Icon(KeeprIcons.search, size: 20, color: cs.onSurface),
               const SizedBox(width: 10),
-              Icon(Icons.settings_rounded, size: 20, color: cs.onSurface),
+              Icon(KeeprIcons.settings, size: 20, color: cs.onSurface),
             ],
           ),
         ),
@@ -652,9 +653,9 @@ class _Home extends StatelessWidget {
           top: 52,
           child: Row(
             children: [
-              _chip(context, Icons.chat_bubble_outline_rounded, 'Chats 3', on: true),
+              _chip(context, KeeprIcons.chat_bubble_outline, 'Chats 3', on: true),
               const SizedBox(width: 6),
-              _chip(context, Icons.workspaces_outline, 'Spaces 1'),
+              _chip(context, KeeprIcons.workspaces_outline, 'Spaces 1'),
             ],
           ),
         ),
@@ -716,7 +717,7 @@ class _Pq extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.enhanced_encryption_rounded, size: 34, color: cs.onPrimaryContainer),
+                        Icon(KeeprIcons.enhanced_encryption, size: 34, color: cs.onPrimaryContainer),
                         const SizedBox(height: 6),
                         Text(
                           'ML-KEM-768',
@@ -1017,7 +1018,7 @@ Widget _channelRow(BuildContext context, BujjiChannel c, {bool tick = false}) {
             ],
           ),
         ),
-        if (tick) const Icon(Icons.check_rounded, size: 20, color: Color(0xFF2E9E5B)),
+        if (tick) const Icon(KeeprIcons.check, size: 20, color: Color(0xFF2E9E5B)),
       ],
     ),
   );
@@ -1148,7 +1149,7 @@ class _BujjiHelloState extends State<BujjiHello> {
                   height: 54,
                   child: FilledButton.icon(
                     onPressed: widget.onStart,
-                    icon: const Icon(Icons.play_arrow_rounded),
+                    icon: const Icon(KeeprIcons.play_arrow),
                     label: const Text('Show me', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   ),
                 ),
@@ -1257,7 +1258,7 @@ class BujjiDone extends StatelessWidget {
                       children: [
                         Text('Start chatting', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                         SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded),
+                        Icon(KeeprIcons.arrow_forward),
                       ],
                     ),
                   ),

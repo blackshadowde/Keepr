@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_confirm.dart';
 import 'package:vibe/core/core_keys.dart';
@@ -281,22 +282,22 @@ class _Numbers extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       children: [
         for (final (icon, name, value) in [
-          (Icons.history_rounded, "Today's engine, ready", ms(today)),
+          (KeeprIcons.history, "Today's engine, ready", ms(today)),
           if (steps.isEmpty)
-            (Icons.bolt_rounded, 'New engine, ready', ms(opened))
+            (KeeprIcons.bolt, 'New engine, ready', ms(opened))
           else ...[
             (
-              Icons.travel_explore_rounded,
+              KeeprIcons.travel_explore,
               'Server found',
               ms(steps[CoreStep.serverFound]),
             ),
-            (Icons.key_rounded, 'Signed in', ms(steps[CoreStep.signedIn])),
-            (Icons.bolt_rounded, 'Set up for the first time', ms(opened)),
+            (KeeprIcons.key, 'Signed in', ms(steps[CoreStep.signedIn])),
+            (KeeprIcons.bolt, 'Set up for the first time', ms(opened)),
           ],
-          (Icons.forum_rounded, 'Chats shown', ms(shown)),
-          (Icons.wifi_rounded, 'Connected', ms(online)),
+          (KeeprIcons.forum, 'Chats shown', ms(shown)),
+          (KeeprIcons.wifi, 'Connected', ms(online)),
           (
-            Icons.memory_rounded,
+            KeeprIcons.memory,
             'Memory added',
             added == null ? '…' : '$added MB',
           ),

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
@@ -289,7 +290,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     onOpen: () {},
     here: [
       (
-        icon: Icons.settings_rounded,
+        icon: KeeprIcons.settings,
         title: 'Space settings',
         value: null,
         onTap: () =>
@@ -483,7 +484,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
         for (final r in rooms ?? const <CorePlaceRoom>[])
           if (!r.voice && !VibeLock.isLocked(r.id)) _channel(r, mine[r.id]),
         VibeTreeRow(
-          icon: Icons.add_rounded,
+          icon: KeeprIcons.add,
           label: 'Add existing group',
           onTap: _addExisting,
         ),
@@ -512,7 +513,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     return VibeTreeRow(
       key: ValueKey(r.id),
       icon: r.space
-          ? Icons.workspaces_rounded
+          ? KeeprIcons.workspaces
           : vibeChannelIcon(r.name, r.voice),
       label: chat?.name ?? r.name,
       hint: inIt && last.isNotEmpty ? last : coreMembers(r.members),

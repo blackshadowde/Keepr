@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -164,9 +165,9 @@ class VibeSettingsTheme extends StatelessWidget {
         // back and close sit in a round button, like on the Settings page
         actionIconTheme: ActionIconThemeData(
           backButtonIconBuilder: (context) =>
-              const VibeRoundIcon(Icons.arrow_back_rounded),
+              const VibeRoundIcon(KeeprIcons.arrow_back),
           closeButtonIconBuilder: (context) =>
-              const VibeRoundIcon(Icons.close_rounded),
+              const VibeRoundIcon(KeeprIcons.close),
         ),
       ),
       child: child,
@@ -477,8 +478,8 @@ class _VibeTitledPageState extends State<VibeTitledPage> {
             ? Center(
                 child: VibeRoundButton(
                   icon: widget.close
-                      ? Icons.close_rounded
-                      : Icons.arrow_back_rounded,
+                      ? KeeprIcons.close
+                      : KeeprIcons.arrow_back,
                   tooltip: widget.close
                       ? MaterialLocalizations.of(context).closeButtonTooltip
                       : MaterialLocalizations.of(context).backButtonTooltip,
@@ -708,7 +709,7 @@ class VibeSettingsRow extends StatelessWidget {
                 ],
               )
             : chevron && onTap != null
-            ? Icon(Icons.chevron_right_rounded, size: 22, color: VibeSettingsStyle.chevron(context))
+            ? Icon(KeeprIcons.chevron_right, size: 22, color: VibeSettingsStyle.chevron(context))
             : null);
     return VibePressable(
       child: InkWell(

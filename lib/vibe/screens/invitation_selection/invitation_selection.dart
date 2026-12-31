@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -179,7 +180,7 @@ class _InvitationSelectionState extends State<InvitationSelection> {
                             ),
                           ),
                         )
-                      : const Icon(Icons.search_rounded),
+                      : const Icon(KeeprIcons.search),
                 ),
                 onChanged: searchUserWithCoolDown,
               ),

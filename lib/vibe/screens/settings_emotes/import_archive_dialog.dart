@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:archive/archive.dart';
 import 'package:collection/collection.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/screens/settings_emotes/settings_emotes.dart';
 import 'package:vibe/utils/client_manager.dart';
@@ -246,7 +247,7 @@ class _EmojiImportPreviewState extends State<_EmojiImportPreview> {
       children: [
         IconButton(
           onPressed: widget.onRemove,
-          icon: const Icon(Icons.remove_circle_rounded),
+          icon: const Icon(KeeprIcons.remove_circle),
           tooltip: L10n.of(context).remove,
         ),
         ValueListenableBuilder(
@@ -331,7 +332,7 @@ class _ImageFileError extends StatelessWidget {
           mainAxisSize: .min,
           crossAxisAlignment: .center,
           children: [
-            const Icon(Icons.error_rounded),
+            const Icon(KeeprIcons.error),
             Text(
               L10n.of(context).notAnImage,
               textAlign: TextAlign.center,

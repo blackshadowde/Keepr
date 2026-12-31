@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -95,7 +96,7 @@ class _VibeBlockedPageState extends State<VibeBlockedPage> {
                       ),
                       suffixIcon: IconButton(
                         tooltip: l10n.block,
-                        icon: const Icon(Icons.block_rounded),
+                        icon: const Icon(KeeprIcons.block),
                         onPressed: _block,
                       ),
                     ),

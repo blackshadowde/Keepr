@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:flutter/material.dart';
 
@@ -255,7 +256,7 @@ class VibeMenuButton<T> extends StatelessWidget {
       tooltip: tooltip,
       color: iconColor,
       iconSize: iconSize,
-      icon: icon ?? const Icon(Icons.more_vert_rounded),
+      icon: icon ?? const Icon(KeeprIcons.more_vert),
       onPressed: enabled ? () => _open(context) : null,
     );
   }

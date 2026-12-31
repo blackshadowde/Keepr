@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/utils/system_proxy.dart';
 import 'package:vibe/vibe/vibe_font.dart';
@@ -303,12 +304,12 @@ class _IntroPageState extends State<IntroPage>
                           subtitle: Text(s.note),
                           trailing: s.name == current
                               ? Icon(
-                                  Icons.check_circle_rounded,
+                                  KeeprIcons.check_circle,
                                   size: 22,
                                   color: VibeSettingsStyle.accent,
                                 )
                               : Icon(
-                                  Icons.circle_rounded,
+                                  KeeprIcons.circle,
                                   size: 22,
                                   color: VibeSettingsStyle.line(ctx),
                                 ),
@@ -321,7 +322,7 @@ class _IntroPageState extends State<IntroPage>
                     children: [
                       ListTile(
                         title: const Text('Browse all public servers'),
-                        trailing: Icon(Icons.chevron_right_rounded, color: t2),
+                        trailing: Icon(KeeprIcons.chevron_right, color: t2),
                         onTap: () => Navigator.pop(ctx, 'vibe:browse'),
                       ),
                     ],
@@ -350,7 +351,7 @@ class _IntroPageState extends State<IntroPage>
                           borderSide: BorderSide.none,
                         ),
                         suffixIcon: IconButton(
-                          icon: Icon(Icons.arrow_forward_rounded, size: 20, color: t1),
+                          icon: Icon(KeeprIcons.arrow_forward, size: 20, color: t1),
                           onPressed: () =>
                               Navigator.pop(ctx, ctrl.text.trim()),
                         ),
@@ -470,7 +471,7 @@ class _IntroPageState extends State<IntroPage>
 
     Widget eye(bool shown, VoidCallback toggle) => IconButton(
       icon: Icon(
-        shown ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+        shown ? KeeprIcons.visibility_off : KeeprIcons.visibility,
         size: 20,
         color: muted,
       ),
@@ -544,7 +545,7 @@ class _IntroPageState extends State<IntroPage>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.dns_rounded, size: 15, color: muted),
+                            Icon(KeeprIcons.dns, size: 15, color: muted),
                             const SizedBox(width: 6),
                             Text(
                               VibeSignUpMixin.prettyServer(_homeserver),
@@ -555,7 +556,7 @@ class _IntroPageState extends State<IntroPage>
                               ),
                             ),
                             Icon(
-                              Icons.keyboard_arrow_down_rounded,
+                              KeeprIcons.keyboard_arrow_down,
                               size: 18,
                               color: muted,
                             ),
@@ -815,7 +816,7 @@ class _IntroPageState extends State<IntroPage>
                                 }
                               },
                         icon: Icon(
-                          Icons.qr_code_scanner_rounded,
+                          KeeprIcons.qr_code_scanner,
                           size: 18,
                           color: muted,
                         ),

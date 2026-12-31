@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/file_selector.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
@@ -410,7 +411,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                 padding: const EdgeInsets.fromLTRB(16, 10, 6, 6),
                 child: Row(
                   children: [
-                    Icon(Icons.forum_rounded, color: cs.onSurfaceVariant),
+                    Icon(KeeprIcons.forum, color: cs.onSurfaceVariant),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -438,7 +439,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                     ),
                     IconButton(
                       tooltip: 'Close',
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(KeeprIcons.close),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -534,7 +535,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                 padding: const EdgeInsets.fromLTRB(18, 6, 12, 0),
                 child: Row(
                   children: [
-                    Icon(Icons.reply_rounded, size: 16, color: cs.onSurfaceVariant),
+                    Icon(KeeprIcons.reply, size: 16, color: cs.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text.rich(
@@ -593,7 +594,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                                     child: IconButton(
                                       padding: EdgeInsets.zero,
                                       tooltip: 'Add photo, video or file',
-                                      icon: const Icon(Icons.add_rounded, size: 26),
+                                      icon: const Icon(KeeprIcons.add, size: 26),
                                       onPressed: _sending ? null : _attach,
                                     ),
                                   ),
@@ -642,7 +643,7 @@ class _ThreadPaneState extends State<_ThreadPane>
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.send_rounded, size: 24),
+                            : const Icon(KeeprIcons.send, size: 24),
                       ),
                     ),
                     const SizedBox(width: 6),

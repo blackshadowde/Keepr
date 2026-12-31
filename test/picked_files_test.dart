@@ -7,6 +7,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:vibe/vibe/vibe_pending_preview.dart';
 
@@ -94,7 +95,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('2 of 3'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.delete_rounded));
+    await tester.tap(find.byIcon(KeeprIcons.delete));
     await tester.pump(const Duration(seconds: 1));
     expect(files.length, 2);
     expect(find.text('2 of 2'), findsOneWidget);

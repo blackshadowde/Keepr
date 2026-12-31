@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_drop.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -522,8 +523,8 @@ class ChatListController extends State<ChatList>
               children: [
                 Icon(
                   room.pushRuleState == PushRuleState.notify
-                      ? Icons.notifications_off_outlined
-                      : Icons.notifications_off_rounded,
+                      ? KeeprIcons.notifications_off
+                      : KeeprIcons.notifications_off,
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -541,8 +542,8 @@ class ChatListController extends State<ChatList>
               children: [
                 Icon(
                   room.markedUnread
-                      ? Icons.mark_as_unread_rounded
-                      : Icons.mark_as_unread_outlined,
+                      ? KeeprIcons.mark_as_unread
+                      : KeeprIcons.mark_as_unread,
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -560,7 +561,7 @@ class ChatListController extends State<ChatList>
                 mainAxisSize: .min,
                 children: [
                   Icon(
-                    room.isFavourite ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                    room.isFavourite ? KeeprIcons.push_pin : KeeprIcons.push_pin,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -578,7 +579,7 @@ class ChatListController extends State<ChatList>
             mainAxisSize: .min,
             children: [
               Icon(
-                Icons.delete_rounded,
+                KeeprIcons.delete,
                 color: Theme.of(context).colorScheme.onErrorContainer,
               ),
               const SizedBox(width: 12),
@@ -600,7 +601,7 @@ class ChatListController extends State<ChatList>
               mainAxisSize: .min,
               children: [
                 Icon(
-                  Icons.block_rounded,
+                  KeeprIcons.block,
                   color: Theme.of(context).colorScheme.onErrorContainer,
                 ),
                 const SizedBox(width: 12),
@@ -619,7 +620,7 @@ class ChatListController extends State<ChatList>
             child: Row(
               mainAxisSize: .min,
               children: [
-                Icon(Icons.adaptive.more_outlined),
+                Icon(KeeprIcons.more_vert),
                 const SizedBox(width: 12),
                 Text(L10n.of(context).more),
               ],
@@ -641,8 +642,8 @@ class ChatListController extends State<ChatList>
                 children: [
                   Icon(
                     room.isLowPriority
-                        ? Icons.low_priority_rounded
-                        : Icons.low_priority_outlined,
+                        ? KeeprIcons.low_priority
+                        : KeeprIcons.low_priority,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -659,7 +660,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.bookmark_add_rounded),
+                  Icon(KeeprIcons.bookmark_add),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).addTag),
                 ],
@@ -671,7 +672,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.bookmark_remove_rounded),
+                  Icon(KeeprIcons.bookmark_remove),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).removeTag),
                 ],
@@ -683,7 +684,7 @@ class ChatListController extends State<ChatList>
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  const Icon(Icons.group_work_rounded),
+                  const Icon(KeeprIcons.group_work),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).addToSpace),
                 ],

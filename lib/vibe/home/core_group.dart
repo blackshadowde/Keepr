@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_calls.dart' show CoreCallSeat;
 import 'package:vibe/core/core_chats.dart';
@@ -182,20 +183,20 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
             margin: EdgeInsets.zero,
             children: [
               VibeSettingsRow(
-                icon: Icons.photo_camera_rounded,
+                icon: KeeprIcons.photo_camera,
                 title: 'Take a photo',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, 'camera'),
               ),
               VibeSettingsRow(
-                icon: Icons.photo_library_rounded,
+                icon: KeeprIcons.photo_library,
                 title: 'Choose from gallery',
                 chevron: false,
                 onTap: () => Navigator.pop(ctx, 'gallery'),
               ),
               if (_now.picture != null)
                 VibeSettingsRow(
-                  icon: Icons.delete_rounded,
+                  icon: KeeprIcons.delete,
                   title: 'Remove picture',
                   color: Theme.of(ctx).colorScheme.error,
                   chevron: false,
@@ -283,7 +284,7 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
           VibeCard(
             children: [
               VibeSettingsRow(
-                icon: Icons.group_rounded,
+                icon: KeeprIcons.group,
                 title: 'Members',
                 value: '${chat.members}',
                 onTap: () => CoreMembers.show(
@@ -295,7 +296,7 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
               ),
               if (may('invite'))
                 VibeSettingsRow(
-                  icon: Icons.person_add_alt_rounded,
+                  icon: KeeprIcons.person_add_alt,
                   title: 'Invite people',
                   onTap: () => CoreInvite.show(context, _account, chat),
                 ),
@@ -306,7 +307,7 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
             children: [
               if (may('m.room.avatar'))
                 VibeSettingsRow(
-                  icon: Icons.image_rounded,
+                  icon: KeeprIcons.image,
                   title: 'Picture',
                   trailing: _busy
                       ? const SizedBox.square(
@@ -318,24 +319,24 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
                 ),
               if (may('m.room.name'))
                 VibeSettingsRow(
-                  icon: Icons.edit_rounded,
+                  icon: KeeprIcons.edit,
                   title: 'Name',
                   value: chat.name,
                   onTap: _rename,
                 ),
               VibeSettingsRow(
-                icon: chat.public ? Icons.public_rounded : Icons.lock_rounded,
+                icon: chat.public ? KeeprIcons.public : KeeprIcons.lock,
                 title: 'Privacy',
                 value: chat.public ? 'Public' : 'Private',
                 onTap: _privacy,
               ),
               VibeSettingsRow(
-                icon: Icons.emoji_emotions_rounded,
+                icon: KeeprIcons.emoji_emotions,
                 title: 'Stickers and emoji',
                 onTap: () => CorePacksPage.open(context, _account, chat: _id),
               ),
               VibeSettingsRow(
-                icon: Icons.admin_panel_settings_rounded,
+                icon: KeeprIcons.admin_panel_settings,
                 title: 'Permissions',
                 onTap: l == null
                     ? null
@@ -358,7 +359,7 @@ class _CoreGroupPageState extends State<CoreGroupPage> {
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
               children: [
                 VibeSettingsRow(
-                  icon: Icons.delete_outline_rounded,
+                  icon: KeeprIcons.delete_outline,
                   title: widget.space ? 'Delete space' : 'Delete group',
                   color: Theme.of(context).colorScheme.error,
                   chevron: false,
@@ -428,8 +429,8 @@ class _PrivacyState extends State<_Privacy> {
       chevron: false,
       trailing: Icon(
         _public == public
-            ? Icons.radio_button_checked_rounded
-            : Icons.radio_button_unchecked_rounded,
+            ? KeeprIcons.radio_button_checked
+            : KeeprIcons.radio_button_unchecked,
         color: _public == public ? cs.primary : cs.outline,
       ),
       onTap: widget.may && !_busy
@@ -444,8 +445,8 @@ class _PrivacyState extends State<_Privacy> {
         VibeCard(
           margin: EdgeInsets.zero,
           children: [
-            choice(false, Icons.lock_rounded, 'Private: by invite'),
-            choice(true, Icons.public_rounded, 'Public: anyone can join'),
+            choice(false, KeeprIcons.lock, 'Private: by invite'),
+            choice(true, KeeprIcons.public, 'Public: anyone can join'),
           ],
         ),
         if (_public) ...[
@@ -633,15 +634,15 @@ class _CoreMembersState extends State<CoreMembers> {
             children: [
               if (!asked && l.mayChange) ...[
                 if (role != CoreRole.admin && l.mine >= 100)
-                  row(Icons.shield_rounded, 'Make admin', 'admin'),
+                  row(KeeprIcons.shield, 'Make admin', 'admin'),
                 if (role != CoreRole.mod && l.mine >= 50)
-                  row(Icons.verified_user_rounded, 'Make moderator', 'mod'),
+                  row(KeeprIcons.verified_user, 'Make moderator', 'mod'),
                 if (role != CoreRole.member)
-                  row(Icons.person_rounded, 'Make member', 'member'),
+                  row(KeeprIcons.person, 'Make member', 'member'),
               ],
               if (l.may('kick'))
                 row(
-                  Icons.person_remove_rounded,
+                  KeeprIcons.person_remove,
                   asked
                       ? 'Take back the invite'
                       : widget.space
@@ -651,7 +652,7 @@ class _CoreMembersState extends State<CoreMembers> {
                   bad: true,
                 ),
               if (!asked && l.may('ban'))
-                row(Icons.block_rounded, 'Ban', 'ban', bad: true),
+                row(KeeprIcons.block, 'Ban', 'ban', bad: true),
             ],
           ),
         ],
@@ -735,7 +736,7 @@ class _CoreMembersState extends State<CoreMembers> {
                       ),
                     IconButton(
                       tooltip: 'More',
-                      icon: const Icon(Icons.more_horiz_rounded),
+                      icon: const Icon(KeeprIcons.more_horiz),
                       onPressed: () => _manage(p, asked: asked),
                     ),
                   ],
@@ -775,7 +776,7 @@ class _CoreMembersState extends State<CoreMembers> {
               decoration: _field(
                 context,
                 'Search members',
-                Icons.search_rounded,
+                KeeprIcons.search,
               ),
             ),
           ),
@@ -790,7 +791,7 @@ class _CoreMembersState extends State<CoreMembers> {
                         setState(() => _failed = false);
                         unawaited(_load());
                       },
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: const Icon(KeeprIcons.refresh),
                       label: const Text('Try again'),
                     )
                   : const CircularProgressIndicator.adaptive(),
@@ -938,14 +939,14 @@ class _CoreInviteState extends State<CoreInvite> {
                   _field(
                     context,
                     '@name:server',
-                    Icons.alternate_email_rounded,
+                    KeeprIcons.alternate_email,
                   ).copyWith(
                     errorText: _wrong
                         ? "That doesn't look like a Keepr ID"
                         : null,
                     suffixIcon: IconButton(
                       tooltip: 'Invite',
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const Icon(KeeprIcons.send),
                       onPressed: _typed,
                     ),
                   ),
@@ -958,7 +959,7 @@ class _CoreInviteState extends State<CoreInvite> {
             child: VibeCard(
               children: [
                 VibeSettingsRow(
-                  icon: Icons.link_rounded,
+                  icon: KeeprIcons.link,
                   title: 'Share the link',
                   chevron: false,
                   onTap: () =>
@@ -1018,27 +1019,27 @@ class _CoreLawsPageState extends State<CoreLawsPage> {
   bool _busy = false;
 
   static const _messages = [
-    (Icons.chat_bubble_rounded, 'Send messages', 'events_default'),
-    (Icons.delete_rounded, "Delete others' messages", 'redact'),
-    (Icons.campaign_rounded, 'Notify everyone', 'notifications/room'),
-    (Icons.push_pin_rounded, 'Pin messages', 'm.room.pinned_events'),
-    (Icons.call_rounded, 'Join calls', CoreCallSeat.type),
+    (KeeprIcons.chat_bubble, 'Send messages', 'events_default'),
+    (KeeprIcons.delete, "Delete others' messages", 'redact'),
+    (KeeprIcons.campaign, 'Notify everyone', 'notifications/room'),
+    (KeeprIcons.push_pin, 'Pin messages', 'm.room.pinned_events'),
+    (KeeprIcons.call, 'Join calls', CoreCallSeat.type),
   ];
   static const _people = [
-    (Icons.person_add_alt_rounded, 'Invite people', 'invite'),
-    (Icons.person_remove_rounded, 'Remove people', 'kick'),
-    (Icons.block_rounded, 'Ban people', 'ban'),
+    (KeeprIcons.person_add_alt, 'Invite people', 'invite'),
+    (KeeprIcons.person_remove, 'Remove people', 'kick'),
+    (KeeprIcons.block, 'Ban people', 'ban'),
   ];
   static const _group = [
-    (Icons.edit_rounded, 'Change the name', 'm.room.name'),
-    (Icons.image_rounded, 'Change the picture', 'm.room.avatar'),
+    (KeeprIcons.edit, 'Change the name', 'm.room.name'),
+    (KeeprIcons.image, 'Change the picture', 'm.room.avatar'),
     (
-      Icons.emoji_emotions_rounded,
+      KeeprIcons.emoji_emotions,
       'Change stickers and emoji',
       CorePack.groupType,
     ),
-    (Icons.lock_rounded, 'Change the privacy', 'm.room.join_rules'),
-    (Icons.admin_panel_settings_rounded, 'Change permissions', CoreLaws.type),
+    (KeeprIcons.lock, 'Change the privacy', 'm.room.join_rules'),
+    (KeeprIcons.admin_panel_settings, 'Change permissions', CoreLaws.type),
   ];
 
   static int _step(int level) => level >= 100
@@ -1072,7 +1073,7 @@ class _CoreLawsPageState extends State<CoreLawsPage> {
                     chevron: false,
                     trailing: step == now
                         ? Icon(
-                            Icons.check_rounded,
+                            KeeprIcons.check,
                             color: Theme.of(ctx).colorScheme.primary,
                           )
                         : null,

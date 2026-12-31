@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
@@ -125,6 +126,7 @@ void main() {
         ],
       ),
       ('MaterialIcons', [?Platform.environment['KEEPR_ICONS']]),
+      ('KeeprIcons', ['assets/fonts/KeeprIcons.ttf']),
     ]) {
       final loader = FontLoader(family);
       for (final f in files) {
@@ -302,7 +304,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await run(tester, 900);
     await g.up();
-    await tester.tapAt(tester.getCenter(find.byIcon(Icons.add_rounded)));
+    await tester.tapAt(tester.getCenter(find.byIcon(KeeprIcons.add)));
     await run(tester, 1200);
     expect(did, ['Copy', '😂', 'all']);
 

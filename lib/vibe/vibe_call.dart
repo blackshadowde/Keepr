@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
@@ -178,12 +179,12 @@ abstract class VibeCall {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.call_outlined),
+              leading: const Icon(KeeprIcons.call),
               title: const Text('Voice call'),
               onTap: () => Navigator.of(c).pop(false),
             ),
             ListTile(
-              leading: const Icon(Icons.videocam_outlined),
+              leading: const Icon(KeeprIcons.videocam),
               title: const Text('Video call'),
               onTap: () => Navigator.of(c).pop(true),
             ),
@@ -408,7 +409,7 @@ abstract class VibeCall {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(video ? Icons.videocam_rounded : Icons.call_rounded, size: 40, color: VibePalette.accent),
+              Icon(video ? KeeprIcons.videocam : KeeprIcons.call, size: 40, color: VibePalette.accent),
               const SizedBox(height: 10),
               Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
@@ -427,7 +428,7 @@ abstract class VibeCall {
                         stopRinging();
                         Navigator.of(c).pop();
                       },
-                      icon: const Icon(Icons.call_end_rounded),
+                      icon: const Icon(KeeprIcons.call_end),
                       label: const Text('Decline'),
                     ),
                   ),
@@ -444,7 +445,7 @@ abstract class VibeCall {
                         Navigator.of(c).pop();
                         join(ctx, room, url, video: video, callEventId: e.eventId);
                       },
-                      icon: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
+                      icon: Icon(video ? KeeprIcons.videocam : KeeprIcons.call),
                       label: const Text('Answer'),
                     ),
                   ),
@@ -523,8 +524,8 @@ class VibeCallTile extends StatelessWidget {
             children: [
               Icon(
                 live
-                    ? (video ? Icons.videocam_outlined : Icons.call_outlined)
-                    : (video ? Icons.videocam_off_rounded : Icons.call_end_outlined),
+                    ? (video ? KeeprIcons.videocam : KeeprIcons.call)
+                    : (video ? KeeprIcons.videocam_off : KeeprIcons.call_end),
                 color: live ? VibePalette.accent : cs.onSurfaceVariant,
               ),
               const SizedBox(width: 10),
@@ -857,7 +858,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
                           style: IconButton.styleFrom(
                             backgroundColor: Colors.black38,
                           ),
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                          icon: const Icon(KeeprIcons.keyboard_arrow_down),
                           onPressed: _minimize,
                         ),
                       ),
@@ -875,7 +876,7 @@ class _VibeCallScreenState extends State<_VibeCallScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.call_end_rounded,
+                              KeeprIcons.call_end,
                               size: 17,
                               color: Colors.white,
                             ),

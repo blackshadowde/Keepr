@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/url_launcher.dart';
 import 'package:vibe/vibe/home/core_home.dart';
@@ -612,7 +613,7 @@ class _HiddenState extends State<_Hidden> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              _open ? KeeprIcons.expand_less : KeeprIcons.expand_more,
               size: widget.size * 1.3,
               color: widget.color,
             ),

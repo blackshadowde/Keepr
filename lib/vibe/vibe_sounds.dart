@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
@@ -135,7 +136,7 @@ class VibeSoundPackTile extends StatefulWidget {
 class _VibeSoundPackTileState extends State<VibeSoundPackTile> {
   @override
   Widget build(BuildContext context) => VibeSettingsRow(
-    icon: Icons.library_music_rounded,
+    icon: KeeprIcons.library_music,
     title: 'Sound pack',
     subtitle:
         '${VibeSoundPack.packs[VibeSoundPack.current]}: calls, messages and '
@@ -154,7 +155,7 @@ class _VibeSoundPackTileState extends State<VibeSoundPackTile> {
                 subtitle: Text(VibeSoundPack.about[e.key]!),
                 secondary: IconButton(
                   tooltip: 'Play',
-                  icon: const Icon(Icons.play_arrow_rounded),
+                  icon: const Icon(KeeprIcons.play_arrow),
                   onPressed: () => VibeSoundPack.play('received', pack: e.key),
                 ),
                 onChanged: (v) => Navigator.of(c).pop(v),

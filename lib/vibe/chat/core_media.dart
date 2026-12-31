@@ -14,6 +14,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -177,7 +178,7 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
         child: _failed
             ? IconButton(
                 tooltip: 'Try again',
-                icon: Icon(Icons.refresh_rounded, color: cs.onSurfaceVariant),
+                icon: Icon(KeeprIcons.refresh, color: cs.onSurfaceVariant),
                 onPressed: () {
                   setState(() => _failed = false);
                   unawaited(_load());
@@ -212,7 +213,7 @@ class _CoreMediaPictureState extends State<CoreMediaPicture> {
         height: widget.height,
         color: cs.surfaceContainerHighest,
         alignment: Alignment.center,
-        child: Icon(Icons.broken_image_rounded, color: cs.onSurfaceVariant),
+        child: Icon(KeeprIcons.broken_image, color: cs.onSurfaceVariant),
       ),
     );
   }
@@ -412,7 +413,7 @@ class CoreFileCard extends StatelessWidget {
           CircleAvatar(
             radius: 21,
             backgroundColor: ink.withAlpha(32),
-            child: Icon(Icons.file_download_rounded, color: ink),
+            child: Icon(KeeprIcons.file_download, color: ink),
           ),
           const SizedBox(width: 12),
           Flexible(
@@ -618,8 +619,8 @@ class CoreVoiceCard extends StatelessWidget {
                           onPressed: tap,
                           icon: Icon(
                             playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
+                                ? KeeprIcons.pause
+                                : KeeprIcons.play_arrow,
                             color: cs.onPrimary,
                           ),
                         ),

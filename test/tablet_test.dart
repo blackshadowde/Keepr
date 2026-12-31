@@ -75,6 +75,7 @@ void main() {
         ],
       ),
       ('MaterialIcons', [?Platform.environment['KEEPR_ICONS']]),
+      ('KeeprIcons', ['assets/fonts/KeeprIcons.ttf']),
     ]) {
       final loader = FontLoader(family);
       for (final f in files) {

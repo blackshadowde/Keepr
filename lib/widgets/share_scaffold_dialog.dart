@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:typed_data';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:vibe/vibe/vibe_stickers.dart';
 import 'package:cross_file/cross_file.dart';
@@ -207,7 +208,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                 prefixIcon: IconButton(
                   onPressed: () {},
                   icon: Icon(
-                    Icons.search_rounded,
+                    KeeprIcons.search,
                     color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
@@ -225,7 +226,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   tileColor: theme.colorScheme.secondaryContainer,
-                  leading: const Icon(Icons.emoji_emotions_rounded),
+                  leading: const Icon(KeeprIcons.emoji_emotions),
                   title: const Text('Import this sticker pack'),
                   subtitle: Text(_stickerLink!),
                   onTap: _importLink,
@@ -241,7 +242,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   tileColor: theme.colorScheme.secondaryContainer,
-                  leading: const Icon(Icons.emoji_emotions_rounded),
+                  leading: const Icon(KeeprIcons.emoji_emotions),
                   title: Text(
                     _stickerFiles.any((f) => VibeStickers.isPackFile(f.name))
                         ? 'Import sticker pack'

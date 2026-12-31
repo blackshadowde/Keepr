@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/buddy/bujji_live.dart';
 import 'package:vibe/vibe/buddy/bujji_model.dart';
 import 'package:vibe/vibe/buddy/bujji_settings.dart';
@@ -1217,7 +1218,7 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
                     const SizedBox(width: 8),
                     IconButton.filled(
                       onPressed: _send,
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const Icon(KeeprIcons.send),
                     ),
                   ],
                 ),
@@ -1310,12 +1311,12 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
       children: [
         for (final x in n)
           ListTile(
-            leading: const Icon(Icons.sticky_note_2_rounded),
+            leading: const Icon(KeeprIcons.sticky_note_2),
             title: Text(x.key.isEmpty ? x.value : Bujji.cap(x.key)),
             subtitle: x.key.isEmpty ? null : Text(x.value),
             trailing: IconButton(
               tooltip: 'Forget',
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(KeeprIcons.delete_outline),
               onPressed: () => Bujji.removeNote(x),
             ),
           ),
@@ -1333,10 +1334,10 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
           ListTile(
             leading: Icon(
               x.yearly
-                  ? Icons.cake_rounded
+                  ? KeeprIcons.cake
                   : x.repeat.isNotEmpty
-                  ? Icons.repeat_rounded
-                  : Icons.alarm_rounded,
+                  ? KeeprIcons.repeat
+                  : KeeprIcons.alarm,
               color: x.next.isBefore(now) ? cs.onSurfaceVariant : cs.primary,
             ),
             title: Text(Bujji.cap(x.text)),
@@ -1353,7 +1354,7 @@ class _BujjiChatPageState extends State<BujjiChatPage> {
             ),
             trailing: IconButton(
               tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(KeeprIcons.delete_outline),
               onPressed: () => Bujji.removeReminder(x),
             ),
           ),

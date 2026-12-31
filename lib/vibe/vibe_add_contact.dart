@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_dm_finder.dart';
 import 'package:vibe/widgets/avatar.dart';
@@ -175,7 +176,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(KeeprIcons.arrow_back),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 4),
@@ -210,7 +211,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       iconSize: 20,
-                      icon: const Icon(Icons.content_paste_rounded),
+                      icon: const Icon(KeeprIcons.content_paste),
                       tooltip: 'Paste',
                       onPressed: _paste,
                     ),
@@ -222,7 +223,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     child: IconButton(
                       visualDensity: VisualDensity.compact,
                       iconSize: 20,
-                      icon: Icon(Icons.qr_code_scanner_rounded, color: cs.onPrimary),
+                      icon: Icon(KeeprIcons.qr_code_scanner, color: cs.onPrimary),
                       tooltip: 'Scan QR',
                       onPressed: _scan,
                     ),
@@ -352,7 +353,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                   const SizedBox(width: 16),
                   FilledButton.icon(
                     onPressed: _valid ? _start : null,
-                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    icon: const Icon(KeeprIcons.chat_bubble_outline),
                     label: const Text('Start Chat'),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(140, 46),

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/buddy/buddy_chat.dart';
 import 'package:vibe/vibe/buddy/bujji.dart';
@@ -162,7 +163,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (c.direct) {
       _presence = c.came.listen((_) {
         if (!mounted) return;
-        _say(_Hint('$_them is here', Icons.waving_hand_rounded),
+        _say(_Hint('$_them is here', KeeprIcons.waving_hand),
             mood: BuddyMood.happy, prop: BuddyProp.wave);
       });
       // they start typing: it looks up and waves
@@ -283,7 +284,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (VibeBuddy.night) _setSleep(true);
     // a draft waiting from last time
     if (c.words.text.trim().isNotEmpty) {
-      _say(const _Hint('Your draft is still here', Icons.edit_note_rounded),
+      _say(const _Hint('Your draft is still here', KeeprIcons.edit_note),
           mood: BuddyMood.happy, prop: BuddyProp.paper);
     }
     // let the timeline load, then look for a streak
@@ -323,7 +324,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
       _toldAsleep = true;
       _say(
         _Hint('${VibeBuddy.name} is asleep. Pet it to wake it',
-            Icons.bedtime_rounded, () => _tap()),
+            KeeprIcons.bedtime, () => _tap()),
         seconds: 5,
       );
     }
@@ -352,7 +353,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           _toldSecret = true;
           hint = const _Hint(
             'Looks like a password or card number',
-            Icons.visibility_off_rounded,
+            KeeprIcons.visibility_off,
           );
         }
       } else {
@@ -375,7 +376,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
             !_pq &&
             !c.editing &&
             _toldEffects.add(effect.id)) {
-          hint = _Hint('Send with ${effect.label}?', Icons.auto_awesome_rounded,
+          hint = _Hint('Send with ${effect.label}?', KeeprIcons.auto_awesome,
               () {
             VibeHaptics.light();
             c.sendWith(effect);
@@ -386,7 +387,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           _toldRare = true;
           hint = _Hint(
             "You haven't written to $_them in a while",
-            Icons.help_outline_rounded,
+            KeeprIcons.help_outline,
           );
           _show(BuddyMood.puzzled, null, 2600);
         }
@@ -433,7 +434,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     });
     if (unlocked != null) {
       _say(
-        _Hint('New outfit: ${unlocked.label}', Icons.checkroom_rounded,
+        _Hint('New outfit: ${unlocked.label}', KeeprIcons.checkroom,
             () => VibeBuddyPage.open(context)),
         mood: BuddyMood.happy,
         seconds: 6,
@@ -464,7 +465,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     final hit = marks.lastWhereOrNull((m) => n >= m && m > done);
     if (hit == null) return;
     AppSettings.store.setInt(key, hit);
-    _say(_Hint('$hit days in a row with $_them', Icons.local_fire_department_rounded),
+    _say(_Hint('$hit days in a row with $_them', KeeprIcons.local_fire_department),
         mood: _alive ? BuddyMood.proud : BuddyMood.happy, seconds: 6);
     final party = VibeEffects.byId('party');
     if (party != null) VibeEffects.play(context, party);
@@ -840,7 +841,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           visualDensity: VisualDensity.compact,
           iconSize: 18,
           color: cs.onSurfaceVariant,
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(KeeprIcons.close),
           onPressed: () {
             VibeHaptics.light();
             BujjiGifts.clear();
@@ -1203,7 +1204,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     VibeHaptics.medium();
     if (_trip != null) _comeBack();
     _say(
-      const _Hint('Hmph. Stop poking!', Icons.sentiment_dissatisfied_rounded),
+      const _Hint('Hmph. Stop poking!', KeeprIcons.sentiment_dissatisfied),
       mood: BuddyMood.angry,
       seconds: 3,
     );
@@ -1216,14 +1217,14 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
         if (!mounted || !_cross) return;
         if (_hideAway()) {
           _say(
-            const _Hint('Hiding. Find me and pet me', Icons.visibility_off_rounded),
+            const _Hint('Hiding. Find me and pet me', KeeprIcons.visibility_off),
             seconds: 4,
           );
           return;
         }
         // nowhere to hide: it stays turned away until you hold it
         _say(
-          const _Hint('Hold me to make up', Icons.touch_app_rounded),
+          const _Hint('Hold me to make up', KeeprIcons.touch_app),
           seconds: 4,
         );
       });
@@ -1301,7 +1302,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     setState(() => _wiggle++);
     if (wasAsleep) {
       // a stretch and a smile; the chat brightens
-      _say(const _Hint("I'm up", Icons.wb_sunny_rounded),
+      _say(const _Hint("I'm up", KeeprIcons.wb_sunny),
           mood: BuddyMood.happy, prop: BuddyProp.wave, seconds: 2);
       return;
     }
@@ -1393,17 +1394,17 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           children: [
             if (text.isNotEmpty)
               ListTile(
-                leading: const Icon(Icons.schedule_send_rounded),
+                leading: const Icon(KeeprIcons.schedule_send),
                 title: const Text('Send later'),
                 onTap: () => Navigator.of(ctx).pop('later'),
               ),
             ListTile(
-              leading: const Icon(Icons.alarm_rounded),
+              leading: const Icon(KeeprIcons.alarm),
               title: Text('Remind me to reply to $_them'),
               onTap: () => Navigator.of(ctx).pop('remind'),
             ),
             ListTile(
-              leading: Icon(Icons.pets_rounded, color: cs.primary),
+              leading: Icon(KeeprIcons.pets, color: cs.primary),
               title: Text('${VibeBuddy.name}: outfits, on or off'),
               onTap: () => Navigator.of(ctx).pop('settings'),
             ),
@@ -1441,7 +1442,7 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
           children: [
             for (final (label, t) in choices)
               ListTile(
-                leading: const Icon(Icons.alarm_rounded),
+                leading: const Icon(KeeprIcons.alarm),
                 title: Text(label),
                 onTap: () => Navigator.of(ctx).pop(t),
               ),
@@ -1452,10 +1453,10 @@ class _VibeBuddyBarState extends State<VibeBuddyBar>
     if (at == null || !mounted) return;
     try {
       await c.remind(at, _them);
-      _say(const _Hint("I'll remind you", Icons.alarm_on_rounded),
+      _say(const _Hint("I'll remind you", KeeprIcons.alarm_on),
           mood: BuddyMood.happy);
     } catch (_) {
-      _say(const _Hint("Couldn't set the reminder", Icons.alarm_off_rounded),
+      _say(const _Hint("Couldn't set the reminder", KeeprIcons.alarm_off),
           mood: BuddyMood.worried);
     }
   }

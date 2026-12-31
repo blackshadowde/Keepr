@@ -2,6 +2,7 @@
 
 import 'dart:math' as math;
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:flutter/material.dart';
@@ -434,7 +435,7 @@ class _StrictIntroState extends State<_StrictIntro>
                   ),
                   const SizedBox(height: 28),
                   point(
-                    Icons.autorenew_rounded,
+                    KeeprIcons.autorenew,
                     'What it does',
                     'Every chat locks its messages with a key. Normally that key '
                         'stays the same for up to 100 messages or a week. With '
@@ -442,21 +443,21 @@ class _StrictIntroState extends State<_StrictIntro>
                         'key, in direct chats and groups alike.',
                   ),
                   point(
-                    Icons.shield_rounded,
+                    KeeprIcons.shield,
                     'Why it matters',
                     'If one key ever leaked from a phone or a backup, it would '
                         'unlock one message, not weeks of your chat. '
                         'Element and other Matrix apps can still read the chat.',
                   ),
                   point(
-                    Icons.group_rounded,
+                    KeeprIcons.group,
                     'Who can turn it on',
                     'Anyone allowed to change the chat\'s settings: in a direct '
                         'chat that\'s usually both of you, in a group its admins. '
                         'It covers everyone in the chat.',
                   ),
                   point(
-                    Icons.touch_app_rounded,
+                    KeeprIcons.touch_app,
                     'Where',
                     'Open a chat, tap the lock at the top, then switch on '
                         'Strict encryption. When it\'s on, the lock becomes a '

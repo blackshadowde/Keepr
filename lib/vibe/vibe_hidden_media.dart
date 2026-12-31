@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
@@ -34,7 +35,7 @@ class VibeHiddenLabel extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.visibility_off_rounded, size: 17, color: Colors.white),
+            Icon(KeeprIcons.visibility_off, size: 17, color: Colors.white),
             SizedBox(width: 7),
             Text(
               'Tap to see',
