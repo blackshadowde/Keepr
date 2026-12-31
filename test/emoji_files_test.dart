@@ -22,7 +22,7 @@ void main() {
     final webp = Uint8List.fromList([
       ...'RIFF'.codeUnits, 0, 0, 0, 0, ...'WEBP'.codeUnits, 1, //
     ]);
-    VibeEmojiFiles.fetch = (url) async => switch (url.pathSegments[5]) {
+    VibeEmojiFiles.fetch = (url) async => switch (url.pathSegments[4]) {
       'bad' => http.Response('', 403),
       'gone' => http.Response('', 404),
       _ => http.Response.bytes(webp, 200),
