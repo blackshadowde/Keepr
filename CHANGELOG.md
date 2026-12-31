@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- Animated emojis move again: since they are kept on the phone, one that had just been fetched stayed still until it was shown another time ([22141eb27](https://github.com/blackshadowde/keepr/commit/22141eb27ebd5c6037c8f09957395c464db66341))
 - The emojis in the hold menu are animated again ([c173f2596](https://github.com/blackshadowde/keepr/commit/c173f25961e30c0788fe9f0eda1912b841822822))
 - An emoji whose animation the server refuses no longer keeps all others still ([f0b94b425](https://github.com/blackshadowde/keepr/commit/f0b94b42521e769a3907921e8db0a14811605a90))
 - With a light theme, a profile with a living portrait is black all over again, so the name on it can be read; light panes are less grey ([44ee1e618](https://github.com/blackshadowde/keepr/commit/44ee1e61834f863f80f9f90a4ff81c1aeb7c77db))
