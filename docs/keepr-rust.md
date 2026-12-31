@@ -489,6 +489,32 @@ fine. What he found, and what changed since:
   Not measured on a phone yet: About, five taps on the version, Frame timing
   graph.
 
+## Small works (2026-12-31)
+
+All checked by Keepr check, and storage by "Rust core" on a real server. Not
+tried on a phone.
+
+- [x] Docked chat: `lib/vibe/chat/core_dock.dart`. `CoreDock` knows the open
+  chats and which one waits; `CoreDockEdge` is the strip, under a chat's text
+  box and at the foot of the home. `openCoreChat` goes back to a chat that's
+  still open below instead of opening it twice. Phones only.
+  `VibeSwipe.pulled` says a page closed because it was pulled down.
+- [x] Swiping left on the home: `_pull` and `_let` in `core_home.dart`. The
+  chat lies in the overlay until it's in place, then the same page becomes a
+  route (`_InPlace`): pushing a route takes the finger away from the page.
+- [x] Storage: `core_storage.dart`, `CoreAccount.stored`, `keepMedia`,
+  `emptyMedia`. The library's own limits (400 MB, 60 days, no file over 20 MB)
+  held until now; `CoreHold` sets ours whenever an account opens.
+- [x] Start-up animation: it played already, its switch was missing.
+- [x] Shared FluffyChat helpers of up to 70 lines that the new engine uses are
+  written anew, same names and places (`test/helpers_test.dart`): sizes, key
+  groups, people's colours, picking files, sharing, the wallpaper's account
+  data, `MaxWidthBody`, `CustomScrollBehavior`; `color_value.dart` is gone.
+  `vibe_starred.dart` never had any FluffyChat code (compared with 2.12.0).
+  The other small ones serve only today's screens and go with them.
+- Next, middle-sized: backups, Nearby, voice channels, the bigger shared
+  pieces (dialogs, settings style), call cards.
+
 ## Moving people over: the plan (2026-12-30, nothing of it is built)
 
 The aim: after an update Keepr opens as before, with every message readable,
@@ -565,12 +591,9 @@ tablet yet.
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- From the home: the swipe left opens the last chat once you let go; it doesn't
-  follow the finger yet.
 - Step 7: call cards.
 - Step 8: voice channels, the archive's old mark.
-- Step 8, settings of today that the new chats don't follow yet: the docked
-  chat, the start-up animation, and Storage (limits and clearing). Also the
+- Step 8: the
   notification "… has a new typing indicator" (the offer in the chat is there).
 - Glass (2026-12-31, from `vibe-next`): pages here use `VibeLight.page` and
   `VibeLight.card` too; the right side and a chat's side wrap theirs in

@@ -5,6 +5,11 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- New engine: the chat you leave for another one, or pull down by its top, waits in a strip at the bottom; tap it to change places. Can be switched off in Customisation ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
+- New engine: swiping left on the home, the chat you had open last comes up with your finger ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
+- New engine: Settings > Storage shows what Keepr takes on the phone, sets a size limit and how long photos, videos and files are kept, and clears them. Without a limit nothing is removed by itself any more, and files up to 100 MB stay ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
+- New engine: the start-up animation has its switch in Customisation ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
+- Eight small shared helpers are Keepr's own code now, and four screens nobody could open any more are gone ([37c471727](https://github.com/blackshadowde/keepr/commit/37c471727df3a77fbc300f8d6ebb5fa943dd9475))
 - New engine: your profile and Settings are laid out as before, with your Keepr ID, the search and the same groups; messages and chats that didn't change aren't drawn again when something else happens, and the chat list rests while a chat is open ([aaa49913d](https://github.com/blackshadowde/keepr/commit/aaa49913d37bd1542b91051f5bd11f54ab377067))
 - With a light theme, a profile with a living portrait is black all over again, so the name on it can be read; light panes are less grey ([44ee1e618](https://github.com/blackshadowde/keepr/commit/44ee1e61834f863f80f9f90a4ff81c1aeb7c77db))
 - Credits are a page of their own kind: Keepr's mark types and locks itself, then who made it, everything it is built on, and more apps ([80242b164](https://github.com/blackshadowde/keepr/commit/80242b164b7466cb9165eb80e20402e674fe4899))

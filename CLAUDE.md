@@ -135,8 +135,14 @@ Last updated: 2026-12-31.
 - Built, not published (2026-12-31): Keepr 3.1.191 (release run 191 from
   `keepr-rust`, publish off; artifact `keepr-3.1.191`, kept until 2027-03-31).
   The new engine with today's profile and Settings and less drawing, the
-  credits page, the sign-in reasons. Not the Play bundle 191. Next: the call
-  page (step 7.2 in `docs/keepr-rust.md`).
+  credits page, the sign-in reasons. Not the Play bundle 191.
+- Google Play (2026-12-31, 17:16 in Oman): 192 (3.1.192) was sent for review
+  for Production, all countries. Don't upload another bundle while it's in
+  review, and leave the reviewer's test account as it is.
+- On `keepr-rust` (2026-12-31), not in 3.1.191: the small works (docked chat,
+  Storage, the home swipe, shared helpers), see "Small works" in
+  `docs/keepr-rust.md`. Next: the middle-sized ones listed there, then the call
+  page (step 7.2).
 - Built, not published (2026-12-31): Keepr 3.1.190 (release run 190 from
   `keepr-rust` at ffb1226e4, Android arm64 only, publish off; artifact
   `keepr-3.1.190`, kept until 2027-03-31). All of `vibe-next` (glass, the
