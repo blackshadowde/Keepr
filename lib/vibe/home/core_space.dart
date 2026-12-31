@@ -402,9 +402,10 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
                   ],
                 ),
               ),
-              if (_tab == 0)
-                _channels(sub)
-              else if (_tab == 1)
+              if (_tab == 0) ...[
+                _channels(sub),
+                ?_voices(),
+              ] else if (_tab == 1)
                 ..._talk(sub)
               else
                 _members(),
