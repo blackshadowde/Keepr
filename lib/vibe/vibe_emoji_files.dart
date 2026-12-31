@@ -16,7 +16,8 @@ abstract class VibeEmojiFiles {
   static final _going = <String, Future<File?>>{};
   static Directory? _folder;
 
-  /// Not again right after it didn't work (no connection).
+  /// Not again right after it didn't work (no connection). Shorter than the
+  /// time between two tries, or one emoji could keep all others waiting.
   static DateTime _failed = DateTime(0);
 
   static bool knows(String code) => _known.containsKey(code);
@@ -49,8 +50,12 @@ abstract class VibeEmojiFiles {
         // an empty one stands for "has none"
         return _known[code] = await file.length() > 0 ? file : null;
       }
-      if (DateTime.now().difference(_failed).inSeconds < 15) return null;
+      if (DateTime.now().difference(_failed).inSeconds < 5) return null;
       final a = await fetch(Uri.parse('$_at/$code/512.webp'));
+      if (a.statusCode >= 400 && a.statusCode < 500 && a.statusCode != 404) {
+        // refused: not again until Keepr restarts, and the others don't wait for it
+        return _known[code] = null;
+      }
       if (a.statusCode == 404) {
         await file.writeAsBytes(const []);
         return _known[code] = null;
