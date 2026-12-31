@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2027-01-01
+
+- Keepr is written in Lexend now. Google Sans Flex and Open Runde can be picked in Customisation > Font, and a font you picked or added stays ([794fbd4c8](https://github.com/blackshadowde/keepr/commit/794fbd4c871451df4cc5baa3119b8f51336808ea))
+
 ## 2026-12-31
 
 - The 67 most used emojis come with Keepr and move at once, also without a connection and in Low data mode; the others get more time to load on a slow connection ([989da93c9](https://github.com/blackshadowde/keepr/commit/989da93c9a22314041f7ccb875281917f80ff5c1))
