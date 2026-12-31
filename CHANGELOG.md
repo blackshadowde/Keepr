@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-31
+
+- Photos and videos that open only once are never saved to the gallery by themselves ([2cc5c0f86](https://github.com/blackshadowde/keepr/commit/2cc5c0f864b0ef1f0d26c5bc39793659c3d3a59f))
+
 ## 2026-12-27
 
 - Separate bubbles look as they did before the one card: pictures on both sides in the curve of the last bubble, only the message inside, the time, reactions and link preview under it; and they are smaller ([9ffb4b2d3](https://github.com/blackshadowde/keepr/commit/9ffb4b2d335653b7d884dae332b414e00d8319e4))
