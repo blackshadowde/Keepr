@@ -130,8 +130,13 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
+- Built, not published (2026-12-31): Keepr 3.1.190 (release run 190 from
+  `keepr-rust` at ffb1226e4, Android arm64 only, publish off; artifact
+  `keepr-3.1.190`, kept until 2027-03-31). All of `vibe-next` (glass, the
+  view-once fix) and the new engine up to 2026-12-30. RELEASE_NOTES.md needs a
+  rewrite before publishing.
 - On `vibe-next` (2026-12-31): glass, the owner's ask ("like in Showtune"):
   `vibe_light.dart`. `VibeLight` is a theme extension (see-through, light,
   colour; sliders in Customisation > Glass). `VibePageLight` paints the page
