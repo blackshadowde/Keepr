@@ -123,6 +123,7 @@ flutter:
     - assets/
     - assets/logo/mini/
     - assets/start/
+    - assets/emoji/
     - assets/sounds/
     - assets/sounds/glass/
     - assets/sounds/wood/

@@ -12,7 +12,6 @@ import 'package:vibe/utils/code_highlight_theme.dart';
 import 'package:vibe/utils/event_checkbox_extension.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_links.dart';
-import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:flutter/cupertino.dart';
@@ -176,7 +175,7 @@ class HtmlMessage extends StatelessWidget {
       if (text.trim().isEmpty && text.contains('\n')) text = '';
 
       // Vibe: emojis inside the text are animated (Noto Animated Emoji)
-      if (_emojiRe.hasMatch(text) && !VibeLowData.on) {
+      if (_emojiRe.hasMatch(text)) {
         final parts = <InlineSpan>[];
         final buf = StringBuffer();
         void flush() {

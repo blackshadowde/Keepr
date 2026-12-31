@@ -2,6 +2,7 @@
 
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,18 @@ import 'package:vibe/vibe/vibe_emoji_files.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('the common ones come with Keepr', () async {
+    for (final e in ['\u{1F602}', '\u2764\uFE0F', '\u{1F44B}']) {
+      final own = VibeEmojiFiles.own(e);
+      expect(own, isNotNull);
+      final codec = await ui.instantiateImageCodec(
+        File(own!).readAsBytesSync(),
+      );
+      expect(codec.frameCount, greaterThan(5));
+    }
+    expect(VibeEmojiFiles.own('\u{1F9E6}'), isNull);
+  });
 
   test('one emoji the server refuses never holds up the others', () async {
     final dir = await Directory.systemTemp.createTemp('emoji');

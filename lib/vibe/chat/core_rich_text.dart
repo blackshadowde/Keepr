@@ -13,7 +13,6 @@ import 'package:vibe/vibe/home/core_start.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:vibe/vibe/vibe_links.dart';
-import 'package:vibe/vibe/vibe_low_data.dart';
 
 /// The person or chat a link is for. Another website's link is never one,
 /// whatever it has in it.
@@ -152,7 +151,7 @@ class _Writer {
         ],
       ),
     );
-    if (!_emoji.hasMatch(text) || VibeLowData.on) return plain(text);
+    if (!_emoji.hasMatch(text)) return plain(text);
     final buffer = StringBuffer();
     for (final c in text.characters) {
       if (_moving < 40 && _emoji.hasMatch(c)) {
