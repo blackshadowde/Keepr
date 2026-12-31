@@ -132,6 +132,10 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-12-27.
 
+- Servers (2026-12-31): the owner couldn't reach matrix.org. Keepr's own
+  connection code reached it and nine other addresses on Android 10, 13 and 15 (a
+  run on GitHub), so it's the network he was on, not Keepr.
+  `VibeServerTrouble` now says which (not in 3.1.190 / 3.1.191).
 - Play bundle `keepr-play-3.1.191` (code 191, run 52931796732 from `vibe-next`
   at 40d5e9cc8, 2026-12-31, kept until 2027-03-31) for the owner to upload: the
   answer to the rejection of 2026-12-07. Without Nearby. Steps and texts:
