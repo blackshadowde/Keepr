@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2027-01-01
 
+- Keepr has icons of its own on every page: open outlines with one small solid part ([37077648a](https://github.com/blackshadowde/keepr/commit/37077648acd5ac83c83df7d9f87f12d05083dce3))
 - Keepr is written in Lexend now. Google Sans Flex and Open Runde can be picked in Customisation > Font, and a font you picked or added stays ([794fbd4c8](https://github.com/blackshadowde/keepr/commit/794fbd4c871451df4cc5baa3119b8f51336808ea))
 
 ## 2026-12-31

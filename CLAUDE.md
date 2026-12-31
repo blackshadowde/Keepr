@@ -32,7 +32,7 @@ Keep it current: after finishing something, update "Where things stand".
    "Sea mode").
 5. Changelogs and release notes describe features on their own; never compare
    to other apps ("like Telegram", "Discord-style").
-6. No emojis in the app's own UI: use plain Material icons. (Emojis people
+6. No emojis in the app's own UI: use `KeeprIcons`. (Emojis people
    send are fine.)
 7. A UI revamp gets mockups first, and they must look good; build after the
    owner approves.
@@ -138,10 +138,13 @@ Last updated: 2027-01-01.
   Play bundle 192 (that's `vibe-next`, still with the emoji fault).
 - On `keepr-rust` after 3.1.192 (2026-12-31): the call page (step 7.2, see the
   doc); not tried with a real call. Next: ringing (7.3).
-- Icons (the owner's ask, in Showtune's style): branch `new-icons`, waiting for
-  his OK. `tools/icons/shapes.py` draws them, `font.py` makes
-  `KeeprIcons.ttf` and `lib/vibe/keepr_icons.dart`. Use `KeeprIcons.x`, never
-  `Icons.x`, once it's merged.
+- Icons (2027-01-01, the owner's pick, in Showtune's style), on `keepr-rust`
+  only: `tools/icons/shapes.py` draws them, `font.py` makes `KeeprIcons.ttf`
+  and `lib/vibe/keepr_icons.dart`. Always `KeeprIcons.x`, never `Icons.x`
+  (also after merging `vibe-next`, which still has Material's).
+- Font: Lexend Deca is the default (`VibeFont.first`, 2027-01-01, the owner's
+  ask), made by `tools/fonts/lexend.py`. `VibeFont.own` (Google Sans Flex)
+  stands in for characters it lacks.
 - The 67 most used emojis are in `assets/emoji/` (Noto, made smaller,
   `VibeEmojiFiles.own`); one from the server is up to 1.3 MB. Not in 3.1.192.
 - Emojis stood still since 2026-12-27: `VibeEmojiFiles` waited on itself after
