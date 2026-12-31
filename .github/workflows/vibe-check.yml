@@ -47,7 +47,7 @@ jobs:
           mkdir -p /tmp/shots
           export KEEPR_SHOTS=/tmp/shots
           export KEEPR_ICONS=$(find "$(dirname "$(which flutter)")/cache/artifacts/material_fonts" -iname 'materialicons-regular.otf' | head -1)
-          flutter test test/photo_card_test.dart test/tablet_test.dart test/drop_menu_test.dart test/font_test.dart test/light_test.dart
+          flutter test test/photo_card_test.dart test/tablet_test.dart test/drop_menu_test.dart test/font_test.dart test/light_test.dart test/credits_test.dart
       # small pictures of the screens, readable from the log
       - name: Pictures
         if: always()
