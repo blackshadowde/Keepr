@@ -153,6 +153,11 @@ Last updated: 2026-12-31.
   connection code reached it and nine other addresses on Android 10, 13 and 15 (a
   run on GitHub), so it's the network he was on, not Keepr.
   `VibeServerTrouble` now says which (not in 3.1.190 / 3.1.191).
+- Play bundle `keepr-play-3.1.192` (code 192, run 52956154755 from `vibe-next`,
+  2026-12-31): 191 plus the sign-in reasons, the credits page
+  (`vibe_credits.dart`; Showtune, Closeby and Vibe X have the same design) and
+  the living portrait's black page under light themes. This is the one for
+  Production, not 191.
 - Play bundle `keepr-play-3.1.191` (code 191, run 52931796732 from `vibe-next`
   at 40d5e9cc8, 2026-12-31, kept until 2027-03-31) for the owner to upload: the
   answer to the rejection of 2026-12-07. Without Nearby. Steps and texts:

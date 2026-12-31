@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:vibe/vibe/vibe_glyphs.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble;
@@ -760,7 +761,7 @@ class _DropState extends State<_Drop> with SingleTickerProviderStateMixin {
                   scale: hot == -1 - i ? 1.25 : 1,
                   duration: const Duration(milliseconds: 170),
                   curve: Curves.easeOutCubic,
-                  child: Text(e, style: const TextStyle(fontSize: 24)),
+                  child: VibeAnimatedEmoji(e, size: 31),
                 ),
               ),
             ),
