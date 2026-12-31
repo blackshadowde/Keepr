@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/vibe_sheet_drag.dart';
 import 'dart:async';
@@ -7,6 +8,7 @@ import 'dart:async';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_launch.dart';
+import 'package:vibe/vibe/vibe_panes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -372,6 +374,15 @@ Future<T?> showVibeSheet<T>({
   VibeHaptics.light();
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final l = MaterialLocalizations.of(context);
+  // glass: a little of the page shows through a pane, out of focus
+  final theme = Theme.of(context);
+  final fill =
+      backgroundColor ??
+      theme.bottomSheetTheme.modalBackgroundColor ??
+      theme.bottomSheetTheme.backgroundColor ??
+      theme.colorScheme.surfaceContainerLow;
+  final clear = VibeLight.of(context).clear;
+  final glass = clear > 0 && fill.a == 1 && !VibePanes.big(context);
   return navigator.push(
     VibeSheetRoute<T>(
       // every pane closes with a swipe down that follows the finger
@@ -381,7 +392,7 @@ Future<T?> showVibeSheet<T>({
           // Glass look: frosted pane
           child: VibeGlassBlur(
             radius: const BorderRadius.vertical(top: Radius.circular(28)),
-            child: builder(ctx),
+            child: VibePaneBlur(on: glass, child: builder(ctx)),
           ),
         ),
       ),
@@ -395,7 +406,9 @@ Future<T?> showVibeSheet<T>({
       dimColor:
           Theme.of(context).bottomSheetTheme.modalBarrierColor ??
           Colors.black54,
-      backgroundColor: backgroundColor,
+      backgroundColor: glass
+          ? fill.withValues(alpha: 1 - .26 * clear)
+          : backgroundColor,
       clipBehavior: clipBehavior,
       constraints: constraints,
       isDismissible: isDismissible,

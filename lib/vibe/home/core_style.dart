@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/utils/account_config.dart';
@@ -235,6 +236,8 @@ class _CoreStylePageState extends State<CoreStylePage> {
             ),
           ],
         ),
+        const VibeSectionLabel('Glass'),
+        const VibeLightRows(),
         const VibeSectionLabel('Messages'),
         VibeBubblePick(onChanged: _again),
         const SizedBox(height: 10),

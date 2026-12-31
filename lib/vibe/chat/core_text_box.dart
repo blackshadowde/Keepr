@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/home/core_packs_page.dart' show CoreTray;
 import 'package:vibe/core/core_packs.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -979,7 +980,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
             margin: const EdgeInsets.fromLTRB(8, 6, 0, 6),
             padding: const EdgeInsets.fromLTRB(6, 4, 2, 4),
             decoration: BoxDecoration(
-              color: cs.surfaceContainerHigh,
+              color: VibeLight.card(context, cs.surfaceContainerHigh),
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(

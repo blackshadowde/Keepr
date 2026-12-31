@@ -50,7 +50,7 @@ jobs:
           flutter test test/core_home_test.dart
           flutter test test/core_chat_test.dart
           flutter test test/core_notices_test.dart test/core_hold_test.dart test/core_calls_test.dart test/core_packs_test.dart
-          flutter test test/photo_card_test.dart test/tablet_test.dart test/drop_menu_test.dart test/font_test.dart
+          flutter test test/photo_card_test.dart test/tablet_test.dart test/drop_menu_test.dart test/font_test.dart test/light_test.dart
       # small pictures of the new screens, readable from the log
       - name: Pictures of the new home
         if: always()

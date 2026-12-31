@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/buddy/bujji_home.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
 import 'package:vibe/vibe/screens/chat_list/chat_list.dart';
@@ -308,7 +309,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                     transitionBuilder: (child, a) =>
                         child.key == const ValueKey('none')
                         ? child
-                        : _pageOver(child, a),
+                        : _pageOver(VibePageLight(child: child), a),
                     child: selectedId == _startId
                         ? VibeStartPane(
                             key: const ValueKey(_startId),
@@ -342,7 +343,10 @@ class _VibeHomeViewState extends State<VibeHomeView> {
             onHorizontalDragEnd: _dragEnd,
             onHorizontalDragCancel: () => _dragEnd(DragEndDetails()),
             child: ColoredBox(
-            color: theme.colorScheme.surfaceContainerLowest,
+            color: VibeLight.page(
+              context,
+              theme.colorScheme.surfaceContainerLowest,
+            ),
             // always the whole screen: the home underneath takes no room
             // once it's covered, and the page over it went with it (black)
             child: Stack(
@@ -427,6 +431,7 @@ class _VibeHomeViewState extends State<VibeHomeView> {
                             ),
                             // no edge under the filters: chats fade into the
                             // page as they scroll up
+                            if (VibeLight.page(context, Colors.black).a > 0)
                             Positioned(
                               top: 0,
                               left: 0,
@@ -602,7 +607,7 @@ class _HomeTop extends StatelessWidget {
                     height: 48,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: color ?? cs.surfaceContainerHigh,
+                      color: color ?? VibeLight.card(context, cs.surfaceContainerHigh),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     alignment: Alignment.center,
@@ -785,7 +790,7 @@ Row(
                   child: round(
                     Icons.more_horiz_rounded,
                     'Your profile',
-                    cs.surfaceContainerHigh,
+                    VibeLight.card(context, cs.surfaceContainerHigh),
                     cs.onSurface,
                     () => VibeOwnProfile.show(context, client),
                   ),
@@ -794,7 +799,7 @@ Row(
                 round(
                   Icons.search_rounded,
                   'Search',
-                  cs.surfaceContainerHigh,
+                  VibeLight.card(context, cs.surfaceContainerHigh),
                   cs.onSurface,
                   onSearch,
                 ),
@@ -870,7 +875,9 @@ class _Filters extends StatelessWidget {
                   return VibePressable(
                     scale: 0.94,
                     child: Material(
-                      color: on ? cs.primaryContainer : cs.surfaceContainerHigh,
+                      color: on
+                          ? cs.primaryContainer
+                          : VibeLight.card(context, cs.surfaceContainerHigh),
                       shape: const StadiumBorder(),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -949,7 +956,7 @@ class _Filters extends StatelessWidget {
           Tooltip(
             message: 'Edit filters',
             child: Material(
-              color: cs.surfaceContainerHigh,
+              color: VibeLight.card(context, cs.surfaceContainerHigh),
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(

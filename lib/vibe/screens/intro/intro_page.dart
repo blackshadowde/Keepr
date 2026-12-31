@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/utils/system_proxy.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -380,7 +381,7 @@ class _IntroPageState extends State<IntroPage>
 
     if (widget.isLoading) {
       return Scaffold(
-        backgroundColor: bg,
+        backgroundColor: VibeLight.page(context, bg),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -513,7 +514,7 @@ class _IntroPageState extends State<IntroPage>
 
     return AutofillGroup(
       child: Scaffold(
-      backgroundColor: bg,
+      backgroundColor: VibeLight.page(context, bg),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:file_picker/file_picker.dart';
@@ -311,6 +312,8 @@ class _VibeStylePageState extends State<VibeStylePage> {
             ),
           ],
         ),
+        const VibeSectionLabel('Glass'),
+        const VibeLightRows(),
         const VibeSectionLabel('Messages'),
         // one card for messages in a row, or a bubble each
         VibeBubblePick(onChanged: () => setState(() {})),

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
@@ -668,7 +669,7 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
     }
 
     return Scaffold(
-      backgroundColor: cs.surface,
+      backgroundColor: VibeLight.page(context, cs.surface),
       body: FutureBuilder<Profile>(
         future: _profile,
         builder: (context, snap) {

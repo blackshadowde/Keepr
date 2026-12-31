@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
 import 'package:vibe/vibe/home/core_start.dart';
@@ -170,7 +171,10 @@ class CorePanesState extends State<CorePanes> {
         wide: wide,
         picked: picked,
         child: ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: VibeLight.page(
+            context,
+            Theme.of(context).colorScheme.surfaceContainerLowest,
+          ),
           child: Stack(
             children: [
               Positioned(
@@ -242,7 +246,9 @@ class CorePanesState extends State<CorePanes> {
                               key: _nav,
                               onGenerateRoute: (_) => PageRouteBuilder<void>(
                                 pageBuilder: (_, _, _) =>
-                                    _Nothing(widget.account),
+                                    VibePageLight(
+                                      child: _Nothing(widget.account),
+                                    ),
                               ),
                             ),
                           ),
@@ -284,7 +290,7 @@ class _Fitted extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final back = VibeSettingsStyle.page(context);
+    final back = VibeLight.page(context, VibeSettingsStyle.page(context));
     // one colour from edge to edge
     return Theme(
       data: theme.copyWith(
@@ -318,7 +324,7 @@ class _Nothing extends StatelessWidget {
       child: VibePressable(
         scale: .96,
         child: Material(
-          color: cs.surfaceContainerHigh,
+          color: VibeLight.card(context, cs.surfaceContainerHigh),
           borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -347,7 +353,7 @@ class _Nothing extends StatelessWidget {
       ),
     );
     return Material(
-      color: cs.surface,
+      color: VibeLight.page(context, cs.surface),
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/vibe/chat/core_chat.dart';
@@ -355,7 +356,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         _account.chats.all.isEmpty &&
         spaces.isEmpty;
     return Scaffold(
-      backgroundColor: cs.surfaceContainerLowest,
+      backgroundColor: VibeLight.page(context, cs.surfaceContainerLowest),
       // the home keeps its sizes with large system text
       body: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1,
@@ -476,7 +477,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
         hintText: 'Find a chat',
         prefixIcon: const Icon(Icons.search_rounded),
         filled: true,
-        fillColor: cs.surfaceContainerHigh,
+        fillColor: VibeLight.card(context, cs.surfaceContainerHigh),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         border: OutlineInputBorder(
@@ -672,7 +673,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome> {
       padding: const EdgeInsets.all(10),
       child: VibePressable(
         child: Material(
-          color: cs.surfaceContainerLow,
+          color: VibeLight.card(context, cs.surfaceContainerLow),
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -739,7 +740,9 @@ class _Title extends StatelessWidget {
           child: VibePressable(
             scale: .9,
             child: Material(
-              color: main ? cs.primary : cs.surfaceContainerHigh,
+              color: main
+                  ? cs.primary
+                  : VibeLight.card(context, cs.surfaceContainerHigh),
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -854,7 +857,7 @@ class _Filters extends StatelessWidget {
           Tooltip(
             message: 'Edit filters',
             child: Material(
-              color: cs.surfaceContainerHigh,
+              color: VibeLight.card(context, cs.surfaceContainerHigh),
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -884,7 +887,9 @@ class _Filters extends StatelessWidget {
       child: VibePressable(
         scale: .94,
         child: Material(
-          color: on ? cs.primaryContainer : cs.surfaceContainerHigh,
+          color: on
+              ? cs.primaryContainer
+              : VibeLight.card(context, cs.surfaceContainerHigh),
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

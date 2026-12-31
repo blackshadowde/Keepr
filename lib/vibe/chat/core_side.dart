@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -56,11 +57,14 @@ class CoreSideLayout extends StatelessWidget {
     final side = this.side;
     const round = BorderRadius.all(Radius.circular(CorePanes.corner));
     return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      color: VibeLight.page(
+        context,
+        Theme.of(context).colorScheme.surfaceContainerLowest,
+      ),
       child: AnimatedBuilder(
         animation: move,
         // drawn once: only their places move
-        child: RepaintBoundary(child: chat),
+        child: RepaintBoundary(child: VibePageLight(child: chat)),
         builder: (context, chat) {
           final t = move.value;
           return Stack(
@@ -99,7 +103,7 @@ class CoreSideLayout extends StatelessWidget {
                         data: media.copyWith(
                           size: Size(fit.width, media.size.height),
                         ),
-                        child: side,
+                        child: VibePageLight(child: side),
                       ),
                     ),
                   ),
@@ -126,7 +130,7 @@ class CoreSidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: VibeSettingsStyle.page(context),
+    backgroundColor: VibeLight.page(context, VibeSettingsStyle.page(context)),
     body: Column(
       children: [
         Padding(

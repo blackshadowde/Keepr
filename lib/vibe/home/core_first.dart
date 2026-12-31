@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
@@ -452,7 +453,7 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
 
     return AutofillGroup(
       child: Scaffold(
-        backgroundColor: bg,
+        backgroundColor: VibeLight.page(context, bg),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(

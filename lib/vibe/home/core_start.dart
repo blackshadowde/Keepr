@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_directory.dart';
@@ -469,9 +470,15 @@ class _CorePublicPageState extends State<CorePublicPage> {
     final sub = VibeSettingsStyle.text2(context);
     final all = _places?.all ?? const <CorePlaceRoom>[];
     return Scaffold(
-      backgroundColor: VibeSettingsStyle.page(context),
+      backgroundColor: VibeLight.page(
+        context,
+        VibeSettingsStyle.page(context),
+      ),
       appBar: AppBar(
-        backgroundColor: VibeSettingsStyle.page(context),
+        backgroundColor: VibeLight.page(
+        context,
+        VibeSettingsStyle.page(context),
+      ),
         title: const Text('Public groups and spaces'),
       ),
       body: Column(

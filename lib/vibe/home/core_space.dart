@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_inside.dart';
@@ -278,7 +279,10 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
     final space = _space;
     final sub = VibeSettingsStyle.text2(context);
     return Scaffold(
-      backgroundColor: VibeSettingsStyle.page(context),
+      backgroundColor: VibeLight.page(
+        context,
+        VibeSettingsStyle.page(context),
+      ),
       body: SafeArea(
         bottom: false,
         child: ListView(

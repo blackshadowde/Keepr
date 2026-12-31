@@ -13,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
+import 'package:vibe/vibe/vibe_swipe.dart' show VibePageTransitionsBuilder;
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_online.dart';
 import 'package:vibe/core/core_room.dart';
@@ -557,6 +559,13 @@ void main() {
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
           theme: ThemeData(
+            extensions: [VibeLight.picked],
+            pageTransitionsTheme: const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: VibePageTransitionsBuilder(),
+                TargetPlatform.linux: VibePageTransitionsBuilder(),
+              },
+            ),
             fontFamily: 'GoogleSansFlex',
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
@@ -919,6 +928,13 @@ void main() {
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
           theme: ThemeData(
+            extensions: [VibeLight.picked],
+            pageTransitionsTheme: const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: VibePageTransitionsBuilder(),
+                TargetPlatform.linux: VibePageTransitionsBuilder(),
+              },
+            ),
             fontFamily: 'GoogleSansFlex',
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),

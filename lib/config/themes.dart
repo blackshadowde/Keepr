@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_panes.dart';
@@ -79,6 +80,7 @@ abstract class VibeThemes {
       fontFamilyFallback: const [VibeFont.own],
       brightness: brightness,
       colorScheme: colorScheme,
+      extensions: [VibeLight.picked],
       dividerColor: dividerColor,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_thread_layer.dart';
 import 'package:vibe/vibe/buddy/vibe_buddy.dart';
@@ -500,7 +501,11 @@ class ChatView extends StatelessWidget {
                             // tall the bar gets
                             child: CustomPaint(
                               painter: composer &&
-                                      !VibeWallpaper.on(accountConfig)
+                                      !VibeWallpaper.on(accountConfig) &&
+                                      // the light behind the chat goes on
+                                      VibeLight.page(context, Colors.black)
+                                              .a >
+                                          0
                                   ? _InputBack(
                                       bar: controller.inputBarKey,
                                       row: controller.inputRowKey,

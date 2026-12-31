@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_keys.dart';
 import 'package:vibe/core/core_problem.dart';
@@ -280,7 +281,10 @@ class _CoreKeyPageState extends State<CoreKeyPage> {
       // not away by a stray swipe: it's shown only once
       canPop: _saved,
       child: Scaffold(
-        backgroundColor: VibeSettingsStyle.page(context),
+        backgroundColor: VibeLight.page(
+        context,
+        VibeSettingsStyle.page(context),
+      ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
