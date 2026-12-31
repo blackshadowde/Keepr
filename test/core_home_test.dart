@@ -567,10 +567,10 @@ void main() {
               },
             ),
             fontFamily: 'GoogleSansFlex',
-            colorScheme: ColorScheme.fromSeed(
+            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,
-            ),
+            )),
           ),
           home: VibeCoreHome(
             account: account,
@@ -936,10 +936,10 @@ void main() {
               },
             ),
             fontFamily: 'GoogleSansFlex',
-            colorScheme: ColorScheme.fromSeed(
+            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,
-            ),
+            )),
           ),
           home: CoreFirstPage(
             key: UniqueKey(),

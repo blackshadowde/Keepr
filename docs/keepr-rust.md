@@ -554,6 +554,9 @@ Nothing dropped. From the home and the chat, moved to a later step:
 - Step 8, settings of today that the new chats don't follow yet: the docked
   chat, the start-up animation, and Storage (limits and clearing). Also the
   notification "… has a new typing indicator" (the offer in the chat is there).
+- Glass (2026-12-31, from `vibe-next`): pages here use `VibeLight.page` and
+  `VibeLight.card` too; the right side and a chat's side wrap theirs in
+  `VibePageLight`.
 - In since 2026-12-30: own typing indicators (`CoreTypingStyle`, room state
   `chat.keepr.typing` as today, asked for in the library's patch), text stickers
   (`VibeTextStickerRow`, shared with today's bar), saving to the gallery

@@ -694,10 +694,10 @@ void main() {
               },
             ),
             fontFamily: 'GoogleSansFlex',
-            colorScheme: ColorScheme.fromSeed(
+            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: light ? Brightness.light : Brightness.dark,
-            ),
+            )),
           ),
           builder: (_, child) => VibeNoticeHost(child: child!),
           home: CoreChatPage(
@@ -797,10 +797,10 @@ void main() {
               },
             ),
             fontFamily: 'GoogleSansFlex',
-            colorScheme: ColorScheme.fromSeed(
+            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,
-            ),
+            )),
           ),
           home: CorePanes(
             account: account,
