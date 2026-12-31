@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2026-12-31
+
+- Photos and videos that open only once are never saved to the gallery by themselves ([2cc5c0f86](https://github.com/blackshadowde/keepr/commit/2cc5c0f864b0ef1f0d26c5bc39793659c3d3a59f))
+
 ## 2026-12-30
 
 - New engine: your own typing indicator, and other people's, in direct chats ([a4be9de81](https://github.com/blackshadowde/keepr/commit/a4be9de8160657ac9f6a1c5c008864a0d88a7774))

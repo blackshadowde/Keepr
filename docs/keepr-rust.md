@@ -560,6 +560,3 @@ Nothing dropped. From the home and the chat, moved to a later step:
   (`VibeMediaSaver.came` from `CoreUpkeep`), GIFs that stand still
   (`CoreStill`), tap to load in low data mode (`CoreWaits`), and pictures that
   are stickers (`CoreMessage._isSticker`).
-- Only on `keepr-rust` so far: today's `VibeMediaSaver.onEvent` leaves out
-  photos that open once. `vibe-next` still saves them when "Save media to
-  gallery" is on; it needs the same two lines there.
