@@ -6,6 +6,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 ## 2026-12-31
 
 - The emojis in the hold menu are animated again ([c173f2596](https://github.com/blackshadowde/keepr/commit/c173f25961e30c0788fe9f0eda1912b841822822))
+- An emoji whose animation the server refuses no longer keeps all others still ([f0b94b425](https://github.com/blackshadowde/keepr/commit/f0b94b42521e769a3907921e8db0a14811605a90))
 - With a light theme, a profile with a living portrait is black all over again, so the name on it can be read; light panes are less grey ([44ee1e618](https://github.com/blackshadowde/keepr/commit/44ee1e61834f863f80f9f90a4ff81c1aeb7c77db))
 - Credits are a page of their own kind: Keepr's mark types and locks itself, then who made it, everything it is built on, and more apps ([80242b164](https://github.com/blackshadowde/keepr/commit/80242b164b7466cb9165eb80e20402e674fe4899))
 - Signing in says what is really wrong: no internet, a network that doesn't let the server through, a certificate that can't be trusted, or a wrong server name. Servers that only sign people in on their own page open it by themselves, and an account made with Google or in a browser gets a hint where to go ([8df10b890](https://github.com/blackshadowde/keepr/commit/8df10b890a1efacc009062f23047a80a36fcead7))
