@@ -164,3 +164,5 @@ void main() {
     expect(words.computeLuminance(), greaterThan(.5));
   });
 }
+
+final _words = TextEditingController();
