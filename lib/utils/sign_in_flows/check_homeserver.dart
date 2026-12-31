@@ -12,6 +12,7 @@ import 'package:vibe/utils/sign_in_flows/oidc_login.dart';
 import 'package:vibe/utils/sign_in_flows/sso_login.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:vibe/widgets/matrix.dart';
+import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'package:vibe/vibe/vibe_terms.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -88,11 +89,20 @@ Future<void> connectToHomeserverFlow(
   } catch (e, s) {
     Logs().w('Unable to login', e, s);
     setState(AsyncSnapshot.withError(ConnectionState.done, e, s));
+    // not reached: say whether it's the internet, the network or the server
+    final why = VibeServerTrouble.isUnreached(e)
+        ? await VibeServerTrouble.of(
+            e,
+            // "matrix.org" or "https://matrix.org"
+            homeserverData.name!.replaceFirst(RegExp('^https?://'), ''),
+          )
+        : null;
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          e.toLocalizedString(context, ExceptionContext.checkHomeserver),
+          why?.line ??
+              e.toLocalizedString(context, ExceptionContext.checkHomeserver),
         ),
       ),
     );

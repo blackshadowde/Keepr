@@ -20,6 +20,7 @@ import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:vibe/vibe/vibe_qr_sign_in.dart';
+import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
 import 'package:vibe/vibe/vibe_terms.dart';
 import 'package:flutter/services.dart';
@@ -115,7 +116,7 @@ class _IntroPageState extends State<IntroPage>
     });
     // the signing-in screen: each step, then your picture, or why it failed
     final run = VibeSigningIn.show(context);
-    var failed = false;
+    var failed = false, inBrowser = false, browserToo = false, found = false;
     try {
       // "@you:server" logs in on that server, whatever is picked below.
       final full = RegExp(r'^@[^:\s]+:([^\s]+)$').firstMatch(username);
@@ -127,7 +128,14 @@ class _IntroPageState extends State<IntroPage>
       }
       final client = await Matrix.of(context).getLoginClient();
       run.say(1, 'Finding your server', Uri.parse(_homeserver).host);
-      await _findServer(client);
+      final ways = await _findServer(client);
+      found = true;
+      browserToo = ways.contains(AuthenticationTypes.sso);
+      if (browserToo && !ways.contains(AuthenticationTypes.password)) {
+        // this server only signs people in on its own page
+        failed = inBrowser = true;
+        return;
+      }
       run.say(2, 'Checking your password', 'Signing in as $username');
       final AuthenticationIdentifier identifier =
           RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(username)
@@ -147,48 +155,48 @@ class _IntroPageState extends State<IntroPage>
       if (mounted) context.go('/backup');
     } on MatrixException catch (e) {
       failed = true;
-      await run.fail(_friendly(e), 'Your account is safe. Nothing was changed.');
-      if (mounted) setState(() => _error = _friendly(e));
-    } catch (e) {
-      failed = true;
-      final offline = _isOffline(e);
+      // an account made with Google or in the browser has no password here
+      final browser = browserToo && e.errcode == 'M_FORBIDDEN';
       await run.fail(
-        offline ? 'Can\'t reach the server' : 'Couldn\'t sign in',
-        offline ? 'Check your internet and try again.' : '',
+        _friendly(e),
+        browser
+            ? 'Made your account in a browser? Use the server\'s login page.'
+            : 'Your account is safe. Nothing was changed.',
       );
       if (mounted) {
         setState(
-          () => _error = offline
-              ? 'Can\'t reach the server. Check your internet and try again.'
-              : e.toString(),
+          () => _error = browser
+              ? '${_friendly(e)}. If you made your account with Google or in '
+                    'a browser, use the server\'s login page below.'
+              : _friendly(e),
         );
       }
+    } catch (e) {
+      failed = true;
+      Logs().w('Keepr: could not sign in', e);
+      final why = found && !VibeServerTrouble.isUnreached(e)
+          ? VibeServerTrouble('Couldn\'t sign in', '$e')
+          : await VibeServerTrouble.of(e, Uri.parse(_homeserver).host);
+      await run.fail(why.title, why.detail);
+      if (mounted) setState(() => _error = why.line);
     } finally {
       if (failed && mounted) Navigator.of(context).pop();
       if (mounted) setState(() => _busy = false);
+      if (inBrowser && mounted) unawaited(_web(signUp: false));
     }
   }
 
-  static bool _isOffline(Object e) {
-    final s = e.toString();
-    return e is TimeoutException ||
-        s.contains('SocketException') ||
-        s.contains('HandshakeException') ||
-        s.contains('ClientException') ||
-        s.contains('HttpException');
-  }
-
   /// Looks for the server, and tries twice more on a shaky connection
-  /// before saying it can't be reached.
-  Future<void> _findServer(Client client) async {
+  /// before saying it can't be reached. Tells the ways to sign in there.
+  Future<Set<String?>> _findServer(Client client) async {
     for (var i = 0; ; i++) {
       try {
-        await client
-            .checkHomeserver(Uri.parse(_homeserver))
+        final (_, _, ways, _) = await client
+            .checkHomeserver(Uri.parse(_homeserver), fetchAuthMetadata: false)
             .timeout(const Duration(seconds: 25));
-        return;
+        return ways.map((w) => w.type).toSet();
       } catch (e) {
-        if (i >= 2 || !_isOffline(e)) rethrow;
+        if (i >= 2 || !VibeServerTrouble.isUnreached(e)) rethrow;
         Logs().w('Keepr: server not reached, trying again', e);
         // a network that was just joined may have its own proxy
         await SystemProxy.refresh();

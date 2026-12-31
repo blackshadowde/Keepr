@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/widgets/vibe_app.dart';
 
 class NearbyPeer {
@@ -239,8 +240,9 @@ abstract class VibeNearby {
   static StreamSubscription? _sub;
   static Timer? _later;
 
-  /// Nearby needs Android's Bluetooth radio in both roles.
-  static bool get supported => PlatformInfos.isAndroid;
+  /// Nearby needs Android's Bluetooth radio in both roles. Not in the Google
+  /// Play version yet: Play wants its Bluetooth service explained first.
+  static bool get supported => PlatformInfos.isAndroid && !VibeUpdater.fromPlay;
 
   static void init() {
     if (!supported || _sub != null) return;

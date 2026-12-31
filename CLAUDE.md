@@ -137,6 +137,14 @@ Last updated: 2026-12-31.
   `keepr-3.1.190`, kept until 2027-03-31). All of `vibe-next` (glass, the
   view-once fix) and the new engine up to 2026-12-30. RELEASE_NOTES.md needs a
   rewrite before publishing.
+- Servers (2026-12-31): the owner couldn't reach matrix.org. Keepr's own
+  connection code reached it and nine other addresses on Android 10, 13 and 15 (a
+  run on GitHub), so it's the network he was on, not Keepr.
+  `VibeServerTrouble` now says which (not in 3.1.190 / 3.1.191).
+- Play bundle `keepr-play-3.1.191` (code 191, run 52931796732 from `vibe-next`
+  at 40d5e9cc8, 2026-12-31, kept until 2027-03-31) for the owner to upload: the
+  answer to the rejection of 2026-12-07. Without Nearby. Steps and texts:
+  `docs/play/README.md`. The next GitHub build gets number 191 too.
 - On `vibe-next` (2026-12-31): glass, the owner's ask ("like in Showtune"):
   `vibe_light.dart`. `VibeLight` is a theme extension (see-through, light,
   colour; sliders in Customisation > Glass). `VibePageLight` paints the page

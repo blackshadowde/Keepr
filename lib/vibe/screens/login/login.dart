@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -115,18 +116,16 @@ class _LoginState extends State<Login> {
       setState(() => passwordError = exception.errorMessage);
       return setState(() => loading = false);
     } catch (exception) {
-      final offline = exception is TimeoutException ||
-          '$exception'.contains('SocketException') ||
-          '$exception'.contains('ClientException');
-      await run.fail(
-        offline
-            ? (server.isEmpty ? "Can't reach the server" : "Can't reach $server")
-            : "Couldn't sign in",
-        offline ? 'Check your connection, then try again.' : '$exception',
-      );
+      final why = VibeServerTrouble.isUnreached(exception)
+          ? await VibeServerTrouble.of(
+              exception,
+              server.isEmpty ? 'the server' : server,
+            )
+          : VibeServerTrouble("Couldn't sign in", '$exception');
+      await run.fail(why.title, why.detail);
       if (mounted) Navigator.of(context).pop();
       if (!mounted) return;
-      setState(() => passwordError = exception.toString());
+      setState(() => passwordError = why.line);
       return setState(() => loading = false);
     }
 

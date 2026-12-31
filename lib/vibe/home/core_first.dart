@@ -23,6 +23,7 @@ import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_qr_sign_in.dart';
+import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_signing_in.dart';
 import 'package:vibe/vibe/vibe_terms.dart';
@@ -322,12 +323,19 @@ class _CoreFirstPageState extends State<CoreFirstPage> {
       widget.onIn(account, fresh: false);
     } catch (e) {
       final kind = CoreProblem.from(e).kind;
+      // no internet, or only this server that the network doesn't let through
+      final why = kind == CoreTrouble.offline
+          ? await VibeServerTrouble.of(
+              TimeoutException('$e'),
+              _server.replaceFirst(RegExp('^https?://'), ''),
+            )
+          : null;
       await run.fail(
-        kind == CoreTrouble.offline ? "Can't reach the server" : wrong ?? coreSay(e),
+        why?.title ?? wrong ?? coreSay(e),
         kind == CoreTrouble.wrongPassword
             ? 'Your account is safe. Nothing was changed.'
             : kind == CoreTrouble.offline
-            ? 'Check your internet and try again.'
+            ? why!.detail
             : '',
       );
       if (mounted) nav.pop();
