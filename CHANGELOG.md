@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- New engine: your profile and Settings are laid out as before, with your Keepr ID, the search and the same groups; messages and chats that didn't change aren't drawn again when something else happens, and the chat list rests while a chat is open ([aaa49913d](https://github.com/blackshadowde/keepr/commit/aaa49913d37bd1542b91051f5bd11f54ab377067))
 - With a light theme, a profile with a living portrait is black all over again, so the name on it can be read; light panes are less grey ([44ee1e618](https://github.com/blackshadowde/keepr/commit/44ee1e61834f863f80f9f90a4ff81c1aeb7c77db))
 - Credits are a page of their own kind: Keepr's mark types and locks itself, then who made it, everything it is built on, and more apps ([80242b164](https://github.com/blackshadowde/keepr/commit/80242b164b7466cb9165eb80e20402e674fe4899))
 - Signing in says what is really wrong: no internet, a network that doesn't let the server through, a certificate that can't be trusted, or a wrong server name. Servers that only sign people in on their own page open it by themselves, and an account made with Google or in a browser gets a hint where to go ([8df10b890](https://github.com/blackshadowde/keepr/commit/8df10b890a1efacc009062f23047a80a36fcead7))
