@@ -326,8 +326,16 @@ class _VibeLightRowsState extends State<VibeLightRows> {
 /// What's behind a pane, out of focus. Tablets have too many pixels for it.
 class VibePaneBlur extends StatelessWidget {
   final bool on;
+
+  /// The pane has a handle at its top: drawn here, so it's on the blur.
+  final bool handle;
   final Widget child;
-  const VibePaneBlur({required this.on, required this.child, super.key});
+  const VibePaneBlur({
+    required this.on,
+    required this.child,
+    this.handle = false,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) => on
@@ -335,7 +343,32 @@ class VibePaneBlur extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: child,
+            child: !handle
+                ? child
+                : Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      SizedBox.square(
+                        dimension: 48,
+                        child: Center(
+                          child: Container(
+                            width: 32,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 48),
+                        child: child,
+                      ),
+                    ],
+                  ),
           ),
         )
       : child;
