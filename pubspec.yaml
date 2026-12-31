@@ -129,9 +129,24 @@ flutter:
     - assets/sounds/classic/
     - assets/vodozemac/
     - assets/fonts/stickers/
+    - assets/fonts/LexendDeca-OFL.txt
     - assets/fonts/GoogleSansFlex-OFL.txt
     - assets/fonts/OpenRunde-OFL.txt
   fonts:
+    # Lexend Deca (SIL Open Font License, assets/fonts/LexendDeca-OFL.txt),
+    # made by tools/fonts/lexend.py
+    - family: LexendDeca
+      fonts:
+        - asset: assets/fonts/LexendDeca-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/LexendDeca-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/LexendDeca-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/LexendDeca-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/LexendDeca-ExtraBold.ttf
+          weight: 800
     # Google Sans Flex (SIL Open Font License, assets/fonts/GoogleSansFlex-OFL.txt),
     # fully rounded, one file per weight
     - family: GoogleSansFlex

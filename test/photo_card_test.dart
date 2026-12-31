@@ -37,10 +37,10 @@ void main() {
     client = _Me(base.database);
     for (final (family, files) in [
       (
-        'GoogleSansFlex',
+        'LexendDeca',
         [
           for (final f in Directory('assets/fonts').listSync())
-            if (f.path.contains('GoogleSansFlex') && f.path.endsWith('.ttf'))
+            if (f.path.contains('LexendDeca') && f.path.endsWith('.ttf'))
               f.path,
         ],
       ),
@@ -132,7 +132,7 @@ void main() {
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             theme: ThemeData(
-              fontFamily: 'GoogleSansFlex',
+              fontFamily: 'LexendDeca',
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF7A5CC0),
                 brightness: Brightness.dark,

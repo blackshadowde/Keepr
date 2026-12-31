@@ -117,10 +117,10 @@ void main() {
     await AppSettings.init();
     for (final (family, files) in [
       (
-        'GoogleSansFlex',
+        'LexendDeca',
         [
           for (final f in Directory('assets/fonts').listSync())
-            if (f.path.contains('GoogleSansFlex') && f.path.endsWith('.ttf'))
+            if (f.path.contains('LexendDeca') && f.path.endsWith('.ttf'))
               f.path,
         ],
       ),
@@ -182,7 +182,7 @@ void main() {
           theme: ThemeData(
             brightness: light ? Brightness.light : Brightness.dark,
             colorSchemeSeed: const Color(0xFF7C8CF8),
-            fontFamily: 'GoogleSansFlex',
+            fontFamily: 'LexendDeca',
           ),
           builder: (_, child) =>
               VibeNoticeHost(child: VibeMessenger(child: child!)),
