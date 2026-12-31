@@ -130,8 +130,15 @@ If you can read the repo but can't edit, build or push:
 
 ## Where things stand (update this)
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
+- Built, not published (2027-01-01): Keepr 3.1.192 (release run 192 from
+  `keepr-rust` at d3aca0ee7, publish off; artifact `keepr-3.1.192`): the small
+  and medium works, moving emojis, their status and time in a chat. Not the
+  Play bundle 192 (that's `vibe-next`, still with the emoji fault).
+- Emojis stood still since 2026-12-27: `VibeEmojiFiles` waited on itself after
+  fetching one (`whenComplete(() => map.remove(…))` hands back a future). Fixed
+  on both branches; the Play bundle after 192 will have it.
 - Built, not published (2026-12-31): Keepr 3.1.191 (release run 191 from
   `keepr-rust`, publish off; artifact `keepr-3.1.191`, kept until 2027-03-31).
   The new engine with today's profile and Settings and less drawing, the
