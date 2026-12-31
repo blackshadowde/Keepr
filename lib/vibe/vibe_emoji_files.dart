@@ -31,9 +31,11 @@ abstract class VibeEmojiFiles {
   /// still false: couldn't be asked now, try again later.
   static Future<File?> get(List<String> codes) async {
     for (final c in codes) {
-      final f = await (_going[c] ??= _one(c).whenComplete(
-        () => _going.remove(c),
-      ));
+      // (the braces matter: handing back what's removed would make it wait
+      // for itself, and no emoji ever moved the first time)
+      final f = await (_going[c] ??= _one(c).whenComplete(() {
+        _going.remove(c);
+      }));
       if (f != null || !knows(c)) return f;
     }
     return null;

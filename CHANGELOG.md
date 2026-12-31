@@ -5,6 +5,8 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- New engine: a chat shows the other person's time also when it's the same as yours, and their status in the bubble under the header (a switch in Customisation) ([e77e54cb7](https://github.com/blackshadowde/keepr/commit/e77e54cb785bd6842ef1c600051644cfc7286f4f))
+- New engine: statuses and group tags reach people whose devices weren't known yet, and are tried again when they couldn't be sent ([e77e54cb7](https://github.com/blackshadowde/keepr/commit/e77e54cb785bd6842ef1c600051644cfc7286f4f))
 - New engine: Backups are in Settings: every chat's words, threads too, in one file locked with a password, and opening one. It says when a chat couldn't be read to its start ([3b3f932b2](https://github.com/blackshadowde/keepr/commit/3b3f932b23694bbab0d91bcf4307cc226d8d27e7))
 - New engine: Nearby is in Settings ([3b3f932b2](https://github.com/blackshadowde/keepr/commit/3b3f932b23694bbab0d91bcf4307cc226d8d27e7))
 - New engine: a space can have voice channels, in a section of their own ([2f39be9f3](https://github.com/blackshadowde/keepr/commit/2f39be9f34e66a31eb6f2475854ef6b5f4480d00)), and those other apps made are recognised ([45e3cb416](https://github.com/blackshadowde/keepr/commit/45e3cb4164527d39615e89ec509bcefb85aa5532))
@@ -17,6 +19,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 - New engine: the start-up animation has its switch in Customisation ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
 - Eight small shared helpers are Keepr's own code now, and four screens nobody could open any more are gone ([37c471727](https://github.com/blackshadowde/keepr/commit/37c471727df3a77fbc300f8d6ebb5fa943dd9475))
 - New engine: your profile and Settings are laid out as before, with your Keepr ID, the search and the same groups; messages and chats that didn't change aren't drawn again when something else happens, and the chat list rests while a chat is open ([aaa49913d](https://github.com/blackshadowde/keepr/commit/aaa49913d37bd1542b91051f5bd11f54ab377067))
+- Animated emojis move again: since they are kept on the phone, one that had just been fetched stayed still until it was shown another time ([22141eb27](https://github.com/blackshadowde/keepr/commit/22141eb27ebd5c6037c8f09957395c464db66341))
 - The emojis in the hold menu are animated again ([c173f2596](https://github.com/blackshadowde/keepr/commit/c173f25961e30c0788fe9f0eda1912b841822822))
 - An emoji whose animation the server refuses no longer keeps all others still ([f0b94b425](https://github.com/blackshadowde/keepr/commit/f0b94b42521e769a3907921e8db0a14811605a90))
 - With a light theme, a profile with a living portrait is black all over again, so the name on it can be read; light panes are less grey ([44ee1e618](https://github.com/blackshadowde/keepr/commit/44ee1e61834f863f80f9f90a4ff81c1aeb7c77db))
