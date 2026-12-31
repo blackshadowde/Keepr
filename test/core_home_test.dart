@@ -263,11 +263,11 @@ class _Tags extends Fake implements CoreTags {
 }
 
 class _Account extends Fake implements CoreAccount {
-  int media = 640 << 20;
+  int taken = 640 << 20;
   (int, int)? limits;
   @override
   Future<({int media, int rest})> stored() async =>
-      (media: media, rest: 48 << 20);
+      (media: taken, rest: 48 << 20);
   @override
   Future<void> keepMedia({
     required int megabytes,
@@ -275,7 +275,7 @@ class _Account extends Fake implements CoreAccount {
     bool now = false,
   }) async => limits = (megabytes, days);
   @override
-  Future<void> emptyMedia() async => media = 0;
+  Future<void> emptyMedia() async => taken = 0;
   @override
   late final CoreOnline online = CoreOnline(
     (person) async => there[person],
