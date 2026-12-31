@@ -760,7 +760,7 @@ void main() {
     expect(find.text('announcements'), findsOneWidget);
     expect(find.text('Join'), findsOneWidget);
     expect(find.text('Ask'), findsOneWidget);
-    expect(find.text('Voice'), findsOneWidget);
+    expect(find.text('VOICE'), findsOneWidget);
     expect(find.text('evening talk'), findsOneWidget);
     await shot(tester, '4-space');
     // a new one, for talking

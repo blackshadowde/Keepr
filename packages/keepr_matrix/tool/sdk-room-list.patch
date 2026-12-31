@@ -158,6 +158,25 @@ index 7212cc6..f0d419c 100644
      /// Either loads the event associated with the `event_id` from the event
      /// cache or fetches it from the homeserver, along with the events related
      /// to it (e.g. reactions and edits), fetched recursively.
+diff --git a/bindings/matrix-sdk-ffi/src/room_preview.rs b/bindings/matrix-sdk-ffi/src/room_preview.rs
+index ef1f784..f8acc5e 100644
+--- a/bindings/matrix-sdk-ffi/src/room_preview.rs
++++ b/bindings/matrix-sdk-ffi/src/room_preview.rs
+@@ -171,11 +171,9 @@ impl From<Option<RumaRoomType>> for RoomType {
+     fn from(value: Option<RumaRoomType>) -> Self {
+         match value {
+             Some(RumaRoomType::Space) => RoomType::Space,
+-            Some(RumaRoomType::_Custom(_)) => RoomType::Custom {
+-                // SAFETY: this was checked in the match branch above
+-                value: value.unwrap().to_string(),
+-            },
+-            _ => RoomType::Room,
++            // Keepr: call rooms too, which the library knows by name
++            Some(other) => RoomType::Custom { value: other.to_string() },
++            None => RoomType::Room,
+         }
+     }
+ }
 diff --git a/bindings/matrix-sdk-ffi/src/timeline/mod.rs b/bindings/matrix-sdk-ffi/src/timeline/mod.rs
 index b453987..fbf1cd7 100644
 --- a/bindings/matrix-sdk-ffi/src/timeline/mod.rs
