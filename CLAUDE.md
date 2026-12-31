@@ -136,6 +136,14 @@ Last updated: 2027-01-01.
   `keepr-rust` at d3aca0ee7, publish off; artifact `keepr-3.1.192`): the small
   and medium works, moving emojis, their status and time in a chat. Not the
   Play bundle 192 (that's `vibe-next`, still with the emoji fault).
+- On `keepr-rust` after 3.1.192 (2026-12-31): the call page (step 7.2, see the
+  doc); not tried with a real call. Next: ringing (7.3).
+- Icons (the owner's ask, in Showtune's style): branch `new-icons`, waiting for
+  his OK. `tools/icons/shapes.py` draws them, `font.py` makes
+  `KeeprIcons.ttf` and `lib/vibe/keepr_icons.dart`. Use `KeeprIcons.x`, never
+  `Icons.x`, once it's merged.
+- The 67 most used emojis are in `assets/emoji/` (Noto, made smaller,
+  `VibeEmojiFiles.own`); one from the server is up to 1.3 MB. Not in 3.1.192.
 - Emojis stood still since 2026-12-27: `VibeEmojiFiles` waited on itself after
   fetching one (`whenComplete(() => map.remove(…))` hands back a future). Fixed
   on both branches; the Play bundle after 192 will have it.

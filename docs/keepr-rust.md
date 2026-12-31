@@ -436,8 +436,15 @@ Sound and picture stay on LiveKit, as today. Only the Matrix side is new.
    - `ring`: one person's phone rings, a group gets "Started a call".
    - `places` and `pass`: the call servers and the way in. Not tried: the test
      server has none.
-2. [ ] The call page on it: today's `call_page.dart` and `call_view_model.dart`
-   with `CoreCalls` in place of the old library. Needs two real phones.
+2. [x] The call page (2026-12-31), written new in `lib/vibe/call/`:
+   `core_line.dart` (LiveKit), `core_talk.dart` (a call from start to end),
+   `core_call_page.dart` (`CoreCallWindow.open`, the page, `CoreCallStrip` with
+   Join). Used when a call goes on in the chat, or when "Calls through your
+   server" is on and the server has a place for calls; else the link as before.
+   Tested with made-up people (`test/core_talk_test.dart`), **not with a real
+   call yet**: that needs two phones and a server with calls.
+   - Left out on purpose: raising a hand, choosing among several cameras or
+     microphones, and the page before joining.
 3. [ ] Ringing over the lock screen (callkit), also with Keepr closed.
 4. [x] Members of a group can't join calls until an admin allows it
    (Permissions, "Join calls": servers set it to Moderators).
