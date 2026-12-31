@@ -1708,7 +1708,9 @@ void main() {
     await settle(tester);
     await shot(tester, '8-hold');
     expect(find.text('Copy'), findsOneWidget);
-    await tester.tap(find.text('😂'));
+    await tester.tap(find.byWidgetPredicate(
+        (w) => w is VibeAnimatedEmoji && w.emoji == '😂',
+      ));
     await settle(tester);
     expect(a.chat.done, contains('react z1 😂'));
     expect(find.text('Copy'), findsNothing);
