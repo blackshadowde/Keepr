@@ -1,37 +1,8 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:matrix/matrix.dart';
 
-extension ApplicationAccountConfigExtension on Client {
-  static const String accountDataKey = 'im.fluffychat.account_config';
-
-  ApplicationAccountConfig get applicationAccountConfig =>
-      ApplicationAccountConfig.fromJson(
-        accountData[accountDataKey]?.content ?? {},
-      );
-
-  Future<void> setApplicationAccountConfig(ApplicationAccountConfig config) =>
-      setAccountData(userID!, accountDataKey, config.toJson());
-
-  /// Only updates the specified values in ApplicationAccountConfig
-  Future<void> updateApplicationAccountConfig(ApplicationAccountConfig config) {
-    final currentConfig = applicationAccountConfig;
-    return setAccountData(
-      userID!,
-      accountDataKey,
-      ApplicationAccountConfig(
-        wallpaperUrl: config.wallpaperUrl ?? currentConfig.wallpaperUrl,
-        wallpaperOpacity:
-            config.wallpaperOpacity ?? currentConfig.wallpaperOpacity,
-        wallpaperBlur: config.wallpaperBlur ?? currentConfig.wallpaperBlur,
-      ).toJson(),
-    );
-  }
-}
-
+/// Your chat wallpaper, kept with the account so your other devices have it.
 class ApplicationAccountConfig {
   final Uri? wallpaperUrl;
   final double? wallpaperOpacity;
@@ -43,26 +14,48 @@ class ApplicationAccountConfig {
     this.wallpaperBlur,
   });
 
-  static double _sanitizedOpacity(double? opacity) {
-    if (opacity == null) return 1;
-    if (opacity > 1 || opacity < 0) return 1;
-    return opacity;
+  factory ApplicationAccountConfig.fromJson(Map<String, dynamic> json) {
+    final url = json['wallpaper_url'];
+    final opacity = json['wallpaper_opacity'];
+    final blur = json['wallpaper_blur'];
+    return ApplicationAccountConfig(
+      wallpaperUrl: url is String ? Uri.tryParse(url) : null,
+      // anything odd shows the photo as it is
+      wallpaperOpacity: opacity is num && opacity >= 0 && opacity <= 1
+          ? opacity.toDouble()
+          : 1,
+      wallpaperBlur: blur is num ? blur.toDouble() : null,
+    );
   }
-
-  factory ApplicationAccountConfig.fromJson(Map<String, dynamic> json) =>
-      ApplicationAccountConfig(
-        wallpaperUrl: json['wallpaper_url'] is String
-            ? Uri.tryParse(json['wallpaper_url'])
-            : null,
-        wallpaperOpacity: _sanitizedOpacity(
-          json.tryGet<double>('wallpaper_opacity'),
-        ),
-        wallpaperBlur: json.tryGet<double>('wallpaper_blur'),
-      );
 
   Map<String, dynamic> toJson() => {
     'wallpaper_url': wallpaperUrl?.toString(),
     'wallpaper_opacity': wallpaperOpacity,
     'wallpaper_blur': wallpaperBlur,
   };
+}
+
+extension ApplicationAccountConfigExtension on Client {
+  /// An old name: a new one would lose the wallpaper people have.
+  static const String accountDataKey = 'im.fluffychat.account_config';
+
+  ApplicationAccountConfig get applicationAccountConfig =>
+      ApplicationAccountConfig.fromJson({
+        ...?accountData[accountDataKey]?.content,
+      });
+
+  Future<void> setApplicationAccountConfig(ApplicationAccountConfig config) =>
+      setAccountData(userID!, accountDataKey, config.toJson());
+
+  /// Changes only what [config] says; the rest stays.
+  Future<void> updateApplicationAccountConfig(ApplicationAccountConfig config) {
+    final now = applicationAccountConfig;
+    return setApplicationAccountConfig(
+      ApplicationAccountConfig(
+        wallpaperUrl: config.wallpaperUrl ?? now.wallpaperUrl,
+        wallpaperOpacity: config.wallpaperOpacity ?? now.wallpaperOpacity,
+        wallpaperBlur: config.wallpaperBlur ?? now.wallpaperBlur,
+      ),
+    );
+  }
 }

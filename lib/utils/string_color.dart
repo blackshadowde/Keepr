@@ -1,35 +1,25 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
 
+/// Everyone's own colour, worked out from their ID: one of twelve, and the
+/// same on every phone.
 extension StringColor on String {
-  static final _colorSchemeCache = <String, ColorScheme>{};
+  static final _light = <String, ColorScheme>{};
+  static final _dark = <String, ColorScheme>{};
 
   ColorScheme get colorScheme =>
-      _colorSchemeCache[this] ??= ColorScheme.fromSeed(
-        seedColor: _getColorLight(0.3),
-        dynamicSchemeVariant: DynamicSchemeVariant.rainbow,
-      );
+      _light.putIfAbsent(this, () => _scheme(Brightness.light));
 
-  static final _darkSchemeCache = <String, ColorScheme>{};
-
-  /// The same colour for dark mode.
   ColorScheme get darkColorScheme =>
-      _darkSchemeCache[this] ??= ColorScheme.fromSeed(
-        seedColor: _getColorLight(0.3),
-        brightness: Brightness.dark,
-        dynamicSchemeVariant: DynamicSchemeVariant.rainbow,
-      );
+      _dark.putIfAbsent(this, () => _scheme(Brightness.dark));
 
-  Color _getColorLight(double light) {
-    var number = 0.0;
-    for (var i = 0; i < length; i++) {
-      number += codeUnitAt(i);
-    }
-    number = (number % 12) * 25.5;
-    return HSLColor.fromAHSL(0.75, number, 1, light).toColor();
+  ColorScheme _scheme(Brightness brightness) {
+    final sum = codeUnits.fold(0, (a, b) => a + b);
+    return ColorScheme.fromSeed(
+      seedColor: HSLColor.fromAHSL(.75, sum % 12 * 25.5, 1, .3).toColor(),
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.rainbow,
+    );
   }
 }

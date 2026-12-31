@@ -1,66 +1,54 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:flutter/material.dart';
 import 'package:vibe/config/app_config.dart';
 import 'package:vibe/config/themes.dart';
-import 'package:flutter/material.dart';
 
+/// A page's content at a comfortable width: edge to edge on a phone, a card
+/// in the middle of a wide screen.
 class MaxWidthBody extends StatelessWidget {
+  static const _width = VibeThemes.columnWidth * 1.5;
+
   final Widget child;
-  final double maxWidth;
   final bool withScrolling;
   final EdgeInsets? innerPadding;
-
   const MaxWidthBody({
     required this.child,
-    this.maxWidth = 600,
     this.withScrolling = true,
     this.innerPadding,
     super.key,
   });
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final theme = Theme.of(context);
 
-          const desiredWidth = VibeThemes.columnWidth * 1.5;
-          final body = constraints.maxWidth <= desiredWidth
-              ? child
-              : Container(
-                  alignment: Alignment.topCenter,
-                  padding: const EdgeInsets.all(32),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: VibeThemes.columnWidth * 1.5,
-                    ),
-                    child: Material(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppConfig.borderRadius,
-                        ),
-                        side: BorderSide(color: theme.dividerColor),
-                      ),
-                      clipBehavior: Clip.hardEdge,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16.0),
-                        child: child,
-                      ),
-                    ),
-                  ),
-                );
-          if (!withScrolling) return body;
-
-          return SingleChildScrollView(
-            padding: innerPadding,
-            physics: const ScrollPhysics(),
-            child: body,
-          );
-        },
+  Widget _card(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: SizedBox(
+        width: _width,
+        child: Material(
+          clipBehavior: Clip.hardEdge,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+            side: BorderSide(color: Theme.of(context).dividerColor),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: child,
+          ),
+        ),
       ),
-    );
-  }
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final body = box.maxWidth > _width ? _card(context) : child;
+        return withScrolling
+            ? SingleChildScrollView(padding: innerPadding, child: body)
+            : body;
+      },
+    ),
+  );
 }

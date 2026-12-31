@@ -1,26 +1,17 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/// A file's size in words: 830 Bytes, 4.2 MB.
 extension SizeString on num {
+  static const _units = ['KB', 'MB', 'GB'];
+
   String get sizeString {
-    var size = toDouble();
-    if (size < 1000) {
-      return '${size.round()} Bytes';
+    if (this < 1000) return '${round()} Bytes';
+    var size = this / 1000;
+    var unit = 0;
+    while (size >= 1000 && unit < _units.length - 1) {
+      size /= 1000;
+      unit++;
     }
-    if (size < 1000 * 1000) {
-      size = size / 1000;
-      size = (size * 10).round() / 10;
-      return '$size KB';
-    }
-    if (size < 1000 * 1000 * 1000) {
-      size = size / 1000000;
-      size = (size * 10).round() / 10;
-      return '$size MB';
-    }
-    size = size / 1000000000;
-    size = (size * 10).round() / 10;
-    return '$size GB';
+    return '${(size * 10).round() / 10} ${_units[unit]}';
   }
 }

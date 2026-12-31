@@ -7,6 +7,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:keepr_matrix/matrix_sdk.dart' as base;
+import 'package:keepr_matrix/matrix_sdk_base.dart' show MediaRetentionPolicy;
 import 'package:keepr_matrix/matrix_sdk_crypto.dart' as crypto;
 import 'package:keepr_matrix/matrix_sdk_ffi.dart' as rust;
 import 'package:keepr_matrix/ruma_events.dart' as events;
@@ -1421,8 +1422,8 @@ class CoreAccount
     required int days,
     bool now = false,
   }) => _do(() async {
-    base.MediaRetentionPolicy limits(Duration often) =>
-        base.MediaRetentionPolicy(
+    MediaRetentionPolicy limits(Duration often) =>
+        MediaRetentionPolicy(
           maxCacheSize: megabytes <= 0 ? null : megabytes << 20,
           maxFileSize: 100 << 20,
           lastAccessExpiry: days <= 0 ? null : Duration(days: days),
@@ -1441,7 +1442,7 @@ class CoreAccount
   /// afterwards ([keepMedia]).
   Future<void> emptyMedia() => _do(() async {
     await _client.setMediaRetentionPolicy(
-      policy: base.MediaRetentionPolicy(
+      policy: MediaRetentionPolicy(
         maxCacheSize: 0,
         cleanupFrequency: Duration.zero,
       ),
