@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- The Google Play version comes without Nearby for now ([d9bbbdd12](https://github.com/blackshadowde/keepr/commit/d9bbbdd125df49bace2a72b140bab8d9be5da5ab))
 - Glass: soft light in the theme's colours behind every page, and cards, buttons and panes that let it through. Customisation > Glass sets how see-through they are, how strong the light is and how much colour is in the background; all at 0 looks as before ([5fc3e0685](https://github.com/blackshadowde/keepr/commit/5fc3e06855215f302282a9c432cd37e40a95e4b0))
 - Photos and videos that open only once are never saved to the gallery by themselves ([2cc5c0f86](https://github.com/blackshadowde/keepr/commit/2cc5c0f864b0ef1f0d26c5bc39793659c3d3a59f))
 
