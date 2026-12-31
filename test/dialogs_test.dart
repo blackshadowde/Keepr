@@ -15,22 +15,27 @@ import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:vibe/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:vibe/widgets/future_loading_dialog.dart';
 
+Widget _app(void Function(BuildContext) here) => MaterialApp(
+  localizationsDelegates: L10n.localizationsDelegates,
+  supportedLocales: L10n.supportedLocales,
+  home: Scaffold(
+    body: Builder(
+      builder: (c) {
+        here(c);
+        return const SizedBox.expand();
+      },
+    ),
+  ),
+);
+
 void main() {
   late BuildContext context;
-  Future<void> page(WidgetTester tester) => tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: L10n.localizationsDelegates,
-      supportedLocales: L10n.supportedLocales,
-      home: Scaffold(
-        body: Builder(
-          builder: (c) {
-            context = c;
-            return const SizedBox.expand();
-          },
-        ),
-      ),
-    ),
-  );
+  Future<void> page(WidgetTester tester) async {
+    await tester.pumpWidget(_app((c) => context = c));
+    // the words of the language come a moment later
+    await tester.pumpAndSettle();
+  }
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));

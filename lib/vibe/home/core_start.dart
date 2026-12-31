@@ -95,7 +95,7 @@ class _CoreStartPageState extends State<CoreStartPage> {
   }
 
   Future<void> _invite() async {
-    final text = TextEditingController();
+    var typed = '';
     final raw = await showVibeSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -120,10 +120,10 @@ class _CoreStartPageState extends State<CoreStartPage> {
             ),
             const SizedBox(height: 16),
             TextField(
-              controller: text,
               autofocus: true,
               autocorrect: false,
               keyboardType: TextInputType.url,
+              onChanged: (v) => typed = v,
               onSubmitted: (v) => Navigator.pop(ctx, v),
               decoration: _box(
                 ctx,
@@ -136,14 +136,13 @@ class _CoreStartPageState extends State<CoreStartPage> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
-              onPressed: () => Navigator.pop(ctx, text.text),
+              onPressed: () => Navigator.pop(ctx, typed),
               child: const Text('Join'),
             ),
           ],
         ),
       ),
     );
-    text.dispose();
     if (raw == null || raw.trim().isEmpty || !mounted) return;
     final to = coreAddress(raw);
     if (to == null) {
