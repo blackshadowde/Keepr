@@ -28,11 +28,11 @@ Future<void> _shoot(WidgetTester tester, String name) async {
 
 void main() {
   setUpAll(() async {
-    final font = FontLoader('GoogleSansFlex');
+    final font = FontLoader('LexendDeca');
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       font.addFont(
         File(
-          'assets/fonts/GoogleSansFlex-$w.ttf',
+          'assets/fonts/LexendDeca-$w.ttf',
         ).readAsBytes().then((b) => ByteData.sublistView(b)),
       );
     }
@@ -68,7 +68,7 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
-              fontFamily: 'GoogleSansFlex',
+              fontFamily: 'LexendDeca',
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF5865F2),
                 brightness: bright,

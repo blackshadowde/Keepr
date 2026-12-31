@@ -3,6 +3,10 @@
 Vibe's changes are listed on each release:
 https://github.com/blackshadowde/Vibe-flutter/releases
 
+## 2027-01-01
+
+- Keepr is written in Lexend now. Google Sans Flex and Open Runde can be picked in Customisation > Font, and a font you picked or added stays ([794fbd4c8](https://github.com/blackshadowde/keepr/commit/794fbd4c871451df4cc5baa3119b8f51336808ea))
+
 ## 2026-12-31
 
 - New engine: calls through your server have their own page: everybody's picture, a small window while you go on chatting, the other camera, and Join in the chat while a call goes on. Off until it's switched on in Settings > Chats ([bd9d2028f](https://github.com/blackshadowde/keepr/commit/bd9d2028f9c366a4935520d2043f565c1ba58ecb))

@@ -536,10 +536,10 @@ void main() {
     // real letters and icons in the pictures
     for (final (family, files) in [
       (
-        'GoogleSansFlex',
+        'LexendDeca',
         [
           for (final f in Directory('assets/fonts').listSync())
-            if (f.path.contains('GoogleSansFlex')) f.path,
+            if (f.path.contains('LexendDeca')) f.path,
         ],
       ),
     ]) {
@@ -600,7 +600,7 @@ void main() {
                 TargetPlatform.linux: VibePageTransitionsBuilder(),
               },
             ),
-            fontFamily: 'GoogleSansFlex',
+            fontFamily: 'LexendDeca',
             colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,
@@ -996,7 +996,7 @@ void main() {
                 TargetPlatform.linux: VibePageTransitionsBuilder(),
               },
             ),
-            fontFamily: 'GoogleSansFlex',
+            fontFamily: 'LexendDeca',
             colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,

@@ -46,9 +46,9 @@ class VibeCreditsSheet extends StatelessWidget {
     ),
     (
       role: 'Typeface',
-      name: 'Google Sans Flex',
-      note: 'SIL Open Font License 1.1. The Google Sans Flex Authors',
-      link: 'https://github.com/google/fonts/tree/main/ofl/googlesansflex',
+      name: 'Lexend Deca, Google Sans Flex, Open Runde',
+      note: 'SIL Open Font License 1.1',
+      link: 'https://github.com/googlefonts/lexend',
     ),
     (
       role: 'Sticker lettering',

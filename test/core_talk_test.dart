@@ -318,7 +318,7 @@ void main() {
         await l.load();
       }
 
-      await font('GoogleSansFlex', 'assets/fonts/GoogleSansFlex-Regular.ttf');
+      await font('LexendDeca', 'assets/fonts/LexendDeca-Regular.ttf');
       final icons = Platform.environment['KEEPR_ICONS'];
       if (icons != null) await font('MaterialIcons', icons);
       await font('KeeprIcons', 'assets/fonts/KeeprIcons.ttf');
@@ -341,7 +341,7 @@ void main() {
           child: MaterialApp.router(
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
-              fontFamily: 'GoogleSansFlex',
+              fontFamily: 'LexendDeca',
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xFF7A5CC0),
                 brightness: Brightness.dark,

@@ -627,8 +627,8 @@ void main() {
     }
 
     await font(
-      'GoogleSansFlex',
-      'assets/fonts/GoogleSansFlex-Regular.ttf',
+      'LexendDeca',
+      'assets/fonts/LexendDeca-Regular.ttf',
     );
     for (final f in const [
       ('PermanentMarker', 'PermanentMarker-Regular'),
@@ -702,7 +702,7 @@ void main() {
                 TargetPlatform.linux: VibePageTransitionsBuilder(),
               },
             ),
-            fontFamily: 'GoogleSansFlex',
+            fontFamily: 'LexendDeca',
             colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: light ? Brightness.light : Brightness.dark,
@@ -805,7 +805,7 @@ void main() {
                 TargetPlatform.linux: VibePageTransitionsBuilder(),
               },
             ),
-            fontFamily: 'GoogleSansFlex',
+            fontFamily: 'LexendDeca',
             colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,

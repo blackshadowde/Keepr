@@ -46,6 +46,10 @@ void main() {
       for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
         'assets/fonts/GoogleSansFlex-$w.ttf',
     ]);
+    await load(VibeFont.first, [
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'])
+        'assets/fonts/LexendDeca-$w.ttf',
+    ]);
     await load(VibeFont.round.id, [
       for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold'])
         'assets/fonts/OpenRunde-$w.otf',
@@ -56,6 +60,7 @@ void main() {
 
   test('a line is as high in every font', () {
     final own = _size(VibeFont.own, 'Hxg').height;
+    expect(_size(VibeFont.first, 'Hxg').height, closeTo(own, 1));
     expect(_size(VibeFont.round.id, 'Hxg').height, closeTo(own, 1));
     expect(_size('raw', 'Hxg').height, isNot(closeTo(own, 1)));
     expect(_size('even', 'Hxg').height, closeTo(own, 1));
@@ -70,6 +75,25 @@ void main() {
     for (var i = 1; i < all.length; i++) {
       expect(all[i], greaterThan(all[i - 1]));
     }
+  });
+
+  test('digits of a clock are as wide as each other', () {
+    double wide(String t) {
+      final p = TextPainter(
+        text: TextSpan(
+          text: t,
+          style: const TextStyle(
+            fontFamily: VibeFont.first,
+            fontSize: 40,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      return p.width;
+    }
+
+    expect(wide('11:11'), closeTo(wide('08:40'), .1));
   });
 
   test('something that is no font stays as it is', () {

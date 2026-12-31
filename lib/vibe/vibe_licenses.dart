@@ -10,6 +10,7 @@ abstract class VibeLicenses {
   static bool _done = false;
 
   static const _fonts = {
+    'Lexend Deca': 'assets/fonts/LexendDeca-OFL.txt',
     'Google Sans Flex': 'assets/fonts/GoogleSansFlex-OFL.txt',
     'Open Runde': 'assets/fonts/OpenRunde-OFL.txt',
     'Bangers': 'assets/fonts/stickers/bangers-OFL.txt',

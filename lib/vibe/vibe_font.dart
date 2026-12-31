@@ -27,9 +27,14 @@ class VibeFontChoice {
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'files': files};
 }
 
-/// The app's font: Keepr's own, or one from a file on the phone.
+/// The app's font: one that comes with Keepr, or one from a file on the phone.
 abstract class VibeFont {
+  /// What Keepr is written in until another is picked.
+  static const first = 'LexendDeca';
+
+  /// Has the most characters: stands in for what another font lacks.
   static const own = 'GoogleSansFlex';
+  static const google = VibeFontChoice(own, 'Google Sans Flex', []);
 
   /// Also in the app: round and quiet.
   static const round = VibeFontChoice('OpenRunde', 'Open Runde', []);
@@ -40,9 +45,9 @@ abstract class VibeFont {
   static final changes = ValueNotifier<int>(0);
 
   static final _loaded = <String>{};
-  static String _family = own;
+  static String _family = first;
 
-  /// The font to draw with (Keepr's own until yours has loaded).
+  /// The font to draw with (Lexend until yours has loaded).
   static String get family => _family;
 
   static bool get supported => !kIsWeb;
@@ -67,6 +72,7 @@ abstract class VibeFont {
   static VibeFontChoice? get picked {
     final id = AppSettings.store.getString(_pickKey);
     if (id == round.id) return round;
+    if (id == google.id) return google;
     for (final f in added) {
       if (f.id == id) return f;
     }
@@ -79,7 +85,7 @@ abstract class VibeFont {
   }
 
   /// When Keepr starts: your font, if you picked one. If its file is gone or
-  /// broken, Keepr's own stays.
+  /// broken, Lexend stays.
   static Future<void> start() async {
     final f = picked;
     if (f == null || !supported) return;
@@ -87,7 +93,8 @@ abstract class VibeFont {
   }
 
   static Future<bool> load(VibeFontChoice f) async {
-    if (f.id == round.id || _loaded.contains(f.id)) return true;
+    // comes with Keepr
+    if (f.files.isEmpty || _loaded.contains(f.id)) return true;
     try {
       final folder = await _folder();
       final loader = FontLoader(f.id);
@@ -104,7 +111,7 @@ abstract class VibeFont {
     }
   }
 
-  /// [f], or Keepr's own with null.
+  /// [f], or Lexend with null.
   static Future<bool> pick(VibeFontChoice? f) async {
     if (f != null && !await load(f)) return false;
     if (f == null) {
@@ -112,7 +119,7 @@ abstract class VibeFont {
     } else {
       await AppSettings.store.setString(_pickKey, f.id);
     }
-    _family = f?.id ?? own;
+    _family = f?.id ?? first;
     changes.value++;
     return true;
   }
@@ -370,11 +377,11 @@ class _FontSheetState extends State<_FontSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    f?.name ?? 'Google Sans Flex',
+                    f?.name ?? 'Lexend',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: f?.id ?? VibeFont.own,
+                      fontFamily: f?.id ?? VibeFont.first,
                       fontFamilyFallback: const [VibeFont.own],
                       fontSize: 18,
                       fontWeight: on ? FontWeight.w700 : FontWeight.w500,
@@ -387,7 +394,7 @@ class _FontSheetState extends State<_FontSheet> {
                     padding: const EdgeInsets.all(12),
                     child: Icon(KeeprIcons.check, color: cs.primary),
                   ),
-                if (f != null && f.id != VibeFont.round.id)
+                if (f != null && f.files.isNotEmpty)
                   IconButton(
                     tooltip: 'Remove ${f.name}',
                     icon: const Icon(KeeprIcons.delete_outline),
@@ -425,6 +432,7 @@ class _FontSheetState extends State<_FontSheet> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 row(null),
+                row(VibeFont.google),
                 row(VibeFont.round),
                 for (final f in VibeFont.added) row(f),
               ],
