@@ -189,7 +189,8 @@ class LiveKitLine extends CoreLine {
 
   @override
   Map<String, CoreVoice> get others => {
-    for (final p in _room?.remoteParticipants.values ?? <lk.Participant>[])
+    for (final p
+        in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[])
       p.identity: _voice(p),
   };
 
