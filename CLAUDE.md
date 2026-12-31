@@ -132,6 +132,14 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-12-27.
 
+- On `vibe-next` (2026-12-31): glass, the owner's ask ("like in Showtune"):
+  `vibe_light.dart`. `VibeLight` is a theme extension (see-through, light,
+  colour; sliders in Customisation > Glass). `VibePageLight` paints the page
+  and its light; every route wraps its page in it (`vibe_swipe.dart`), and so
+  must anything else that lies over a page inside one. Pages use
+  `VibeLight.page(context, solid)` (clear only where the light is behind),
+  cards `VibeLight.card(context, solid)`; things that float over messages stay
+  solid. Panes blur what's behind them, not on tablets (`VibePanes.big`).
 - On `vibe-next` (2026-12-27), not built yet:
   - Tablets in the normal app: `vibe_panes.dart` (`VibePanes` the frame, used
     by `TwoColumnLayout`; `VibePanes.of` the right pane's width; `over` the
