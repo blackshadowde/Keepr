@@ -132,6 +132,11 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2026-12-31.
 
+- Built, not published (2026-12-31): Keepr 3.1.191 (release run 191 from
+  `keepr-rust`, publish off; artifact `keepr-3.1.191`, kept until 2027-03-31).
+  The new engine with today's profile and Settings and less drawing, the
+  credits page, the sign-in reasons. Not the Play bundle 191. Next: the call
+  page (step 7.2 in `docs/keepr-rust.md`).
 - Built, not published (2026-12-31): Keepr 3.1.190 (release run 190 from
   `keepr-rust` at ffb1226e4, Android arm64 only, publish off; artifact
   `keepr-3.1.190`, kept until 2027-03-31). All of `vibe-next` (glass, the
