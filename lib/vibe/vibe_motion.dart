@@ -383,6 +383,8 @@ Future<T?> showVibeSheet<T>({
       theme.colorScheme.surfaceContainerLow;
   final clear = VibeLight.of(context).clear;
   final glass = clear > 0 && fill.a == 1 && !VibePanes.big(context);
+  // the blur has to reach behind the handle too
+  final handle = showDragHandle ?? theme.bottomSheetTheme.showDragHandle ?? false;
   return navigator.push(
     VibeSheetRoute<T>(
       // every pane closes with a swipe down that follows the finger
@@ -392,7 +394,11 @@ Future<T?> showVibeSheet<T>({
           // Glass look: frosted pane
           child: VibeGlassBlur(
             radius: const BorderRadius.vertical(top: Radius.circular(28)),
-            child: VibePaneBlur(on: glass, child: builder(ctx)),
+            child: VibePaneBlur(
+              on: glass,
+              handle: handle,
+              child: builder(ctx),
+            ),
           ),
         ),
       ),
@@ -415,7 +421,7 @@ Future<T?> showVibeSheet<T>({
       isScrollControlled: isScrollControlled,
       shape: shape,
       sheetAnimationStyle: sheetAnimationStyle ?? vibeSheetStyle,
-      showDragHandle: showDragHandle,
+      showDragHandle: glass ? false : showDragHandle,
       useSafeArea: useSafeArea,
     ),
   );
