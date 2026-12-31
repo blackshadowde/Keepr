@@ -1,169 +1,148 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/vibe_dialog.dart';
 import 'dart:async';
 
 import 'package:async/async.dart';
+import 'package:flutter/material.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/utils/localized_exception_extension.dart';
+import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
-import 'package:flutter/material.dart';
-import 'package:matrix/matrix_api_lite/utils/logs.dart';
 
-/// Displays a loading dialog which reacts to the given [future]. The dialog
-/// will be dismissed and the value will be returned when the future completes.
-/// If an error occured, then [onError] will be called and this method returns
-/// null.
+/// Does some work and shows a pane while it lasts. What's done within a
+/// moment shows nothing; what goes wrong is said in the pane. Never throws:
+/// the answer holds the result or the problem.
 Future<Result<T>> showFutureLoadingDialog<T>({
   required BuildContext context,
   Future<T> Function()? future,
+
+  /// The same, telling how far it is (0 to 1).
   Future<T> Function(void Function(double?) setProgress)? futureWithProgress,
   String? title,
   String? backLabel,
   bool barrierDismissible = false,
+
+  /// Wait a moment before the pane comes up.
   bool delay = true,
   ExceptionContext? exceptionContext,
-  bool ignoreError = false,
 }) async {
   assert(future != null || futureWithProgress != null);
-  final onProgressStream = StreamController<double?>();
-  final futureExec =
-      futureWithProgress?.call(onProgressStream.add) ?? future!();
-  final resultFuture = ResultFuture(futureExec);
-
+  final progress = ValueNotifier<double?>(null);
+  final work = Result.capture(
+    futureWithProgress?.call((p) => progress.value = p) ?? future!(),
+  );
   if (delay) {
-    var i = 3;
-    while (i > 0) {
-      final result = resultFuture.result;
-      if (result != null) {
-        if (result.isError) break;
-        return result;
-      }
-      await Future.delayed(const Duration(milliseconds: 100));
-      i--;
-    }
+    final quick = await _within(const Duration(milliseconds: 300), work);
+    if (quick != null && !quick.isError) return quick;
   }
-
-  if (!context.mounted) {
-    Logs().e(
-      'Unable to show loading dialog!',
-      Exception('The BuildContext is not mounted!'),
-      StackTrace.current,
-    );
-    return Result.capture(futureExec);
-  }
-
-  final result = await showVibeDialog<Result<T>>(
+  // its screen is gone: nobody to show a pane to
+  if (!context.mounted) return work;
+  final shown = await showVibeDialog<Result<T>>(
     context: context,
     barrierDismissible: barrierDismissible,
-    builder: (BuildContext context) => LoadingDialog<T>(
-      future: futureExec,
+    builder: (_) => _Waiting<T>(
+      work: work,
+      progress: progress,
       title: title,
       backLabel: backLabel,
-      exceptionContext: exceptionContext,
-      onProgressStream: onProgressStream.stream,
+      about: exceptionContext,
     ),
   );
-  return result ??
-      Result.error(Exception('FutureDialog canceled'), StackTrace.current);
+  return shown ?? Result.error(Exception('Closed before it was done'));
 }
 
-class LoadingDialog<T> extends StatefulWidget {
+/// What [work] gives, or null when it takes longer than [time].
+Future<R?> _within<R extends Object>(Duration time, Future<R> work) {
+  final done = Completer<R?>();
+  final timer = Timer(time, () => done.complete(null));
+  work.then((r) {
+    if (done.isCompleted) return;
+    timer.cancel();
+    done.complete(r);
+  });
+  return done.future;
+}
+
+class _Waiting<T> extends StatefulWidget {
+  final Future<Result<T>> work;
+  final ValueNotifier<double?> progress;
   final String? title;
   final String? backLabel;
-  final Future<T> future;
-  final ExceptionContext? exceptionContext;
-  final Stream<double?> onProgressStream;
-
-  const LoadingDialog({
-    super.key,
-    required this.future,
-    this.title,
-    this.backLabel,
-    this.exceptionContext,
-    required this.onProgressStream,
+  final ExceptionContext? about;
+  const _Waiting({
+    required this.work,
+    required this.progress,
+    required this.title,
+    required this.backLabel,
+    required this.about,
   });
 
   @override
-  LoadingDialogState<T> createState() => LoadingDialogState<T>();
+  State<_Waiting<T>> createState() => _WaitingState<T>();
 }
 
-class LoadingDialogState<T> extends State<LoadingDialog> {
-  Object? exception;
-  StackTrace? stackTrace;
+class _WaitingState<T> extends State<_Waiting<T>> {
+  ErrorResult? _problem;
 
   @override
   void initState() {
     super.initState();
-    widget.future.then(
-      (result) {
-        if (!mounted) return;
-        if (!Navigator.of(context).canPop()) return;
-        Navigator.of(context).pop<Result<T>>(Result.value(result));
-      },
-      onError: (e, s) => setState(() {
-        exception = e;
-        stackTrace = s;
-      }),
-    );
+    widget.work.then((r) {
+      if (!mounted) return;
+      final problem = r.asError;
+      if (problem != null) return setState(() => _problem = problem);
+      final nav = Navigator.of(context);
+      if (nav.canPop()) nav.pop(r);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final exception = this.exception;
-    final titleLabel = exception != null
-        ? exception.toLocalizedString(context, widget.exceptionContext)
-        : widget.title ?? L10n.of(context).loadingPleaseWait;
-
-    return AlertDialog.adaptive(
-      title: exception == null
-          ? null
-          : Icon(
-              Icons.error_outline_rounded,
-              color: Theme.of(context).colorScheme.error,
-              size: 48,
-            ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 256),
-        child: Row(
-          crossAxisAlignment: .center,
-          children: [
-            if (exception == null) ...[
-              StreamBuilder(
-                stream: widget.onProgressStream,
-                builder: (context, snapshot) =>
-                    CircularProgressIndicator.adaptive(value: snapshot.data),
-              ),
-              const SizedBox(width: 20),
-            ],
-            Expanded(
-              child: Text(
-                titleLabel,
-                maxLines: 4,
-                textAlign: exception == null ? TextAlign.left : null,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+    final words = L10n.of(context);
+    final problem = _problem;
+    if (problem != null) {
+      return AlertDialog(
+        title: Icon(
+          Icons.error_outline_rounded,
+          size: 48,
+          color: Theme.of(context).colorScheme.error,
         ),
+        content: Text(
+          problem.error.toLocalizedString(context, widget.about),
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          AdaptiveDialogAction(
+            onPressed: () => Navigator.of(context).pop<Result<T>>(problem),
+            child: Text(widget.backLabel ?? words.close),
+          ),
+        ],
+      );
+    }
+    return AlertDialog(
+      content: Row(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: widget.progress,
+            builder: (_, far, _) =>
+                CircularProgressIndicator.adaptive(value: far),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Text(
+              widget.title ?? words.loadingPleaseWait,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
-      actions: exception == null
-          ? null
-          : [
-              AdaptiveDialogAction(
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop<Result<T>>(Result.error(exception, stackTrace)),
-                child: Text(widget.backLabel ?? L10n.of(context).close),
-              ),
-            ],
     );
   }
 }
 
+/// Shorter ways to what [showFutureLoadingDialog] gives.
 extension DeprecatedApiAccessExtension<T> on Result<T> {
   T? get result => asValue?.value;
 

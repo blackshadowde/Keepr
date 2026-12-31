@@ -1,93 +1,62 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/vibe_dialog.dart';
-import 'package:vibe/l10n/l10n.dart';
-import 'package:vibe/utils/url_launcher.dart';
-import 'package:vibe/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:vibe/l10n/l10n.dart';
+import 'package:vibe/utils/url_launcher.dart';
+import 'package:vibe/vibe/vibe_dialog.dart';
+import 'package:vibe/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 
 enum OkCancelResult { ok, cancel }
 
+/// A question with two answers. Null when it was closed without one.
 Future<OkCancelResult?> showOkCancelAlertDialog({
   required BuildContext context,
   required String title,
   String? message,
   String? okLabel,
   String? cancelLabel,
+
+  /// It removes or ends something: a red sign, and a red answer.
   bool isDestructive = false,
   bool useRootNavigator = true,
 }) => showVibeDialog<OkCancelResult>(
   context: context,
   useRootNavigator: useRootNavigator,
-  builder: (context) => AlertDialog.adaptive(
-    // questions that remove or end something carry a red sign
-    icon: isDestructive
-        ? Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(
-              Icons.warning_amber_rounded,
-              size: 26,
-              color: Theme.of(context).colorScheme.onErrorContainer,
-            ),
-          )
-        : null,
-    title: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 256),
-      child: Text(title),
-    ),
-    content: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 256),
-      child: message == null
-          ? null
-          : SelectableLinkify(
-              text: message,
-              textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-              linkStyle: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                decorationColor: Theme.of(context).colorScheme.primary,
-              ),
-              options: const LinkifyOptions(humanize: false),
-              onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
-            ),
-    ),
-    actions: [
-      AdaptiveDialogAction(
-        key: Key('ok_cancel_alert_dialog_cancel_button'),
-        onPressed: () =>
-            Navigator.of(context).pop<OkCancelResult>(OkCancelResult.cancel),
-        child: Text(cancelLabel ?? L10n.of(context).cancel),
-      ),
-      // read the pane's own answer style, red when it removes something
-      Builder(
-        builder: (inPane) => TextButtonTheme(
-          data: isDestructive
-              ? TextButtonThemeData(
-                  style: vibeDangerAnswer(Theme.of(inPane).colorScheme),
-                )
-              : TextButtonTheme.of(inPane),
-          child: AdaptiveDialogAction(
-            key: Key('ok_cancel_alert_dialog_ok_button'),
-            onPressed: () =>
-                Navigator.of(context).pop<OkCancelResult>(OkCancelResult.ok),
-            autofocus: true,
-            child: Text(okLabel ?? L10n.of(context).ok),
-          ),
+  builder: (context) {
+    final words = L10n.of(context);
+    void say(OkCancelResult r) => Navigator.of(context).pop(r);
+    final yes = AdaptiveDialogAction(
+      key: const Key('ok_cancel_alert_dialog_ok_button'),
+      autofocus: true,
+      onPressed: () => say(OkCancelResult.ok),
+      child: Text(okLabel ?? words.ok),
+    );
+    return AlertDialog(
+      icon: isDestructive ? const _RedSign() : null,
+      title: Text(title),
+      content: message == null ? null : DialogWords(message),
+      actions: [
+        AdaptiveDialogAction(
+          key: const Key('ok_cancel_alert_dialog_cancel_button'),
+          onPressed: () => say(OkCancelResult.cancel),
+          child: Text(cancelLabel ?? words.cancel),
         ),
-      ),
-    ],
-  ),
+        if (isDestructive)
+          TextButtonTheme(
+            data: TextButtonThemeData(
+              style: vibeDangerAnswer(Theme.of(context).colorScheme),
+            ),
+            child: yes,
+          )
+        else
+          yes,
+      ],
+    );
+  },
 );
 
+/// Says something, with one button to close it.
 Future<OkCancelResult?> showOkAlertDialog({
   required BuildContext context,
   required String title,
@@ -97,34 +66,56 @@ Future<OkCancelResult?> showOkAlertDialog({
 }) => showVibeDialog<OkCancelResult>(
   context: context,
   useRootNavigator: useRootNavigator,
-  builder: (context) => AlertDialog.adaptive(
-    title: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 256),
-      child: Text(title),
-    ),
-    content: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 256),
-      child: message == null
-          ? null
-          : SelectableLinkify(
-              text: message,
-              textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-              linkStyle: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                decorationColor: Theme.of(context).colorScheme.primary,
-              ),
-              options: const LinkifyOptions(humanize: false),
-              onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
-            ),
-    ),
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: message == null ? null : DialogWords(message),
     actions: [
       AdaptiveDialogAction(
-        onPressed: () =>
-            Navigator.of(context).pop<OkCancelResult>(OkCancelResult.ok),
         autofocus: true,
+        onPressed: () => Navigator.of(context).pop(OkCancelResult.ok),
         child: Text(okLabel ?? L10n.of(context).close),
       ),
     ],
   ),
 );
+
+/// What a question says: it can be selected, and its links open.
+class DialogWords extends StatelessWidget {
+  final String words;
+  const DialogWords(this.words, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SelectableLinkify(
+      text: words,
+      textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+      style: TextStyle(color: cs.onSurface),
+      linkStyle: TextStyle(color: cs.primary, decorationColor: cs.primary),
+      options: const LinkifyOptions(humanize: false),
+      onOpen: (link) => UrlLauncher(context, link.url).launchUrl(),
+    );
+  }
+}
+
+class _RedSign extends StatelessWidget {
+  const _RedSign();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: cs.errorContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Icon(
+        Icons.warning_amber_rounded,
+        size: 26,
+        color: cs.onErrorContainer,
+      ),
+    );
+  }
+}

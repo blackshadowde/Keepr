@@ -1,107 +1,90 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/vibe/vibe_dialog.dart';
+import 'package:flutter/material.dart';
 import 'package:vibe/l10n/l10n.dart';
-import 'package:vibe/utils/url_launcher.dart';
+import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:vibe/widgets/adaptive_dialogs/dialog_text_field.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:vibe/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart'
+    show DialogWords;
 
+/// Asks for a few words. Null when it was closed without them. [validator]
+/// says what's wrong with them, or null when they're fine.
 Future<String?> showTextInputDialog({
   required BuildContext context,
   required String title,
   String? message,
   String? okLabel,
   String? cancelLabel,
-  bool useRootNavigator = true,
   String? hintText,
   String? labelText,
   String? initialText,
   String? prefixText,
   String? suffixText,
-  bool obscureText = false,
-  bool isDestructive = false,
-  int? minLines,
-  int? maxLines,
   String? Function(String input)? validator,
   TextInputType? keyboardType,
+  int? minLines,
+  int? maxLines,
   int? maxLength,
+  bool obscureText = false,
   bool autocorrect = true,
+  bool isDestructive = false,
+  bool useRootNavigator = true,
 }) {
-  // TODO: Dispose this somewhere
-  final controller = TextEditingController(text: initialText);
+  var input = initialText ?? '';
+  final wrong = ValueNotifier<String?>(null);
   return showVibeDialog<String>(
     context: context,
     useRootNavigator: useRootNavigator,
     builder: (context) {
-      final error = ValueNotifier<String?>(null);
-      return AlertDialog.adaptive(
-        title: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 256),
-          child: Text(title),
-        ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 256),
-          child: Column(
-            mainAxisSize: .min,
-            children: [
-              if (message != null)
-                SelectableLinkify(
-                  text: message,
-                  textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-                  linkStyle: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    decorationColor: Theme.of(context).colorScheme.primary,
-                  ),
-                  options: const LinkifyOptions(humanize: false),
-                  onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
+      final words = L10n.of(context);
+      void done() {
+        wrong.value = validator?.call(input);
+        if (wrong.value == null) Navigator.of(context).pop(input);
+      }
+
+      return AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (message != null) DialogWords(message),
+            const SizedBox(height: 16),
+            _Box(
+              text: input,
+              onChanged: (now) => input = now,
+              builder: (text) => ValueListenableBuilder(
+                valueListenable: wrong,
+                builder: (_, error, _) => DialogTextField(
+                  controller: text,
+                  errorText: error,
+                  hintText: hintText,
+                  labelText: labelText,
+                  prefixText: prefixText,
+                  suffixText: suffixText,
+                  minLines: minLines,
+                  // hidden words are always one line
+                  maxLines: obscureText ? 1 : maxLines,
+                  maxLength: maxLength,
+                  keyboardType: keyboardType,
+                  obscureText: obscureText,
+                  autocorrect: autocorrect,
                 ),
-              const SizedBox(height: 16),
-              ValueListenableBuilder<String?>(
-                valueListenable: error,
-                builder: (context, error, _) {
-                  return DialogTextField(
-                    hintText: hintText,
-                    errorText: error,
-                    labelText: labelText,
-                    controller: controller,
-                    initialText: initialText,
-                    prefixText: prefixText,
-                    suffixText: suffixText,
-                    minLines: minLines,
-                    maxLines: maxLines,
-                    maxLength: maxLength,
-                    keyboardType: keyboardType,
-                    obscureText: obscureText,
-                  );
-                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(null),
-            child: Text(cancelLabel ?? L10n.of(context).cancel),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(cancelLabel ?? words.cancel),
           ),
           AdaptiveDialogAction(
-            onPressed: () {
-              final input = controller.text;
-              final errorText = validator?.call(input);
-              if (errorText != null) {
-                error.value = errorText;
-                return;
-              }
-              Navigator.of(context).pop<String>(input);
-            },
             autofocus: true,
+            onPressed: done,
             child: Text(
-              okLabel ?? L10n.of(context).ok,
+              okLabel ?? words.ok,
               style: isDestructive
                   ? TextStyle(color: Theme.of(context).colorScheme.error)
                   : null,
@@ -111,4 +94,35 @@ Future<String?> showTextInputDialog({
       );
     },
   );
+}
+
+/// Holds what's typed for as long as the question is there.
+class _Box extends StatefulWidget {
+  final String text;
+  final ValueChanged<String> onChanged;
+  final Widget Function(TextEditingController text) builder;
+  const _Box({
+    required this.text,
+    required this.onChanged,
+    required this.builder,
+  });
+
+  @override
+  State<_Box> createState() => _BoxState();
+}
+
+class _BoxState extends State<_Box> {
+  late final _text = TextEditingController(text: widget.text)
+    ..addListener(_typed);
+
+  void _typed() => widget.onChanged(_text.text);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_text);
 }

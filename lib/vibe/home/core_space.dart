@@ -163,7 +163,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
   }
 
   Future<void> _newChannel() async {
-    final text = TextEditingController();
+    var typed = '';
     var voice = false;
     final name = await showVibeDialog<String>(
       context: context,
@@ -192,11 +192,11 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: text,
                   autofocus: true,
                   decoration: InputDecoration(
                     hintText: voice ? 'voice-chat' : 'channel-name',
                   ),
+                  onChanged: (v) => typed = v,
                   onSubmitted: (v) => Navigator.pop(ctx, v),
                 ),
               ],
@@ -207,7 +207,7 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () => Navigator.pop(ctx, text.text),
+                onPressed: () => Navigator.pop(ctx, typed),
                 child: const Text('Create'),
               ),
             ],
@@ -215,7 +215,6 @@ class _CoreSpacePageState extends State<CoreSpacePage> {
         },
       ),
     );
-    text.dispose();
     if (name == null || name.trim().isEmpty || !mounted) return;
     if (await coreTry(
       context,

@@ -1,123 +1,74 @@
-// SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:vibe/config/app_config.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:vibe/config/app_config.dart';
 
+/// An answer under a question. The pane it's in gives it its shape
+/// (vibe_dialog.dart); with [bigButtons] it's a wide one in a column.
 class AdaptiveDialogAction extends StatelessWidget {
   final VoidCallback? onPressed;
+
+  /// The likely answer: filled when it's a wide one.
   final bool autofocus;
-  final Widget child;
   final bool bigButtons;
-  final BorderRadius? borderRadius;
-
-  static const BorderRadius topRadius = BorderRadius.only(
-    topLeft: Radius.circular(AppConfig.borderRadius),
-    topRight: Radius.circular(AppConfig.borderRadius),
-    bottomLeft: Radius.circular(2),
-    bottomRight: Radius.circular(2),
-  );
-  static const BorderRadius centerRadius = BorderRadius.all(Radius.circular(2));
-  static const BorderRadius bottomRadius = BorderRadius.only(
-    bottomLeft: Radius.circular(AppConfig.borderRadius),
-    bottomRight: Radius.circular(AppConfig.borderRadius),
-    topLeft: Radius.circular(2),
-    topRight: Radius.circular(2),
-  );
-
+  final Widget child;
   const AdaptiveDialogAction({
-    super.key,
     required this.onPressed,
     required this.child,
     this.autofocus = false,
     this.bigButtons = false,
-    this.borderRadius,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    switch (theme.platform) {
-      case TargetPlatform.android:
-      case TargetPlatform.fuchsia:
-      case TargetPlatform.linux:
-      case TargetPlatform.windows:
-        if (bigButtons) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2.0),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        borderRadius ??
-                        BorderRadius.circular(AppConfig.borderRadius),
-                  ),
-                  backgroundColor: autofocus
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.surfaceBright,
-                  foregroundColor: autofocus
-                      ? theme.colorScheme.onPrimary
-                      : theme.colorScheme.primary,
-                ),
-                onPressed: onPressed,
-                autofocus: autofocus,
-                child: child,
-              ),
-            ),
-          );
-        }
-        return TextButton(
-          onPressed: onPressed,
-          autofocus: autofocus,
-          child: child,
-        );
-      case TargetPlatform.iOS:
-      case TargetPlatform.macOS:
-        return CupertinoDialogAction(
-          onPressed: onPressed,
-          isDefaultAction: autofocus,
-          child: child,
-        );
-    }
-  }
-}
-
-class AdaptiveDialogInkWell extends StatelessWidget {
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsets padding;
-
-  const AdaptiveDialogInkWell({
     super.key,
-    required this.onTap,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if ({TargetPlatform.iOS, TargetPlatform.macOS}.contains(theme.platform)) {
-      return CupertinoButton(
-        onPressed: onTap,
-        borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
-        color: theme.colorScheme.surfaceBright,
-        padding: padding,
+    if (!bigButtons) {
+      return TextButton(
+        onPressed: onPressed,
+        autofocus: autofocus,
         child: child,
       );
     }
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        autofocus: autofocus,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: autofocus ? cs.primary : cs.surfaceBright,
+          foregroundColor: autofocus ? cs.onPrimary : cs.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// A tile that can be tapped; darker while it can't.
+class AdaptiveDialogInkWell extends StatelessWidget {
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  final Widget child;
+  const AdaptiveDialogInkWell({
+    required this.onTap,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Material(
-      color: onTap == null
-          ? theme.colorScheme.surfaceContainer
-          : theme.colorScheme.surfaceBright,
+      color: onTap == null ? cs.surfaceContainer : cs.surfaceBright,
       borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
         onTap: onTap,
         child: Padding(
           padding: padding,
@@ -128,33 +79,34 @@ class AdaptiveDialogInkWell extends StatelessWidget {
   }
 }
 
+/// Tiles in a row: an icon over a word.
 class AdaptiveIconTextButton extends StatelessWidget {
-  final String label;
   final IconData icon;
+  final String label;
   final VoidCallback? onTap;
   const AdaptiveIconTextButton({
-    super.key,
-    required this.label,
     required this.icon,
+    required this.label,
     required this.onTap,
+    super.key,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.secondary;
+    final ink = Theme.of(context).colorScheme.secondary;
     return Expanded(
       child: AdaptiveDialogInkWell(
-        padding: EdgeInsets.all(8.0),
         onTap: onTap,
+        padding: const EdgeInsets.all(8),
         child: Column(
-          mainAxisSize: .min,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color),
+            Icon(icon, color: ink),
             Text(
               label,
-              style: TextStyle(fontSize: 12, color: color),
               maxLines: 1,
-              overflow: .ellipsis,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: ink),
             ),
           ],
         ),
