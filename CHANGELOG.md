@@ -5,6 +5,12 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2026-12-31
 
+- New engine: Backups are in Settings: every chat's words, threads too, in one file locked with a password, and opening one. It says when a chat couldn't be read to its start ([3b3f932b2](https://github.com/blackshadowde/keepr/commit/3b3f932b23694bbab0d91bcf4307cc226d8d27e7))
+- New engine: Nearby is in Settings ([3b3f932b2](https://github.com/blackshadowde/keepr/commit/3b3f932b23694bbab0d91bcf4307cc226d8d27e7))
+- New engine: a space can have voice channels, in a section of their own ([2f39be9f3](https://github.com/blackshadowde/keepr/commit/2f39be9f34e66a31eb6f2475854ef6b5f4480d00)), and those other apps made are recognised ([45e3cb416](https://github.com/blackshadowde/keepr/commit/45e3cb4164527d39615e89ec509bcefb85aa5532))
+- New engine: a call sent as a link is a card with Join, the chat list says "Voice call" instead of the link, and voice and video calls can be started from a chat's More ([2f39be9f3](https://github.com/blackshadowde/keepr/commit/2f39be9f34e66a31eb6f2475854ef6b5f4480d00))
+- New channel is a pane like every other question ([9cfc7dbaa](https://github.com/blackshadowde/keepr/commit/9cfc7dbaa6df518ee86cd11aba44e58eccb58d5d))
+- Questions, the list to pick from, the waiting pane, and days and times are Keepr's own code. A chat from the last seven days shows its weekday also after New Year ([100c3d104](https://github.com/blackshadowde/keepr/commit/100c3d1044885a0591edc1039a13062a95edcb4e))
 - New engine: the chat you leave for another one, or pull down by its top, waits in a strip at the bottom; tap it to change places. Can be switched off in Customisation ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
 - New engine: swiping left on the home, the chat you had open last comes up with your finger ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))
 - New engine: Settings > Storage shows what Keepr takes on the phone, sets a size limit and how long photos, videos and files are kept, and clears them. Without a limit nothing is removed by itself any more, and files up to 100 MB stay ([dcf8f2612](https://github.com/blackshadowde/keepr/commit/dcf8f261208527d7a194edb64d0684eb1fb1ca37))

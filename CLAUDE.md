@@ -141,8 +141,9 @@ Last updated: 2026-12-31.
   review, and leave the reviewer's test account as it is.
 - On `keepr-rust` (2026-12-31), not in 3.1.191: the small works (docked chat,
   Storage, the home swipe, shared helpers), see "Small works" in
-  `docs/keepr-rust.md`. Next: the middle-sized ones listed there, then the call
-  page (step 7.2).
+  `docs/keepr-rust.md`, and the middle-sized ones after them (backups, Nearby in
+  Settings, voice channels, call cards and calls through a link, dialogs).
+  Next: the call page (step 7.2).
 - Built, not published (2026-12-31): Keepr 3.1.190 (release run 190 from
   `keepr-rust` at ffb1226e4, Android arm64 only, publish off; artifact
   `keepr-3.1.190`, kept until 2027-03-31). All of `vibe-next` (glass, the

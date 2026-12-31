@@ -512,8 +512,39 @@ tried on a phone.
   data, `MaxWidthBody`, `CustomScrollBehavior`; `color_value.dart` is gone.
   `vibe_starred.dart` never had any FluffyChat code (compared with 2.12.0).
   The other small ones serve only today's screens and go with them.
-- Next, middle-sized: backups, Nearby, voice channels, the bigger shared
-  pieces (dialogs, settings style), call cards.
+
+## Middle-sized works (2026-12-31)
+
+Checked by Keepr check; backups and voice channels also on a real server. Not
+tried on a phone.
+
+- [x] Backups: `lib/core/core_backup.dart` reads every chat (and its threads)
+  into the shape today's Keepr writes. The page is today's
+  (`VibeBackupPage(from:)`). By hand only: the automatic ones share one file
+  and one clock with today's engine, so two accounts would write over each
+  other. They change over with the move (`VibeBackup.maybeAuto`).
+- [x] Nearby: it never touched Matrix, so its pages are the same; now also in
+  Settings. Still to be tried on two real phones, as before.
+- [x] Voice channels: rooms of the type `org.matrix.msc3417.call`
+  (`CorePlaceRoom.voice`). The library can't make one (`CoreServer.newRoom`
+  does) and reported it as an ordinary room; our patch (`room_preview.rs`)
+  changes that. They open as chats, as today; talking in them comes with the
+  call page.
+- [x] Call cards: `VibeCallTile`, shared by both engines. Calls through a link
+  (today's default) work here now: `VibeCallHost` says who you are and sends
+  the message, `coreCall` opens today's call window. A call notifies as
+  "Calling you", it doesn't ring yet (step 7.3). Needs two phones.
+- [x] Shared pieces written anew, same names and places
+  (`test/dialogs_test.dart`): the questions in `lib/widgets/adaptive_dialogs/`
+  (not `user_dialog` and `public_room_dialog`, which go with today's screens),
+  `future_loading_dialog.dart`, `date_time_extension.dart`. They're Material
+  on iPhone too. The settings' style (`vibe_settings_style.dart`) has no
+  FluffyChat code in it.
+- Still FluffyChat's among what the new engine uses: `app_lock.dart`,
+  `url_launcher.dart`, `platform_infos.dart`, `setting_keys.dart`,
+  `themes.dart`, `theme_builder.dart`, `routes.dart`, `qr_code_viewer.dart`,
+  `blur_hash.dart`, `markdown_context_builder.dart`, `ogg_opus_remuxer.dart`,
+  `custom_image_resizer.dart`, parts of `vibe_message.dart`.
 
 ## Moving people over: the plan (2026-12-30, nothing of it is built)
 
@@ -591,8 +622,8 @@ tablet yet.
 
 Nothing dropped. From the home and the chat, moved to a later step:
 
-- Step 7: call cards.
-- Step 8: voice channels, the archive's old mark.
+- Step 7: a card for calls that don't go through a link.
+- Step 8: the archive's old mark.
 - Step 8: the
   notification "… has a new typing indicator" (the offer in the chat is there).
 - Glass (2026-12-31, from `vibe-next`): pages here use `VibeLight.page` and
