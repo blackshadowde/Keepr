@@ -2,12 +2,12 @@
 
 import 'dart:convert';
 
-import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
 import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/core/core_phone.dart';
 import 'package:vibe/vibe/vibe_app_info.dart';
 import 'package:vibe/vibe/vibe_core_trial.dart';
+import 'package:vibe/vibe/vibe_credits.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_welcome.dart';
 import 'package:vibe/vibe/vibe_whats_new.dart';
@@ -18,8 +18,6 @@ import 'package:vibe/vibe/vibe_smooth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher_string.dart';
-
-Color get _blurple => VibePalette.accent;
 
 /// iPhone: updates come through AltStore / SideStore from this source.
 const _iosSource =
@@ -351,201 +349,5 @@ class _VibeAboutPageState extends State<VibeAboutPage> {
         ],
       ),
     );
-  }
-}
-
-/// Credits: who made Vibe and what it is built on (like Vibgram's Credits).
-class VibeCreditsSheet extends StatelessWidget {
-  const VibeCreditsSheet({super.key});
-
-  static Future<void> show(BuildContext context) => showVibeSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    builder: (_) => const VibeCreditsSheet(),
-  );
-
-  // name, what it is, licence / note, link (or null)
-  static const List<List<String?>> _madeBy = [
-    [
-      'blackshadowde',
-      'Creator of Keepr and Vibgram',
-      'Design, features and builds',
-      'https://github.com/blackshadowde',
-    ],
-  ];
-
-  static final List<List<String?>> _team = [
-    for (final m in VibeAppInfo.team) [m.name, m.role, null, null],
-  ];
-
-  static const List<List<String?>> _builtOn = [
-    [
-      'FluffyChat',
-      'The app Keepr is built on',
-      'GNU AGPL v3 · Christian Kußowski and contributors',
-      'https://github.com/krille-chan/fluffychat',
-    ],
-    [
-      'Matrix',
-      'The open standard Keepr talks over',
-      'Apache License 2.0 · The Matrix.org Foundation',
-      'https://matrix.org',
-    ],
-    [
-      'Google Sans Flex',
-      'Typeface',
-      'SIL Open Font License 1.1 · The Google Sans Flex Authors',
-      'https://github.com/google/fonts/tree/main/ofl/googlesansflex',
-    ],
-    [
-      'Sticker fonts',
-      'Text stickers',
-      'Bangers, Caveat Brush, Lobster, Pacifico: SIL OFL 1.1 · '
-          'Luckiest Guy, Permanent Marker: Apache 2.0',
-      'https://fonts.google.com',
-    ],
-    [
-      'Ringtone and sounds',
-      'Call and notification sounds',
-      'Pixabay',
-      'https://pixabay.com',
-    ],
-    [
-      'Noto Animated Emoji',
-      'Animated reactions in the message menu',
-      'CC BY 4.0 · Google',
-      'https://googlefonts.github.io/noto-emoji-animation/',
-    ],
-    [
-      'ntfy',
-      'Optional notifications without Google',
-      'Apache License 2.0 / GPL v2',
-      'https://ntfy.sh',
-    ],
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.85,
-      maxChildSize: 0.95,
-      builder: (context, scroll) => ListView(
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'Credits',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
-            child: Text(
-              'The people and projects behind Keepr',
-              style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant),
-            ),
-          ),
-          ..._section(context, 'MADE BY', _madeBy),
-          if (_team.isNotEmpty) ..._section(context, 'TEAM', _team),
-          ..._section(context, 'BUILT ON', _builtOn),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
-            child: Text(
-              'Keepr is free software under the GNU AGPL v3, like FluffyChat. '
-              'Tap a card to open its page. '
-              'Every library\'s licence: About, Open-source licences.',
-              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _section(
-    BuildContext context,
-    String label,
-    List<List<String?>> rows,
-  ) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-            color: cs.onSurfaceVariant,
-          ),
-        ),
-      ),
-      for (final r in rows)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: theme.dividerColor),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: r[3] == null
-                  ? null
-                  : () => launchUrlString(
-                      r[3]!,
-                      mode: LaunchMode.externalApplication,
-                    ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      r[0] ?? '',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: r[3] != null ? _blurple : cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      r[1] ?? '',
-                      style: TextStyle(fontSize: 14, color: cs.onSurface),
-                    ),
-                    if (r[2] != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        r[2]!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-    ];
   }
 }
