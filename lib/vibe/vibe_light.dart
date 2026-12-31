@@ -18,7 +18,10 @@ class VibeLight extends ThemeExtension<VibeLight> {
 
   /// How strong the light behind the pages is, 0 to 1.
   final double glow;
-  const VibeLight({this.clear = 0, this.glow = 0});
+
+  /// How much of the theme's colour is in pages and cards; 1 is the usual.
+  final double colour;
+  const VibeLight({this.clear = 0, this.glow = 0, this.colour = 0});
 
   static const off = VibeLight();
 
@@ -26,6 +29,7 @@ class VibeLight extends ThemeExtension<VibeLight> {
   static VibeLight get picked => VibeLight(
     clear: AppSettings.vibeSeeThrough.value.clamp(0, 100) / 100,
     glow: AppSettings.vibePageLight.value.clamp(0, 100) / 100,
+    colour: AppSettings.vibePageColour.value.clamp(0, 200) / 100,
   );
 
   /// Bumped when it changes, so the whole app redraws in it.
@@ -47,6 +51,48 @@ class VibeLight extends ThemeExtension<VibeLight> {
     final cs = Theme.of(context).colorScheme;
     final dark = cs.brightness == Brightness.dark;
     return over(solid, cs.surface, of(context).clear * (dark ? .62 : .4));
+  }
+
+  /// [c] at full colour, for light and tints: many themes' first colours are
+  /// pale. A grey stays grey.
+  static Color vivid(Color c, {required bool dark}) {
+    final h = HSLColor.fromColor(c);
+    return h
+        .withSaturation(
+          h.saturation < .12 ? h.saturation : h.saturation.clamp(.5, .85),
+        )
+        .withLightness(dark ? .6 : .55)
+        .toColor();
+  }
+
+  static Color tinted(BuildContext context, Color c, double by) {
+    final cs = Theme.of(context).colorScheme;
+    return of(context)._mix(cs, c, by);
+  }
+
+  Color _mix(ColorScheme cs, Color c, double by) => colour <= 0
+      ? c
+      : Color.lerp(
+          c,
+          vivid(cs.primary, dark: cs.brightness == Brightness.dark),
+          by * colour,
+        )!;
+
+  /// The theme's colours with its first one in pages and cards. Pure black
+  /// pages stay black.
+  ColorScheme tint(ColorScheme cs) {
+    if (colour <= 0) return cs;
+    Color page(Color c) => c == Colors.black ? c : _mix(cs, c, .055);
+    return cs.copyWith(
+      surface: page(cs.surface),
+      surfaceDim: page(cs.surfaceDim),
+      surfaceContainerLowest: page(cs.surfaceContainerLowest),
+      surfaceContainerLow: _mix(cs, cs.surfaceContainerLow, .075),
+      surfaceContainer: _mix(cs, cs.surfaceContainer, .09),
+      surfaceContainerHigh: _mix(cs, cs.surfaceContainerHigh, .11),
+      surfaceContainerHighest: _mix(cs, cs.surfaceContainerHighest, .13),
+      outlineVariant: _mix(cs, cs.outlineVariant, .08),
+    );
   }
 
   @visibleForTesting
@@ -72,8 +118,12 @@ class VibeLight extends ThemeExtension<VibeLight> {
   }
 
   @override
-  VibeLight copyWith({double? clear, double? glow}) =>
-      VibeLight(clear: clear ?? this.clear, glow: glow ?? this.glow);
+  VibeLight copyWith({double? clear, double? glow, double? colour}) =>
+      VibeLight(
+        clear: clear ?? this.clear,
+        glow: glow ?? this.glow,
+        colour: colour ?? this.colour,
+      );
 
   @override
   VibeLight lerp(VibeLight? other, double t) => other == null
@@ -81,14 +131,18 @@ class VibeLight extends ThemeExtension<VibeLight> {
       : VibeLight(
           clear: ui.lerpDouble(clear, other.clear, t)!,
           glow: ui.lerpDouble(glow, other.glow, t)!,
+          colour: ui.lerpDouble(colour, other.colour, t)!,
         );
 
   @override
   bool operator ==(Object other) =>
-      other is VibeLight && other.clear == clear && other.glow == glow;
+      other is VibeLight &&
+      other.clear == clear &&
+      other.glow == glow &&
+      other.colour == colour;
 
   @override
-  int get hashCode => Object.hash(clear, glow);
+  int get hashCode => Object.hash(clear, glow, colour);
 }
 
 /// The light is behind what's in here, so pages don't paint over it.
@@ -110,6 +164,7 @@ class VibePageLight extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final dark = cs.brightness == Brightness.dark;
     // pure black stays black
     final on = VibeLight.of(context).glow > 0 && cs.surface != Colors.black;
     return _Under(
@@ -134,11 +189,14 @@ class VibePageLight extends StatelessWidget {
                     painter: on
                         ? _Light(
                             page: cs.surface,
-                            first: cs.primary,
-                            second: VibeLight.partner(cs),
+                            first: VibeLight.vivid(cs.primary, dark: dark),
+                            second: VibeLight.vivid(
+                              VibeLight.partner(cs),
+                              dark: dark,
+                            ),
                             strength:
                                 VibeLight.of(context).glow *
-                                (cs.brightness == Brightness.dark ? .24 : .17),
+                                (dark ? .24 : .17),
                           )
                         : null,
                   ),
@@ -197,7 +255,7 @@ class _Light extends CustomPainter {
       old.strength != strength;
 }
 
-/// Customisation > Glass: the two sliders.
+/// Customisation > Glass: the sliders.
 class VibeLightRows extends StatefulWidget {
   const VibeLightRows({super.key});
 
@@ -206,9 +264,9 @@ class VibeLightRows extends StatefulWidget {
 }
 
 class _VibeLightRowsState extends State<VibeLightRows> {
-  Widget _row(String title, AppSettings<int> what) {
+  Widget _row(String title, AppSettings<int> what, {int most = 100}) {
     final text = Theme.of(context).textTheme.bodyLarge ?? const TextStyle();
-    final v = what.value.clamp(0, 100);
+    final v = what.value.clamp(0, most);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
       child: Column(
@@ -238,7 +296,7 @@ class _VibeLightRowsState extends State<VibeLightRows> {
           ),
           VibeNoBackSwipe(
             child: Slider.adaptive(
-              max: 100,
+              max: most.toDouble(),
               divisions: 10,
               value: v.toDouble(),
               semanticFormatterCallback: (d) => '$title, ${d.round()}%',
@@ -260,6 +318,7 @@ class _VibeLightRowsState extends State<VibeLightRows> {
     children: [
       _row('See-through', AppSettings.vibeSeeThrough),
       _row('Light behind the pages', AppSettings.vibePageLight),
+      _row('Colour in the background', AppSettings.vibePageColour, most: 200),
     ],
   );
 }

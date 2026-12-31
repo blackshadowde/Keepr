@@ -68,6 +68,7 @@ abstract class VibeThemes {
     if (brightness == Brightness.dark && VibePalette.pureBlack) {
       colorScheme = VibeThemeSet.black(colorScheme);
     }
+    colorScheme = VibeLight.picked.tint(colorScheme);
     final isColumnMode = VibeThemes.isColumnMode(context);
     final dividerColor = brightness == Brightness.dark
         ? colorScheme.surfaceContainerHighest

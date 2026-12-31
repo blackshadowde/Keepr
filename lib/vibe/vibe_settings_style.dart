@@ -15,14 +15,22 @@ abstract class VibeSettingsStyle {
 
   static Color page(BuildContext context) => !VibePalette.fixed(context)
       ? Theme.of(context).colorScheme.surface
-      : _dark(context) ? const Color(0xFF1C1B20) : const Color(0xFFFFFFFF);
+      : VibeLight.tinted(
+          context,
+          _dark(context) ? const Color(0xFF1C1B20) : const Color(0xFFFFFFFF),
+          .055,
+        );
 
   static Color card(BuildContext context) =>
       VibeLight.card(context, _card(context));
 
   static Color _card(BuildContext context) => !VibePalette.fixed(context)
       ? Theme.of(context).colorScheme.surfaceContainer
-      : _dark(context) ? const Color(0xFF26252B) : const Color(0xFFF2F3F5);
+      : VibeLight.tinted(
+          context,
+          _dark(context) ? const Color(0xFF26252B) : const Color(0xFFF2F3F5),
+          .09,
+        );
 
   static Color line(BuildContext context) => !VibePalette.fixed(context)
       ? Theme.of(context).colorScheme.outlineVariant
@@ -38,7 +46,11 @@ abstract class VibeSettingsStyle {
       ? _dark(context)
             ? Theme.of(context).colorScheme.surfaceContainerHighest
             : Theme.of(context).colorScheme.surfaceContainerHigh
-      : _dark(context) ? const Color(0xFF34333B) : const Color(0xFFE4E5E9);
+      : VibeLight.tinted(
+          context,
+          _dark(context) ? const Color(0xFF34333B) : const Color(0xFFE4E5E9),
+          .12,
+        );
 
   /// The small green dot for something that's working (encryption on).
   static Color ok(BuildContext context) =>
