@@ -1254,7 +1254,7 @@ void main() {
     await settle(tester);
     expect(find.text('640 MB'), findsOneWidget);
     await shot(tester, 'z1-storage');
-    await tester.tap(find.text('At most'));
+    await tester.tap(find.text('Size limit'));
     await settle(tester);
     await tester.tap(find.text('5 GB'));
     await settle(tester);

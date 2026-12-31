@@ -1108,7 +1108,7 @@ void main() {
     await shot(tester, 'd1-home');
 
     // in another chat it's under the text box
-    await tester.tap(row('Meera'));
+    await tester.tap(row('Book club'));
     await settle(tester);
     expect(strip.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1117,8 +1117,8 @@ void main() {
     // tapped, the two change places
     await tester.tap(strip.hitTestable());
     await settle(tester);
-    expect(of('Meera'), findsOneWidget);
-    await tester.tap(of('Meera'));
+    expect(of('Book club'), findsOneWidget);
+    await tester.tap(of('Book club'));
     await settle(tester);
     // that chat was still open below: no second page of it
     expect(find.byType(CoreChatPage, skipOffstage: false), findsOneWidget);

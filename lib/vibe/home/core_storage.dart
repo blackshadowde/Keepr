@@ -122,18 +122,18 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
             ),
           ],
         ),
-        const VibeSectionLabel('Keep on this phone'),
+        const VibeSectionLabel('On this phone'),
         VibeCard(
           children: [
             VibeSettingsRow(
               icon: Icons.sd_storage_rounded,
-              title: 'At most',
+              title: 'Size limit',
               value: VibeStorage.label(
                 VibeStorage.cacheLimits,
                 AppSettings.vibeCacheLimitMb.value,
               ),
               onTap: () => _set(
-                'At most',
+                'Size limit',
                 VibeStorage.cacheLimits,
                 AppSettings.vibeCacheLimitMb,
                 _limits,
@@ -141,13 +141,13 @@ class _CoreStoragePageState extends State<CoreStoragePage> {
             ),
             VibeSettingsRow(
               icon: Icons.history_rounded,
-              title: 'For',
+              title: 'Keep for',
               value: VibeStorage.label(
                 VibeStorage.keepOptions,
                 AppSettings.vibeKeepMediaDays.value,
               ),
               onTap: () => _set(
-                'For',
+                'Keep for',
                 VibeStorage.keepOptions,
                 AppSettings.vibeKeepMediaDays,
                 _limits,
