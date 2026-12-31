@@ -251,8 +251,9 @@ class _SigningInPageState extends State<_SigningInPage>
               ),
               const SizedBox(height: 36),
               // the words: one line for the real step, slid in as it changes
+              // (room for two lines of each, also with large text)
               SizedBox(
-                height: 84,
+                height: MediaQuery.textScalerOf(context).scale(100) + 8,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 320),
                   reverseDuration: const Duration(milliseconds: 220),
@@ -303,7 +304,7 @@ class _SigningInPageState extends State<_SigningInPage>
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 4),
               // four short bars: server, password, older messages, chats
               Row(
                 mainAxisSize: MainAxisSize.min,
