@@ -100,7 +100,11 @@ class CoreTags implements rust.ToDeviceMessageListener {
         final who = [..._toAsk];
         _toAsk.clear();
         try {
-          await coreQuietPost(_client, who, coreAsk, {'what': _what});
+          final went = await coreQuietPost(_client, who, coreAsk, {
+            'what': _what,
+          });
+          // not found: asked again the next time they show
+          _asked.removeAll(who.where((p) => !went.contains(p)));
         } catch (_) {
           _asked.removeAll(who);
         }
@@ -127,7 +131,9 @@ class CoreTags implements rust.ToDeviceMessageListener {
         for (final e in (j['all']! as Map<String, Object?>).entries) {
           _all.putIfAbsent(e.key, () => CoreTag._read(e.value));
         }
-        _sent.addAll(Map<String, String>.from(j['sent']! as Map));
+        _sent.addAll(
+          Map<String, String>.from((j['went'] as Map?) ?? const {}),
+        );
       }
     } catch (_) {
       // unreadable: people are asked again
@@ -152,7 +158,7 @@ class CoreTags implements rust.ToDeviceMessageListener {
       final all = {for (final e in _all.entries) e.key: e.value?._json()};
       unawaited(
         _save(
-          jsonEncode({'all': all, 'sent': _sent}),
+          jsonEncode({'all': all, 'went': _sent}),
         ).then((_) {}, onError: (_) {}),
       );
     });
@@ -249,7 +255,9 @@ class CoreTags implements rust.ToDeviceMessageListener {
         unawaited(
           coreQuietPost(_client, [_me], coreAsk, {
             'what': _what,
-          }).then((_) {}, onError: (_) => _asked.remove(_me)),
+          }).then((_) {}, onError: (_) {
+            _asked.remove(_me);
+          }),
         );
       }
       return;
@@ -291,8 +299,8 @@ class CoreTags implements rust.ToDeviceMessageListener {
       ];
       for (var i = 0; i < to.length && !_closed; i += 50) {
         final some = to.skip(i).take(50);
-        await coreQuietPost(_client, some, _type, content);
-        for (final p in some) {
+        final went = await coreQuietPost(_client, some, _type, content);
+        for (final p in went) {
           _sent[p] = sign;
         }
         _changed();

@@ -659,11 +659,8 @@ class VibeStatusBubble extends StatefulWidget {
 }
 
 class _VibeStatusBubbleState extends State<VibeStatusBubble> {
-  static final Set<String> _folded = {};
   Timer? _tick;
   StreamSubscription? _sub;
-
-  bool get _isFolded => _folded.contains(widget.room.id);
 
   @override
   void initState() {
@@ -692,13 +689,6 @@ class _VibeStatusBubbleState extends State<VibeStatusBubble> {
     super.dispose();
   }
 
-  void _toggle() {
-    VibeHaptics.selection();
-    setState(() {
-      if (!_folded.remove(widget.room.id)) _folded.add(widget.room.id);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = VibeStatus.of(widget.room, widget.userId);
@@ -712,7 +702,45 @@ class _VibeStatusBubbleState extends State<VibeStatusBubble> {
     // The bubble is only for a custom status; their time sits under the
     // name in the top bar (VibeTheirTime).
     if (statusText == null) return const SizedBox.shrink();
+    return VibeStatusCloud(
+      id: widget.room.id,
+      emoji: s?.emoji ?? '',
+      words: statusText,
+    );
+  }
+}
 
+/// How the bubble looks, on either engine: a thought. A tap folds it to its
+/// emoji, and it stays folded in that chat.
+class VibeStatusCloud extends StatefulWidget {
+  final String id;
+  final String emoji;
+  final String words;
+  const VibeStatusCloud({
+    required this.id,
+    required this.emoji,
+    required this.words,
+    super.key,
+  });
+
+  @override
+  State<VibeStatusCloud> createState() => _VibeStatusCloudState();
+}
+
+class _VibeStatusCloudState extends State<VibeStatusCloud> {
+  static final Set<String> _folded = {};
+
+  bool get _isFolded => _folded.contains(widget.id);
+
+  void _toggle() {
+    VibeHaptics.selection();
+    setState(() {
+      if (!_folded.remove(widget.id)) _folded.add(widget.id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final fill = cs.surfaceContainerHigh;
     final edge = Colors.white.withValues(alpha: 0.08);
@@ -751,7 +779,7 @@ class _VibeStatusBubbleState extends State<VibeStatusBubble> {
         ),
         child: _isFolded
             ? Text(
-                s != null && s.active && s.emoji.isNotEmpty ? s.emoji : '💭',
+                widget.emoji.isEmpty ? '💭' : widget.emoji,
                 style: const TextStyle(fontSize: 14),
               )
             : Column(
@@ -759,7 +787,7 @@ class _VibeStatusBubbleState extends State<VibeStatusBubble> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    statusText,
+                    widget.words,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

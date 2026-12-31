@@ -419,6 +419,11 @@ class _CoreChatSettingsPageState extends State<CoreChatSettingsPage> {
               AppSettings.vibeTextStickers,
             ),
             on(
+              Icons.bubble_chart_rounded,
+              'Status bubble in chats',
+              AppSettings.vibeStatusBubble,
+            ),
+            on(
               Icons.more_horiz_rounded,
               'Show when you type',
               AppSettings.sendTypingNotifications,

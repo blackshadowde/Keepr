@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
@@ -16,6 +17,7 @@ import 'package:vibe/vibe/chat/core_side.dart' show CoreSide;
 import 'package:vibe/vibe/chat/core_shield.dart';
 import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_person.dart' show CoreStatusLine;
 import 'package:vibe/vibe/vibe_chat_header.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
 import 'package:vibe/vibe/vibe_notice.dart';
@@ -24,6 +26,7 @@ import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_live_line.dart' show vibeSeen;
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_status.dart' show VibeStatusCloud, vibeUntil;
 import 'package:vibe/vibe/vibe_threads.dart';
 
 /// Tells the notices where the bar is: they come out from under it.
@@ -88,20 +91,6 @@ class CoreIsland extends StatelessWidget {
     super.key,
   });
 
-  /// Their status, else the time where they are, when it isn't yours.
-  String? _theirs(BuildContext context) {
-    final who = chat.person;
-    if (!chat.direct || who == null) return null;
-    final s = account.statuses.of(who);
-    if (s == null || s.hidden) return null;
-    if (s.shows) return '${s.emoji} ${s.text}'.trim();
-    final t = s.clock;
-    if (t == null || s.zone == DateTime.now().timeZoneOffset.inMinutes) {
-      return null;
-    }
-    return '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t))} there';
-  }
-
   String _line(BuildContext context, CorePresence? there) {
     if (typing.length == 1) {
       final p = typing.first;
@@ -112,17 +101,24 @@ class CoreIsland extends StatelessWidget {
     if (typing.isNotEmpty) return '${typing.length} people are typing';
     if (thread) return chat.name;
     if (!encrypted) return 'not encrypted';
-    final own = _theirs(context);
-    final status = account.statuses.of(chat.person ?? '');
-    // a status they wrote says more than being there
-    if (own != null && (status?.shows ?? false)) return own;
+    final who = chat.direct ? chat.person : null;
+    final status = who == null ? null : account.statuses.of(who);
+    final clock = CoreStatusLine.clock(context, status);
+    // a status they wrote says more than being there; with the bubble on it's
+    // in there
+    if (status != null &&
+        status.shows &&
+        !status.hidden &&
+        !(AppSettings.vibeStatusBubble.value && status.song == null)) {
+      return ['${status.emoji} ${status.text}'.trim(), ?clock].join(' · ');
+    }
     final seen = there?.seen;
     final bits = [
       if (there?.online ?? false)
         'Online'
       else if (seen != null)
         vibeSeen(context, seen),
-      ?own,
+      ?clock,
     ];
     if (bits.isNotEmpty) return bits.join(' · ');
     return chat.direct ? 'encrypted' : coreMembers(chat.members);
@@ -195,9 +191,9 @@ class CoreIsland extends StatelessWidget {
                             VibeConnectBar(
                               syncing: !connected,
                               label: 'Connecting',
-                              idle: StreamBuilder<void>(
-                                stream: account.statuses.changes,
-                                builder: (context, _) => CoreOnlineBuilder(
+                              idle: _Ticking(
+                                changes: account.statuses.changes,
+                                builder: (context) => CoreOnlineBuilder(
                                   account: account,
                                   person: chat.direct && !thread
                                       ? chat.person
@@ -257,6 +253,74 @@ class CoreIsland extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Drawn again when something changes, and twice a minute: clocks go on.
+class _Ticking extends StatefulWidget {
+  final Stream<void> changes;
+  final WidgetBuilder builder;
+  const _Ticking({required this.changes, required this.builder});
+
+  @override
+  State<_Ticking> createState() => _TickingState();
+}
+
+class _TickingState extends State<_Ticking> {
+  late final StreamSubscription<void> _heard = widget.changes.listen(_again);
+  late final Timer _tick = Timer.periodic(const Duration(seconds: 30), _again);
+
+  @override
+  void initState() {
+    super.initState();
+    _heard;
+    _tick;
+  }
+
+  void _again(Object? _) {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _heard.cancel();
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// Their status in a bubble under the header, as they wrote it. Nothing for a
+/// song: that's in the header's line.
+class CoreStatusBubble extends StatelessWidget {
+  final CoreAccount account;
+  final CoreChat chat;
+  const CoreStatusBubble({
+    required this.account,
+    required this.chat,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) => _Ticking(
+    changes: account.statuses.changes,
+    builder: (context) {
+      final s = account.statuses.of(chat.person ?? '');
+      if (s == null || s.hidden || !s.shows || s.song != null) {
+        return const SizedBox.shrink();
+      }
+      final until = s.until;
+      return VibeStatusCloud(
+        id: chat.id,
+        emoji: s.emoji,
+        words: [
+          '${s.emoji} ${s.text}'.trim(),
+          if (until != null) vibeUntil(context, until),
+        ].join(' · '),
+      );
+    },
+  );
 }
 
 /// The search, in the island's place: "3 of 12", older, newer and close.

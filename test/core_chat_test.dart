@@ -1483,6 +1483,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('their status and the time where they are', (tester) async {
+    final a = await chat(tester, direct: true);
+    a.statuses.all[_leo] = CoreStatus({
+      'emoji': '🌿',
+      'text': 'On a walk',
+      'tz_offset': DateTime.now().timeZoneOffset.inMinutes,
+    });
+    a.statuses.heard.add(null);
+    await settle(tester);
+    // also when it's the same time as here
+    expect(find.textContaining('same time as you'), findsOneWidget);
+    expect(find.text('🌿 On a walk'), findsOneWidget);
+    await shot(tester, 'k-status');
+    // folded to its emoji, and back
+    await tester.tap(find.text('🌿 On a walk'));
+    await settle(tester);
+    expect(find.text('🌿 On a walk'), findsNothing);
+    expect(find.text('🌿'), findsOneWidget);
+    await tester.tap(find.text('🌿'));
+    await settle(tester);
+    expect(find.text('🌿 On a walk'), findsOneWidget);
+    // hidden from you: neither
+    a.statuses.all[_leo] = CoreStatus({'hidden': true});
+    a.statuses.heard.add(null);
+    await settle(tester);
+    expect(find.textContaining('On a walk'), findsNothing);
+    expect(find.textContaining('same time as you'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("someone's page", (tester) async {
     final a = await chat(tester);
     a.statuses.all[_leo] = CoreStatus({

@@ -125,7 +125,8 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
             e.key: e.value! as Map<String, Object?>,
           ..._all,
         };
-        _sent = Map<String, String>.from(j['sent']! as Map);
+        // (what an older version kept as "sent" may never have gone out)
+        _sent = Map<String, String>.from((j['went'] as Map?) ?? const {});
       }
     } catch (_) {
       // unreadable: people are asked again
@@ -149,7 +150,7 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
       _keep = null;
       unawaited(
         _save(
-          jsonEncode({'all': _all, 'sent': _sent}),
+          jsonEncode({'all': _all, 'went': _sent}),
         ).then((_) {}, onError: (_) {}),
       );
     });
@@ -214,7 +215,7 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
     }
   }
 
-  Future<void> _post(
+  Future<Set<String>> _post(
     Iterable<String> people,
     String type,
     Map<String, Object?> content,
@@ -258,6 +259,14 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
   /// for. Cheap when there's nothing to do.
   void soon([Duration wait = const Duration(seconds: 4)]) {
     if (_closed) return;
+    // a longer wait never puts off a shorter one
+    final at = DateTime.now().add(wait);
+    if ((_soon?.isActive ?? false) &&
+        wait > const Duration(seconds: 10) &&
+        _soonAt.isBefore(at)) {
+      return;
+    }
+    _soonAt = at;
     _soon?.cancel();
     _soon = Timer(wait, () async {
       try {
@@ -267,13 +276,26 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
           for (final p in {_me, ..._people()})
             if (!_all.containsKey(p) && _asked.add(p)) p,
         ];
-        if (missing.isNotEmpty) await _post(missing, _ask, {'what': _what});
+        if (missing.isNotEmpty) {
+          final went = await _post(missing, _ask, {'what': _what});
+          _asked.removeAll(missing.where((p) => !went.contains(p)));
+          if (went.length < missing.length) _later();
+        }
         if (_all.containsKey(_me)) await _spread();
       } catch (_) {
         // no connection: the next change tries again
         _asked.clear();
       }
     });
+  }
+
+  DateTime _soonAt = DateTime(0);
+  int _tries = 0;
+
+  /// Someone's devices couldn't be found: again after a while, ever longer.
+  void _later() {
+    if (_tries > 6) return;
+    soon(Duration(seconds: 20 << _tries++));
   }
 
   Future<void> _spread() async {
@@ -290,14 +312,15 @@ class CoreStatuses implements rust.ToDeviceMessageListener {
         }
       }
       if (show.isNotEmpty) {
-        await _post(show, _type, out);
-        for (final p in show) {
+        final went = await _post(show, _type, out);
+        for (final p in went) {
           _sent[p] = sign;
         }
+        if (went.length < show.length) _later();
       }
       if (hide.isNotEmpty) {
-        await _post(hide, _type, _nothing);
-        for (final p in hide) {
+        final went = await _post(hide, _type, _nothing);
+        for (final p in went) {
           _sent[p] = 'hidden';
         }
       }

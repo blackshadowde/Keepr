@@ -1555,6 +1555,29 @@ class _CoreChatPageState extends State<CoreChatPage>
               height: top + 64 + (pinned.isEmpty ? 0 : 50),
             ),
           ),
+          if (widget.chat.direct &&
+              widget.chat.person != null &&
+              _docks &&
+              !_searching &&
+              AppSettings.vibeStatusBubble.value)
+            Positioned(
+              top: top + 56 + (pinned.isEmpty ? 0 : 50),
+              left: 0,
+              right: 0,
+              child: _column(
+                pane,
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 62),
+                    child: CoreStatusBubble(
+                      account: _account,
+                      chat: widget.chat,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             top: top + 4,
             left: 0,
