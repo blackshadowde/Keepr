@@ -413,7 +413,12 @@ Future<T?> showVibeSheet<T>({
           Theme.of(context).bottomSheetTheme.modalBarrierColor ??
           Colors.black54,
       backgroundColor: glass
-          ? fill.withValues(alpha: 1 - .26 * clear)
+          // a light pane over the dimmed page would turn grey
+          ? fill.withValues(
+              alpha:
+                  1 -
+                  (theme.brightness == Brightness.dark ? .26 : .08) * clear,
+            )
           : backgroundColor,
       clipBehavior: clipBehavior,
       constraints: constraints,

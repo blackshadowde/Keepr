@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 
+import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/client_download_content_extension.dart';
@@ -135,12 +136,24 @@ class VibePortraitTheme extends StatelessWidget {
       colorScheme: cs,
       scaffoldBackgroundColor: cs.surface,
       canvasColor: cs.surface,
+      // the page is its own plain black, without the theme's light
+      extensions: [
+        ...t.extensions.values.where((e) => e is! VibeLight),
+        VibeLight.off,
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) =>
-      on ? Theme(data: black(context), child: child) : child;
+      // it paints its own page: under a light theme the light words would be
+      // on a light one
+      on
+          ? Theme(
+              data: black(context),
+              child: VibePageLight(child: child),
+            )
+          : child;
 }
 
 /// The portrait itself: letters rain down and settle into the picture, each
