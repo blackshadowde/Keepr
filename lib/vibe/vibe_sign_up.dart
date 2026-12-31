@@ -2,6 +2,7 @@
 
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
+import 'package:vibe/vibe/vibe_server_trouble.dart';
 import 'dart:math';
 
 import 'package:vibe/utils/platform_infos.dart';
@@ -273,7 +274,10 @@ mixin VibeSignUpMixin<T extends StatefulWidget> on State<T> {
     } on MatrixException catch (e) {
       if (mounted) setState(() => suError = e.errorMessage);
     } catch (e) {
-      if (mounted) setState(() => suError = e.toString());
+      final why = VibeServerTrouble.isUnreached(e)
+          ? (await VibeServerTrouble.of(e, Uri.parse(suHomeserver).host)).line
+          : '$e';
+      if (mounted) setState(() => suError = why);
     } finally {
       if (mounted) {
         setState(() {
