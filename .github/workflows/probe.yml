@@ -1,0 +1,22 @@
+name: Emoji probe
+on:
+  push:
+    branches: [emoji-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: What the server says
+        run: |
+          for c in 1f602 2764_fe0f 2764 1f44d 1f44d_1f3fb 1f44d_1f3fd 1f979 1f970 1f618 1f60a 1f62d 1f525 1f64f 1f64f_1f3fb 1f389 1f97a 263a_fe0f 1f1f4_1f1f2 1f468_200d_1f469_200d_1f467 2764_fe0f_200d_1f525 1fae0 1f499 1f90d; do
+            curl -s -o e.webp -w "PROBE $c %{http_code} %{size_download} %{content_type}\n" https://fonts.gstatic.com/s/e/notoemoji/latest/$c/512.webp
+          done
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .tool_versions.yaml
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/core_chat_test.dart --plain-name "emojis in the chat move"

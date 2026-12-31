@@ -3,10 +3,14 @@
 // A chat on the new engine, with made-up messages. With KEEPR_SHOTS set to a
 // folder it also saves pictures of the screens there.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/vibe_emoji_files.dart';
+import 'package:vibe/vibe/vibe_animated_emoji.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -1301,6 +1305,117 @@ void main() {
     await tester.enterText(box, '');
     await AppSettings.vibeTextStickers.setItem(true);
     await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('emojis in the chat move', (tester) async {
+    // red, then blue, over and over
+    final webp = base64Decode(
+      'UklGRoQJAABXRUJQVlA4WAoAAAASAAAA/wEA/wEAQU5JTQYAAAAAAAAAAABBTk1GqA'
+      'QAAAoAAAoAANgBANgBAMgAAAJWUDhMjwQAAC/YAXYQDxDzH/MfDMqtbbu2ooVvEgKh'
+      'EBqERiiEQNNzJO6926xZ+zwjlRTRfzgA2LZt0F2JvAAqQwR/SZIkSZIkSZIkSV/XWu'
+      '8lSZIkSZIkSZIktb5+r7XW+oR9cZ/f1rp8fvB/fV4r+HzF/K/1r2726yeQ/O9KPr1f'
+      'X1aGd/71eBnIEichOBVxy70722zejW3+XsJHG9Yqfb7w/V370/d37U9ndCXYSsgKLZ'
+      '2ErNDSq6FcS7as1aSurNWknpX6gmelvmBZ6Sw4VjoLjpXOgmOls2BY6S14RFSXUvcc'
+      'ypGdS66aUa0d/Z29je2d3Y19RvZY2d3Z3djd2d3Y3dnd2NzZ39hlc5fRvZ39jX3h9+'
+      'Tfi+wHuk6x6onWinQEdiIdgZ1IR2An0hHYiXQEdiIdgY1IT2A90hPYK1b9klWP9ATW'
+      'Iz2BvWLVL1n1XJ5U5VyuVNVcrlTVXK5UdfV6FFzN5UpVzeVKVc3lSlXM5UtVy+VLVc'
+      'vlS1XL5UtVVb5L/TVa+YhVo5WPWDVa+YhVopWTWBVaOYnFokJJJykrlHSSskJJJykr'
+      'lHSSskJJJykrlHSSskBJLylzWnmJxSKnpJeUOSW9pMwp6SVlTkkvKVnkdPYSOqezl9'
+      'Apnd2EZpHR2U3ojM5uQmd0dhOaRSYFtxgyOrsJndHZTWgWmRTcYkjo7Cc0i1gKfjHE'
+      'UvCLgUUsBb8YYin4xcAilpFfSCxiGfmFFMvILyQWoYwIIbGIJEiIMJIRISQWkQQJEb'
+      'KIJEiIkEUkQUKELCL5EgJmEcmXEDCLQL6MgFlcpc+In8VV+oz4WVylz4ifxVX6jPjn'
+      '4lo2mMLB4lo2mMLB4lo2mMIxF5eSQxUdFueSQxWduTiXK6pgzcW51FHFbi7OpY4qdn'
+      'NxLpNUoZyLc4mliuxcnEssVWT3jFNp54r7XBylnSvue8ZxLHAHw+3FcRxxB9LtxXEM'
+      'cgfh7cVx/HIH8H2F4yED96DhMcLxEIl7kPS8wr+HwOSD4P8Pgn2M9LQC+1zyMcL9/F'
+      'rQffX65H31uvd99X7K7X2vbc/vh97c96z3fK9gz/c39nxPZs/3kfZ872vP9+vm3kXc'
+      '8r3NuXdc597p3fP957l3xefejZ/bCzC392Fsr8fc3pa5vTxze5fm9mrN7U1j++nm9g'
+      'CO7Xlk+zTn9pbO7aVl+3/n9iyzfdZze8PRfva5PfisbwDrVzDXY4H1hWD9KOZ6aKC+'
+      'H6zfyFyPFNbXhfWTYX1s5nrvsH5BqE8R64/E+jKxflCsDxXrfzXXs4v1GUP9zVhfNd'
+      'bPjfWRY/3rWN881q+P9QlE/QlZX0TWj5H1gWT9J1nfS9ZvE/X5ZP1FWV9T1k+V9XFl'
+      '/WNZ31rUL5f16WX9gVlfYtYPmfVhRv2fWd9p1u+a9dlm/b1ZX3HUz5z1UWf921nfeN'
+      'avHvXJZ/352bkA7DwCdg4COn+BnfvAzptg51yg8zXYuR7sPBF2jgk6P4Wd28LOi0Hn'
+      '1LDzcdi5POw8IHQOETv/CJ27xM57YudMofOt2Lla6Dwvdo4YOr+MnZuGzmtD58T9V+'
+      'fToXPxBABBTk1GqAQAAAoAAAoAANgBANgBAMgAAABWUDhMjwQAAC/YAXYQDxAx//Mf'
+      'DMqtbbu2ooVvEgKhEBqERiiEQNNzJO6926xZ+zwjlRTRfzgA2LZt0F2JvAAqQwR/SZ'
+      'IkSZIkSZIkSV/XWu8lSZIkSZIkSZIktb5+r7XW+oR9cZ/f1rp8fvB/fV4r+HzF/K/1'
+      'r2726yeQ/O9KPr1fX1aGd/71eBnIEichOBVxy70722zejW3+XsJHG9Yqfb7w/V370/'
+      'd37U9ndCXYSsgKLZ2ErNDSq6FcS7as1aSurNWknpX6gmelvmBZ6Sw4VjoLjpXOgmOl'
+      's2BY6S14RFSXUvccypGdS66aUa0d/Z29je2d3Y19RvZY2d3Z3djd2d3Y3dnd2NzZ39'
+      'hlc5fRvZ39jX3h9+Tfi+wHuk6x6onWinQEdiIdgZ1IR2An0hHYiXQEdiIdgY1IT2A9'
+      '0hPYK1b9klWP9ATWIz2BvWLVL1n1XJ5U5VyuVNVcrlTVXK5UdfV6FFzN5UpVzeVKVc'
+      '3lSlXM5UtVy+VLVcvlS1XL5UtVVb5L/TVa+YhVo5WPWDVa+YhVopWTWBVaOYnFokJJ'
+      'JykrlHSSskJJJykrlHSSskJJJykrlHSSskBJLylzWnmJxSKnpJeUOSW9pMwp6SVlTk'
+      'kvKVnkdPYSOqezl9Apnd2EZpHR2U3ojM5uQmd0dhOaRSYFtxgyOrsJndHZTWgWmRTc'
+      'Ykjo7Cc0i1gKfjHEUvCLgUUsBb8YYin4xcAilpFfSCxiGfmFFMvILyQWoYwIIbGIJE'
+      'iIMJIRISQWkQQJEbKIJEiIkEUkQUKELCL5EgJmEcmXEDCLQL6MgFlcpc+In8VV+oz4'
+      'WVylz4ifxVX6jPjn4lo2mMLB4lo2mMLB4lo2mMIxF5eSQxUdFueSQxWduTiXK6pgzc'
+      'W51FHFbi7OpY4qdnNxLpNUoZyLc4mliuxcnEssVWT3jFNp54r7XBylnSvue8ZxLHAH'
+      'w+3FcRxxB9LtxXEMcgfh7cVx/HIH8H2F4yED96DhMcLxEIl7kPS8wr+HwOSD4P8Pgn'
+      '2M9LQC+1zyMcL9/FrQffX65H31uvd99X7K7X2vbc/vh97c96z3fK9gz/c39nxPZs/3'
+      'kfZ872vP9+vm3kXc8r3NuXdc597p3fP957l3xefejZ/bCzC392Fsr8fc3pa5vTxze5'
+      'fm9mrN7U1j++nm9gCO7Xlk+zTn9pbO7aVl+3/n9iyzfdZze8PRfva5PfisbwDrVzDX'
+      'Y4H1hWD9KOZ6aKC+H6zfyFyPFNbXhfWTYX1s5nrvsH5BqE8R64/E+jKxflCsDxXrfz'
+      'XXs4v1GUP9zVhfNdbPjfWRY/3rWN881q+P9QlE/QlZX0TWj5H1gWT9J1nfS9ZvE/X5'
+      'ZP1FWV9T1k+V9XFl/WNZ31rUL5f16WX9gVlfYtYPmfVhRv2fWd9p1u+a9dlm/b1ZX3'
+      'HUz5z1UWf921nfeNavHvXJZ/352bkA7DwCdg4COn+BnfvAzptg51yg8zXYuR7sPBF2'
+      'jgk6P4Wd28LOi0Hn1LDzcdi5POw8IHQOETv/CJ27xM57YudMofOt2Lla6Dwvdo4YOr'
+      '+MnZuGzmtD58T9V+fToXPxBAA='
+    );
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('emoji'),
+    );
+    addTearDown(() => dir!.deleteSync(recursive: true));
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => dir!.path,
+        );
+    final before = VibeEmojiFiles.fetch;
+    addTearDown(() => VibeEmojiFiles.fetch = before);
+    VibeEmojiFiles.fetch = (_) async => http.Response.bytes(webp, 200);
+    final a = await chat(
+      tester,
+      all: [
+        _m('e1', _leo, text: '\u{1F602}', at: 1),
+        _m('e2', _me, text: 'See you \u{1F44B}', at: 20),
+      ],
+    );
+    await settle(tester);
+    // and one that comes while the chat is open
+    a.chat.add(_m('e3', _leo, text: '\u{1F525}\u{1F525}', at: 40));
+    await settle(tester);
+    await settle(tester);
+
+    // what each of them shows, looked at a few times
+    final seen = <int, Set<int>>{};
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump(const Duration(milliseconds: 110));
+      final all = find
+          .descendant(
+            of: find.byType(VibeAnimatedEmoji),
+            matching: find.byType(RawImage),
+          )
+          .evaluate()
+          .toList();
+      for (final (n, e) in all.indexed) {
+        final image = (e.widget as RawImage).image;
+        if (image == null) continue;
+        final data = await tester.runAsync(() => image.toByteData());
+        final at = (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
+        (seen[n] ??= {}).add(data!.getUint32(at));
+      }
+    }
+    // ignore: avoid_print
+    print('EMOJI $seen');
+    await shot(tester, 'l3-emoji');
+    expect(seen, hasLength(4));
+    for (final s in seen.values) {
+      expect(s.length, greaterThan(1), reason: 'an emoji stands still');
+    }
     expect(tester.takeException(), isNull);
   });
 
