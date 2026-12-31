@@ -69,7 +69,7 @@ class VibeCreditsSheet extends StatelessWidget {
     ),
     (
       role: 'Animated emoji',
-      name: 'Noto Animated Emoji',
+      name: 'Noto Animated Emoji (made smaller)',
       note: 'CC BY 4.0. Google',
       link: 'https://googlefonts.github.io/noto-emoji-animation/',
     ),

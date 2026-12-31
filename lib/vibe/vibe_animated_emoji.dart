@@ -11,9 +11,9 @@ import 'package:flutter/material.dart';
 
 /// Google's Noto Animated Emoji (CC BY 4.0): every emoji has its own
 /// animation (a laughing face rocks, fire flickers, a heart beats…).
-/// Fetched from Google Fonts once and kept ([VibeEmojiFiles]); shows the
-/// normal emoji until then, when an emoji has no animation, or in Low data
-/// mode.
+/// The common ones come with Keepr. The others are fetched from Google Fonts
+/// once and kept ([VibeEmojiFiles]); until then, without an animation and in
+/// Low data mode it's the normal emoji.
 class VibeAnimatedEmoji extends StatefulWidget {
   final String emoji;
   final double size;
@@ -36,6 +36,10 @@ class _VibeAnimatedEmojiState extends State<VibeAnimatedEmoji> {
   bool _none = false;
   Timer? _again;
 
+  /// The one that comes with Keepr: fine for a small emoji, and the start of
+  /// a big one until the sharp one is here.
+  late String? _own = VibeEmojiFiles.own(widget.emoji);
+
   List<String> _candidates() {
     final full = VibeAnimatedEmoji.code(widget.emoji);
     final bare = full.replaceAll('_fe0f', '');
@@ -53,6 +57,7 @@ class _VibeAnimatedEmojiState extends State<VibeAnimatedEmoji> {
     super.didUpdateWidget(old);
     if (old.emoji != widget.emoji) {
       _codes = _candidates();
+      _own = VibeEmojiFiles.own(widget.emoji);
       _again?.cancel();
       _file = null;
       _none = false;
@@ -72,7 +77,9 @@ class _VibeAnimatedEmojiState extends State<VibeAnimatedEmoji> {
     for (final c in _codes) {
       _file ??= VibeEmojiFiles.known(c);
     }
-    if (_file == null) unawaited(_fetch());
+    if (_file == null && (_own == null || widget.size > 48)) {
+      unawaited(_fetch());
+    }
   }
 
   Future<void> _fetch() async {
@@ -99,7 +106,9 @@ class _VibeAnimatedEmojiState extends State<VibeAnimatedEmoji> {
         ),
       ),
     );
-    if (VibeLowData.on || _none || (!kIsWeb && _file == null)) return plain;
+    if (_none || (_own == null && (VibeLowData.on || (!kIsWeb && _file == null)))) {
+      return plain;
+    }
     // Start decoding the animation only after the pane has slid in, so the
     // slide stays smooth (the plain emoji looks the same meanwhile).
     return VibeSettled(placeholder: plain, child: _network(plain));
@@ -118,6 +127,18 @@ class _VibeAnimatedEmojiState extends State<VibeAnimatedEmoji> {
       return plain;
     }
 
+    final own = _own;
+    if (file == null && own != null) {
+      return Image.asset(
+        own,
+        width: widget.size,
+        height: widget.size,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        frameBuilder: frames,
+        errorBuilder: error,
+      );
+    }
     return file == null
         ? Image.network(
             VibeAnimatedEmoji.url(_codes.last),
