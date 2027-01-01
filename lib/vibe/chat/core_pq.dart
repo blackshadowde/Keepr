@@ -38,7 +38,7 @@ abstract class CorePq {
   /// A new key for this phone, shared in every direct chat. What it could
   /// open before still opens.
   static Future<void> reset(CoreAccount account) async {
-    await VibePq.forget(account.id, account.device);
+    await VibePq.dropPair(account.id, account.device);
     for (final c in account.chats.all) {
       await publish(account, c);
     }
