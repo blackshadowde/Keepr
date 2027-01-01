@@ -132,10 +132,14 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2027-01-01.
 
+- Built, not published (2027-01-01): Keepr 3.1.196 (release run 196 from
+  `keepr-rust` at 364e646c4, publish off; artifact `keepr-3.1.196`): classic in
+  the normal app too, chats that open warm, black portrait pages. Run 195 was
+  cancelled. The next Play bundle needs 196 or more.
 - Built, not published (2027-01-01): Keepr 3.1.194 (release run 194 from
   `keepr-rust` at 7d4053460, publish off; artifact `keepr-3.1.194`, kept until
   2027-04-01): the classic look, pages that rise in one go, drag and drop and
-  the rest found missing. The next Play bundle needs 194 or more.
+  the rest found missing.
 - Built, not published (2027-01-01): Keepr 3.1.193 (release run 193 from
   `keepr-rust` at 4e9ace47a, publish off; artifact `keepr-3.1.193`): the new
   icons, Lexend, the emojis that come with Keepr, and the call page.
