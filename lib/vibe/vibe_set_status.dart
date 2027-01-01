@@ -697,6 +697,9 @@ class _VibeSetStatusPageState extends State<VibeSetStatusPage> {
                                           client: widget.client,
                                           info: VibePortrait.mine,
                                         )
+                                      // still asking: black, not the letter
+                                      : living && p == null && !snap.hasError
+                                      ? const VibePortraitWait()
                                       : GestureDetector(
                                           onTap: () => _changePhoto(p),
                                           child: LayoutBuilder(

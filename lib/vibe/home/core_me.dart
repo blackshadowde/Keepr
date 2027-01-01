@@ -376,7 +376,8 @@ class _CoreMePageState extends State<CoreMePage> {
   @override
   Widget build(BuildContext context) => VibePortraitTheme(
     // a living portrait keeps your page black
-    on: _look.on && (_me?.picture?.isNotEmpty ?? false),
+    // (from the first moment, not once the photo is here)
+    on: _look.on && (_me == null || (_me?.picture?.isNotEmpty ?? false)),
     child: Builder(builder: _page),
   );
 
@@ -400,6 +401,7 @@ class _CoreMePageState extends State<CoreMePage> {
                       child: CorePortrait(
                         account: _account,
                         url: _me?.picture,
+                        waiting: _me == null,
                         name: _name,
                         info: _look,
                       ),

@@ -123,10 +123,31 @@ class VibePortraitTheme extends StatelessWidget {
   final Widget child;
   const VibePortraitTheme({required this.on, required this.child, super.key});
 
+  /// The page under a living portrait.
+  static const page = Color(0xFF09090B);
+
   static ThemeData black(BuildContext context) {
     final t = VibeThemes.buildTheme(context, Brightness.dark);
+    // black, white and greys whatever the app's theme is
+    const ink = Color(0xFFF2F2F4), quiet = Color(0xFF9D9DA6);
     final cs = t.colorScheme.copyWith(
-      surface: const Color(0xFF09090B),
+      primary: ink,
+      onPrimary: const Color(0xFF09090B),
+      primaryContainer: const Color(0xFF2A2A31),
+      onPrimaryContainer: ink,
+      secondary: quiet,
+      onSecondary: const Color(0xFF09090B),
+      secondaryContainer: const Color(0xFF1C1C21),
+      onSecondaryContainer: ink,
+      tertiary: ink,
+      onTertiary: const Color(0xFF09090B),
+      tertiaryContainer: const Color(0xFF2A2A31),
+      onTertiaryContainer: ink,
+      onSurface: ink,
+      onSurfaceVariant: quiet,
+      outline: const Color(0xFF6B6B74),
+      outlineVariant: const Color(0xFF2A2A31),
+      surface: page,
       surfaceContainerLowest: const Color(0xFF060607),
       surfaceContainerLow: const Color(0xFF0F0F12),
       surfaceContainer: const Color(0xFF141418),
@@ -155,6 +176,20 @@ class VibePortraitTheme extends StatelessWidget {
               child: VibePageLight(child: child),
             )
           : child;
+}
+
+/// Where a living portrait will be, until its photo is here.
+class VibePortraitWait extends StatelessWidget {
+  const VibePortraitWait({super.key});
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      color: Color(0xFF0F0F12),
+      borderRadius: BorderRadius.all(Radius.circular(36)),
+    ),
+    child: SizedBox.expand(),
+  );
 }
 
 /// The portrait itself: letters rain down and settle into the picture, each

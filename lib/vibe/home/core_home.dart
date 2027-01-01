@@ -20,11 +20,13 @@ import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
 import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
 import 'package:vibe/vibe/chat/core_share_in.dart';
+import 'package:vibe/vibe/chat/core_warm.dart';
 import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_me.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
+import 'package:vibe/vibe/home/core_portrait.dart';
 import 'package:vibe/vibe/home/core_recovery.dart';
 import 'package:vibe/vibe/home/core_settings.dart';
 import 'package:vibe/vibe/home/core_space.dart';
@@ -41,10 +43,24 @@ import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_classic.dart';
 
 /// Opens a chat; a locked one asks for the phone's unlock first.
-void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) {
+Future<void> openCoreChat(
+  BuildContext context,
+  CoreAccount account,
+  CoreChat chat,
+) async {
   _last[account.id] = chat.id;
-  if (!(CorePanes.of(context)?.wide ?? false) && CoreDock.go(context, chat.id)) {
-    return;
+  final wide = CorePanes.of(context)?.wide ?? false;
+  if (!wide && CoreDock.go(context, chat.id)) return;
+  // a second tap while it's on its way
+  if (_opening == chat.id) return;
+  if (!VibeLock.isLocked(chat.id)) {
+    CoreWarm.start(account, chat);
+    if (!wide) {
+      _opening = chat.id;
+      await CoreWarm.ready();
+      _opening = null;
+      if (!context.mounted) return;
+    }
   }
   openCorePage(
     context,
@@ -53,6 +69,9 @@ void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) {
     full: true,
   );
 }
+
+/// Tapped, and waiting for its first messages.
+String? _opening;
 
 Widget _chatPage(CoreAccount account, CoreChat chat) => VibeLockGate(
   roomId: chat.id,
@@ -144,6 +163,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
       _account.syncs.listen((_) => _redraw()),
     ]);
     unawaited(Bujji.load());
+    unawaited(CorePortrait.warm(_account));
     // a tapped notification may be waiting for the home
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -160,6 +180,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
       h.cancel();
     }
     _soon?.cancel();
+    CoreWarm.clear();
     if (CoreNotices.opener == _fromNotice) CoreNotices.opener = null;
     if (CoreShareIn.take == _shared) CoreShareIn.take = null;
     VibeLock.changes.removeListener(_redraw);
@@ -253,6 +274,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
     final chat = _next = _lastChat();
     if (chat == null) return;
     _pulling = true;
+    CoreWarm.start(_account, chat);
     final page = _nextPage = KeyedSubtree(
       key: GlobalKey(),
       child: _chatPage(_account, chat),

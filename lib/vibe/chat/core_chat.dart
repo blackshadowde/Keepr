@@ -29,6 +29,7 @@ import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_media.dart';
 import 'package:vibe/vibe/chat/core_message_row.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
+import 'package:vibe/vibe/chat/core_warm.dart';
 import 'package:vibe/vibe/chat/core_once.dart' show CoreHidden;
 import 'package:vibe/vibe/chat/core_peek.dart';
 import 'package:vibe/vibe/chat/core_pq.dart';
@@ -374,11 +375,14 @@ class _CoreChatPageState extends State<CoreChatPage>
         );
         unawaited(CoreTypingStyle.share(_account, widget.chat));
       }
-      final m = await _account.messages(
-        widget.chat.id,
-        view: _inThread ? CoreView.thread : CoreView.chat,
-        at: widget.thread,
-      );
+      final warm = _inThread ? null : CoreWarm.take(_account, widget.chat.id);
+      final m =
+          await (warm ??
+              _account.messages(
+                widget.chat.id,
+                view: _inThread ? CoreView.thread : CoreView.chat,
+                at: widget.thread,
+              ));
       if (!mounted) return m.close();
       _live = m..opener = CorePq.opener(_account, widget.chat);
       unawaited(CorePq.publish(_account, widget.chat));

@@ -2,6 +2,8 @@
 
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_glass.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart'
+    show VibePortraitTheme;
 import 'package:vibe/vibe/vibe_theme_set.dart';
 import 'package:flutter/material.dart';
 
@@ -54,6 +56,8 @@ abstract class VibePalette {
   /// black is on in dark mode).
   static bool fixed(BuildContext context) =>
       isVibe &&
+      // a page with a living portrait is black in every theme
+      Theme.of(context).colorScheme.surface != VibePortraitTheme.page &&
       !(pureBlack && Theme.of(context).brightness == Brightness.dark);
 
   /// The phone's wallpaper colours as a full set, or null without them.

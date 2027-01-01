@@ -3,6 +3,8 @@
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_light.dart';
+import 'package:vibe/vibe/vibe_living_portrait.dart'
+    show VibePortraitTheme;
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/widgets/layouts/max_width_body.dart';
@@ -582,7 +584,12 @@ class VibeSwitch extends StatelessWidget {
     final enabled = onChanged != null;
     final cs = Theme.of(context).colorScheme;
     final track = value
-        ? (VibeClassic.bubbles(cs) ? cs.primaryFixed : VibeSettingsStyle.accent)
+        ? (cs.surface == VibePortraitTheme.page
+              // under a living portrait nothing takes the theme's colour
+              ? const Color(0xFF5A5A64)
+              : VibeClassic.bubbles(cs)
+              ? cs.primaryFixed
+              : VibeSettingsStyle.accent)
         : !VibePalette.fixed(context)
         ? Theme.of(context).colorScheme.surfaceContainerHighest
         : (dark ? const Color(0xFF4E5058) : const Color(0xFFDADCE0));
