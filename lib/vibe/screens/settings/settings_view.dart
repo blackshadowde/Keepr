@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_own_profile.dart';
 import 'package:vibe/vibe/vibe_settings_search.dart';
@@ -141,6 +142,8 @@ class SettingsView extends StatelessWidget {
                     child: Material(
                       color: you
                           ? Theme.of(context).colorScheme.primaryContainer
+                          : VibeClassic.on
+                          ? Colors.transparent
                           : VibeSettingsStyle.card(context),
                       borderRadius: BorderRadius.circular(24),
                       clipBehavior: Clip.antiAlias,

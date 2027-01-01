@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_connection.dart';
 import 'package:vibe/widgets/mxc_image.dart';
 import 'package:vibe/widgets/presence_builder.dart';
@@ -102,6 +103,9 @@ class Avatar extends StatelessWidget {
     // Vibgram-style placeholder: plain grey with white initials.
     final dark = theme.brightness == Brightness.dark;
     final grey = dark ? const Color(0xFF4E5058) : const Color(0xFFA4A9B1);
+    final letter = VibeClassic.on
+        ? VibeClassic.letter(name ?? '', dark)
+        : null;
     final presenceUserId = this.presenceUserId;
     final container = Stack(
       children: [
@@ -128,14 +132,14 @@ class Avatar extends StatelessWidget {
               width: size,
               height: size,
               placeholder: (_) => Container(
-                color: backgroundColor ?? grey,
+                color: letter?.fill ?? backgroundColor ?? grey,
                 alignment: Alignment.center,
                 child: noPic
                     ? Text(
                         fallbackLetters.toUpperCase(),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: textColor ?? Colors.white,
+                          color: letter?.ink ?? textColor ?? Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: (size / 2.4).roundToDouble(),
                           height: 1,

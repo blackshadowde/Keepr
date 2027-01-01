@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:collection/collection.dart';
@@ -749,7 +750,11 @@ class MatrixPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Discord-style mention: a soft highlight, no underline, no picture
-    final accent = Theme.of(context).colorScheme.primary;
+    final cs = Theme.of(context).colorScheme;
+    // on your own bubble in the accent colour: white like its words
+    final accent = VibeClassic.bubbles(cs) && color == cs.onPrimaryFixed
+        ? cs.onPrimaryFixed
+        : cs.primary;
     return Material(
       color: accent.withValues(alpha: 0.18),
       borderRadius: BorderRadius.circular(4),

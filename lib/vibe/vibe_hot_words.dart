@@ -2,6 +2,7 @@
 
 import 'dart:math' as math;
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
@@ -110,6 +111,7 @@ abstract class VibeHotWords {
   /// Plays the scenes of a message that just appeared, once it has settled.
   /// False when it has none.
   static bool playSoon(BuildContext context, String text) {
+    if (!AppSettings.vibeEffects.value) return false;
     final scenes = matchAll(text);
     if (scenes.isEmpty) return false;
     Future<void>.delayed(const Duration(milliseconds: 520), () {

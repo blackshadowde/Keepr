@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/utils/date_time_extension.dart';
@@ -152,14 +153,21 @@ class _VibeDmPaneState extends State<VibeDmPane> {
         .toList();
     // pinned chats live in the row at the top, not in the list (unless
     // you're searching)
-    final others = q.isEmpty
+    // classic: one plain list, pinned first
+    final plain = VibeClassic.on;
+    final others = plain
+        ? [
+            ...joined.where((r) => r.isFavourite),
+            ...joined.where((r) => !r.isFavourite),
+          ]
+        : q.isEmpty
         ? joined.where((r) => !r.isFavourite).toList()
         : joined;
     // unread chats are cards on top; more than 5 fold to one line each
-    final fresh = q.isEmpty
+    final fresh = q.isEmpty && !plain
         ? joined.where((r) => r.isUnread).toList()
         : const <Room>[];
-    final rest = q.isEmpty ? others.where((r) => !r.isUnread).toList() : others;
+    final rest = q.isEmpty && !plain ? others.where((r) => !r.isUnread).toList() : others;
     final folded = fresh.length > 5;
 
     Widget dmTile(Room r, int index) => VibeStagger(
@@ -329,17 +337,19 @@ class _VibeDmPaneState extends State<VibeDmPane> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
-                            10,
-                            10,
-                            10,
+                            plain ? 0 : 10,
+                            plain ? 0 : 10,
+                            plain ? 0 : 10,
                             20 + MediaQuery.paddingOf(context).bottom,
                           ),
                           child: VibeCascadeOut(
                           child: VibePressable(
                             child: Material(
-                              color: theme.colorScheme.surfaceContainerLow
-                                  .withValues(alpha: 0.88),
-                              shape: const StadiumBorder(),
+                              color: plain
+                                  ? Colors.transparent
+                                  : theme.colorScheme.surfaceContainerLow
+                                        .withValues(alpha: 0.88),
+                              shape: plain ? null : const StadiumBorder(),
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
                                 onTap: () => VibeArchive.open(
@@ -401,13 +411,15 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(26, 16, 16, 6),
+    padding: VibeClassic.on
+        ? const EdgeInsets.fromLTRB(20, 16, 16, 6)
+        : const EdgeInsets.fromLTRB(26, 16, 16, 6),
     child: Text(
-      text.toUpperCase(),
+      VibeClassic.on ? text : text.toUpperCase(),
       style: TextStyle(
-        fontSize: 12,
-        letterSpacing: 0.9,
-        fontWeight: FontWeight.w700,
+        fontSize: VibeClassic.on ? 14 : 12,
+        letterSpacing: VibeClassic.on ? 0 : 0.9,
+        fontWeight: VibeClassic.on ? FontWeight.w600 : FontWeight.w700,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
@@ -439,24 +451,35 @@ class _DmTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final unread = room.isUnread;
+    final plain = VibeClassic.on;
+    // classic: people round, groups square
+    final corner = !plain
+        ? 12.0
+        : VibeGroups.isGroup(room) || room.isSpace
+        ? 14.0
+        : 26.0;
     // the last message, or what kind of chat it is
     final preview = subtitle ?? _previewOf(context, room);
     // rows are flat: only the open chat is tinted, and unread chats are
     // cards above the list
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: EdgeInsets.symmetric(horizontal: plain ? 0 : 10),
       child: Material(
       color: active
           ? cs.secondaryContainer.withValues(alpha: 0.92)
           : Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(plain ? 0 : 18),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         onSecondaryTap: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+          padding: plain
+              ? const EdgeInsets.fromLTRB(20, 12, 20, 12)
+              : const EdgeInsets.fromLTRB(6, 6, 10, 6),
           child: Row(
             children: [
               GestureDetector(
@@ -472,9 +495,9 @@ class _DmTile extends StatelessWidget {
                       // smooth-cornered squares, like the songs in the Music
                       // app; a hairline keeps the shape on white-sided
                       // pictures, and no picture gets the theme's soft colour
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(corner),
                       shapeBorder: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(corner),
                         side: BorderSide(
                           color: cs.outlineVariant.withValues(alpha: 0.35),
                           width: 0.6,
@@ -504,7 +527,11 @@ class _DmTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 16,
-                              fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: unread
+                                  ? FontWeight.w700
+                                  : plain
+                                  ? FontWeight.w500
+                                  : FontWeight.w600,
                               color: cs.onSurface,
                             ),
                           ),
@@ -517,7 +544,7 @@ class _DmTile extends StatelessWidget {
                         Text(
                           room.latestEventReceivedTime.localizedTimeShort(context),
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: plain ? 12 : 13,
                             fontWeight: FontWeight.w400,
                             color: unread ? cs.primary : cs.onSurfaceVariant,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -533,7 +560,7 @@ class _DmTile extends StatelessWidget {
                             preview,
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: plain ? 14 : 13,
                               fontWeight: FontWeight.w400,
                               color: cs.onSurfaceVariant,
                             ),

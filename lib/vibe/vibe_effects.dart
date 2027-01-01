@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_view_once.dart';
@@ -271,7 +272,7 @@ abstract class VibeEffects {
   /// ~460 ms), then plays the effect, so the two never fight.
   static void playSoon(BuildContext context, VibeEffect effect) =>
       Future<void>.delayed(_settle, () {
-        if (context.mounted) play(context, effect);
+        if (context.mounted && AppSettings.vibeEffects.value) play(context, effect);
       });
 
   static const _settle = Duration(milliseconds: 520);

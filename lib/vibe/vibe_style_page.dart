@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_look_pick.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_font.dart';
@@ -279,14 +281,37 @@ class _VibeStylePageState extends State<VibeStylePage> {
     final client = Matrix.of(context).client;
     final tc = ThemeController.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final classic = VibeClassic.on;
+    void again() {
+      if (mounted) setState(() {});
+    }
+
     return VibeTitledPage(
       title: 'Look',
       leading: !VibeThemes.isColumnMode(context),
       children: [
+        VibeStylePick(
+          onPick: (classic) async {
+            await VibeClassic.choose(context, classic);
+            again();
+          },
+        ),
+        const SizedBox(height: 16),
         // Light, Dark or Auto, then the themes as cards
         const VibeModeSwitch(),
-        const VibeSectionLabel('Theme'),
-        const VibeThemePicker(),
+        if (classic) ...[
+          const VibeSectionLabel('Your colour'),
+          VibeColourPick(
+            now: tc.theme,
+            onPick: (c) async {
+              await tc.setTheme(VibeClassicTheme.idOf(c));
+              again();
+            },
+          ),
+        ] else ...[
+          const VibeSectionLabel('Theme'),
+          const VibeThemePicker(),
+        ],
         VibeCard(
           margin: const EdgeInsets.symmetric(horizontal: 16),
           children: [
@@ -305,7 +330,8 @@ class _VibeStylePageState extends State<VibeStylePage> {
                   );
                 },
               ),
-            VibeSettingsRow(
+            if (!classic)
+              VibeSettingsRow(
               icon: KeeprIcons.palette,
               title: 'Your own theme',
               subtitle: 'Pick one colour, Keepr makes the rest',
@@ -313,8 +339,11 @@ class _VibeStylePageState extends State<VibeStylePage> {
             ),
           ],
         ),
-        const VibeSectionLabel('Glass'),
-        const VibeLightRows(),
+        if (classic) VibePersonality(onChanged: again),
+        if (!classic || VibeClassic.hasGlass) ...[
+          const VibeSectionLabel('Glass'),
+          const VibeLightRows(),
+        ],
         const VibeSectionLabel('Messages'),
         // one card for messages in a row, or a bubble each
         VibeBubblePick(onChanged: () => setState(() {})),
@@ -336,7 +365,9 @@ class _VibeStylePageState extends State<VibeStylePage> {
             return VibeCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                VibeSettingsRow(
+                // classic has one switch for it, above
+                if (!classic)
+                  VibeSettingsRow(
                   icon: KeeprIcons.group,
                   title: 'Their messages',
                   subtitle: _theirLabel(AppSettings.vibeTheirColour.value),

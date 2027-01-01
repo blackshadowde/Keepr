@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:async/async.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/themes.dart';
 import 'package:vibe/utils/error_reporter.dart';
@@ -331,6 +332,11 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                 : audioPlayer.position.minuteSecondString;
             final playing =
                 audioPlayer?.playing == true && audioPlayer?.isAtEndPosition == false;
+            // on your own bubble in the accent colour: white
+            final white =
+                widget.event.senderId == widget.event.room.client.userID &&
+                VibeClassic.bubbles(theme.colorScheme);
+            final lit = white ? widget.color : theme.colorScheme.primary;
             // inside the message's card now: only a little room above and below
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -359,12 +365,12 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                               : AnimatedContainer(
                                   duration: const Duration(milliseconds: 260),
                                   decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary,
+                                    color: lit,
                                     shape: BoxShape.circle,
                                     boxShadow: playing
                                         ? [
                                             BoxShadow(
-                                              color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                                              color: lit.withValues(alpha: 0.25),
                                               spreadRadius: 5,
                                             ),
                                           ]
@@ -386,7 +392,9 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                                               ? KeeprIcons.pause
                                               : KeeprIcons.play_arrow,
                                           key: ValueKey(playing),
-                                          color: theme.colorScheme.onPrimary,
+                                          color: white
+                                              ? theme.colorScheme.primaryFixed
+                                              : theme.colorScheme.onPrimary,
                                           size: 24,
                                         ),
                                       ),
@@ -424,7 +432,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: i < wavePosition
-                                                    ? theme.colorScheme.primary
+                                                    ? lit
                                                     : widget.color.withAlpha(
                                                         70,
                                                       ),
@@ -444,7 +452,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                                   thumbColor:
                                       widget.event.senderId ==
                                           widget.event.room.client.userID
-                                      ? theme.colorScheme.onPrimary
+                                      ? (white ? widget.color : theme.colorScheme.onPrimary)
                                       : theme.colorScheme.primary,
                                   activeColor: waveform == null
                                       ? widget.color

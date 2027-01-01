@@ -93,7 +93,9 @@ class _VibePhotoStackState extends State<VibePhotoStack> {
     final look = VibeCards.look(context, sender);
     final left = side == ui.TextDirection.ltr;
     const pic = 30.0, reach = pic / 2 + 3;
-    final quiet = look.ink.withValues(alpha: .62);
+    final quiet = look.ink.withValues(
+      alpha: look.ink == Colors.white ? .85 : .62,
+    );
     // in a card like any message, their picture at its foot
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),

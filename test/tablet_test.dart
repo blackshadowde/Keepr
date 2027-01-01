@@ -17,6 +17,13 @@ import 'package:matrix/src/models/timeline_chunk.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'classic_look.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
+import 'package:vibe/vibe/vibe_classic_home.dart';
+import 'package:vibe/vibe/vibe_dm_pane.dart';
+import 'package:vibe/vibe/vibe_home_filters.dart';
+import 'package:vibe/vibe/vibe_style_page.dart';
+import 'package:vibe/widgets/theme_builder.dart';
 import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/l10n/l10n.dart';
 import 'package:vibe/config/themes.dart';
@@ -87,23 +94,23 @@ void main() {
     }
   });
 
-  Widget app(Widget home) => RepaintBoundary(
+  Widget app(Widget home, {ColorScheme? colours}) => RepaintBoundary(
     key: const Key('all'),
     child: Provider<MatrixState>.value(
       value: _State(client, store),
-      child: MaterialApp(
+      child: ThemeBuilder(builder: (_, _, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
         localizationsDelegates: L10n.localizationsDelegates,
         supportedLocales: L10n.supportedLocales,
         theme: ThemeData(
           fontFamily: 'LexendDeca',
-          colorScheme: ColorScheme.fromSeed(
+          colorScheme: colours ?? ColorScheme.fromSeed(
             seedColor: const Color(0xFF7A5CC0),
             brightness: Brightness.dark,
           ),
         ),
         home: home,
-      ),
+      )),
     ),
   );
 
@@ -264,6 +271,136 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });
+
+  for (final b in Brightness.values) {
+    testWidgets('classic in the normal app, ${b.name}', (tester) async {
+      await classicLook(true);
+      addTearDown(() => classicLook(false));
+      tester.view.physicalSize = const Size(412, 892);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final colours = classicColours(b);
+      final start = DateTime(2026, 12, 26, 20, 5);
+      Room room(String id, String name, {int fresh = 0}) {
+        final r = Room(
+          id: RoomId(id),
+          client: client,
+          membership: Membership.join,
+          notificationCount: fresh,
+        );
+        r.setState(
+          Event(
+            type: EventTypes.RoomName,
+            eventId: EventId('\$n$id'),
+            senderId: UserId('@gow:x.org'),
+            originServerTs: start,
+            stateKey: '',
+            room: r,
+            content: {'name': name},
+          ),
+        );
+        return r;
+      }
+
+      await tester.pumpWidget(
+        app(
+          colours: colours,
+          Scaffold(
+            body: Column(
+              children: [
+                VibePlainTitle(
+                  words: 'Chats',
+                  picture: const CircleAvatar(),
+                  onMe: () {},
+                  onSearch: () {},
+                  onAdd: () {},
+                  onHold: () {},
+                ),
+                VibePlainTabs(
+                  filter: VibeHomeFilter.all,
+                  fresh: 1,
+                  onPick: (_) {},
+                ),
+                Expanded(
+                  child: VibeDmPane(
+                    rooms: [
+                      room('!a:x.org', 'Gowtham', fresh: 2),
+                      room('!b:x.org', 'Design'),
+                      room('!c:x.org', 'Amma'),
+                    ],
+                    onOpen: (_) {},
+                    onTap: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      final problems = <Object?>[tester.takeException()];
+      await shot(tester, 'chatn-1-${b.name}');
+      expect(find.text('Gowtham'), findsOneWidget);
+      expect(find.text('Reply…'), findsNothing);
+
+      final r = room('!n:x.org', 'Gowtham');
+      var n = 0;
+      Event make(bool mine, String words, [String? to]) => Event(
+        type: EventTypes.Message,
+        eventId: EventId('\$n${n++}'),
+        senderId: UserId(mine ? '@me:x.org' : '@gow:x.org'),
+        originServerTs: start.add(Duration(minutes: n)),
+        status: EventStatus.synced,
+        room: r,
+        content: {
+          'msgtype': MessageTypes.Text,
+          'body': words,
+          if (to != null)
+            'm.relates_to': {
+              'm.in_reply_to': {'event_id': to},
+            },
+        },
+      );
+      final events = [
+        make(true, 'Did you reach?'),
+        make(false, 'Yes, an hour ago. The road was empty all the way up.'),
+        make(false, 'Going for a walk now', r'$n0'),
+        make(true, 'Take the path on the left: https://x.org', r'$n1'),
+      ].reversed.toList();
+      await tester.pumpWidget(
+        app(
+          colours: colours,
+          ChatPage(
+            roomId: '!n:x.org',
+            timeline: Timeline(room: r, chunk: TimelineChunk(events: events)),
+          ),
+        ),
+      );
+      await settle(tester);
+      problems.add(tester.takeException());
+      await shot(tester, 'chatn-2-${b.name}');
+
+      await tester.pumpWidget(app(colours: colours, const VibeStylePage()));
+      await settle(tester);
+      problems.add(tester.takeException());
+      await shot(tester, 'chatn-3-${b.name}');
+      expect(find.text('Classic'), findsOneWidget);
+      expect(find.text('Expressive'), findsOneWidget);
+      expect(find.text('Your colour'), findsOneWidget);
+      expect(find.text('Coloured messages'), findsOneWidget);
+      // back to what it was, from the page itself
+      await tester.tap(find.text('Expressive'));
+      await settle(tester);
+      expect(VibeClassic.on, isFalse);
+      await tester.tap(find.text('Classic'));
+      await settle(tester);
+      expect(VibeClassic.on, isTrue);
+      problems.add(tester.takeException());
+      expect(problems, everyElement(isNull));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
+    });
+  }
 
   testWidgets('a message on its way out closes the card round it', (
     tester,

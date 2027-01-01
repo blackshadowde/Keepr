@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_channel_icon.dart';
 import 'package:flutter/rendering.dart';
@@ -624,11 +625,15 @@ class VibeMessage extends StatelessWidget {
         ? (dark ? VibePalette.wallDark : VibePalette.wallLight) ?? cs
         : cs;
     final under = dark ? const Color(0xFF1B1B1F) : const Color(0xFFF1F1F4);
+    final accent = VibeClassic.bubbles(cs);
+    final ownFill = accent
+        ? cs.primaryFixed
+        : Color.alphaBlend(wall.primaryContainer, under);
     final bubbleColor = ownMessage
-        ? Color.alphaBlend(wall.primaryContainer, under)
+        ? ownFill
         : VibeCardColours.theirs(context, sender.calcDisplayname());
     final bubbleInk = ownMessage
-        ? wall.onPrimaryContainer
+        ? (accent ? cs.onPrimaryFixed : wall.onPrimaryContainer)
         : VibeCardColours.theirInk(context);
     final showHeader = first && !bubble;
 
@@ -763,6 +768,7 @@ class VibeMessage extends StatelessWidget {
           final small = VibeTextSize.message * 0.82;
           var fill = cs.surfaceContainerHigh;
           var nameColor = cs.onSurfaceVariant;
+          var wordColor = cs.onSurfaceVariant;
           Widget lead = const SizedBox.shrink();
           String? who;
           String preview;
@@ -776,9 +782,12 @@ class VibeMessage extends StatelessWidget {
             final rown = replyEvent.senderId == client.userID;
             who = rname;
             fill = rown
-                ? Color.alphaBlend(wall.primaryContainer, under)
+                ? ownFill
                 : VibeCardColours.theirs(context, rname);
-            nameColor = rown
+            if (rown && accent) wordColor = Colors.white.withValues(alpha: .85);
+            nameColor = rown && accent
+                ? Colors.white
+                : rown
                 ? (theme.brightness == Brightness.light ? _ownNameColorLight : _ownNameColor)
                 : event.room.isDirectChat
                 ? (theme.brightness == Brightness.light ? _otherNameColorLight : _otherNameColor)
@@ -842,7 +851,7 @@ class VibeMessage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: small,
                     fontStyle: replyEvent == null ? FontStyle.italic : null,
-                    color: cs.onSurfaceVariant,
+                    color: wordColor,
                   ),
                 ),
               ),
@@ -1000,7 +1009,9 @@ class VibeMessage extends StatelessWidget {
                   child: content,
                 );
               } else {
-                final meta = bubbleInk.withValues(alpha: 0.62);
+                final meta = bubbleInk.withValues(
+                  alpha: bubbleInk == Colors.white ? .85 : .62,
+                );
                 final name = sender.calcDisplayname();
                 final maxW =
                     math.min(MediaQuery.sizeOf(context).width, 640.0) * 0.76 +
@@ -1938,6 +1949,9 @@ abstract class VibeCards {
   /// The colours of a person's card and the words on it.
   static ({Color fill, Color ink}) look(BuildContext context, User who) {
     final cs = Theme.of(context).colorScheme;
+    if (who.id == who.room.client.userID && VibeClassic.bubbles(cs)) {
+      return (fill: cs.primaryFixed, ink: cs.onPrimaryFixed);
+    }
     if (who.id != who.room.client.userID) {
       return (
         fill: VibeCardColours.theirs(context, who.calcDisplayname()),

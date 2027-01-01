@@ -139,6 +139,7 @@ class _VibeHeartHostState extends State<VibeHeartHost> {
 
 /// [emoji] pops up over the message at [context] and lands on it.
 void _fallOn(BuildContext context, String emoji) {
+  if (!AppSettings.vibeEffects.value) return;
   final box = context.findRenderObject();
   if (box is! RenderBox || !box.attached || !box.hasSize) return;
   final topLeft = box.localToGlobal(Offset.zero);
@@ -166,6 +167,7 @@ void _fallOn(BuildContext context, String emoji) {
 
 /// The heart over the message at [context], from [tap] when there was one.
 void _burstOn(BuildContext context, [Offset? tap]) {
+  if (!AppSettings.vibeEffects.value) return;
   final box = context.findRenderObject();
   if (box is! RenderBox || !box.attached || !box.hasSize) return;
   final size = box.size;

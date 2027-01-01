@@ -320,11 +320,27 @@ class RedactionWidget extends StatelessWidget {
             snapshot.data?.calcDisplayname() ??
             event.redactedBecause?.senderId.localpart ??
             L10n.of(context).user;
+        final gone = reason == null
+            ? L10n.of(context).redactedBy(redactedBy)
+            : L10n.of(context).redactedByBecause(redactedBy, reason);
+        if (!AppSettings.vibeEffects.value) {
+          return InkWell(
+            onTap: onInfoTab == null ? null : () => onInfoTab!(event),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                gone,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: buttonTextColor.withAlpha(180),
+                ),
+              ),
+            ),
+          );
+        }
         // Vibe: the samurai's sword stays where the message was
         return VibeSwordField(
-          label: reason == null
-              ? L10n.of(context).redactedBy(redactedBy)
-              : L10n.of(context).redactedByBecause(redactedBy, reason),
+          label: gone,
           color: buttonTextColor.withAlpha(150),
           onTap: onInfoTab == null ? null : () => onInfoTab!(event),
           fontSize: fontSize,

@@ -5,6 +5,9 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_profile_cache.dart';
+import 'package:vibe/vibe/vibe_classic_home.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/buddy/bujji_home.dart';
@@ -644,6 +647,32 @@ class _HomeTop extends StatelessWidget {
         children: [
           // three dots (your profile), search, new chat; the big "Chats"
           // (hold it for locked chats), then the filters
+          if (VibeClassic.on)
+            VibePlainTitle(
+              words: 'Chats',
+              picture: BujjiSpot(
+                id: 'tour.profile',
+                child: VibeOwnProfileBuilder(
+                  client: Matrix.of(context).client,
+                  builder: (context, me) => Avatar(
+                    mxContent: me?.avatarUrl,
+                    name:
+                        me?.displayName ??
+                        Matrix.of(context).client.userID?.localpart,
+                    size: 32,
+                    client: Matrix.of(context).client,
+                  ),
+                ),
+              ),
+              onMe: () => VibeOwnProfile.show(
+                context,
+                Matrix.of(context).client,
+              ),
+              onSearch: onSearch,
+              onAdd: onAdd,
+              onHold: onLockedChats,
+            )
+          else
           _BigTop(onHold: onLockedChats, onSearch: onSearch, onAdd: onAdd),
           // the filters come in with the first chat
           AnimatedSize(
@@ -652,6 +681,12 @@ class _HomeTop extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: empty
                 ? const SizedBox(width: double.infinity)
+                : VibeClassic.on
+                ? VibePlainTabs(
+                    filter: filter,
+                    fresh: chatsUnread + spacesUnread,
+                    onPick: onFilter,
+                  )
                 : _Filters(
                     filter: filter,
                     unread: chatsUnread + spacesUnread,
@@ -664,7 +699,8 @@ class _HomeTop extends StatelessWidget {
           // birthdays and reminders Bujji has for today
           const BujjiToday(),
           // pinned chats as pictures, when there are any
-          if (quick.isNotEmpty)
+          // (classic: they are the first rows)
+          if (quick.isNotEmpty && !VibeClassic.on)
             SizedBox(
               height: 56,
               child: ListView(
