@@ -159,6 +159,10 @@ Last updated: 2027-01-01.
 - Pages rise to the full screen in one go (2027-01-01, the owner's ask):
   nothing opens half way any more; tall panes open at .96 with `snap`. A chat
   holds its later redraws until it's up (`_sliding` in `core_chat.dart`).
+- Chats on the new engine open warm (2027-01-01): `CoreWarm` asks for the
+  messages at the tap and `openCoreChat` waits for them, 260 ms at most.
+  `VibePortraitTheme.black` takes nothing from the theme (the owner's ask);
+  `CorePortrait` keeps the last photos and shows `VibePortraitWait` meanwhile.
 - Found missing on the new engine and added (2027-01-01): drag and drop
   (`VibeDrop`, now for any file and for words; `VibeDropTray` in
   `core_chat.dart`), sharing from other apps (`core_share_in.dart`, handed over

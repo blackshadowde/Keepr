@@ -20,7 +20,7 @@ abstract class CoreWarm {
     if (chat.invited || _key == key) return;
     clear();
     _key = key;
-    _next = account.messages(chat.id)..ignore();
+    _next = Future.sync(() => account.messages(chat.id))..ignore();
   }
 
   /// Done once its first messages are here. Never waits long: a slow one
