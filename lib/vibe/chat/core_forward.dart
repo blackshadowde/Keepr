@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/core/core_account.dart';
+import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_messages.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
@@ -40,9 +42,23 @@ Future<void> showCoreForward(
   );
 }
 
+/// Another app shared something: the chat to put it in.
+Future<CoreChat?> showCoreShareTo(BuildContext context, CoreAccount account) =>
+    showVibeSheet<CoreChat>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: VibeSettingsStyle.page(context),
+      builder: (_) => _Pick(account, one: true),
+    );
+
 class _Pick extends StatefulWidget {
   final CoreAccount account;
-  const _Pick(this.account);
+
+  /// Just one chat, opened at once.
+  final bool one;
+  const _Pick(this.account, {this.one = false});
 
   @override
   State<_Pick> createState() => _PickState();
@@ -57,7 +73,7 @@ class _PickState extends State<_Pick> {
     final cs = Theme.of(context).colorScheme;
     final chats = [
       for (final c in widget.account.chats.all)
-        if (!c.invited && c.name.toLowerCase().contains(_q)) c,
+        if (!c.invited && !VibeLock.isLocked(c.id) && c.name.toLowerCase().contains(_q)) c,
     ];
     return SafeArea(
       child: Padding(
@@ -66,9 +82,9 @@ class _PickState extends State<_Pick> {
           height: MediaQuery.sizeOf(context).height * .7,
           child: Column(
             children: [
-              const Text(
-                'Forward to',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              Text(
+                widget.one ? 'Share to' : 'Forward to',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -102,7 +118,9 @@ class _PickState extends State<_Pick> {
                         size: 42,
                       ),
                       title: c.name,
-                      trailing: Icon(
+                      trailing: widget.one
+                          ? null
+                          : Icon(
                         on
                             ? KeeprIcons.check_circle
                             : KeeprIcons.radio_button_unchecked,
@@ -110,13 +128,15 @@ class _PickState extends State<_Pick> {
                       ),
                       onTap: () {
                         VibeHaptics.selection();
+                        if (widget.one) return Navigator.of(context).pop(c);
                         setState(() => on ? _to.remove(c.id) : _to.add(c.id));
                       },
                     );
                   },
                 ),
               ),
-              Padding(
+              if (!widget.one)
+                Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: SizedBox(
                   width: double.infinity,

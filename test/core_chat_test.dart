@@ -14,6 +14,7 @@ import 'package:vibe/vibe/vibe_emoji_files.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -785,6 +786,43 @@ void main() {
     expect(find.text('1/3'), findsOneWidget);
     expect(find.text('Leo joined'), findsOneWidget);
     expect(find.byType(CoreChatIntro), findsOneWidget);
+  });
+
+  testWidgets('files and words dropped on a chat wait in its box', (
+    tester,
+  ) async {
+    await chat(tester);
+    await settle(tester);
+    Future<void> native(String what, [Object? args]) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'vibe/drop',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(what, args)),
+        (_) {},
+      );
+      await settle(tester);
+    }
+
+    expect(find.text('Drop here'), findsNothing);
+    await native('enter');
+    expect(find.text('Drop here'), findsOneWidget);
+    await shot(tester, 'd1-drop');
+    await native('exit');
+    expect(find.text('Drop here'), findsNothing);
+    await native('enter');
+    await native('drop', [
+      {'path': '/tmp/route.pdf', 'mime': 'application/pdf', 'name': 'route.pdf'},
+    ]);
+    expect(find.text('Drop here'), findsNothing);
+    expect(find.byType(VibePendingFilesStrip), findsOneWidget);
+    await shot(tester, 'd2-dropped');
+    await native('words', 'from another app');
+    expect(
+      tester
+          .widgetList<EditableText>(find.byType(EditableText))
+          .any((e) => e.controller.text.contains('from another app')),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   for (final b in Brightness.values) {

@@ -4,6 +4,7 @@
 // today's home (docs/keepr-rust.md, step 2).
 import 'dart:async';
 
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 
 import 'package:vibe/vibe/keepr_icons.dart';
@@ -15,7 +16,9 @@ import 'package:vibe/vibe/chat/core_dock.dart';
 import 'package:vibe/vibe/home/core_chat_sheet.dart';
 import 'package:vibe/vibe/buddy/bujji.dart' show Bujji;
 import 'package:vibe/vibe/buddy/bujji_home.dart' show BujjiToday;
+import 'package:vibe/vibe/chat/core_forward.dart';
 import 'package:vibe/vibe/chat/core_notices.dart';
+import 'package:vibe/vibe/chat/core_share_in.dart';
 import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_home_rows.dart';
 import 'package:vibe/vibe/home/core_me.dart';
@@ -142,7 +145,9 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
     unawaited(Bujji.load());
     // a tapped notification may be waiting for the home
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) CoreNotices.opener = _fromNotice;
+      if (!mounted) return;
+      CoreNotices.opener = _fromNotice;
+      CoreShareIn.take = _shared;
     });
     VibeLock.changes.addListener(_redraw);
     VibeHomeFilters.changes.addListener(_onFilters);
@@ -155,6 +160,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
     }
     _soon?.cancel();
     if (CoreNotices.opener == _fromNotice) CoreNotices.opener = null;
+    if (CoreShareIn.take == _shared) CoreShareIn.take = null;
     VibeLock.changes.removeListener(_redraw);
     VibeHomeFilters.changes.removeListener(_onFilters);
     _coming?.remove();
@@ -191,6 +197,19 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
   }
 
   void _open(CoreChat chat) => openCoreChat(context, _account, chat);
+
+  /// Another app shared something: pick a chat, and it waits in its text box.
+  Future<void> _shared(List<XFile> files, String words) async {
+    final home = ModalRoute.of(context);
+    if (home != null) Navigator.of(context).popUntil((r) => r == home);
+    final chat = await showCoreShareTo(context, _account);
+    if (chat == null || !mounted) return;
+    // a chat that was open has kept its own words by now
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    await CoreShareIn.leave(_account, chat, files, words);
+    if (mounted) _open(chat);
+  }
 
   void _fromNotice(String id) {
     // whatever lies over the home goes first

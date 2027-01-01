@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/vibe/keepr_icons.dart';
+import 'package:vibe/vibe/chat/core_share_in.dart';
 import 'package:vibe/vibe/vibe_drop.dart';
 import 'package:vibe/vibe/vibe_strict.dart';
 import 'package:vibe/vibe/vibe_dialog.dart';
@@ -336,6 +337,24 @@ class ChatListController extends State<ChatList>
           Uri.tryParse(file.path)?.scheme == 'matrix',
     );
     if (files.isEmpty || VibeDrop.justDropped) return;
+    // the new engine is open: it goes to one of its chats
+    final take = CoreShareIn.take;
+    if (take != null) {
+      bool words(SharedMediaFile f) =>
+          {SharedMediaType.text, SharedMediaType.url}.contains(f.type);
+      take(
+        [
+          for (final f in files)
+            if (!words(f))
+              XFile(f.path.replaceFirst('file://', ''), mimeType: f.mimeType),
+        ],
+        [
+          for (final f in files)
+            if (words(f)) f.path,
+        ].join('\n'),
+      );
+      return;
+    }
 
     showScaffoldDialog(
       context: context,

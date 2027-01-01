@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_chats.dart';
 import 'package:vibe/core/core_notice.dart';
@@ -65,7 +66,7 @@ class _CorePeekBarState extends State<CorePeekBar> {
   }
 
   bool _may(CoreChat c) =>
-      c.id != widget.chat && !c.invited && !c.muted && !VibeLock.isLocked(c.id);
+      c.id != widget.chat && !c.invited && (!c.muted || AppSettings.vibeMutedPopups.value) && !VibeLock.isLocked(c.id);
 
   CoreChat? _chat(String id) =>
       widget.account.chats.all.where((c) => c.id == id).firstOrNull;

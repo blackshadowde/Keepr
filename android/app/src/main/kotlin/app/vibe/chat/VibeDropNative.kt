@@ -1,7 +1,7 @@
 package app.keepr.chat
 
 import android.app.Activity
-import android.content.ClipDescription
+import android.content.ContentResolver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -14,8 +14,8 @@ import java.io.File
 
 /**
  * Drag and drop from other apps (a screenshot preview, Photos, Files in split
- * screen) onto Vibe. The dropped photos and videos are copied into Vibe's
- * cache and handed to the open chat (Dart: lib/vibe/vibe_drop.dart).
+ * screen) onto Keepr. Dropped photos, videos and files are copied into Keepr's
+ * cache and handed to the open chat, words go into its text box (Dart: lib/vibe/vibe_drop.dart).
  */
 object VibeDropNative {
     private const val CHANNEL = "vibe/drop"
@@ -25,14 +25,17 @@ object VibeDropNative {
         channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
     }
 
-    private fun wanted(d: ClipDescription?): Boolean =
-        d != null && (d.hasMimeType("image/*") || d.hasMimeType("video/*"))
+    // only what another app shares: a file path, or an address of Keepr's own,
+    // could point at its private files
+    private fun shared(activity: Activity, uri: Uri): Boolean =
+        uri.scheme == ContentResolver.SCHEME_CONTENT &&
+            uri.authority?.startsWith(activity.packageName) != true
 
     fun attach(activity: Activity) {
         val main = Handler(Looper.getMainLooper())
         activity.window.decorView.setOnDragListener(View.OnDragListener { _, e ->
             when (e.action) {
-                DragEvent.ACTION_DRAG_STARTED -> wanted(e.clipDescription)
+                DragEvent.ACTION_DRAG_STARTED -> e.clipDescription != null
                 DragEvent.ACTION_DRAG_ENTERED -> {
                     channel?.invokeMethod("enter", null)
                     true
@@ -49,7 +52,20 @@ object VibeDropNative {
                     } catch (_: Throwable) {
                         null
                     }
-                    val uris = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+                    val items = (0 until clip.itemCount).map { clip.getItemAt(it) }
+                    val uris = items.mapNotNull { it.uri }.filter { shared(activity, it) }
+                    if (uris.isEmpty()) {
+                        try {
+                            perms?.release()
+                        } catch (_: Throwable) {
+                        }
+                        val words = items.mapNotNull { i ->
+                            i.text?.toString()
+                                ?: i.uri?.toString()?.takeIf { it.startsWith("http") }
+                        }.joinToString("\n")
+                        channel?.invokeMethod("words", words)
+                        return@OnDragListener words.isNotEmpty()
+                    }
                     Thread {
                         val files = uris.mapNotNull { copy(activity, it) }
                         try {

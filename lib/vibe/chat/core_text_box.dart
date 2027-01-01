@@ -65,6 +65,9 @@ class CoreDraft extends ChangeNotifier {
 
   /// Set by the text box: sends its words with an effect, or later.
   void Function(VibeEffect effect)? sendWith;
+
+  /// Set by the text box: files dropped on the chat wait in it.
+  void Function(List<XFile> files)? addFiles;
   VoidCallback? later;
 
   @override
@@ -112,6 +115,10 @@ class CoreTextBox extends StatefulWidget {
   /// Where the unsent words of a chat (or a thread) are kept.
   static String keyOf(String chat, String? thread) =>
       'draft_$chat${thread ?? ''}';
+
+  /// Where its waiting files are.
+  static String filesOf(String account, String chat, String? thread) =>
+      '$account|$chat${thread ?? ''}|new';
   const CoreTextBox({
     required this.account,
     required this.chat,
@@ -137,7 +144,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
 
   /// Files stay in the chat's box when it's closed, until they're sent.
   late final List<XFile> _files = VibePendingFiles.waitingFor(
-    '${widget.account.id}|$_slot|new',
+    CoreTextBox.filesOf(widget.account.id, widget.chat.id, widget.thread),
   );
   CoreFileChoice _how = const CoreFileChoice();
 
@@ -159,7 +166,6 @@ class _CoreTextBoxState extends State<CoreTextBox> {
   Timer? _stopped;
   DateTime? _told;
 
-  String get _slot => widget.chat.id + (widget.thread ?? '');
   String get _key => CoreTextBox.keyOf(widget.chat.id, widget.thread);
   CoreMessages? get _to => widget.messages;
 
@@ -174,6 +180,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
     });
     widget.draft
       ..addListener(_drafted)
+      ..addFiles = _add
       ..sendWith = ((e) => _send(effect: e))
       ..later = () {
         final words = _text.text.trim();
@@ -212,6 +219,7 @@ class _CoreTextBoxState extends State<CoreTextBox> {
   void dispose() {
     widget.draft
       ..removeListener(_drafted)
+      ..addFiles = null
       ..sendWith = null
       ..later = null;
     _keep?.cancel();

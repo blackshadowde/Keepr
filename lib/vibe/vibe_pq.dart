@@ -30,6 +30,13 @@ abstract class VibePq {
   static const version = 1;
   static const _storage = FlutterSecureStorage();
 
+  /// This device's key pair goes; the next [mineFor] makes a new one.
+  static Future<void> forget(String? user, String? device) async {
+    final slot = _slot(user, device);
+    _cache.remove(slot);
+    await _storage.delete(key: slot);
+  }
+
   static String _slot(String? user, String? device) =>
       'keepr_pq_${user}_$device';
 
@@ -350,9 +357,7 @@ abstract class VibePq {
   /// chat, and the others make new chat keys for it.
   static Future<void> reset(Client c) async {
     if (c.userID == null || c.deviceID == null) return;
-    final slot = _slot(c.userID, c.deviceID);
-    _cache.remove(slot);
-    await _storage.delete(key: slot);
+    await forget(c.userID, c.deviceID);
     await mine(c);
     for (final r in c.rooms.where((r) => r.isDirectChat)) {
       await publishIn(r);

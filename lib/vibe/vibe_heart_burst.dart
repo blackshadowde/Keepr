@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'dart:math' as math;
 
@@ -122,57 +123,11 @@ class _VibeHeartHostState extends State<VibeHeartHost> {
     });
   }
 
-  void _fall(String emoji, {required bool mine}) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final topLeft = box.localToGlobal(Offset.zero);
-    final rect = topLeft & box.size;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    VibeHaptics.light();
-    final origin = _visible(
-      context,
-      topLeft + Offset(box.size.width * 0.5, box.size.height * 0.4),
-    );
-    final target = _visible(context, topLeft + Offset(86, box.size.height - 20));
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => _ReactionBurst(
-        emoji: emoji,
-        rect: rect,
-        origin: origin,
-        target: target,
-        onDone: () => entry.remove(),
-      ),
-    );
-    overlay.insert(entry);
-  }
+  void _fall(String emoji, {required bool mine}) => _fallOn(context, emoji);
 
   void _burst({bool fromOther = false}) {
     _lastBurst = DateTime.now();
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    final size = box.size;
-    final topLeft = box.localToGlobal(Offset.zero);
-    final tap = fromOther ? null : _lastTap;
-    final origin = _visible(
-      context,
-      tap ?? topLeft + Offset(size.width * 0.5, size.height * 0.45),
-    );
-    // Where the ❤ 1 chip shows up: under the message text.
-    final target = _visible(context, topLeft + Offset(86, size.height - 20));
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    VibeHaptics.light();
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => _HeartBurst(
-        origin: origin,
-        target: target,
-        onDone: () => entry.remove(),
-      ),
-    );
-    overlay.insert(entry);
+    _burstOn(context, fromOther ? null : _lastTap);
   }
 
   @override
@@ -180,6 +135,100 @@ class _VibeHeartHostState extends State<VibeHeartHost> {
     context,
     VibeHeartHandle(noteTap: (p) => _lastTap = p, burst: _burst),
   );
+}
+
+/// [emoji] pops up over the message at [context] and lands on it.
+void _fallOn(BuildContext context, String emoji) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize) return;
+  final topLeft = box.localToGlobal(Offset.zero);
+  final rect = topLeft & box.size;
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  VibeHaptics.light();
+  final origin = _visible(
+    context,
+    topLeft + Offset(box.size.width * 0.5, box.size.height * 0.4),
+  );
+  final target = _visible(context, topLeft + Offset(86, box.size.height - 20));
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _ReactionBurst(
+      emoji: emoji,
+      rect: rect,
+      origin: origin,
+      target: target,
+      onDone: () => entry.remove(),
+    ),
+  );
+  overlay.insert(entry);
+}
+
+/// The heart over the message at [context], from [tap] when there was one.
+void _burstOn(BuildContext context, [Offset? tap]) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize) return;
+  final size = box.size;
+  final topLeft = box.localToGlobal(Offset.zero);
+  final origin = _visible(
+    context,
+    tap ?? topLeft + Offset(size.width * 0.5, size.height * 0.45),
+  );
+  // Where the ❤ 1 chip shows up: under the message text.
+  final target = _visible(context, topLeft + Offset(86, size.height - 20));
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  VibeHaptics.light();
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _HeartBurst(
+      origin: origin,
+      target: target,
+      onDone: () => entry.remove(),
+    ),
+  );
+  overlay.insert(entry);
+}
+
+/// Plays new reactions over a message on any engine: [pairs] are "who" and
+/// "what" of all its reactions; those that come while it's on screen play.
+class VibeReactionHost extends StatefulWidget {
+  final Set<(String, String)> pairs;
+  final Widget child;
+  const VibeReactionHost({required this.pairs, required this.child, super.key});
+
+  @override
+  State<VibeReactionHost> createState() => _VibeReactionHostState();
+}
+
+class _VibeReactionHostState extends State<VibeReactionHost> {
+  final _since = DateTime.now();
+
+  @override
+  void didUpdateWidget(VibeReactionHost old) {
+    super.didUpdateWidget(old);
+    final fresh = {
+      for (final p in widget.pairs)
+        if (!old.pairs.contains(p)) p.$2,
+    };
+    // while a chat is still filling up, old reactions come in too
+    if (fresh.isEmpty ||
+        !AppSettings.vibeEffects.value ||
+        DateTime.now().difference(_since).inMilliseconds < 1500 ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final e in fresh.take(2)) {
+        if (e.startsWith('mxc://')) continue;
+        e.contains('❤') ? _burstOn(context) : _fallOn(context, e);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Tiny {

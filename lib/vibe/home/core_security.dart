@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Privacy, keys and the account itself on the new engine. Settings that
-// belong to the phone alone (app lock, screenshots) are in today's Settings.
+// Privacy, the phone's own lock, keys and the account itself on the new
+// engine.
 import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
 
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/config/setting_keys.dart';
@@ -13,6 +15,8 @@ import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_problem.dart';
 import 'package:vibe/core/core_server.dart';
 import 'package:vibe/utils/beautify_string_extension.dart';
+import 'package:vibe/utils/platform_infos.dart';
+import 'package:vibe/vibe/chat/core_pq.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_key_file.dart';
 import 'package:vibe/vibe/home/core_notify.dart' show CoreWaiting;
@@ -26,6 +30,7 @@ import 'package:vibe/vibe/vibe_privacy.dart' show VibePrivacy;
 import 'package:vibe/vibe/vibe_security_ui.dart'
     show VibeButton, vibeFieldDecoration;
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/widgets/app_lock.dart';
 
 const _red = Color(0xFFDA373C);
 
@@ -309,6 +314,115 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
     }
   }
 
+  /// The lock of the whole app; none where Keepr can't lock.
+  AppLock? get _lock => PlatformInfos.supportsAppLock
+      ? context.findAncestorStateOfType<AppLock>()
+      : null;
+
+  Widget _phone() {
+    final lock = _lock;
+    return VibeSettingsGroup(
+      title: 'This phone',
+      rows: [
+        if (lock != null)
+          VibeSwitchRow(
+            icon: KeeprIcons.lock,
+            title: 'App lock',
+            value: lock.isActive,
+            onChanged: (on) => on ? _newPin(lock) : _unlockFor(lock),
+          ),
+        if (lock != null && lock.isActive) ...[
+          FutureBuilder<bool>(
+            future: _finger,
+            builder: (_, s) => s.data != true
+                ? const SizedBox.shrink()
+                : VibeSwitchRow(
+                    icon: KeeprIcons.fingerprint,
+                    title: 'Unlock with fingerprint or face',
+                    value: lock.useBiometrics,
+                    onChanged: (on) async {
+                      await lock.changeUseBiometrics(on);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+          ),
+          VibeSettingsRow(
+            icon: KeeprIcons.password,
+            title: 'Change PIN',
+            onTap: () => _newPin(lock),
+          ),
+        ],
+        if (PlatformInfos.isAndroid)
+          _switch(
+            KeeprIcons.visibility_off,
+            'Block screenshots',
+            AppSettings.vibeBlockScreenshots,
+            (on) => const MethodChannel(
+              'vibe/system',
+            ).invokeMethod<void>('blockScreenshots', {'on': on}),
+          ),
+      ],
+    );
+  }
+
+  late final _finger = LocalAuthentication().canCheckBiometrics;
+
+  /// A PIN of six numbers, typed twice.
+  Future<void> _newPin(AppLock lock) async {
+    final pin = await corePane<String>(context, (_) => const _PinPane());
+    if (pin == null || !mounted) return;
+    await lock.changeUseBiometrics(false);
+    await lock.changePincode(pin);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _unlockFor(AppLock lock) async {
+    await lock.changeUseBiometrics(false);
+    await lock.changePincode(null);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _freshKeys() async {
+    final sure = await corePane<bool>(
+      context,
+      (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          coreHeading('Reset quantum-safe keys?'),
+          Text(
+            'This phone gets a new key and shares it in your direct chats. '
+            'Messages it could open still open. A few sent before the other '
+            'side sees the new key may not open here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.4,
+              color: VibeSettingsStyle.text2(ctx),
+            ),
+          ),
+          const SizedBox(height: 18),
+          VibeButton(
+            label: 'Reset',
+            destructive: true,
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
+          const SizedBox(height: 8),
+          VibeButton(
+            label: 'Cancel',
+            tonal: true,
+            onPressed: () => Navigator.pop(ctx),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (await coreTry(context, () => CorePq.reset(_account))) {
+      messenger.showSnackBar(const SnackBar(content: Text('New keys made')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => VibeTitledPage(
     title: 'Security',
@@ -354,6 +468,7 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
           ),
         ],
       ),
+      if (_lock != null || PlatformInfos.isAndroid) _phone(),
       VibeSettingsGroup(
         title: 'Encryption',
         rows: [
@@ -384,6 +499,12 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
             AppSettings.vibePqDirect,
             (_) => VibePq.changed.value++,
           ),
+          VibeSettingsRow(
+            icon: KeeprIcons.restart_alt,
+            title: 'Reset quantum-safe keys',
+            chevron: false,
+            onTap: _freshKeys,
+          ),
         ],
       ),
       VibeSettingsGroup(
@@ -412,6 +533,66 @@ class _CoreSecurityPageState extends State<CoreSecurityPage> {
         ],
       ),
       const SizedBox(height: 24),
+    ],
+  );
+}
+
+/// A new PIN: six numbers, then the same again.
+class _PinPane extends StatefulWidget {
+  const _PinPane();
+
+  @override
+  State<_PinPane> createState() => _PinPaneState();
+}
+
+class _PinPaneState extends State<_PinPane> {
+  final _words = TextEditingController();
+  String? _first;
+  bool _wrong = false;
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  void _typed(String pin) {
+    if (pin.length < 6) return setState(() => _wrong = false);
+    if (_first == null) {
+      _first = pin;
+      _words.clear();
+      return setState(() {});
+    }
+    if (_first == pin) return Navigator.pop(context, pin);
+    _first = null;
+    _words.clear();
+    setState(() => _wrong = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      coreHeading(_first == null ? 'Choose a PIN' : 'The same PIN again'),
+      TextField(
+        controller: _words,
+        autofocus: true,
+        obscureText: true,
+        maxLength: 6,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        style: const TextStyle(fontSize: 24, letterSpacing: 10),
+        onChanged: _typed,
+        decoration: vibeFieldDecoration(context, hint: 'Six numbers'),
+      ),
+      if (_wrong)
+        Text(
+          "They weren't the same. Start again.",
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
     ],
   );
 }

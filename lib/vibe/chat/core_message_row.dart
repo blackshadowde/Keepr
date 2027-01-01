@@ -51,6 +51,7 @@ import 'package:vibe/vibe/vibe_name_style.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
+import 'package:vibe/vibe/vibe_heart_burst.dart' show VibeReactionHost;
 import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
@@ -388,6 +389,15 @@ class CoreMessageRow extends StatelessWidget {
         child: _bare(context, cs, look, mine),
       );
     }
+
+    // a reaction that comes while you look plays over it
+    shown = VibeReactionHost(
+      pairs: {
+        for (final r in m.reactions)
+          for (final who in r.people) (who, r.key),
+      },
+      child: shown,
+    );
 
     // Bujji can find it on screen and come and sit on it
     shown = BujjiSpot(id: m.id ?? m.key, child: shown);

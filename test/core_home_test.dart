@@ -7,6 +7,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:cross_file/cross_file.dart';
+import 'package:vibe/vibe/chat/core_share_in.dart';
+import 'package:vibe/vibe/chat/core_text_box.dart';
+import 'package:vibe/vibe/vibe_pending_files.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1102,17 +1106,55 @@ void main() {
     await settle(tester);
     await shot(tester, 'p-notify');
     bool on(String id) => account.told.singleWhere((r) => r.id == id).on;
-    await tester.tap(find.text('Groups'));
+    await tester.ensureVisible(find.text('Groups').last);
+    await settle(tester);
+    await tester.tap(find.text('Groups').last);
     await settle(tester);
     expect(on('.m.rule.message'), isFalse);
     expect(on('.m.rule.room_one_to_one'), isTrue);
 
+    await tester.ensureVisible(find.text('Muted'));
+    await settle(tester);
     await tester.tap(find.text('Muted'));
     await settle(tester);
     await tester.tap(find.text('Back to the usual setting'));
     await settle(tester);
     expect(account.told.where((r) => r.id == '!b'), isEmpty);
+    await tester.ensureVisible(find.text('Hide what they say'));
+    await settle(tester);
+    await tester.tap(find.text('Hide what they say'));
+    await settle(tester);
+    expect(AppSettings.vibeHideNotificationContent.value, isTrue);
+    await AppSettings.vibeHideNotificationContent.setItem(false);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('another app shares something: pick a chat', (tester) async {
+    final account = await home(tester);
+    await settle(tester);
+    unawaited(CoreShareIn.take!([XFile('/tmp/trip.pdf')], 'Look at this'));
+    await settle(tester);
+    expect(find.text('Share to'), findsOneWidget);
+    await shot(tester, 'p2-share');
+    await tester.tap(find.text('Meera').last);
+    await settle(tester);
+    final chat = account.chats.all.singleWhere((c) => c.name == 'Meera');
+    expect(
+      AppSettings.store.getString(CoreTextBox.keyOf(chat.id, null)),
+      contains('Look at this'),
+    );
+    expect(
+      VibePendingFiles.waitingFor(
+        CoreTextBox.filesOf(account.id, chat.id, null),
+      ).single.path,
+      '/tmp/trip.pdf',
+    );
+    VibePendingFiles.waitingFor(
+      CoreTextBox.filesOf(account.id, chat.id, null),
+    ).clear();
+    tester.takeException();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('security: blocked people, emails, closing', (tester) async {

@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -62,7 +63,9 @@ import 'package:vibe/vibe/vibe_pq.dart';
 import 'package:vibe/vibe/vibe_quote.dart';
 import 'package:vibe/vibe/vibe_send_later.dart';
 import 'package:vibe/vibe/vibe_panes.dart' show VibePanes;
+import 'package:vibe/vibe/vibe_drop.dart';
 import 'package:vibe/vibe/vibe_drop_menu.dart';
+import 'package:vibe/vibe/vibe_drop_tray.dart';
 import 'package:vibe/vibe/vibe_emoji_sheet.dart';
 import 'package:vibe/vibe/vibe_slash.dart';
 import 'package:vibe/vibe/vibe_sounds.dart';
@@ -292,6 +295,7 @@ class _CoreChatPageState extends State<CoreChatPage>
     WidgetsBinding.instance.addObserver(this);
     CoreChatSettingsPage.changed.addListener(_refresh);
     CoreNotices.looking(this, widget.chat.id);
+    VibeDrop.attach(this, hover: _hover, drop: _dropped, words: _said);
     _scroll.addListener(_moved);
     VibePq.changed.addListener(_newKey);
     // what you wrote last time is there before Bujji looks at it
@@ -315,6 +319,27 @@ class _CoreChatPageState extends State<CoreChatPage>
       _heard.add(_account.tags.changes.listen((_) => _refresh()));
     }
     unawaited(_open());
+  }
+
+  /// Something from another app is held over the chat.
+  final _over = ValueNotifier(false);
+  void _hover(bool on) => _over.value = on && _mayWrite && _room != null;
+
+  void _dropped(List<XFile> files) {
+    if (mounted && _mayWrite) _draft.addFiles?.call(files);
+  }
+
+  /// Dropped words go where the cursor is.
+  void _said(String words) {
+    if (!mounted || !_mayWrite) return;
+    final box = _draft.words, now = box.value;
+    final at = now.selection.isValid
+        ? now.selection
+        : TextSelection.collapsed(offset: now.text.length);
+    box.value = TextEditingValue(
+      text: now.text.replaceRange(at.start, at.end, words),
+      selection: TextSelection.collapsed(offset: at.start + words.length),
+    );
   }
 
   /// To the chat that peeked in; Back leads to this one.
@@ -1246,6 +1271,8 @@ class _CoreChatPageState extends State<CoreChatPage>
       ..dispose();
     VibeBuddy.changed.removeListener(_drafted);
     VibeSlash.active.removeListener(_refresh);
+    VibeDrop.detach(this);
+    _over.dispose();
     _slide?.removeStatusListener(_up);
     _seek.dispose();
     _soon?.cancel();
@@ -1673,6 +1700,13 @@ class _CoreChatPageState extends State<CoreChatPage>
                   ),
               ],
             )),
+          ),
+          Positioned.fill(
+            child: ValueListenableBuilder(
+              valueListenable: _over,
+              builder: (_, on, _) =>
+                  VibeDropTray(show: on, name: widget.chat.name),
+            ),
           ),
         ],
       ),

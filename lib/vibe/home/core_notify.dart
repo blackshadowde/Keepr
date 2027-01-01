@@ -3,16 +3,22 @@
 // What notifies you: the account's own rules, the same on all your devices.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:vibe/vibe/keepr_icons.dart';
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/core/core_account.dart';
 import 'package:vibe/core/core_server.dart';
+import 'package:vibe/utils/platform_infos.dart';
 import 'package:vibe/vibe/home/core_devices.dart';
 import 'package:vibe/vibe/home/core_panes.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
+import 'package:vibe/vibe/vibe_push_mode_tiles.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
+import 'package:vibe/vibe/vibe_sound.dart';
+import 'package:vibe/vibe/vibe_sounds.dart';
 
 class CoreNotifyPage extends StatefulWidget {
   final CoreAccount account;
@@ -65,6 +71,34 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
     await coreTry(context, () => _account.setRules(some, on));
     await _load();
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// A choice kept on this phone.
+  Widget _here(
+    IconData icon,
+    String title,
+    AppSettings<bool> what, [
+    String? sound,
+  ]) => VibeSwitchRow(
+    icon: icon,
+    title: title,
+    value: what.value,
+    onChanged: (on) async {
+      await what.setItem(on);
+      if (mounted) setState(() {});
+      if (on && sound != null) await VibeSoundPack.play(sound);
+    },
+  );
+
+  Future<void> _pack() async {
+    // a Keepr notification sound follows the pack
+    final pack = VibeSoundPack.current;
+    if (PlatformInfos.isAndroid &&
+        pack != 'classic' &&
+        VibeSound.current.startsWith('keepr_')) {
+      await AppSettings.vibeNotificationSound.setItem('keepr_$pack');
+    }
+    if (mounted) setState(() {});
   }
 
   List<CoreRule> _of(List<String> ids) => [
@@ -184,6 +218,22 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
               ),
             ],
           ),
+        if (!kIsWeb)
+          VibeCard(
+            children: [
+              if (PlatformInfos.isAndroid) const VibeSoundTile(),
+              _here(
+                KeeprIcons.visibility_off,
+                'Hide what they say',
+                AppSettings.vibeHideNotificationContent,
+              ),
+              _here(
+                KeeprIcons.picture_in_picture_alt,
+                'Pop-ups for muted chats',
+                AppSettings.vibeMutedPopups,
+              ),
+            ],
+          ),
         if (what.isNotEmpty)
           VibeSettingsGroup(title: 'What notifies you', rows: what),
         if (own.isNotEmpty)
@@ -208,6 +258,31 @@ class _CoreNotifyPageState extends State<CoreNotifyPage> {
                   onTap: _busy ? null : () => _one(r),
                 ),
             ],
+          ),
+        VibeSettingsGroup(
+          title: 'Sounds',
+          rows: [
+            VibeSoundPackTile(onPicked: _pack),
+            if (VibeSoundPack.messageSounds) ...[
+              _here(
+                KeeprIcons.send,
+                'Sent message sound',
+                AppSettings.vibeSentSound,
+                'sent',
+              ),
+              _here(
+                KeeprIcons.mark_chat_unread,
+                'Received message sound',
+                AppSettings.vibeReceivedSound,
+                'received',
+              ),
+            ],
+          ],
+        ),
+        if (PlatformInfos.isAndroid)
+          const VibeSettingsGroup(
+            title: 'How notifications arrive',
+            rows: [VibePushModeTiles(header: false)],
           ),
       ],
     );

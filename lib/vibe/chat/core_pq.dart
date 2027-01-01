@@ -35,6 +35,16 @@ abstract class CorePq {
     }
   }
 
+  /// A new key for this phone, shared in every direct chat. What it could
+  /// open before still opens.
+  static Future<void> reset(CoreAccount account) async {
+    await VibePq.forget(account.id, account.device);
+    for (final c in account.chats.all) {
+      await publish(account, c);
+    }
+    VibePq.changed.value++;
+  }
+
   /// Every device of both people, with its checked key or null.
   static Future<List<({String user, CoreDevice device, Uint8List? key})>>
   _devices(CoreAccount account, CoreChat chat) async {
