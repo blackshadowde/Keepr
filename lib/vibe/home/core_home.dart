@@ -422,7 +422,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
                 }),
                 onAdd: _add,
                 onHold: () => CoreChatSheet.locked(context, _account, _open),
-              ),
+              )
               else
               _Title(
                 lift: _lift,

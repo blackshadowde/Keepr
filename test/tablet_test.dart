@@ -328,6 +328,8 @@ void main() {
                       room('!b:x.org', 'Design'),
                       room('!c:x.org', 'Amma'),
                     ],
+                    activeRoomId: null,
+                    showSearch: false,
                     onOpen: (_) {},
                     onTap: (_) {},
                   ),

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:vibe/vibe/keepr_icons.dart';
+import 'package:vibe/vibe/vibe_dm_pane.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_home_filters.dart';
 
