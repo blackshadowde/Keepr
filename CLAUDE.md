@@ -132,16 +132,19 @@ If you can read the repo but can't edit, build or push:
 
 Last updated: 2027-01-01.
 
+- Built, not published (2027-01-01): Keepr 3.1.194 (release run 194 from
+  `keepr-rust` at 7d4053460, publish off; artifact `keepr-3.1.194`, kept until
+  2027-04-01): the classic look, pages that rise in one go, drag and drop and
+  the rest found missing. The next Play bundle needs 194 or more.
 - Built, not published (2027-01-01): Keepr 3.1.193 (release run 193 from
   `keepr-rust` at 4e9ace47a, publish off; artifact `keepr-3.1.193`): the new
-  icons, Lexend, the emojis that come with Keepr, and the call page. The next
-  Play bundle needs a number of 193 or more.
+  icons, Lexend, the emojis that come with Keepr, and the call page.
 - Built, not published (2027-01-01): Keepr 3.1.192 (release run 192 from
   `keepr-rust` at d3aca0ee7, publish off; artifact `keepr-3.1.192`): the small
   and medium works, moving emojis, their status and time in a chat. Not the
   Play bundle 192 (that's `vibe-next`, still with the emoji fault).
 - Classic look (2027-01-01, the owner's pick, mockups on the canvas page
-  "Classic"), on `keepr-rust`, not in a build yet: `lib/vibe/vibe_classic.dart`.
+  "Classic"), on `keepr-rust`, first in 3.1.194: `lib/vibe/vibe_classic.dart`.
   `VibeClassic.on` (plain lists, tabs, settings), `VibeClassicTheme` (theme id
   `classic:<colour>`; `primaryFixed` is your bubble's colour), `choose` for the
   whole look, `firstStart`: new people start with it, who has used Keepr keeps
