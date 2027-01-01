@@ -791,7 +791,12 @@ void main() {
   testWidgets('files and words dropped on a chat wait in its box', (
     tester,
   ) async {
-    await chat(tester);
+    final a = await chat(tester);
+    // nothing stays for the next test
+    addTearDown(() async {
+      VibePendingFiles.waitingFor(CoreTextBox.filesOf(a.id, '!c', null)).clear();
+      await AppSettings.store.remove(CoreTextBox.keyOf('!c', null));
+    });
     await settle(tester);
     Future<void> native(String what, [Object? args]) async {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -823,6 +828,9 @@ void main() {
       isTrue,
     );
     expect(tester.takeException(), isNull);
+    // it keeps its words as it closes, before they're cleared
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 
   for (final b in Brightness.values) {
