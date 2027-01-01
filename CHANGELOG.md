@@ -5,6 +5,9 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2027-01-01
 
+- A classic look: white or near-black pages, one accent colour, your messages in it and everybody else's in grey, plain lists. Pick Classic or Expressive in Settings > Look (it was called Customisation), with six colours and a switch each for coloured messages, glass, Bujji and message effects ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))
+- Every page comes up from the bottom to the full screen in one go; none stops half way ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))
+- A chat you open no longer redraws while it slides in ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))
 - Keepr has icons of its own on every page: open outlines with one small solid part ([37077648a](https://github.com/blackshadowde/keepr/commit/37077648acd5ac83c83df7d9f87f12d05083dce3))
 - Keepr is written in Lexend now. Google Sans Flex and Open Runde can be picked in Customisation > Font, and a font you picked or added stays ([794fbd4c8](https://github.com/blackshadowde/keepr/commit/794fbd4c871451df4cc5baa3119b8f51336808ea))
 
