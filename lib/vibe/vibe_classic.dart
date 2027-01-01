@@ -69,6 +69,10 @@ abstract class VibeClassic {
   /// Your bubbles are the accent itself with white words, also in the dark.
   static bool bubbles(ColorScheme cs) => on && cs.onPrimaryFixed == Colors.white;
 
+  /// Under a count of new messages.
+  static Color unread(ColorScheme cs) =>
+      bubbles(cs) ? cs.primaryFixed : const Color(0xFFF23F43);
+
   /// Behind the first letter of someone without a picture: quiet, and the
   /// same for the same person.
   static ({Color fill, Color ink}) letter(String name, bool dark) {

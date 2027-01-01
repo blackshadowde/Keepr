@@ -150,6 +150,10 @@ Last updated: 2027-01-01.
   whole look, `firstStart`: new people start with it, who has used Keepr keeps
   theirs. Customisation is called Look now: Classic / Expressive, Your colour,
   Personality switches (`AppSettings.vibeEffects` = effects, hot words, samurai).
+  3.1.194 offers it only on the new engine (Settings > Look of the normal app
+  lacked the choice: the owner found it missing); since then both have it:
+  `vibe_look_pick.dart` (the choices) and `vibe_classic_home.dart` (title and
+  tabs) are shared.
   The owner wants the pictures on the bubbles and the see-through chat bar kept
   in both looks. New screens must read well in both.
 - Pages rise to the full screen in one go (2027-01-01, the owner's ask):

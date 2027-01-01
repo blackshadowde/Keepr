@@ -5,6 +5,7 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2027-01-01
 
+- The classic look is in the normal app too: pick it in Settings > Look. Before, only the new engine had it ([a11325476](https://github.com/blackshadowde/keepr/commit/a11325476b70e8b4204399219083ccb48bb02995))
 - New engine: drag photos, videos, files or words from another app onto a chat; they wait in its text box until you send them ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
 - New engine: share from another app into one of its chats ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
 - New engine, Security: App lock with a PIN and fingerprint or face, Block screenshots, and Reset quantum-safe keys ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))

@@ -5,6 +5,7 @@
 
 import 'dart:async';
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_status.dart';
 import 'package:vibe/vibe/vibe_quiet_mail.dart';
@@ -1053,7 +1054,7 @@ class VibeUnreadBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 6),
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: const Color(0xFFF23F43),
+      color: VibeClassic.unread(Theme.of(context).colorScheme),
       borderRadius: BorderRadius.circular(10),
     ),
     child: Text(

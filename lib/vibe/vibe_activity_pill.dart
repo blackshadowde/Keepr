@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_event_body.dart';
 import 'package:vibe/vibe/vibe_view_once.dart';
 import 'package:vibe/vibe/vibe_live_location.dart';
@@ -397,7 +398,7 @@ class VibeUnreadBadge extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF23F43),
+              color: VibeClassic.unread(Theme.of(context).colorScheme),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
