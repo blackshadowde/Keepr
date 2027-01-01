@@ -95,7 +95,9 @@ class VibeTextSizePreview extends StatelessWidget {
                   textSize: textSize,
                   echo: _Echo(
                     fill: mine,
-                    nameColor: dark
+                    nameColor: accent
+                        ? Colors.white
+                        : dark
                         ? const Color(0xFFB5BAC1)
                         : const Color(0xFF4E5058),
                     lead: own != null ? own(16) : Avatar(
@@ -157,7 +159,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meta = ink.withValues(alpha: 0.62);
+    final meta = ink.withValues(alpha: ink == Colors.white ? .85 : .62);
     final card = CustomPaint(
       painter: VibeBubblePainter(
         color: color,
@@ -305,7 +307,9 @@ class _Echo extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: small,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: nameColor == Colors.white
+                      ? Colors.white.withValues(alpha: .85)
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ),

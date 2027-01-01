@@ -307,7 +307,9 @@ class _CoreStylePageState extends State<CoreStylePage> {
         const SizedBox(height: 10),
         VibeCard(
           children: [
-            VibeSettingsRow(
+            // classic has one switch for it, above
+            if (!classic)
+              VibeSettingsRow(
               icon: KeeprIcons.group,
               title: 'Their messages',
               value: _theirs[AppSettings.vibeTheirColour.value],

@@ -275,6 +275,7 @@ class _CoreInviteRowState extends State<CoreInviteRow> {
                 url: chat.picture,
                 name: chat.name,
                 size: 42,
+                corner: VibeClassic.on && chat.direct ? 21 : null,
               ),
               const SizedBox(width: 12),
               Expanded(

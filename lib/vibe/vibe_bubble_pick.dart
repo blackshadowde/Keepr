@@ -33,7 +33,7 @@ class _VibeBubblePickState extends State<VibeBubblePick> {
       children: [
         for (final (bubbles, label) in const [
           (false, 'One card'),
-          (true, 'Separate bubbles'),
+          (true, 'Separate'),
         ])
           Expanded(child: _choice(context, bubbles, label)),
       ],

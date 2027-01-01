@@ -140,6 +140,18 @@ Last updated: 2027-01-01.
   `keepr-rust` at d3aca0ee7, publish off; artifact `keepr-3.1.192`): the small
   and medium works, moving emojis, their status and time in a chat. Not the
   Play bundle 192 (that's `vibe-next`, still with the emoji fault).
+- Classic look (2027-01-01, the owner's pick, mockups on the canvas page
+  "Classic"), on `keepr-rust`, not in a build yet: `lib/vibe/vibe_classic.dart`.
+  `VibeClassic.on` (plain lists, tabs, settings), `VibeClassicTheme` (theme id
+  `classic:<colour>`; `primaryFixed` is your bubble's colour), `choose` for the
+  whole look, `firstStart`: new people start with it, who has used Keepr keeps
+  theirs. Customisation is called Look now: Classic / Expressive, Your colour,
+  Personality switches (`AppSettings.vibeEffects` = effects, hot words, samurai).
+  The owner wants the pictures on the bubbles and the see-through chat bar kept
+  in both looks. New screens must read well in both.
+- Pages rise to the full screen in one go (2027-01-01, the owner's ask):
+  nothing opens half way any more; tall panes open at .96 with `snap`. A chat
+  holds its later redraws until it's up (`_sliding` in `core_chat.dart`).
 - On `keepr-rust` after 3.1.192 (2026-12-31): the call page (step 7.2, see the
   doc); not tried with a real call. Next: ringing (7.3).
 - Icons (2027-01-01, the owner's pick, in Showtune's style), on `keepr-rust`

@@ -255,7 +255,7 @@ void main() {
     );
     await settle(tester);
     await shot(tester, 'chatt-7');
-    await tester.tap(find.text('Separate bubbles'));
+    await tester.tap(find.text('Separate'));
     await settle(tester);
     expect(AppSettings.vibeBubbles.value, isTrue);
     await tester.tap(find.text('One card'));

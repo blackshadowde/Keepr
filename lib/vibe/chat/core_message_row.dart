@@ -654,7 +654,9 @@ class CoreMessageRow extends StatelessWidget {
         ? 14.0
         : 14.0 + _reach;
     final minW = math.min(maxW, math.max(0.0, cardW - (last ? _reach : 0)));
-    final meta = look.ink.withValues(alpha: .62);
+    final meta = look.ink.withValues(
+      alpha: look.ink == Colors.white ? .85 : .62,
+    );
     final quiet =
         !m.edited &&
         (!last || apart) &&
