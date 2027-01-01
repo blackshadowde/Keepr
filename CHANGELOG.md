@@ -5,6 +5,12 @@ https://github.com/blackshadowde/Vibe-flutter/releases
 
 ## 2027-01-01
 
+- New engine: drag photos, videos, files or words from another app onto a chat; they wait in its text box until you send them ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
+- New engine: share from another app into one of its chats ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
+- New engine, Security: App lock with a PIN and fingerprint or face, Block screenshots, and Reset quantum-safe keys ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
+- New engine, Notifications: the sound, Hide what they say, Pop-ups for muted chats, the sound pack, sent and received sounds, and how notifications arrive ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
+- New engine: reactions play over the message as they come ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
+- Files dropped from another app are only taken when that app shares them ([d78b00d7c](https://github.com/blackshadowde/keepr/commit/d78b00d7c0a75b0bc11e8967e1264dbaddd10b0e))
 - A classic look: white or near-black pages, one accent colour, your messages in it and everybody else's in grey, plain lists. Pick Classic or Expressive in Settings > Look (it was called Customisation), with six colours and a switch each for coloured messages, glass, Bujji and message effects ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))
 - Every page comes up from the bottom to the full screen in one go; none stops half way ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))
 - A chat you open no longer redraws while it slides in ([54260f965](https://github.com/blackshadowde/keepr/commit/54260f96534e11f92b22e75f3f207016057ad5a7))

@@ -152,6 +152,14 @@ Last updated: 2027-01-01.
 - Pages rise to the full screen in one go (2027-01-01, the owner's ask):
   nothing opens half way any more; tall panes open at .96 with `snap`. A chat
   holds its later redraws until it's up (`_sliding` in `core_chat.dart`).
+- Found missing on the new engine and added (2027-01-01): drag and drop
+  (`VibeDrop`, now for any file and for words; `VibeDropTray` in
+  `core_chat.dart`), sharing from other apps (`core_share_in.dart`, handed over
+  by `chat_list.dart` while the new home is there), This phone in Security (app
+  lock, screenshots), the phone's part of Notifications, `CorePq.reset`, and
+  `VibeReactionHost`. Nothing of it tried on a phone yet. Still only in today's
+  engine: ringing (7.3), links and shortcuts opened from outside, the What's
+  new tour, and more than one account at a time.
 - On `keepr-rust` after 3.1.192 (2026-12-31): the call page (step 7.2, see the
   doc); not tried with a real call. Next: ringing (7.3).
 - Icons (2027-01-01, the owner's pick, in Showtune's style), on `keepr-rust`
