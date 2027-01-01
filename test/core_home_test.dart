@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'classic_look.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_swipe.dart' show VibePageTransitionsBuilder;
@@ -569,6 +570,7 @@ void main() {
     WidgetTester tester, {
     List<CoreChat>? chats,
     bool open = true,
+    ColorScheme? colours,
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -601,7 +603,7 @@ void main() {
               },
             ),
             fontFamily: 'LexendDeca',
-            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
+            colorScheme: colours ?? VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: Brightness.dark,
             )),
@@ -1251,7 +1253,7 @@ void main() {
       await settle(tester);
     }
 
-    await open('Customisation');
+    await open('Look');
     await shot(tester, 'y1-style');
     await tester.ensureVisible(find.text('Chat wallpaper'));
     await settle(tester);
@@ -1276,6 +1278,50 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });
+
+  for (final b in Brightness.values) {
+    testWidgets('classic, ${b.name}: one plain list, tabs, Look', (
+      tester,
+    ) async {
+      await classicLook(true);
+      addTearDown(() => classicLook(false));
+      await home(tester, colours: classicColours(b));
+      await settle(tester);
+      await shot(tester, 'k1-home-${b.name}');
+      // new ones are rows like the others
+      expect(find.byType(CoreFreshCard), findsNothing);
+      await tester.tap(find.textContaining('Unread'));
+      await settle(tester);
+      expect(find.byType(CoreChatRow), findsNWidgets(2));
+      await tester.tap(find.text('All'));
+      await settle(tester);
+      await toSetting(tester, 'Devices');
+      await settle(tester);
+      await toSetting(tester, 'Look');
+      await settle(tester);
+      await shot(tester, 'k2-look-${b.name}');
+      expect(find.text('Your colour'), findsOneWidget);
+      await tester.ensureVisible(find.text('Message effects'));
+      await settle(tester);
+      await shot(tester, 'k3-look-${b.name}');
+      await tester.tap(find.text('Message effects'));
+      await settle(tester);
+      expect(AppSettings.vibeEffects.value, isTrue);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .popUntil((r) => r.isFirst);
+      await settle(tester);
+      await tester.tap(find.byTooltip('More').first);
+      await settle(tester);
+      await shot(tester, 'k4-me-${b.name}');
+      await tester.ensureVisible(find.text('Settings'));
+      await settle(tester);
+      await tester.tap(find.text('Settings'));
+      await settle(tester);
+      await shot(tester, 'k5-settings-${b.name}');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('backups: today\'s page, only by hand', (tester) async {
     await home(tester);

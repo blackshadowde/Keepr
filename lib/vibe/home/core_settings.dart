@@ -33,6 +33,7 @@ import 'package:vibe/vibe/vibe_starred.dart' show VibeHidden;
 import 'package:vibe/vibe/vibe_support.dart';
 import 'package:vibe/vibe/vibe_updater.dart';
 import 'package:vibe/vibe/vibe_updates_page.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 
 class CoreSettingsList extends StatelessWidget {
   final CoreAccount account;
@@ -126,6 +127,8 @@ class CoreSettingsList extends StatelessWidget {
             child: Material(
               color: at == _me
                   ? Theme.of(context).colorScheme.primaryContainer
+                  : VibeClassic.on
+                  ? Colors.transparent
                   : VibeSettingsStyle.card(context),
               borderRadius: BorderRadius.circular(24),
               clipBehavior: Clip.antiAlias,
@@ -219,7 +222,7 @@ class CoreSettingsList extends StatelessWidget {
             ),
             row(
               KeeprIcons.palette,
-              'Customisation',
+              'Look',
               'style',
               (_) => CoreStylePage(account: account),
             ),

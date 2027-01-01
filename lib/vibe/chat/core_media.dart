@@ -24,6 +24,7 @@ import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_low_data.dart';
 import 'package:vibe/vibe/vibe_media_saver.dart';
 import 'package:vibe/vibe/vibe_save_all.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/widgets/blur_hash.dart';
 
@@ -571,6 +572,9 @@ class CoreVoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final media = message.media!;
+    // on your own bubble in the accent: white
+    final white = message.mine && VibeClassic.bubbles(cs);
+    final lit = white ? ink : cs.primary;
     final key = message.key;
     final voice = CoreVoice.it;
     final wave = bars(media.wave);
@@ -603,12 +607,12 @@ class CoreVoiceCard extends StatelessWidget {
                     : AnimatedContainer(
                         duration: const Duration(milliseconds: 260),
                         decoration: BoxDecoration(
-                          color: cs.primary,
+                          color: lit,
                           shape: BoxShape.circle,
                           boxShadow: [
                             if (playing)
                               BoxShadow(
-                                color: cs.primary.withValues(alpha: .25),
+                                color: lit.withValues(alpha: .25),
                                 spreadRadius: 5,
                               ),
                           ],
@@ -621,7 +625,7 @@ class CoreVoiceCard extends StatelessWidget {
                             playing
                                 ? KeeprIcons.pause
                                 : KeeprIcons.play_arrow,
-                            color: cs.onPrimary,
+                            color: white ? cs.primaryFixed : cs.onPrimary,
                           ),
                         ),
                       ),
@@ -650,8 +654,8 @@ class CoreVoiceCard extends StatelessWidget {
                           painter: _BarsPainter(
                             wave,
                             share,
-                            cs.primary,
-                            ink.withAlpha(70),
+                            lit,
+                            ink.withAlpha(white ? 110 : 70),
                           ),
                         ),
                       ),

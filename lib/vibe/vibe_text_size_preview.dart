@@ -2,6 +2,7 @@
 
 import 'package:vibe/vibe/vibe_message.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_profile_cache.dart';
 import 'package:vibe/widgets/avatar.dart';
 import 'package:vibe/widgets/matrix.dart';
@@ -53,8 +54,11 @@ class VibeTextSizePreview extends StatelessWidget {
         ? (dark ? VibePalette.wallDark : VibePalette.wallLight) ?? cs
         : cs;
     final under = dark ? const Color(0xFF1B1B1F) : const Color(0xFFF1F1F4);
-    final mine = Color.alphaBlend(wall.primaryContainer, under);
-    final mineInk = wall.onPrimaryContainer;
+    final accent = VibeClassic.bubbles(cs);
+    final mine = accent
+        ? cs.primaryFixed
+        : Color.alphaBlend(wall.primaryContainer, under);
+    final mineInk = accent ? cs.onPrimaryFixed : wall.onPrimaryContainer;
     final theirs = VibeCardColours.theirs(context, 'Maya');
     final theirInk = VibeCardColours.theirInk(context);
 

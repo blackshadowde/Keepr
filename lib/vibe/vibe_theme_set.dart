@@ -8,6 +8,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:vibe/vibe/vibe_classic.dart';
+
 /// One theme in Settings > Customisation: a main, second and third colour
 /// and a background, for light and for dark. The full colour set (cards,
 /// buttons, text) is built from those, so every theme reads well.
@@ -98,6 +100,8 @@ class VibeThemeSet {
   static const customKey = 'chat.keepr.custom_themes';
 
   static VibeThemeSet? byId(String id) {
+    final classic = VibeClassicTheme.byId(id);
+    if (classic != null) return classic;
     for (final t in all) {
       if (t.id == id) return t;
     }

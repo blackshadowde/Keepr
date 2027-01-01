@@ -28,9 +28,10 @@ abstract class VibePublicRooms {
     ),
     builder: (ctx) => DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.96,
+      initialChildSize: .96,
+      minChildSize: .4,
+      maxChildSize: .96,
+      snap: true,
       builder: (ctx, scroll) => _Browser(
         client: Matrix.of(context).client,
         scroll: scroll,

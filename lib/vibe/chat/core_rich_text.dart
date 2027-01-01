@@ -399,6 +399,8 @@ class _Writer {
             person: person,
             name: words.replaceFirst(RegExp(r'^(https?://\S*/)?[@#!]?'), ''),
             size: w.size,
+            // on your own bubble it's in the colour of the words
+            on: w.link == w.color ? w.color : null,
             onTap: () => coreOpenLink(context, w.account, url),
           ),
         ),
@@ -493,8 +495,10 @@ class _Pill extends StatelessWidget {
   final bool person;
   final String name;
   final double size;
+  final Color? on;
   final VoidCallback onTap;
   const _Pill({
+    this.on,
     required this.person,
     required this.name,
     required this.size,
@@ -504,8 +508,8 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final ink = Color.lerp(
+    final accent = on ?? theme.colorScheme.primary;
+    final ink = on ?? Color.lerp(
       accent,
       theme.brightness == Brightness.dark ? Colors.white : Colors.black,
       theme.brightness == Brightness.dark ? .35 : .15,

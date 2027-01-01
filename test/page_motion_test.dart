@@ -144,4 +144,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(page), findsNothing);
   });
+
+  testWidgets('a settings pane rises to the full page in one go', (
+    tester,
+  ) async {
+    final nav = await open(tester);
+    await tester.pumpAndSettle();
+    const pane = Key('pane');
+    nav.push(
+      VibeSheetPageRoute<void>(
+        builder: (_) => Scaffold(
+          key: pane,
+          body: ListView(
+            children: [
+              for (var i = 0; i < 40; i++)
+                SizedBox(height: 60, child: Text('row $i')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double y() => tester.getTopLeft(find.byKey(pane)).dy;
+    expect(y(), 0);
+    // its list scrolls at once, and the pane stays
+    await tester.drag(find.byKey(pane), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(y(), 0);
+    expect(find.text('row 0').hitTestable(), findsNothing);
+    await tester.drag(find.byKey(pane), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.byKey(pane), findsOneWidget);
+    // from its top, a long pull down closes it
+    final g = await tester.startGesture(const Offset(200, 60));
+    for (var i = 0; i < 20; i++) {
+      await g.moveBy(const Offset(0, 22));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(pane), findsNothing);
+  });
 }

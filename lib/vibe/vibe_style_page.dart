@@ -280,7 +280,7 @@ class _VibeStylePageState extends State<VibeStylePage> {
     final tc = ThemeController.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return VibeTitledPage(
-      title: 'Customisation',
+      title: 'Look',
       leading: !VibeThemes.isColumnMode(context),
       children: [
         // Light, Dark or Auto, then the themes as cards

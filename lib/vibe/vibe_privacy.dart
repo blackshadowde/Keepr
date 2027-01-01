@@ -121,7 +121,10 @@ class _VibePrivacyTilesState extends State<VibePrivacyTiles> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.75,
+          initialChildSize: .96,
+          minChildSize: .4,
+          maxChildSize: .96,
+          snap: true,
           builder: (ctx, scroll) => Column(
             children: [
               ListTile(

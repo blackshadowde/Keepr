@@ -276,7 +276,7 @@ class SettingsView extends StatelessWidget {
                 ),
                 VibeSettingsRow(
                   icon: KeeprIcons.palette,
-                  title: 'Customisation',
+                  title: 'Look',
                   open: open('style'),
                   onTap: () => context.go('/rooms/settings/style'),
                 ),

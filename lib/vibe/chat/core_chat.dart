@@ -417,10 +417,30 @@ class _CoreChatPageState extends State<CoreChatPage>
     return row;
   }
 
+  Animation<double>? _slide;
+
+  bool _sliding() {
+    if (_slide != null) return true;
+    final a = ModalRoute.of(context)?.animation;
+    if (a == null || a.status != AnimationStatus.forward) return false;
+    _slide = a..addStatusListener(_up);
+    return true;
+  }
+
+  void _up(AnimationStatus s) {
+    if (s == AnimationStatus.forward) return;
+    _slide?.removeStatusListener(_up);
+    _slide = null;
+    _refresh();
+  }
+
   /// Works the rows out once per change, not while scrolling. [keep]: only
   /// messages came or changed, so the rows of the others stay.
   void _refresh({bool keep = false}) {
     if (!mounted) return;
+    // still sliding in: what came first is drawn, the rest waits until the
+    // page is up, so nothing stutters on the way
+    if (_rows.isNotEmpty && _sliding()) return;
     if (!keep) _built.clear();
     final m = _shown;
     final gone = VibeHidden.ids(widget.chat.id);
@@ -527,7 +547,7 @@ class _CoreChatPageState extends State<CoreChatPage>
 
   /// A message's effect and its hot words, once it has slid in.
   void _play(CoreMessage m) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted) return;
+    if (!mounted || !AppSettings.vibeEffects.value) return;
     final effect = coreEffect(m);
     if (effect != null && _isNew(m, 90)) VibeEffects.playSoon(context, effect);
     if (m.words.kind == CoreKind.text && m.sealed != false && _isNew(m, 30)) {
@@ -1226,6 +1246,7 @@ class _CoreChatPageState extends State<CoreChatPage>
       ..dispose();
     VibeBuddy.changed.removeListener(_drafted);
     VibeSlash.active.removeListener(_refresh);
+    _slide?.removeStatusListener(_up);
     _seek.dispose();
     _soon?.cancel();
     VibePq.changed.removeListener(_newKey);

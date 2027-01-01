@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:matrix/matrix.dart';
+import 'package:vibe/config/setting_keys.dart';
 import 'package:vibe/vibe/vibe_haptics.dart';
 import 'package:vibe/vibe/vibe_samurai.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ abstract class VibeSlash {
 
   /// Plays the slash on [eventIds] and completes when the cut is done.
   static Future<void> play(BuildContext context, Iterable<String> eventIds) async {
+    if (!AppSettings.vibeEffects.value) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     final ids = eventIds.toSet();
     if (ids.isEmpty) return;

@@ -107,6 +107,9 @@ enum AppSettings<T> {
   // Their messages: 'own' (each person's own colour), 'theme' (the theme's
   // second colour) or 'plain'
   vibeTheirColour<String>('chat.keepr.their_colour', 'own'),
+  // the classic style, and the playful effects over a chat
+  vibeClassic<bool>('chat.keepr.classic', false),
+  vibeEffects<bool>('chat.keepr.effects', true),
   // each message in a bubble of its own, instead of one card per run
   vibeBubbles<bool>('chat.keepr.bubbles', false),
   // chat wallpaper: 'photo' (yours, when set), 'none', or one of Keepr's own

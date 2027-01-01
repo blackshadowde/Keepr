@@ -401,8 +401,10 @@ class _ImportSheetState extends State<_ImportSheet> {
     final cs = Theme.of(context).colorScheme;
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.85,
-      maxChildSize: 0.95,
+      initialChildSize: .96,
+      minChildSize: .4,
+      maxChildSize: .96,
+      snap: true,
       builder: (context, scroll) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

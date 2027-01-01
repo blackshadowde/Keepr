@@ -55,6 +55,7 @@ import 'package:vibe/vibe/vibe_slash.dart' show VibeSlashBubble, VibeSwordField;
 import 'package:vibe/vibe/vibe_swipe.dart';
 import 'package:vibe/vibe/vibe_swipe_reply.dart';
 import 'package:vibe/vibe/vibe_text_size.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_threads.dart';
 
 /// The effect a message was sent with.
@@ -1088,8 +1089,18 @@ class CoreMessageRow extends StatelessWidget {
     }
     switch (kind) {
       case CoreKind.deleted:
+        final gone = mine ? 'You deleted this' : 'Deleted by ${coreWho(m)}';
+        if (!AppSettings.vibeEffects.value) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              gone,
+              style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+            ),
+          );
+        }
         return VibeSwordField(
-          label: mine ? 'You deleted this' : 'Deleted by ${coreWho(m)}',
+          label: gone,
           color: cs.onSurface.withAlpha(150),
           fontSize: VibeTextSize.message,
         );
@@ -1205,6 +1216,9 @@ class _Look {
         );
 
   static _Look yours(BuildContext context, bool dark, ColorScheme cs) {
+    if (VibeClassic.bubbles(cs)) {
+      return _Look(cs.primaryFixed, cs.onPrimaryFixed);
+    }
     final wall = VibePalette.isVibe
         ? (dark ? VibePalette.wallDark : VibePalette.wallLight) ?? cs
         : cs;
@@ -1250,6 +1264,7 @@ class _Echo extends StatelessWidget {
         : mine
         ? _Look.yours(context, dark, cs).fill
         : VibeCardColours.theirs(context, who);
+    final onAccent = mine && VibeClassic.bubbles(cs);
     final small = VibeTextSize.message * .82;
     final words = coreShow(r.words);
     // a card lies on its lower part; over a photo it shows whole
@@ -1324,7 +1339,7 @@ class _Echo extends StatelessWidget {
                       style: TextStyle(
                         fontSize: small,
                         fontWeight: FontWeight.w700,
-                        color: cs.onSurface,
+                        color: onAccent ? Colors.white : cs.onSurface,
                       ),
                     ),
                   ),
@@ -1342,7 +1357,9 @@ class _Echo extends StatelessWidget {
                   style: TextStyle(
                     fontSize: small,
                     fontStyle: loaded ? null : FontStyle.italic,
-                    color: cs.onSurfaceVariant,
+                    color: onAccent
+                        ? Colors.white.withValues(alpha: .85)
+                        : cs.onSurfaceVariant,
                   ),
                 ),
               ),

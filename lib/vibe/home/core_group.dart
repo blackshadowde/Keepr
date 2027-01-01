@@ -502,9 +502,10 @@ Future<T?> coreTall<T>(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
     child: DraggableScrollableSheet(
       expand: false,
-      initialChildSize: .72,
+      initialChildSize: .96,
       minChildSize: .4,
       maxChildSize: .96,
+      snap: true,
       builder: (_, scroll) => inside(scroll),
     ),
   ),

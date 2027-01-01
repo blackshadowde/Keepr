@@ -45,7 +45,7 @@ class _VibeSettingsSearchState extends State<VibeSettingsSearch> {
 
   static IconData _iconOf(String page) => switch (page) {
     'Notifications' => KeeprIcons.notifications_none,
-    'Customisation' => KeeprIcons.palette,
+    'Look' => KeeprIcons.palette,
     'Chats & storage' => KeeprIcons.chat_bubble_outline,
     'Security & sign-in' => KeeprIcons.shield,
     _ => KeeprIcons.settings,

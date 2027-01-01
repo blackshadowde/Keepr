@@ -24,8 +24,10 @@ class VibeCreditsSheet extends StatelessWidget {
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (_) => DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.85,
-      maxChildSize: 0.95,
+      initialChildSize: .96,
+      minChildSize: .4,
+      maxChildSize: .96,
+      snap: true,
       builder: (_, scroll) => VibeCreditsSheet(scroll: scroll),
     ),
   );

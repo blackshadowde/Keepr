@@ -12,6 +12,7 @@ import 'package:vibe/vibe/home/core_dot.dart';
 import 'package:vibe/vibe/home/core_parts.dart';
 import 'package:vibe/vibe/vibe_typing_pen.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 
 /// A chat: picture, name, newest message, time.
 class CoreChatRow extends StatelessWidget {
@@ -39,25 +40,28 @@ class CoreChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final time = chat.time;
+    final plain = VibeClassic.on;
     final small = TextStyle(
-      fontSize: 13,
+      fontSize: plain ? 14 : 13,
       color: cs.onSurfaceVariant,
     );
     return CoreTypingIn(
       account: account,
       chatId: chat.id,
       builder: (context, typing) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: EdgeInsets.symmetric(horizontal: plain ? 0 : 10),
       child: Material(
         color: cs.primary.withValues(alpha: picked ? .18 : 0),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(plain ? 0 : 18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           onLongPress: onHold,
           onSecondaryTap: onHold,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+            padding: plain
+                ? const EdgeInsets.fromLTRB(20, 12, 20, 12)
+                : const EdgeInsets.fromLTRB(6, 6, 10, 6),
             child: Row(
               children: [
                 VibeTypingOverlay(
@@ -72,6 +76,8 @@ class CoreChatRow extends StatelessWidget {
                         account: account,
                         url: chat.picture,
                         name: chat.name,
+                        // classic: people round, groups square
+                        corner: !plain ? null : (chat.direct ? 26 : 14),
                       ),
                     ),
                   ),
@@ -92,6 +98,8 @@ class CoreChatRow extends StatelessWidget {
                                 fontSize: 16,
                                 fontWeight: chat.fresh
                                     ? FontWeight.w700
+                                    : plain
+                                    ? FontWeight.w500
                                     : FontWeight.w600,
                                 color: cs.onSurface,
                               ),
@@ -112,6 +120,7 @@ class CoreChatRow extends StatelessWidget {
                               child: Text(
                                 time.localizedTimeShort(context),
                                 style: small.copyWith(
+                                  fontSize: plain ? 12 : null,
                                   color: chat.fresh ? cs.primary : null,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),

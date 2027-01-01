@@ -34,6 +34,7 @@ import 'package:vibe/vibe/vibe_lock.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 import 'package:vibe/vibe/vibe_swipe.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 
 /// Opens a chat; a locked one asks for the phone's unlock first.
 void openCoreChat(BuildContext context, CoreAccount account, CoreChat chat) {
@@ -386,7 +387,8 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Title(
+              (VibeClassic.on ? _PlainTitle.new : _Title.new)(
+                account: _account,
                 lift: _lift,
                 words: switch (_account.sync) {
                   CoreSync.offline => 'Waiting for connection',
@@ -414,13 +416,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
                 onOpen: (id) =>
                     unawaited(openCoreChatId(context, _account, id)),
               ),
-              if (pinned.isNotEmpty) _pins(pinned),
+              // classic: pinned ones are the first rows
+              if (pinned.isNotEmpty && !VibeClassic.on) _pins(pinned),
               BujjiToday(
                 onChat: (id) =>
                     unawaited(openCoreChatId(context, _account, id)),
               ),
               if (_search) _field(cs),
-              const SizedBox(height: 8),
+              SizedBox(height: VibeClassic.on ? 4 : 8),
               Expanded(
                 child: empty
                     ? CoreHomeEmpty(account: _account)
@@ -573,11 +576,14 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
     final invites = some.where((c) => c.invited).toList();
     final mine = some.where((c) => !c.invited);
     // new messages are cards on top; the pinned ones have their own row,
-    // unless you're searching
-    final cards = q.isEmpty
+    // unless you're searching. Classic: one plain list, pinned first
+    final plain = VibeClassic.on;
+    final cards = q.isEmpty && !plain
         ? mine.where((c) => c.fresh).toList()
         : <CoreChat>[];
-    final rest = q.isEmpty
+    final rest = plain
+        ? [...mine.where((c) => c.pinned), ...mine.where((c) => !c.pinned)]
+        : q.isEmpty
         ? mine.where((c) => !c.fresh && !c.pinned).toList()
         : mine.toList();
     final folded = cards.length > 5;
@@ -688,11 +694,13 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
   Widget _archiveRow() {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(VibeClassic.on ? 0 : 10),
       child: VibePressable(
         child: Material(
-          color: VibeLight.card(context, cs.surfaceContainerLow),
-          shape: const StadiumBorder(),
+          color: VibeClassic.on
+              ? Colors.transparent
+              : VibeLight.card(context, cs.surfaceContainerLow),
+          shape: VibeClassic.on ? null : const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => CoreChatSheet.archive(context, _account, _open),
@@ -732,6 +740,7 @@ class _VibeCoreHomeState extends State<VibeCoreHome>
 /// Three dots, search and +, with the big title under them that shrinks into
 /// the middle of the bar as the list scrolls.
 class _Title extends StatelessWidget {
+  final CoreAccount account;
   final ValueNotifier<double> lift;
   final String words;
   final VoidCallback onMe;
@@ -741,6 +750,7 @@ class _Title extends StatelessWidget {
   /// Holding the title: locked chats.
   final VoidCallback onHold;
   const _Title({
+    required this.account,
     required this.lift,
     required this.words,
     required this.onMe,
@@ -846,6 +856,70 @@ class _Title extends StatelessWidget {
   }
 }
 
+/// Classic: the title with search, + and your own picture beside it.
+class _PlainTitle extends StatelessWidget {
+  final CoreAccount account;
+  final ValueNotifier<double> lift;
+  final String words;
+  final VoidCallback onMe;
+  final VoidCallback onSearch;
+  final VoidCallback onAdd;
+  final VoidCallback onHold;
+  const _PlainTitle({
+    required this.account,
+    required this.lift,
+    required this.words,
+    required this.onMe,
+    required this.onSearch,
+    required this.onAdd,
+    required this.onHold,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 6, 14, 2),
+    child: SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: onHold,
+              child: Text(
+                words,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: words.length > 12 ? 20 : 30,
+                  height: 1.1,
+                  letterSpacing: -.3,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Search',
+            onPressed: onSearch,
+            icon: const Icon(KeeprIcons.search),
+          ),
+          IconButton(
+            tooltip: 'New chat',
+            onPressed: onAdd,
+            icon: const Icon(KeeprIcons.add),
+          ),
+          IconButton(
+            tooltip: 'More',
+            onPressed: onMe,
+            icon: CoreMyPicture(account: account, size: 32),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// The filters under the title; hold one to change them.
 class _Filters extends StatelessWidget {
   final VibeHomeFilter filter;
@@ -860,6 +934,7 @@ class _Filters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (VibeClassic.on) return _tabs(context, cs);
     return SizedBox(
       height: 40,
       child: ListView(
@@ -895,6 +970,66 @@ class _Filters extends StatelessWidget {
       ),
     );
   }
+
+  /// Classic: words with a line under the picked one.
+  Widget _tabs(BuildContext context, ColorScheme cs) => Container(
+    height: 42,
+    width: double.infinity,
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: cs.outlineVariant, width: .8)),
+    ),
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      children: [
+        for (final f in VibeHomeFilters.shown)
+          Semantics(
+            key: ValueKey(f),
+            selected: f == filter,
+            child: InkWell(
+              onLongPress: () {
+                VibeHaptics.medium();
+                VibeHomeFilters.edit(context);
+              },
+              onTap: () {
+                VibeHaptics.selection();
+                onPick(f);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 2.5,
+                        color: f == filter
+                            ? cs.primary
+                            : cs.primary.withValues(alpha: 0),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    f == VibeHomeFilter.unread && fresh > 0
+                        ? '${VibeHomeFilters.label(f)} $fresh'
+                        : VibeHomeFilters.label(f),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: f == filter
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: f == filter ? cs.primary : cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 
   Widget _chip(BuildContext context, ColorScheme cs, VibeHomeFilter f) {
     final on = f == filter;

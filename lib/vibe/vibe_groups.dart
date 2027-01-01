@@ -190,9 +190,10 @@ abstract class VibeGroups {
         ),
         builder: (ctx) => DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.72,
-          minChildSize: 0.4,
-          maxChildSize: 0.96,
+          initialChildSize: .96,
+          minChildSize: .4,
+          maxChildSize: .96,
+          snap: true,
           builder: (ctx, scroll) => _Members(room: room, scroll: scroll),
         ),
       );
@@ -211,9 +212,10 @@ abstract class VibeGroups {
         ),
         builder: (ctx) => DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.72,
-          minChildSize: 0.4,
-          maxChildSize: 0.96,
+          initialChildSize: .96,
+          minChildSize: .4,
+          maxChildSize: .96,
+          snap: true,
           builder: (ctx, scroll) => _Invite(room: room, scroll: scroll),
         ),
       );

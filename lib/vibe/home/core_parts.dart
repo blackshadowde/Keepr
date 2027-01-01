@@ -14,6 +14,7 @@ import 'package:vibe/core/core_words.dart';
 import 'package:vibe/vibe/home/core_person.dart';
 import 'package:vibe/vibe/vibe_handle.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_settings_style.dart';
 
 /// A problem in plain words. [chat] is about a chat, not about signing in.
@@ -248,16 +249,23 @@ class _CorePictureState extends State<CorePicture> {
     final size = widget.size;
     final name = widget.name.replaceFirst(RegExp('^[@#!]'), '');
     final corner = BorderRadius.circular(widget.corner ?? size * .23);
+    final plain = VibeClassic.on
+        ? VibeClassic.letter(name, cs.brightness == Brightness.dark)
+        : null;
     final letter = Text(
       name.characters.isEmpty ? '' : name.characters.first.toUpperCase(),
-      style: TextStyle(fontSize: size * .4, color: cs.onPrimaryContainer),
+      style: TextStyle(
+        fontSize: size * .4,
+        fontWeight: plain == null ? null : FontWeight.w600,
+        color: plain?.ink ?? cs.onPrimaryContainer,
+      ),
     );
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: ShapeDecoration(
-        color: cs.primaryContainer,
+        color: plain?.fill ?? cs.primaryContainer,
         shape: RoundedSuperellipseBorder(borderRadius: corner),
       ),
       // a hairline keeps the shape on white-sided pictures

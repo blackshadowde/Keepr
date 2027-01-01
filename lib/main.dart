@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/utils/system_proxy.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_font.dart';
 import 'package:vibe/vibe/vibe_web_session.dart';
 import 'package:vibe/vibe/vibe_licenses.dart';
@@ -70,6 +71,7 @@ void main(List<String> args) async {
   VibePhotoPicker.useSystem();
 
   final store = await AppSettings.init();
+  await VibeClassic.firstStart();
   VibeSmooth.start();
   // the network's own proxy, before the first request
   await SystemProxy.start();

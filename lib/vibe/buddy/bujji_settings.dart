@@ -41,7 +41,7 @@ class BujjiSetting {
 /// the phone.
 abstract class BujjiSettings {
   static const _s = '/rooms/settings';
-  static const _style = 'Customisation';
+  static const _style = 'Look';
   static const _chat = 'Chats & storage';
   static const _notif = 'Notifications';
   static const _sec = 'Security & sign-in';

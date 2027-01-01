@@ -1273,11 +1273,10 @@ class _DmSheet extends StatefulWidget {
       ),
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.72,
-        minChildSize: 0.4,
-        maxChildSize: 0.96,
+        initialChildSize: .96,
+        minChildSize: .4,
+        maxChildSize: .96,
         snap: true,
-        snapSizes: const [0.72],
         builder: (ctx, scroll) => RepaintBoundary(
           child: _DmSheet(room: room, kind: kind, scroll: scroll),
         ),

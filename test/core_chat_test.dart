@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'classic_look.dart';
 import 'package:vibe/vibe/keepr_icons.dart';
 import 'package:vibe/vibe/vibe_emoji_files.dart';
 import 'package:vibe/vibe/vibe_animated_emoji.dart';
@@ -673,6 +674,7 @@ void main() {
     String? unread,
     bool light = false,
     bool direct = false,
+    ColorScheme? colours,
   }) async {
     tester.view.physicalSize = const Size(1200, 2500);
     tester.view.devicePixelRatio = 3;
@@ -703,7 +705,7 @@ void main() {
               },
             ),
             fontFamily: 'LexendDeca',
-            colorScheme: VibeLight.picked.tint(ColorScheme.fromSeed(
+            colorScheme: colours ?? VibeLight.picked.tint(ColorScheme.fromSeed(
               seedColor: const Color(0xFF7A5CC0),
               brightness: light ? Brightness.light : Brightness.dark,
             )),
@@ -784,6 +786,23 @@ void main() {
     expect(find.text('Leo joined'), findsOneWidget);
     expect(find.byType(CoreChatIntro), findsOneWidget);
   });
+
+  for (final b in Brightness.values) {
+    testWidgets('classic, ${b.name}', (tester) async {
+      await classicLook(true);
+      addTearDown(() => classicLook(false));
+      await chat(tester, colours: classicColours(b));
+      await settle(tester);
+      await shot(tester, 'k1-${b.name}');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 700));
+      await settle(tester);
+      await shot(tester, 'k2-${b.name}');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+      await settle(tester);
+      await shot(tester, 'k3-${b.name}');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   Future<_Account> tablet(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;

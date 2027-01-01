@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:vibe/vibe/keepr_icons.dart';
+import 'package:vibe/vibe/vibe_classic.dart';
 import 'package:vibe/vibe/vibe_light.dart';
 import 'package:vibe/vibe/vibe_palette.dart';
 import 'package:vibe/vibe/vibe_motion.dart';
@@ -304,13 +305,15 @@ class VibeSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 18, 32, 8),
+    padding: VibeClassic.on
+        ? const EdgeInsets.fromLTRB(20, 20, 20, 4)
+        : const EdgeInsets.fromLTRB(32, 18, 32, 8),
     child: Text(
-      text.toUpperCase(),
+      VibeClassic.on ? text : text.toUpperCase(),
       style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.96,
+        fontSize: VibeClassic.on ? 14 : 12,
+        fontWeight: VibeClassic.on ? FontWeight.w600 : FontWeight.w700,
+        letterSpacing: VibeClassic.on ? 0 : 0.96,
         color: VibeSettingsStyle.text2(context),
       ),
     ),
@@ -329,11 +332,17 @@ class VibeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // classic: plain rows on the page
+    final plain = VibeClassic.on;
     return Container(
-      margin: margin,
+      margin: plain && margin != EdgeInsets.zero
+          ? margin
+                .resolve(Directionality.of(context))
+                .copyWith(left: 6, right: 6)
+          : margin,
       decoration: BoxDecoration(
-        color: VibeSettingsStyle.card(context),
-        borderRadius: BorderRadius.circular(24),
+        color: plain ? null : VibeSettingsStyle.card(context),
+        borderRadius: BorderRadius.circular(plain ? 14 : 24),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -357,7 +366,17 @@ class VibeIconTile extends StatelessWidget {
   const VibeIconTile(this.icon, {this.color, super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => VibeClassic.on
+      ? SizedBox(
+          width: 30,
+          height: 30,
+          child: Icon(
+            icon,
+            size: 23,
+            color: color ?? VibeSettingsStyle.text2(context),
+          ),
+        )
+      : Container(
     width: 38,
     height: 38,
     decoration: BoxDecoration(
@@ -385,7 +404,9 @@ class VibeRoundButton extends StatelessWidget {
     final button = VibePressable(
       scale: 0.92,
       child: Material(
-        color: VibeSettingsStyle.card(context),
+        color: VibeClassic.on
+            ? Colors.transparent
+            : VibeSettingsStyle.card(context),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -411,7 +432,7 @@ class VibeRoundIcon extends StatelessWidget {
     width: 40,
     height: 40,
     decoration: BoxDecoration(
-      color: VibeSettingsStyle.card(context),
+      color: VibeClassic.on ? null : VibeSettingsStyle.card(context),
       shape: BoxShape.circle,
     ),
     child: Icon(icon, size: 22, color: VibeSettingsStyle.text(context)),
@@ -524,11 +545,13 @@ class _VibeTitledPageState extends State<VibeTitledPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 20),
+                padding: VibeClassic.on
+                    ? const EdgeInsets.fromLTRB(20, 6, 20, 16)
+                    : const EdgeInsets.fromLTRB(24, 10, 24, 20),
                 child: Text(
                   widget.title,
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: VibeClassic.on ? 30 : 32,
                     height: 1,
                     letterSpacing: -0.3,
                     fontWeight: FontWeight.w800,
@@ -557,8 +580,9 @@ class VibeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final enabled = onChanged != null;
+    final cs = Theme.of(context).colorScheme;
     final track = value
-        ? VibeSettingsStyle.accent
+        ? (VibeClassic.bubbles(cs) ? cs.primaryFixed : VibeSettingsStyle.accent)
         : !VibePalette.fixed(context)
         ? Theme.of(context).colorScheme.surfaceContainerHighest
         : (dark ? const Color(0xFF4E5058) : const Color(0xFFDADCE0));
@@ -734,7 +758,9 @@ class VibeSettingsRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: font.copyWith(
                           fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: VibeClassic.on
+                              ? FontWeight.w500
+                              : FontWeight.w600,
                           height: 1.25,
                           letterSpacing: 0,
                           color: text,

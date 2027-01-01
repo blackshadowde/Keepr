@@ -446,8 +446,7 @@ class _VibePageRoute<T> extends PageRoute<T>
   Duration get reverseTransitionDuration => vibeSinkTime;
 }
 
-/// A settings page as a pane: it rises to half the screen, then on up to
-/// the full page; no back button, a swipe down (following the finger)
+/// A settings page as a pane: it rises to the full page in one go; no back button, a swipe down (following the finger)
 /// closes it. The page underneath stays still.
 class VibeSheetPageRoute<T> extends _VibeSheetPageRoute<T> {
   VibeSheetPageRoute({required super.builder, super.settings});
@@ -508,12 +507,11 @@ class _VibeSheetPageRoute<T> extends PageRoute<T> {
   );
 }
 
-/// A settings page as a pane: it opens half way up; drag it up (it follows
-/// the finger) for the full page. Drag down to bring it back to half and on
-/// down to close; on the full page that starts once the list is at its top.
+/// A settings page as a pane: it comes up to the full page in one go. Pull it
+/// down to close, once its list is at the top.
 ///
 /// It listens to the raw finger (not a gesture that competes with the
-/// page's list), so the drag works anywhere on the page.
+/// page's list), so the pull works anywhere on the page.
 class _SheetPage extends StatefulWidget {
   final PageRoute<dynamic> route;
   final Widget child;
@@ -523,14 +521,7 @@ class _SheetPage extends StatefulWidget {
   State<_SheetPage> createState() => _SheetPageState();
 }
 
-class _SheetPageState extends State<_SheetPage>
-    with SingleTickerProviderStateMixin {
-  // 0 = half open, 1 = full page
-  late final AnimationController _full = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-  );
-  bool _scrollLocked = true; // the page's list doesn't scroll while half open
+class _SheetPageState extends State<_SheetPage> {
   bool _atTop = true;
   bool _closing = false;
   bool _closingDrag = false;
@@ -543,30 +534,12 @@ class _SheetPageState extends State<_SheetPage>
   // ignore: invalid_use_of_protected_member
   AnimationController? get _route => (widget.route as TransitionRoute).controller;
 
-  @override
-  void initState() {
-    super.initState();
-    _full.addListener(_syncLock);
-  }
-
-  void _syncLock() {
-    final locked = _full.value < 1;
-    if (locked != _scrollLocked && mounted) setState(() => _scrollLocked = locked);
-  }
-
-  @override
-  void dispose() {
-    _full.dispose();
-    super.dispose();
-  }
-
   void _onDown(PointerDownEvent e) {
     if (_pointer != null || _closing) return;
     _pointer = e.pointer;
     _down = e.position;
     _paneDrag = false;
     _vt = VelocityTracker.withKind(e.kind)..addPosition(e.timeStamp, e.position);
-    if (_full.isAnimating) _full.stop();
   }
 
   void _onMove(PointerMoveEvent e) {
@@ -576,13 +549,8 @@ class _SheetPageState extends State<_SheetPage>
     if (!_paneDrag) {
       final total = e.position - _down;
       if (total.distance < 10 || total.dy.abs() < total.dx.abs()) return;
-      // half open: any vertical drag moves the pane; full page: only a
-      // pull down with the list at its top
-      if (_full.value < 1 || (total.dy > 0 && _atTop)) {
-        _paneDrag = true;
-      } else {
-        return;
-      }
+      if (total.dy < 0 || !_atTop) return;
+      _paneDrag = true;
     }
     _moveBy(dy);
   }
@@ -594,13 +562,10 @@ class _SheetPageState extends State<_SheetPage>
       c.value = (c.value - dy / _h).clamp(0.0, 1.0);
       return;
     }
-    if (dy > 0 && _full.value <= 0) {
-      _closingDrag = true;
-      widget.route.navigator?.didStartUserGesture();
-      _moveBy(dy);
-      return;
-    }
-    _full.value = (_full.value - dy / (_h / 2)).clamp(0.0, 1.0);
+    if (dy <= 0) return;
+    _closingDrag = true;
+    widget.route.navigator?.didStartUserGesture();
+    _moveBy(dy);
   }
 
   void _onUp(PointerEvent e) {
@@ -637,10 +602,7 @@ class _SheetPageState extends State<_SheetPage>
             .animateTo(1, duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic)
             .whenComplete(() => nav?.didStopUserGesture());
       }
-      return;
     }
-    final open = v < -400 || (v.abs() <= 400 && _full.value > 0.5);
-    _full.animateTo(open ? 1 : 0, curve: Curves.easeOutCubic);
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -656,9 +618,7 @@ class _SheetPageState extends State<_SheetPage>
     return LayoutBuilder(
       builder: (context, box) {
         _h = box.maxHeight;
-        return AnimatedBuilder(
-          animation: _full,
-          child: Listener(
+        return Listener(
             onPointerDown: _onDown,
             onPointerMove: _onMove,
             onPointerUp: _onUp,
@@ -678,12 +638,9 @@ class _SheetPageState extends State<_SheetPage>
                       const Positioned.fill(child: VibeGlassFrost()),
                       Positioned.fill(
                         child: ScrollConfiguration(
-                          // half open (or moving): the list stays put
-                          behavior: ScrollConfiguration.of(context).copyWith(
-                            physics: _scrollLocked
-                                ? const NeverScrollableScrollPhysics()
-                                : const ClampingScrollPhysics(),
-                          ),
+                          behavior: ScrollConfiguration.of(
+                            context,
+                          ).copyWith(physics: const ClampingScrollPhysics()),
                           child: VibePageLight(child: widget.child),
                         ),
                       ),
@@ -709,12 +666,7 @@ class _SheetPageState extends State<_SheetPage>
                 ),
               ),
             ),
-          ),
-          builder: (context, child) => Transform.translate(
-            offset: Offset(0, _h / 2 * (1 - _full.value)),
-            child: child,
-          ),
-        );
+          );
       },
     );
   }
